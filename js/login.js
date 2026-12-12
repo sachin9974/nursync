@@ -33,7 +33,11 @@ loginForm.addEventListener("submit", async (event) => {
     const profile = await getProfile();
 
     if (!profile) {
-      throw new Error("No authorized user profile found.");
+      throw new Error("PROFILE_NOT_FOUND");
+    }
+
+    if (!profile.is_active) {
+      throw new Error("ACCOUNT_INACTIVE");
     }
 
     showMessage("Login successful. Redirecting...", "success");
@@ -41,10 +45,23 @@ loginForm.addEventListener("submit", async (event) => {
     window.location.replace("dashboard.html");
 
   } catch (error) {
+    console.error("Login error:", error);
+
     await logout().catch(() => {});
 
-    console.error("Login error:", error);
-    showMessage("Login failed. Check your credentials or account access.");
+    const errorMessage = error?.message || "Unknown error";
+
+    if (errorMessage.includes("Invalid login credentials")) {
+      showMessage("Incorrect email or password.");
+    } else if (errorMessage.includes("Failed to fetch")) {
+      showMessage("Network error. Check Supabase connection.");
+    } else if (errorMessage.includes("PROFILE_NOT_FOUND")) {
+      showMessage("Login succeeded, but user profile was not found.");
+    } else if (errorMessage.includes("ACCOUNT_INACTIVE")) {
+      showMessage("Your account is inactive.");
+    } else {
+      showMessage("Login error: " + errorMessage);
+    }
 
     loginButton.disabled = false;
     loginButton.textContent = "Sign In";
