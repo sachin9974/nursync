@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2456A6">
+  <title>Dashboard | NurSync</title>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+
+  <div class="dashboard-layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h2>NurSync</h2>
+        <span>Nursing Management</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="active">Dashboard</a>
+        <a href="#patients">Patients</a>
+        <a href="#staff">Nursing Staff</a>
+        <a href="#departments">Departments</a>
+        <a href="#wards">Wards</a>
+        <a href="#roster">Duty Roster</a>
+        <a href="#reports">Reports</a>
+        <a href="#settings">Settings</a>
+      </nav>
+
+      <button id="logout-button" class="logout-button">
+        Sign Out
+      </button>
+    </aside>
+
+    <main class="dashboard-main">
+
+      <header class="dashboard-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p>Hospital Nursing Administration</p>
+        </div>
+
+        <div class="admin-info">
+          <span id="admin-name">Loading...</span>
+          <small id="admin-role">Verifying access...</small>
+        </div>
+      </header>
+
+      <section class="welcome-section">
+        <h2>Welcome to NurSync</h2>
+        <p>Your hospital nursing management workspace.</p>
+      </section>
+
+      <section class="dashboard-cards">
+        <article class="dashboard-card">
+          <span>Patients</span>
+          <h3>—</h3>
+          <p>Registered patients</p>
+        </article>
+
+        <article class="dashboard-card">
+          <span>Nursing Staff</span>
+          <h3>—</h3>
+          <p>Registered staff</p>
+        </article>
+
+        <article class="dashboard-card">
+          <span>Departments</span>
+          <h3>—</h3>
+          <p>Hospital departments</p>
+        </article>
+
+        <article class="dashboard-card">
+          <span>Wards</span>
+          <h3>—</h3>
+          <p>Available wards</p>
+        </article>
+      </section>
+
+      <section class="dashboard-content">
+        <h2>Administration Modules</h2>
+        <p>Module functionality will be activated in upcoming development phases.</p>
+      </section>
+
+    </main>
+  </div>
+
+  <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>
