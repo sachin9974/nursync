@@ -1,15 +1,14 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-// Replace these placeholders with your own Supabase values.
 const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
 const SUPABASE_PUBLISHABLE_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
 
 if (
-  SUPABASE_URL === "YOUR_SUPABASE_PROJECT_URL" ||
-  SUPABASE_PUBLISHABLE_KEY === "YOUR_SUPABASE_PUBLISHABLE_KEY"
+  SUPABASE_URL.startsWith("YOUR_") ||
+  SUPABASE_PUBLISHABLE_KEY.startsWith("YOUR_")
 ) {
-  throw new Error("Configure Supabase URL and publishable key.");
+  throw new Error("Supabase configuration is missing.");
 }
 
 export const supabase = createClient(
