@@ -1,7 +1,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const SUPABASE_URL = "https://sachin9974.github.io/nursync/";
+const SUPABASE_URL = "https://vqjvgdexhoikocbpqxpq.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_kul7TykTWH0JtgYZx4WKuQ_A2mlbH-Z";
 
 if (
