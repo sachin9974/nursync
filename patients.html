@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2456A6">
+  <title>Patients | NurSync</title>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/patients.css">
+</head>
+<body>
+
+  <div class="dashboard-layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h2>NurSync</h2>
+        <span>Nursing Management</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="patients.html" class="active">Patients</a>
+        <a href="dashboard.html#staff">Nursing Staff</a>
+        <a href="dashboard.html#departments">Departments</a>
+        <a href="dashboard.html#wards">Wards</a>
+        <a href="dashboard.html#roster">Duty Roster</a>
+        <a href="dashboard.html#reports">Reports</a>
+        <a href="dashboard.html#settings">Settings</a>
+      </nav>
+
+      <button id="logout-button" class="logout-button">
+        Sign Out
+      </button>
+    </aside>
+
+    <main class="dashboard-main patients-main">
+
+      <header class="dashboard-header">
+        <div>
+          <h1>Patient Management</h1>
+          <p>Patient registration and records</p>
+        </div>
+
+        <div class="admin-info">
+          <span id="admin-name">Loading...</span>
+          <small id="admin-role">Verifying access...</small>
+        </div>
+      </header>
+
+      <section class="patients-welcome">
+        <div>
+          <h2>Patients</h2>
+          <p>Manage registered hospital patients.</p>
+        </div>
+        <div class="patient-total">
+          <span>Total Registered</span>
+          <strong id="patient-count">0</strong>
+        </div>
+      </section>
+
+      <section class="patient-form-section">
+        <div class="section-heading">
+          <div>
+            <h2>Register New Patient</h2>
+            <p>Enter the patient's basic information.</p>
+          </div>
+        </div>
+
+        <form id="patient-form">
+
+          <div class="form-grid">
+
+            <div class="form-group">
+              <label for="patient-name">Patient Full Name *</label>
+              <input
+                type="text"
+                id="patient-name"
+                maxlength="150"
+                placeholder="Enter full name"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="patient-dob">Date of Birth</label>
+              <input
+                type="date"
+                id="patient-dob"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="patient-gender">Gender</label>
+              <select id="patient-gender">
+                <option value="">Select gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+          </div>
+
+          <div class="form-actions">
+            <button type="reset" class="secondary-button">
+              Clear
+            </button>
+
+            <button type="submit" id="save-patient-button" class="primary-button">
+              Register Patient
+            </button>
+          </div>
+
+          <p id="patient-form-message" class="form-message" role="status" aria-live="polite"></p>
+
+        </form>
+      </section>
+
+      <section class="patient-list-section">
+
+        <div class="patient-list-header">
+          <div>
+            <h2>Patient Records</h2>
+            <p>Search and view registered patients.</p>
+          </div>
+
+          <input
+            type="search"
+            id="patient-search"
+            placeholder="Search by name or patient ID..."
+            aria-label="Search patients"
+          >
+        </div>
+
+        <div id="patient-loading" class="patient-state">
+          Loading patient records...
+        </div>
+
+        <div id="patient-empty" class="patient-state" hidden>
+          No patient records found.
+        </div>
+
+        <div id="patient-error" class="patient-state error-message" hidden>
+          Unable to load patient records.
+        </div>
+
+        <div class="patient-table-wrapper">
+          <table class="patient-table">
+            <thead>
+              <tr>
+                <th>Patient ID</th>
+                <th>Patient Name</th>
+                <th>Date of Birth</th>
+                <th>Gender</th>
+                <th>Registration Date</th>
+              </tr>
+            </thead>
+
+            <tbody id="patient-table-body"></tbody>
+          </table>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <script type="module" src="js/patients.js"></script>
+
+</body>
+</html>
