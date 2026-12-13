@@ -19,38 +19,39 @@ async function protectDashboard() {
     const session = await getSession();
 
     if (!session) {
-      window.location.replace("login.html");
+      alert("ERROR: No active session found.");
       return;
     }
 
     const profile = await getProfile();
 
-    if (!profile || !roleNames[profile.role]) {
-      await logout();
-      window.location.replace("login.html");
+    if (!profile) {
+      alert("ERROR: Profile not found.");
+      return;
+    }
+
+    if (!roleNames[profile.role]) {
+      alert("ERROR: Unauthorized role: " + profile.role);
       return;
     }
 
     adminName.textContent = profile.full_name || "User";
     adminRole.textContent = roleNames[profile.role];
 
+    console.log("Dashboard access verified:", profile);
+
   } catch (error) {
-    console.error("Dashboard authorization error:", error);
-    window.location.replace("login.html");
+    console.error("Dashboard verification error:", error);
+    alert("Dashboard Error: " + error.message);
   }
 }
 
 logoutButton.addEventListener("click", async () => {
-  logoutButton.disabled = true;
-  logoutButton.textContent = "Signing out...";
-
   try {
     await logout();
     window.location.replace("login.html");
   } catch (error) {
-    console.error("Logout error:", error);
-    logoutButton.disabled = false;
-    logoutButton.textContent = "Sign Out";
+    alert("Logout Error: " + error.message);
   }
 });
 
