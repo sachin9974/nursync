@@ -43,6 +43,7 @@
                 <h1>Nursing Staff</h1>
                 <p>Complete Nursing Workforce Management</p>
             </div>
+
             <div class="admin-info">
                 <span id="admin-name">Loading...</span>
                 <small id="admin-role">Verifying access...</small>
@@ -50,15 +51,18 @@
         </header>
 
         <!-- SUMMARY -->
+
         <section class="staff-summary">
             <article class="staff-summary-card">
                 <span>Total Nursing Staff</span>
                 <h2 id="total-staff">0</h2>
             </article>
+
             <article class="staff-summary-card">
                 <span>Active Staff</span>
                 <h2 id="active-staff">0</h2>
             </article>
+
             <article class="staff-summary-card">
                 <span>Inactive Staff</span>
                 <h2 id="inactive-staff">0</h2>
@@ -66,6 +70,7 @@
         </section>
 
         <!-- REGISTRATION FORM -->
+
         <section class="staff-panel">
 
             <div class="staff-panel-header">
@@ -75,13 +80,17 @@
                 </div>
             </div>
 
-            <div id="staff-message" class="staff-message"
-                 role="status" aria-live="polite"></div>
+            <div id="staff-message"
+                 class="staff-message"
+                 role="status"
+                 aria-live="polite"></div>
 
             <form id="staff-form">
 
                 <!-- PERSONAL INFORMATION -->
+
                 <div class="staff-form-section">
+
                     <div class="staff-section-heading">
                         <span class="staff-section-number">01</span>
                         <div>
@@ -91,6 +100,7 @@
                     </div>
 
                     <div class="staff-form-grid">
+
                         <div class="form-group">
                             <label for="employee-id">Employee ID *</label>
                             <input type="text" id="employee-id" required>
@@ -120,18 +130,25 @@
                             <label for="blood-group">Blood Group</label>
                             <select id="blood-group">
                                 <option value="">Select Blood Group</option>
-                                <option>A+</option><option>A-</option>
-                                <option>B+</option><option>B-</option>
-                                <option>AB+</option><option>AB-</option>
-                                <option>O+</option><option>O-</option>
+                                <option>A+</option>
+                                <option>A-</option>
+                                <option>B+</option>
+                                <option>B-</option>
+                                <option>AB+</option>
+                                <option>AB-</option>
+                                <option>O+</option>
+                                <option>O-</option>
                                 <option>Unknown</option>
                             </select>
                         </div>
+
                     </div>
                 </div>
 
                 <!-- CONTACT INFORMATION -->
+
                 <div class="staff-form-section">
+
                     <div class="staff-section-heading">
                         <span class="staff-section-number">02</span>
                         <div>
@@ -141,6 +158,7 @@
                     </div>
 
                     <div class="staff-form-grid">
+
                         <div class="form-group">
                             <label for="mobile-number">Mobile Number</label>
                             <input type="tel" id="mobile-number">
@@ -155,11 +173,14 @@
                             <label for="address">Complete Address</label>
                             <textarea id="address" rows="3"></textarea>
                         </div>
+
                     </div>
                 </div>
 
                 <!-- PROFESSIONAL INFORMATION -->
+
                 <div class="staff-form-section">
+
                     <div class="staff-section-heading">
                         <span class="staff-section-number">03</span>
                         <div>
@@ -169,6 +190,7 @@
                     </div>
 
                     <div class="staff-form-grid">
+
                         <div class="form-group">
                             <label for="qualification">Qualification</label>
                             <select id="qualification">
@@ -206,11 +228,14 @@
                             <label for="registration-expiry-date">Registration Expiry Date</label>
                             <input type="date" id="registration-expiry-date">
                         </div>
+
                     </div>
                 </div>
 
                 <!-- EMPLOYMENT INFORMATION -->
+
                 <div class="staff-form-section">
+
                     <div class="staff-section-heading">
                         <span class="staff-section-number">04</span>
                         <div>
@@ -220,6 +245,7 @@
                     </div>
 
                     <div class="staff-form-grid">
+
                         <div class="form-group">
                             <label for="designation">Designation</label>
                             <select id="designation">
@@ -273,11 +299,14 @@
                                 <option value="retired">Retired</option>
                             </select>
                         </div>
+
                     </div>
                 </div>
 
                 <!-- EMERGENCY CONTACT -->
+
                 <div class="staff-form-section">
+
                     <div class="staff-section-heading">
                         <span class="staff-section-number">05</span>
                         <div>
@@ -287,6 +316,7 @@
                     </div>
 
                     <div class="staff-form-grid">
+
                         <div class="form-group">
                             <label for="emergency-contact-name">Contact Person Name</label>
                             <input type="text" id="emergency-contact-name">
@@ -311,11 +341,14 @@
                             <label for="emergency-contact-number">Emergency Mobile Number</label>
                             <input type="tel" id="emergency-contact-number">
                         </div>
+
                     </div>
                 </div>
 
                 <!-- PROFILE PHOTO -->
+
                 <div class="staff-form-section">
+
                     <div class="staff-section-heading">
                         <span class="staff-section-number">06</span>
                         <div>
@@ -325,22 +358,30 @@
                     </div>
 
                     <div class="staff-form-grid">
+
                         <div class="form-group full-width">
                             <label for="staff-photo">Staff Photograph</label>
-                            <input type="file" id="staff-photo"
+
+                            <input type="file"
+                                   id="staff-photo"
                                    accept="image/jpeg,image/png,image/webp">
+
                             <img id="staff-photo-preview"
                                  alt="Staff photo preview"
                                  style="display:none;width:100px;height:100px;object-fit:cover;border-radius:50%;margin-top:12px;">
+
                             <small>JPG, PNG or WEBP. Maximum 5 MB.</small>
                         </div>
+
                     </div>
                 </div>
 
                 <input type="hidden" id="profile-photo-url">
 
                 <!-- BUTTONS -->
+
                 <div class="staff-form-actions">
+
                     <button type="reset" class="secondary-button">
                         Clear Form
                     </button>
@@ -348,13 +389,16 @@
                     <button type="submit" id="save-staff-button">
                         Register Staff
                     </button>
+
                 </div>
 
             </form>
         </section>
 
         <!-- STAFF RECORDS -->
+
         <section class="staff-panel">
+
             <div class="staff-panel-header">
                 <div>
                     <h2>Nursing Staff Records</h2>
@@ -363,7 +407,9 @@
             </div>
 
             <div class="staff-toolbar">
-                <input type="search" id="staff-search"
+
+                <input type="search"
+                       id="staff-search"
                        placeholder="Search by name, ID or registration number..."
                        aria-label="Search nursing staff">
 
@@ -375,12 +421,16 @@
                     <option value="left">Left Hospital</option>
                     <option value="retired">Retired</option>
                 </select>
+
             </div>
 
             <div class="staff-table-wrapper">
+
                 <table class="staff-table">
+
                     <thead>
                         <tr>
+                            <th>Photo</th>
                             <th>Employee ID</th>
                             <th>Full Name</th>
                             <th>Qualification</th>
@@ -391,12 +441,15 @@
                             <th>Action</th>
                         </tr>
                     </thead>
+
                     <tbody id="staff-table-body">
                         <tr>
-                            <td colspan="8">Loading nursing staff records...</td>
+                            <td colspan="9">Loading nursing staff records...</td>
                         </tr>
                     </tbody>
+
                 </table>
+
             </div>
         </section>
 
