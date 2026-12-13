@@ -24,6 +24,7 @@ let allStaff = [];
 let allDepartments = [];
 let allWards = [];
 let allDocuments = [];
+let allReservations = [];
 
 const value = id => $(id)?.value?.trim() || "";
 
@@ -41,6 +42,14 @@ function showMessage(message, type = "info") {
 
 function showDocumentMessage(message, type = "info") {
     const box = $("document-review-message");
+    if (!box) return;
+
+    box.textContent = message;
+    box.className = `staff-message ${type}`;
+}
+
+function showReservationMessage(message, type = "info") {
+    const box = $("reservation-message");
     if (!box) return;
 
     box.textContent = message;
@@ -94,6 +103,16 @@ function formatStatus(status) {
         left: "Left Hospital",
         retired: "Retired"
     })[status] || status || "Active";
+}
+
+function formatReservationStatus(status) {
+    return ({
+        reserved: "Reserved",
+        invited: "Invited",
+        activated: "Activated",
+        cancelled: "Cancelled",
+        expired: "Expired"
+    })[status] || status || "Unknown";
 }
 
 // =====================================
@@ -167,11 +186,10 @@ employeeIdForm?.addEventListener("submit", async event => {
             try {
                 if (error.context instanceof Response) {
                     const responseData = await error.context.json();
-                    errorMessage =
-                        responseData.error || errorMessage;
+                    errorMessage = responseData.error || errorMessage;
                 }
             } catch {
-                // Keep the original error message.
+                // Keep original error.
             }
 
             throw new Error(errorMessage);
@@ -190,6 +208,9 @@ employeeIdForm?.addEventListener("submit", async event => {
 
         employeeIdForm.reset();
 
+        // Refresh reservation list after successful creation.
+        await loadReservations();
+
     } catch (error) {
         console.error("Employee ID reservation error:", error);
 
@@ -203,6 +224,158 @@ employeeIdForm?.addEventListener("submit", async event => {
         createIdButton.textContent = "Create Employee ID";
     }
 });
+
+// =====================================
+// LOAD RESERVED EMPLOYEE IDS
+// =====================================
+
+async function loadReservations() {
+    const panel = $("reserved-employee-ids-panel");
+    const tbody = $("reservations-table-body");
+
+    if (!panel || !tbody) return;
+
+    if (!documentRoles.includes(currentProfile?.role)) {
+        panel.style.display = "none";
+        return;
+    }
+
+    panel.style.display = "";
+
+    tbody.replaceChildren();
+
+    const loadingRow = document.createElement("tr");
+    const loadingCell = addCell(loadingRow, "Loading reservations...");
+    loadingCell.colSpan = 5;
+    tbody.appendChild(loadingRow);
+
+    showReservationMessage("Loading reserved Employee IDs...", "info");
+
+    try {
+        const { data, error } = await supabase.functions.invoke(
+            "hr-list-employee-reservations",
+            {
+                body: {
+                    hospital_id: currentProfile.hospital_id
+                }
+            }
+        );
+
+        if (error) {
+            let errorMessage = error.message || "Unable to load reservations.";
+
+            try {
+                if (error.context instanceof Response) {
+                    const responseData = await error.context.json();
+                    errorMessage = responseData.error || errorMessage;
+                }
+            } catch {
+                // Keep original error.
+            }
+
+            throw new Error(errorMessage);
+        }
+
+        if (!data?.success) {
+            throw new Error(
+                data?.error || "Unable to load reservations."
+            );
+        }
+
+        allReservations = data.reservations || [];
+
+        renderReservations();
+
+        showReservationMessage(
+            `${allReservations.length} reservation(s) found.`,
+            "success"
+        );
+
+    } catch (error) {
+        console.error("Reservation loading error:", error);
+
+        tbody.replaceChildren();
+
+        const row = document.createElement("tr");
+        const cell = addCell(
+            row,
+            "Unable to load reservations. Please refresh and try again."
+        );
+
+        cell.colSpan = 5;
+        tbody.appendChild(row);
+
+        showReservationMessage(
+            error.message || "Unable to load reservations.",
+            "error"
+        );
+    }
+}
+
+// =====================================
+// RENDER RESERVED EMPLOYEE IDS
+// =====================================
+
+function renderReservations() {
+    const tbody = $("reservations-table-body");
+    if (!tbody) return;
+
+    tbody.replaceChildren();
+
+    if (!allReservations.length) {
+        const row = document.createElement("tr");
+        const cell = addCell(
+            row,
+            "No Employee ID reservations found."
+        );
+
+        cell.colSpan = 5;
+        tbody.appendChild(row);
+        return;
+    }
+
+    allReservations.forEach(reservation => {
+        const row = document.createElement("tr");
+
+        addCell(row, reservation.temp_employee_id);
+        addCell(row, reservation.email);
+        addCell(row, reservation.mobile_number);
+
+        const statusCell = addCell(
+            row,
+            formatReservationStatus(reservation.status)
+        );
+
+        statusCell.classList.add(
+            `reservation-status-${reservation.status}`
+        );
+
+        addCell(row, formatDate(reservation.created_at));
+
+        tbody.appendChild(row);
+    });
+}
+
+// =====================================
+// REFRESH RESERVATIONS
+// =====================================
+
+$("refresh-reservations-button")?.addEventListener(
+    "click",
+    async () => {
+        const button = $("refresh-reservations-button");
+
+        button.disabled = true;
+        button.textContent = "Refreshing...";
+
+        try {
+            await loadReservations();
+        } finally {
+            button.disabled = false;
+            button.textContent = "Refresh";
+        }
+    }
+);
 
 // =====================================
 // LOAD DEPARTMENTS
@@ -765,9 +938,11 @@ async function initializeStaffPage() {
         if (!documentRoles.includes(profile.role)) {
             const idPanel = $("hr-id-creation");
             const documentPanel = $("document-verification");
+            const reservationPanel = $("reserved-employee-ids-panel");
 
             if (idPanel) idPanel.style.display = "none";
             if (documentPanel) documentPanel.style.display = "none";
+            if (reservationPanel) reservationPanel.style.display = "none";
         }
 
         await Promise.all([
@@ -778,7 +953,10 @@ async function initializeStaffPage() {
         await loadStaff();
 
         if (documentRoles.includes(profile.role)) {
-            await loadDocuments();
+            await Promise.all([
+                loadDocuments(),
+                loadReservations()
+            ]);
         }
 
     } catch (error) {
@@ -791,6 +969,11 @@ async function initializeStaffPage() {
 
         showDocumentMessage(
             error.message || "Unable to load document verification.",
+            "error"
+        );
+
+        showReservationMessage(
+            error.message || "Unable to load reservations.",
             "error"
         );
     }
