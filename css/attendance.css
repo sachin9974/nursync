@@ -1,4 +1,39 @@
 
+/* Attendance page layout fix */
+.app-container {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    background: var(--background);
+}
+
+.app-container > .sidebar {
+    flex: 0 0 250px;
+}
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    padding: 30px;
+    color: var(--text);
+}
+
+@media (max-width: 650px) {
+    .app-container {
+        flex-direction: column;
+    }
+
+    .app-container > .sidebar {
+        flex: none;
+        width: 100%;
+        min-height: auto;
+    }
+
+    .main-content {
+        padding: 18px;
+    }
+}
+
 /* =====================================
    NURSYNC ATTENDANCE MODULE
    Royal Blue + Ice Blue Theme
