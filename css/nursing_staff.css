@@ -1,7 +1,7 @@
 
 /* =========================================
-   NURSYNC - NURSING STAFF PAGE
-   Premium Hospital Management UI
+   NURSYNC - NURSING STAFF
+   Complete Responsive Styling
 ========================================= */
 
 .dashboard-main {
@@ -47,6 +47,8 @@
 
 .staff-panel {
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   background: #fff;
   border: 1px solid #e4ebf4;
   border-radius: 16px;
@@ -89,67 +91,74 @@
   font-weight: 650;
 }
 
-/* INPUTS */
+/* ALL FORM FIELDS */
 
-.staff-form-group input,
-.staff-form-group select,
-.staff-form-group textarea {
+.staff-panel form input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="reset"]):not([type="button"]),
+.staff-panel form select,
+.staff-panel form textarea {
+  display: block;
   width: 100%;
-  min-height: 49px;
-  padding: 12px 15px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 11px 14px;
   border: 1px solid #dce5f0;
   border-radius: 9px;
   background: #f8fbff;
   color: #253b59;
   font-family: inherit;
   font-size: 14px;
-  transition: .2s ease;
+  transition: border-color .2s, box-shadow .2s, background .2s;
 }
 
-.staff-form-group textarea {
+.staff-panel form textarea {
+  min-height: 90px;
   resize: vertical;
 }
 
-.staff-form-group input::placeholder {
+.staff-panel form input::placeholder,
+.staff-panel form textarea::placeholder {
   color: #a1adbc;
 }
 
-.staff-form-group input:hover,
-.staff-form-group select:hover,
-.staff-form-group textarea:hover {
-  border-color: #9bbce8;
-}
-
-.staff-form-group input:focus,
-.staff-form-group select:focus,
-.staff-form-group textarea:focus {
+.staff-panel form input:focus,
+.staff-panel form select:focus,
+.staff-panel form textarea:focus {
   outline: none;
   background: #fff;
   border-color: #3578ca;
   box-shadow: 0 0 0 3px rgba(53,120,202,.12);
 }
 
-.staff-form-group input[type="file"] {
+.staff-panel form input[type="file"] {
   cursor: pointer;
+  padding: 9px;
 }
 
 /* PHOTO PREVIEW */
 
 #staff-photo-preview {
-  border: 3px solid #eaf2ff;
-  background: #f1f6fc;
+  display: block;
+  width: 110px;
+  height: 110px;
+  max-width: 110px;
+  max-height: 110px;
   object-fit: cover;
   border-radius: 50%;
+  border: 3px solid #eaf2ff;
+  background: #f1f6fc;
 }
 
 /* =========================================
-   ALL BUTTONS - PREMIUM BLUE DESIGN
+   ALL BUTTONS
 ========================================= */
 
 .dashboard-main button,
-.dashboard-main input[type="button"],
 .dashboard-main input[type="submit"],
+.dashboard-main input[type="button"],
 .dashboard-main input[type="reset"] {
+  box-sizing: border-box;
   min-height: 44px;
   padding: 10px 20px;
   border: 1px solid #2868bd;
@@ -164,9 +173,8 @@
 }
 
 .dashboard-main button:hover,
-.dashboard-main input[type="button"]:hover,
 .dashboard-main input[type="submit"]:hover,
-.dashboard-main input[type="reset"]:hover {
+.dashboard-main input[type="button"]:hover {
   background: #1c5199;
   border-color: #1c5199;
   transform: translateY(-1px);
@@ -177,13 +185,7 @@
   transform: translateY(0);
 }
 
-.dashboard-main button:focus-visible {
-  outline: 3px solid rgba(53,120,202,.25);
-  outline-offset: 2px;
-}
-
-.dashboard-main button:disabled,
-.dashboard-main input:disabled {
+.dashboard-main button:disabled {
   opacity: .55;
   cursor: not-allowed;
   transform: none;
@@ -195,6 +197,7 @@
 .staff-form-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 13px;
   margin-top: 28px;
   padding-top: 22px;
@@ -205,6 +208,8 @@
   min-height: 46px;
   padding: 0 24px;
 }
+
+/* SAVE BUTTON */
 
 #save-staff-button {
   background: #2868bd;
@@ -229,7 +234,6 @@
 .staff-form-actions button[type="reset"]:hover {
   background: #e5edf7;
   color: #344563;
-  border-color: #cbd9e9;
 }
 
 /* MESSAGES */
@@ -271,16 +275,16 @@
   background: #f8fbff;
   color: #344563;
   font-size: 13px;
+  box-sizing: border-box;
 }
 
 .staff-toolbar input:focus,
 .staff-toolbar select:focus {
   outline: none;
   border-color: #3578ca;
-  box-shadow: 0 0 0 3px rgba(53,120,202,.12);
 }
 
-/* STAFF TABLE */
+/* TABLE */
 
 .staff-table-wrapper {
   width: 100%;
@@ -318,13 +322,16 @@
   background: #f8fbff;
 }
 
-/* STAFF PHOTO IN TABLE */
+/* TABLE PHOTO */
 
 .staff-table-photo {
+  display: block;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  max-width: 44px;
+  max-height: 44px;
   object-fit: cover;
+  border-radius: 50%;
   border: 2px solid #e5edf6;
   background: #f1f6fc;
 }
@@ -335,16 +342,11 @@
   min-height: 36px !important;
   padding: 7px 15px !important;
   font-size: 12px !important;
-  background: #2868bd !important;
-  color: #fff !important;
-  border: 1px solid #2868bd !important;
 }
 
-.staff-edit-button:hover {
-  background: #1c5199 !important;
-}
-
-/* RESPONSIVE TABLET */
+/* =========================================
+   TABLET
+========================================= */
 
 @media (max-width: 900px) {
   .staff-summary-grid {
@@ -356,9 +358,12 @@
   }
 }
 
-/* RESPONSIVE MOBILE */
+/* =========================================
+   MOBILE
+========================================= */
 
 @media (max-width: 600px) {
+
   .staff-summary-grid {
     grid-template-columns: 1fr;
     gap: 13px;
@@ -368,9 +373,14 @@
     padding: 18px;
   }
 
+  .staff-summary-card p {
+    font-size: 25px;
+  }
+
   .staff-panel {
-    padding: 18px 15px;
+    padding: 16px 13px;
     border-radius: 12px;
+    overflow: hidden;
   }
 
   .staff-panel h2 {
@@ -378,12 +388,39 @@
   }
 
   .staff-form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 17px;
   }
 
+  .staff-form-group {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .staff-panel form input,
+  .staff-panel form select,
+  .staff-panel form textarea {
+    width: 100%;
+    max-width: 100%;
+    font-size: 14px;
+  }
+
+  #staff-photo-preview {
+    width: 90px;
+    height: 90px;
+    max-width: 90px;
+    max-height: 90px;
+  }
+
+  .staff-table-photo {
+    width: 38px;
+    height: 38px;
+    max-width: 38px;
+    max-height: 38px;
+  }
+
   .staff-form-actions {
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: stretch;
   }
 
@@ -399,9 +436,5 @@
   .staff-toolbar input,
   .staff-toolbar select {
     width: 100%;
-  }
-
-  .dashboard-main button {
-    min-height: 44px;
   }
 }
