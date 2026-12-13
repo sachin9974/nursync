@@ -19,10 +19,17 @@ const accountCreatorRoles = [
     "hr_manager"
 ];
 
+const documentVerificationRoles = [
+    "super_admin",
+    "hospital_admin",
+    "hr_manager"
+];
+
 let currentProfile = null;
 let allStaff = [];
 let allDepartments = [];
 let allWards = [];
+let allDocuments = [];
 
 const staffForm = $("staff-form");
 const saveButton = $("save-staff-button");
@@ -35,6 +42,10 @@ const employeeInput = $("employee-id");
 const passwordInput = $("initial-password");
 
 const value = id => $(id)?.value?.trim() || "";
+
+// =====================================
+// MESSAGES
+// =====================================
 
 function showMessage(message, type = "info") {
     if (!messageBox) return;
@@ -49,6 +60,18 @@ function clearMessage() {
     messageBox.textContent = "";
     messageBox.className = "staff-message";
 }
+
+function showDocumentMessage(message, type = "info") {
+    const box = $("document-review-message");
+    if (!box) return;
+
+    box.textContent = message;
+    box.className = `staff-message ${type}`;
+}
+
+// =====================================
+// HELPERS
+// =====================================
 
 function formatStatus(status) {
     return ({
@@ -73,24 +96,29 @@ function normalizeStatus(status) {
 
 function createOption(value, label) {
     const option = document.createElement("option");
-
     option.value = value;
     option.textContent = label;
-
     return option;
 }
 
 function addCell(row, content) {
     const cell = document.createElement("td");
-
     cell.textContent = content ?? "—";
     row.appendChild(cell);
-
     return cell;
 }
 
+function formatDate(date) {
+    if (!date) return "—";
+
+    return new Date(date).toLocaleString("en-IN", {
+        dateStyle: "medium",
+        timeStyle: "short"
+    });
+}
+
 // =====================================
-// PHOTO SIGNED URL
+// STAFF PHOTO SIGNED URL
 // =====================================
 
 async function getStaffPhotoUrl(path) {
@@ -352,7 +380,6 @@ async function renderStaff() {
 
         cell.colSpan = 9;
         tbody.appendChild(row);
-
         return;
     }
 
@@ -420,6 +447,364 @@ async function renderStaff() {
         row.appendChild(actionCell);
 
         tbody.appendChild(row);
+    }
+}
+
+// =====================================
+// DOCUMENT VERIFICATION
+// =====================================
+
+const documentNames = {
+    identity_proof: "Aadhaar Card / Alternative ID Proof",
+    nursing_registration: "Nursing Registration Certificate",
+    qualification: "Nursing Qualification Certificate",
+    class_10: "10th Marksheet / Certificate",
+    class_12: "12th Marksheet / Certificate",
+    experience: "Experience Certificate",
+    relieving_letter: "Previous Employment Relieving Letter",
+    passport_photo: "Passport-size Photo",
+    other: "Other Supporting Document",
+    course_completion: "Course Completion Certificate"
+};
+
+function formatDocumentStatus(status) {
+    return ({
+        pending: "Pending",
+        verified: "Verified",
+        rejected: "Rejected",
+        correction_required: "Correction Required"
+    })[status] || status;
+}
+
+function createDocumentElement(tag, className, text) {
+    const element = document.createElement(tag);
+
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+
+    return element;
+}
+
+function renderDocumentCard(doc) {
+    const staff = allStaff.find(s => s.id === doc.staff_id);
+
+    const card = createDocumentElement("article", "document-card");
+
+    const header = createDocumentElement("div", "document-card-header");
+
+    const details = document.createElement("div");
+
+    details.appendChild(
+        createDocumentElement(
+            "h3",
+            "",
+            documentNames[doc.document_type] || doc.document_type
+        )
+    );
+
+    details.appendChild(
+        createDocumentElement(
+            "p",
+            "",
+            `Staff: ${staff?.full_name || "Unknown staff"}`
+        )
+    );
+
+    details.appendChild(
+        createDocumentElement(
+            "p",
+            "",
+            `Employee ID: ${staff?.employee_id || "—"}`
+        )
+    );
+
+    details.appendChild(
+        createDocumentElement(
+            "p",
+            "",
+            `File: ${doc.file_name || "Document"}`
+        )
+    );
+
+    details.appendChild(
+        createDocumentElement(
+            "p",
+            "",
+            `Uploaded: ${formatDate(doc.uploaded_at)}`
+        )
+    );
+
+    header.appendChild(details);
+
+    const status = createDocumentElement(
+        "span",
+        `document-status ${doc.verification_status}`,
+        formatDocumentStatus(doc.verification_status)
+    );
+
+    header.appendChild(status);
+    card.appendChild(header);
+
+    const preview = createDocumentElement(
+        "a",
+        "document-preview",
+        "Open Document Preview"
+    );
+
+    preview.href = "#";
+    preview.target = "_blank";
+    preview.rel = "noopener noreferrer";
+
+    preview.addEventListener("click", async event => {
+        event.preventDefault();
+
+        preview.textContent = "Opening document...";
+        preview.style.pointerEvents = "none";
+
+        try {
+            const { data, error } = await supabase.storage
+                .from("staff-documents")
+                .createSignedUrl(doc.file_path, 300);
+
+            if (error) throw error;
+
+            if (!data?.signedUrl) {
+                throw new Error("Preview link unavailable.");
+            }
+
+            window.open(
+                data.signedUrl,
+                "_blank",
+                "noopener,noreferrer"
+            );
+
+        } catch (error) {
+            console.error("Document preview error:", error);
+            showDocumentMessage(
+                error.message || "Unable to open document.",
+                "error"
+            );
+
+        } finally {
+            preview.textContent = "Open Document Preview";
+            preview.style.pointerEvents = "";
+        }
+    });
+
+    card.appendChild(preview);
+
+    if (doc.review_remarks) {
+        card.appendChild(
+            createDocumentElement(
+                "p",
+                "",
+                `Previous remarks: ${doc.review_remarks}`
+            )
+        );
+    }
+
+    if (doc.verification_status === "pending") {
+        const remarks = document.createElement("textarea");
+
+        remarks.className = "document-review-remarks";
+        remarks.placeholder =
+            "Remarks (required for Reject or Request Correction)";
+        remarks.setAttribute("aria-label", "Document review remarks");
+
+        card.appendChild(remarks);
+
+        const actions = createDocumentElement(
+            "div",
+            "document-review-actions"
+        );
+
+        const approveButton = createDocumentElement(
+            "button",
+            "document-approve",
+            "Approve"
+        );
+
+        const rejectButton = createDocumentElement(
+            "button",
+            "document-reject",
+            "Reject"
+        );
+
+        const correctionButton = createDocumentElement(
+            "button",
+            "document-correction",
+            "Request Correction"
+        );
+
+        approveButton.type = "button";
+        rejectButton.type = "button";
+        correctionButton.type = "button";
+
+        approveButton.addEventListener("click", () => {
+            reviewDocument(doc.id, "verified", remarks, actions);
+        });
+
+        rejectButton.addEventListener("click", () => {
+            reviewDocument(doc.id, "rejected", remarks, actions);
+        });
+
+        correctionButton.addEventListener("click", () => {
+            reviewDocument(
+                doc.id,
+                "correction_required",
+                remarks,
+                actions
+            );
+        });
+
+        actions.append(
+            approveButton,
+            rejectButton,
+            correctionButton
+        );
+
+        card.appendChild(actions);
+    }
+
+    return card;
+}
+
+// =====================================
+// LOAD DOCUMENTS
+// =====================================
+
+async function loadDocuments() {
+    const panel = $("document-verification");
+    const list = $("pending-documents-list");
+    const count = $("pending-document-count");
+
+    if (!panel || !list) return;
+
+    if (!documentVerificationRoles.includes(currentProfile.role)) {
+        panel.style.display = "none";
+        return;
+    }
+
+    panel.style.display = "";
+
+    list.replaceChildren(
+        createDocumentElement("p", "", "Loading documents...")
+    );
+
+    const { data, error } = await supabase
+        .from("staff_documents")
+        .select(`
+            id,
+            staff_id,
+            document_type,
+            file_name,
+            file_path,
+            verification_status,
+            uploaded_at,
+            reviewed_by,
+            reviewed_at,
+            review_remarks
+        `)
+        .eq("hospital_id", currentProfile.hospital_id)
+        .order("uploaded_at", { ascending: false })
+        .limit(500);
+
+    if (error) throw error;
+
+    allDocuments = data || [];
+
+    const pendingCount = allDocuments.filter(
+        doc => doc.verification_status === "pending"
+    ).length;
+
+    if (count) {
+        count.textContent = `${pendingCount} Pending`;
+    }
+
+    list.replaceChildren();
+
+    if (!allDocuments.length) {
+        list.appendChild(
+            createDocumentElement(
+                "div",
+                "document-empty-state",
+                "No documents submitted yet."
+            )
+        );
+        return;
+    }
+
+    allDocuments.forEach(doc => {
+        list.appendChild(renderDocumentCard(doc));
+    });
+}
+
+// =====================================
+// REVIEW DOCUMENT
+// =====================================
+
+async function reviewDocument(documentId, status, remarksInput, actions) {
+    if (!documentVerificationRoles.includes(currentProfile?.role)) {
+        showDocumentMessage("You are not authorized to review documents.", "error");
+        return;
+    }
+
+    const remarks = remarksInput.value.trim();
+
+    if (
+        ["rejected", "correction_required"].includes(status) &&
+        !remarks
+    ) {
+        showDocumentMessage(
+            "Remarks are required for Reject or Request Correction.",
+            "error"
+        );
+        remarksInput.focus();
+        return;
+    }
+
+    const buttons = actions.querySelectorAll("button");
+
+    buttons.forEach(button => {
+        button.disabled = true;
+    });
+
+    showDocumentMessage("Saving document review...", "info");
+
+    try {
+        const { data, error } = await supabase.rpc(
+            "nms_review_staff_document",
+            {
+                p_document_id: documentId,
+                p_status: status,
+                p_remarks: remarks || null
+            }
+        );
+
+        if (error) throw error;
+
+        if (!data?.success) {
+            throw new Error("Document review was not confirmed.");
+        }
+
+        showDocumentMessage(
+            `Document ${formatDocumentStatus(status).toLowerCase()} successfully.`,
+            "success"
+        );
+
+        await loadDocuments();
+
+    } catch (error) {
+        console.error("Document review error:", error);
+
+        showDocumentMessage(
+            error.message || "Unable to save document review.",
+            "error"
+        );
+
+        buttons.forEach(button => {
+            button.disabled = false;
+        });
     }
 }
 
@@ -608,9 +993,6 @@ staffForm?.addEventListener("submit", async event => {
         let staffId = editId;
 
         if (isEditing) {
-            // Employee IDs are deliberately excluded.
-            // Existing IDs cannot be changed through this form.
-
             const updateData = {
                 full_name: staffData.full_name,
 
@@ -662,7 +1044,6 @@ staffForm?.addEventListener("submit", async event => {
             staffId = newStaff.id;
         }
 
-        // Upload photo separately after staff record exists.
         let photoWarning = "";
 
         try {
@@ -778,12 +1159,10 @@ async function editStaff(staff) {
         }
     });
 
-    // Lock Employee ID during editing
     if (employeeInput) {
         employeeInput.readOnly = true;
     }
 
-    // Initial password is only for new accounts
     if (passwordInput) {
         passwordInput.value = "";
         passwordInput.required = false;
@@ -933,12 +1312,24 @@ async function initializeStaffPage() {
         $("admin-role").textContent =
             profile.role.replaceAll("_", " ");
 
+        if (!documentVerificationRoles.includes(profile.role)) {
+            const documentPanel = $("document-verification");
+
+            if (documentPanel) {
+                documentPanel.style.display = "none";
+            }
+        }
+
         await Promise.all([
             loadDepartments(),
             loadWards()
         ]);
 
         await loadStaff();
+
+        if (documentVerificationRoles.includes(profile.role)) {
+            await loadDocuments();
+        }
 
     } catch (error) {
         console.error("Initialization error:", error);
