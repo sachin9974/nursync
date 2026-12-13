@@ -177,6 +177,147 @@
   .staff-toolbar {
     flex-direction: column;
   }
+  
+/* ===== Premium Nursing Staff Registration Form ===== */
+
+.staff-panel {
+  background: #ffffff;
+  border: 1px solid #e6edf5;
+  border-radius: 18px;
+  padding: 30px;
+  margin-bottom: 28px;
+  box-shadow: 0 8px 28px rgba(30, 64, 120, 0.06);
+}
+
+.staff-panel h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #17345f;
+  margin-bottom: 8px;
+}
+
+.staff-panel > p {
+  color: #7b8798;
+  font-size: 14px;
+  margin-bottom: 28px;
+}
+
+.staff-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.staff-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.staff-form-group label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #344563;
+}
+
+.staff-form-group input,
+.staff-form-group select {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 15px;
+  border: 1px solid #dce5f0;
+  border-radius: 10px;
+  background: #f8fbff;
+  color: #243b5a;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.staff-form-group input::placeholder {
+  color: #a0adbd;
+}
+
+.staff-form-group input:hover,
+.staff-form-group select:hover {
+  border-color: #9bbce8;
+}
+
+.staff-form-group input:focus,
+.staff-form-group select:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: #3678ce;
+  box-shadow: 0 0 0 4px rgba(54, 120, 206, 0.10);
+}
+
+.staff-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid #edf1f6;
+}
+
+.staff-form-actions button {
+  min-height: 46px;
+  padding: 0 25px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+#save-staff-button {
+  background: #2868bd;
+  color: #ffffff;
+  border: 1px solid #2868bd;
+  box-shadow: 0 4px 12px rgba(40, 104, 189, 0.18);
+}
+
+#save-staff-button:hover {
+  background: #1c5199;
+  transform: translateY(-1px);
+}
+
+.staff-form-actions button[type="reset"] {
+  background: #f1f5fa;
+  color: #52647c;
+  border: 1px solid #dce5ef;
+}
+
+.staff-form-actions button[type="reset"]:hover {
+  background: #e5edf7;
+}
+
+.staff-message {
+  margin-top: 16px;
+  padding: 12px 15px;
+  border-radius: 9px;
+}
+
+@media (max-width: 768px) {
+  .staff-panel {
+    padding: 20px 16px;
+    border-radius: 14px;
+  }
+
+  .staff-form-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .staff-form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .staff-form-actions button {
+    width: 100%;
+  }
+}
+
 
   .staff-panel {
     padding: 16px;
