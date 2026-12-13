@@ -1,1 +1,238 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2456A6">
+
+  <title>Nursing Staff | NurSync</title>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/nursing_staff.css">
+</head>
+
+<body>
+
+  <div class="dashboard-layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+      <div class="sidebar-brand">
+        <h2>NurSync</h2>
+        <span>Nursing Management</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="patients.html">Patients</a>
+        <a href="nursing_staff.html" class="active">Nursing Staff</a>
+        <a href="#departments">Departments</a>
+        <a href="#wards">Wards</a>
+        <a href="#roster">Duty Roster</a>
+        <a href="#reports">Reports</a>
+        <a href="#settings">Settings</a>
+      </nav>
+
+      <button id="logout-button" class="logout-button">
+        Sign Out
+      </button>
+
+    </aside>
+
+    <!-- Main Content -->
+    <main class="dashboard-main">
+
+      <header class="dashboard-header">
+
+        <div>
+          <h1>Nursing Staff</h1>
+          <p>Manage hospital nursing employees</p>
+        </div>
+
+        <div class="admin-info">
+          <span id="admin-name">Loading...</span>
+          <small id="admin-role">Verifying access...</small>
+        </div>
+
+      </header>
+
+      <!-- Summary -->
+      <section class="staff-summary">
+
+        <article class="staff-summary-card">
+          <span>Total Nursing Staff</span>
+          <h2 id="total-staff">0</h2>
+        </article>
+
+        <article class="staff-summary-card">
+          <span>Active Staff</span>
+          <h2 id="active-staff">0</h2>
+        </article>
+
+        <article class="staff-summary-card">
+          <span>Inactive Staff</span>
+          <h2 id="inactive-staff">0</h2>
+        </article>
+
+      </section>
+
+      <!-- Staff Registration -->
+      <section class="staff-panel">
+
+        <div class="staff-panel-header">
+          <div>
+            <h2>Register Nursing Staff</h2>
+            <p>Add a new nursing employee to your hospital.</p>
+          </div>
+        </div>
+
+        <div id="staff-message" class="staff-message" role="status"></div>
+
+        <form id="staff-form">
+
+          <div class="staff-form-grid">
+
+            <div class="form-group">
+              <label for="employee-id">Employee ID *</label>
+              <input
+                type="text"
+                id="employee-id"
+                placeholder="Enter employee ID"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="full-name">Full Name *</label>
+              <input
+                type="text"
+                id="full-name"
+                placeholder="Enter full name"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="qualification">Qualification</label>
+              <input
+                type="text"
+                id="qualification"
+                placeholder="e.g. GNM, B.Sc Nursing"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="registration-number">Nursing Registration Number</label>
+              <input
+                type="text"
+                id="registration-number"
+                placeholder="Enter registration number"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="department-id">Department</label>
+              <select id="department-id">
+                <option value="">Select Department</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="ward-id">Ward</label>
+              <select id="ward-id">
+                <option value="">Select Ward</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="employment-status">Employment Status</label>
+              <select id="employment-status">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+                <option value="On Leave">On Leave</option>
+              </select>
+            </div>
+
+          </div>
+
+          <div class="staff-form-actions">
+            <button type="reset" class="secondary-button">
+              Clear Form
+            </button>
+
+            <button type="submit" id="save-staff-button">
+              Register Staff
+            </button>
+          </div>
+
+        </form>
+
+      </section>
+
+      <!-- Staff Records -->
+      <section class="staff-panel">
+
+        <div class="staff-panel-header">
+          <div>
+            <h2>Nursing Staff Records</h2>
+            <p>View and manage registered nursing employees.</p>
+          </div>
+        </div>
+
+        <div class="staff-toolbar">
+
+          <input
+            type="search"
+            id="staff-search"
+            placeholder="Search by name or employee ID..."
+          >
+
+          <select id="staff-filter">
+            <option value="">All Staff</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+            <option value="On Leave">On Leave</option>
+          </select>
+
+        </div>
+
+        <div class="staff-table-wrapper">
+
+          <table class="staff-table">
+
+            <thead>
+              <tr>
+                <th>Employee ID</th>
+                <th>Full Name</th>
+                <th>Qualification</th>
+                <th>Registration No.</th>
+                <th>Department</th>
+                <th>Ward</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody id="staff-table-body">
+              <tr>
+                <td colspan="8">Loading nursing staff records...</td>
+              </tr>
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <script type="module" src="js/nursing_staff.js"></script>
+
+</body>
+</html>
