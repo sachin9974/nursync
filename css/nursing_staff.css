@@ -1,240 +1,109 @@
 
-/* Nursing Staff Page */
+/* =========================================
+   NURSYNC - NURSING STAFF PAGE
+   Premium Hospital Management UI
+========================================= */
 
+/* Main page */
+.dashboard-main {
+  min-width: 0;
+}
+
+.dashboard-header {
+  margin-bottom: 25px;
+}
+
+/* Summary cards */
 .staff-summary-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
-  margin-bottom: 25px;
+  margin-bottom: 28px;
 }
 
 .staff-summary-card {
   background: #ffffff;
-  border: 1px solid #e5eaf2;
-  border-radius: 12px;
-  padding: 22px;
-  box-shadow: 0 3px 12px rgba(20, 40, 80, 0.05);
+  border: 1px solid #e5edf6;
+  border-radius: 14px;
+  padding: 23px;
+  box-shadow: 0 4px 15px rgba(32, 66, 112, 0.05);
 }
 
 .staff-summary-card h3 {
-  color: #64748b;
+  color: #718096;
   font-size: 14px;
-  margin-bottom: 10px;
+  font-weight: 600;
+  margin: 0 0 12px;
 }
 
 .staff-summary-card p {
   color: #2456a6;
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 700;
   margin: 0;
 }
 
+/* Registration and records panels */
 .staff-panel {
-  background: #ffffff;
-  border: 1px solid #e5eaf2;
-  border-radius: 12px;
-  padding: 24px;
-  margin-bottom: 25px;
-  box-shadow: 0 3px 12px rgba(20, 40, 80, 0.04);
-}
-
-.staff-panel h2 {
-  color: #172b4d;
-  font-size: 20px;
-  margin-bottom: 8px;
-}
-
-.staff-panel p {
-  color: #64748b;
-  margin-bottom: 20px;
-}
-
-.staff-form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 18px;
-}
-
-.staff-form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.staff-form-group label {
-  color: #334155;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.staff-form-group input,
-.staff-form-group select {
   width: 100%;
-  padding: 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
   background: #ffffff;
-  color: #172b4d;
-  font-size: 14px;
-}
-
-.staff-form-group input:focus,
-.staff-form-group select:focus {
-  outline: none;
-  border-color: #2456a6;
-  box-shadow: 0 0 0 3px rgba(36, 86, 166, 0.1);
-}
-
-.staff-form-actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 22px;
-}
-
-.staff-form-actions button {
-  padding: 12px 22px;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-#save-staff-button {
-  background: #2456a6;
-  color: #ffffff;
-}
-
-#save-staff-button:hover {
-  background: #173f80;
-}
-
-.staff-toolbar {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  margin-bottom: 18px;
-}
-
-.staff-toolbar input,
-.staff-toolbar select {
-  padding: 11px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #ffffff;
-}
-
-.staff-table-wrapper {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.staff-table {
-  width: 100%;
-  border-collapse: collapse;
-  min-width: 750px;
-}
-
-.staff-table th,
-.staff-table td {
-  padding: 14px;
-  text-align: left;
-  border-bottom: 1px solid #e5eaf2;
-  font-size: 13px;
-}
-
-.staff-table th {
-  background: #f1f5fb;
-  color: #334155;
-  font-weight: 700;
-}
-
-.staff-table td {
-  color: #475569;
-}
-
-.staff-message {
-  margin-top: 15px;
-  font-size: 14px;
-}
-
-.staff-message.success {
-  color: #15803d;
-}
-
-.staff-message.error {
-  color: #dc2626;
-}
-
-@media (max-width: 768px) {
-  .staff-summary-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .staff-form-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .staff-toolbar {
-    flex-direction: column;
-  }
-  
-/* ===== Premium Nursing Staff Registration Form ===== */
-
-.staff-panel {
-  background: #ffffff;
-  border: 1px solid #e6edf5;
-  border-radius: 18px;
-  padding: 30px;
+  border: 1px solid #e4ebf4;
+  border-radius: 16px;
+  padding: 28px;
   margin-bottom: 28px;
-  box-shadow: 0 8px 28px rgba(30, 64, 120, 0.06);
+  box-shadow: 0 5px 20px rgba(32, 66, 112, 0.05);
 }
 
 .staff-panel h2 {
-  font-size: 22px;
+  color: #18345d;
+  font-size: 21px;
   font-weight: 700;
-  color: #17345f;
-  margin-bottom: 8px;
+  margin: 0 0 8px;
 }
 
 .staff-panel > p {
-  color: #7b8798;
+  color: #8491a3;
   font-size: 14px;
-  margin-bottom: 28px;
+  margin: 0 0 26px;
 }
 
+/* Registration form grid */
 .staff-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: 22px 24px;
 }
 
 .staff-form-group {
   display: flex;
   flex-direction: column;
   gap: 9px;
+  min-width: 0;
 }
 
 .staff-form-group label {
-  font-size: 14px;
-  font-weight: 600;
   color: #344563;
+  font-size: 13px;
+  font-weight: 650;
 }
 
+/* Input and select fields */
 .staff-form-group input,
 .staff-form-group select {
   width: 100%;
-  min-height: 48px;
-  padding: 12px 15px;
+  height: 49px;
+  padding: 0 15px;
   border: 1px solid #dce5f0;
-  border-radius: 10px;
-  background: #f8fbff;
-  color: #243b5a;
+  border-radius: 9px;
+  background-color: #f8fbff;
+  color: #253b59;
+  font-family: inherit;
   font-size: 14px;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
 
 .staff-form-group input::placeholder {
-  color: #a0adbd;
+  color: #a1adbc;
 }
 
 .staff-form-group input:hover,
@@ -246,38 +115,41 @@
 .staff-form-group select:focus {
   outline: none;
   background: #ffffff;
-  border-color: #3678ce;
-  box-shadow: 0 0 0 4px rgba(54, 120, 206, 0.10);
+  border-color: #3578ca;
+  box-shadow: 0 0 0 3px rgba(53, 120, 202, 0.12);
 }
 
+/* Form buttons */
 .staff-form-actions {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-top: 30px;
+  gap: 13px;
+  margin-top: 28px;
   padding-top: 22px;
   border-top: 1px solid #edf1f6;
 }
 
 .staff-form-actions button {
   min-height: 46px;
-  padding: 0 25px;
-  border-radius: 10px;
+  padding: 0 24px;
+  border-radius: 9px;
+  font-family: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
-  transition: 0.2s ease;
+  transition: all 0.2s ease;
 }
 
 #save-staff-button {
   background: #2868bd;
   color: #ffffff;
   border: 1px solid #2868bd;
-  box-shadow: 0 4px 12px rgba(40, 104, 189, 0.18);
+  box-shadow: 0 4px 10px rgba(40, 104, 189, 0.16);
 }
 
 #save-staff-button:hover {
   background: #1c5199;
+  border-color: #1c5199;
   transform: translateY(-1px);
 }
 
@@ -291,21 +163,115 @@
   background: #e5edf7;
 }
 
+/* Form messages */
 .staff-message {
   margin-top: 16px;
   padding: 12px 15px;
   border-radius: 9px;
+  font-size: 13px;
 }
 
-@media (max-width: 768px) {
+.staff-message.success {
+  color: #167344;
+  background: #eaf8f0;
+}
+
+.staff-message.error {
+  color: #b42318;
+  background: #fff0ef;
+}
+
+/* Staff records toolbar */
+.staff-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 13px;
+  margin-bottom: 20px;
+}
+
+.staff-toolbar input,
+.staff-toolbar select {
+  min-height: 43px;
+  padding: 0 13px;
+  border: 1px solid #dce5f0;
+  border-radius: 9px;
+  background: #f8fbff;
+  color: #344563;
+  font-size: 13px;
+}
+
+/* Records table */
+.staff-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e8eef5;
+  border-radius: 10px;
+}
+
+.staff-table {
+  width: 100%;
+  min-width: 800px;
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+.staff-table th {
+  padding: 15px 13px;
+  background: #f1f6fc;
+  color: #344563;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.staff-table td {
+  padding: 15px 13px;
+  border-top: 1px solid #edf1f6;
+  color: #53647b;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.staff-table tbody tr:hover {
+  background: #f8fbff;
+}
+
+/* Responsive design */
+@media (max-width: 900px) {
+  .staff-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .staff-panel {
-    padding: 20px 16px;
-    border-radius: 14px;
+    padding: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  .staff-summary-grid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .staff-summary-card {
+    padding: 18px;
+  }
+
+  .staff-panel {
+    padding: 18px 15px;
+    border-radius: 12px;
+  }
+
+  .staff-panel h2 {
+    font-size: 19px;
   }
 
   .staff-form-grid {
     grid-template-columns: 1fr;
-    gap: 18px;
+    gap: 17px;
   }
 
   .staff-form-actions {
@@ -316,10 +282,14 @@
   .staff-form-actions button {
     width: 100%;
   }
-}
 
+  .staff-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
 
-  .staff-panel {
-    padding: 16px;
+  .staff-toolbar input,
+  .staff-toolbar select {
+    width: 100%;
   }
 }
