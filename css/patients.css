@@ -1,0 +1,253 @@
+
+.patients-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.patients-welcome {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  background: linear-gradient(110deg, #2456A6, #A9D4F5);
+  color: white;
+  border-radius: 14px;
+}
+
+.patients-welcome h2 {
+  font-size: 23px;
+}
+
+.patients-welcome p {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.patient-total {
+  min-width: 125px;
+  padding: 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18);
+  text-align: center;
+}
+
+.patient-total span,
+.patient-total strong {
+  display: block;
+}
+
+.patient-total span {
+  font-size: 12px;
+}
+
+.patient-total strong {
+  margin-top: 7px;
+  font-size: 28px;
+}
+
+.patient-form-section,
+.patient-list-section {
+  padding: 24px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.section-heading,
+.patient-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.section-heading h2,
+.patient-list-header h2 {
+  color: var(--deep-navy);
+  font-size: 19px;
+}
+
+.section-heading p,
+.patient-list-header p {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group label {
+  color: var(--deep-navy);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.form-group input,
+.form-group select,
+#patient-search {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+#patient-search:focus {
+  border-color: var(--royal-blue);
+  box-shadow: 0 0 0 3px rgba(36, 86, 166, 0.1);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.primary-button,
+.secondary-button {
+  min-height: 42px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary-button {
+  border: 1px solid var(--royal-blue);
+  background: var(--royal-blue);
+  color: white;
+}
+
+.primary-button:hover {
+  background: var(--deep-navy);
+}
+
+.primary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.secondary-button {
+  border: 1px solid var(--border);
+  background: white;
+  color: var(--text);
+}
+
+.form-message {
+  margin-top: 14px;
+  font-size: 13px;
+}
+
+.form-message.success {
+  color: #16834A;
+}
+
+.form-message.error,
+.error-message {
+  color: #C0392B;
+}
+
+#patient-search {
+  max-width: 300px;
+}
+
+.patient-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.patient-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.patient-table th,
+.patient-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 13px;
+}
+
+.patient-table th {
+  background: #F3F8FE;
+  color: var(--deep-navy);
+  font-weight: 700;
+}
+
+.patient-table td {
+  color: var(--text);
+}
+
+.patient-state {
+  padding: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 800px) {
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .patient-list-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  #patient-search {
+    max-width: none;
+  }
+}
+
+@media (max-width: 550px) {
+  .patients-welcome {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .patient-total {
+    width: 100%;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .patient-form-section,
+  .patient-list-section {
+    padding: 17px;
+  }
+
+  .form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .primary-button,
+  .secondary-button {
+    width: 100%;
+  }
+}
