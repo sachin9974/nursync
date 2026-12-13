@@ -12,7 +12,16 @@ async function initializeApp() {
 
     const profile = await getProfile();
 
-    if (!profile || profile.role !== "super_admin") {
+    const allowedRoles = [
+      "super_admin",
+      "hospital_admin",
+      "hr_manager",
+      "nursing_superintendent",
+      "deputy_superintendent",
+      "nursing_supervisor"
+    ];
+
+    if (!profile || !allowedRoles.includes(profile.role)) {
       await logout();
       window.location.replace("login.html");
       return;
@@ -22,7 +31,6 @@ async function initializeApp() {
 
   } catch (error) {
     console.error("Application initialization failed:", error);
-    await logout().catch(() => {});
     window.location.replace("login.html");
   }
 }
