@@ -66,13 +66,6 @@ function addCell(row, text) {
     return cell;
 }
 
-function createOption(value, label) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
-    return option;
-}
-
 function formatDate(date) {
     if (!date) return "—";
 
@@ -104,7 +97,7 @@ function formatStatus(status) {
 }
 
 // =====================================
-// HR ID CREATION
+// HR TEMPORARY ID RESERVATION
 // =====================================
 
 const employeeIdForm = $("employee-id-form");
@@ -130,10 +123,7 @@ employeeIdForm?.addEventListener("submit", async event => {
     const email = value("staff-email").toLowerCase();
     const mobile = value("staff-mobile");
 
-    const validId =
-        /^TEMP-NUR-[A-Z0-9]+-[0-9]{2}-[0-9]{4}$/.test(employeeId);
-
-    if (!validId) {
+    if (!/^TEMP-NUR-[A-Z0-9]+-[0-9]{2}-[0-9]{4}$/.test(employeeId)) {
         showMessage(
             "Invalid ID format. Example: TEMP-NUR-AMD-26-0001",
             "error"
@@ -149,7 +139,7 @@ employeeIdForm?.addEventListener("submit", async event => {
         return;
     }
 
-    if (!email || !email.includes("@")) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         showMessage("Enter a valid email address.", "error");
         return;
     }
@@ -157,12 +147,54 @@ employeeIdForm?.addEventListener("submit", async event => {
     createIdButton.disabled = true;
     createIdButton.textContent = "Please Wait...";
 
+    showMessage("Creating temporary Employee ID reservation...", "info");
+
     try {
-        // Secure reservation backend is not connected yet.
-        // Do not create incomplete Auth or nursing_staff records.
+        const { data, error } = await supabase.functions.invoke(
+            "hr-reserve-employee-id",
+            {
+                body: {
+                    temp_employee_id: employeeId,
+                    email,
+                    mobile_number: mobile
+                }
+            }
+        );
+
+        if (error) {
+            let errorMessage = error.message || "Reservation failed.";
+
+            try {
+                if (error.context instanceof Response) {
+                    const responseData = await error.context.json();
+                    errorMessage =
+                        responseData.error || errorMessage;
+                }
+            } catch {
+                // Keep the original error message.
+            }
+
+            throw new Error(errorMessage);
+        }
+
+        if (!data?.success) {
+            throw new Error(
+                data?.error || "Unable to reserve Employee ID."
+            );
+        }
 
         showMessage(
-            "The secure Employee ID reservation service is not connected yet. Your information has not been saved. Backend setup is required before ID creation.",
+            `Success! Temporary Employee ID ${employeeId} has been reserved. Staff account and profile have not been created yet. Email invitation is not active yet.`,
+            "success"
+        );
+
+        employeeIdForm.reset();
+
+    } catch (error) {
+        console.error("Employee ID reservation error:", error);
+
+        showMessage(
+            error.message || "Unable to reserve Employee ID. Please try again.",
             "error"
         );
 
@@ -301,7 +333,7 @@ async function renderStaff() {
     if (!filtered.length) {
         const row = document.createElement("tr");
         const cell = addCell(row, "No nursing staff records found.");
-        cell.colSpan = 8;
+        cell.colSpan = 9;
         tbody.appendChild(row);
         return;
     }
@@ -358,6 +390,8 @@ async function renderStaff() {
         status.classList.add(
             `status-${normalizeStatus(staff.employment_status)}`
         );
+
+        addCell(row, "—");
 
         tbody.appendChild(row);
     }
@@ -443,6 +477,7 @@ function renderDocumentCard(doc) {
     );
 
     preview.href = "#";
+
     preview.addEventListener("click", async event => {
         event.preventDefault();
 
