@@ -2,30 +2,7 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
 
-// ==========================================
-// NURSYNC - STAFF PROFILE MANAGEMENT
-// ==========================================
-
 const $ = id => document.getElementById(id);
-
-const adminName = $("admin-name");
-const adminRole = $("admin-role");
-const logoutButton = $("logout-button");
-
-const staffForm = $("staff-form");
-const saveButton = $("save-staff-button");
-const messageBox = $("staff-message");
-
-const departmentSelect = $("department-id");
-const wardSelect = $("ward-id");
-
-const totalStaff = $("total-staff");
-const activeStaff = $("active-staff");
-const inactiveStaff = $("inactive-staff");
-
-const searchInput = $("staff-search");
-const filterSelect = $("staff-filter");
-const tableBody = $("staff-table-body");
 
 const managerRoles = [
     "super_admin",
@@ -40,52 +17,46 @@ let allStaff = [];
 let allDepartments = [];
 let allWards = [];
 
-const fieldIds = [
-    "employee-id",
-    "full-name",
-    "date-of-birth",
-    "gender",
-    "blood-group",
-    "mobile-number",
-    "email",
-    "address",
-    "qualification",
-    "experience-years",
-    "registration-number",
-    "registration-authority",
-    "registration-expiry-date",
-    "designation",
-    "joining-date",
-    "employment-type",
-    "emergency-contact-name",
-    "emergency-contact-relationship",
-    "emergency-contact-number",
-    "profile-photo-url"
-];
+const staffForm = $("staff-form");
+const saveButton = $("save-staff-button");
+const messageBox = $("staff-message");
+const departmentSelect = $("department-id");
+const wardSelect = $("ward-id");
+const photoInput = $("staff-photo");
+const photoPreview = $("staff-photo-preview");
 
-function value(id) {
-    return $(id)?.value?.trim() || "";
-}
+const value = id => $(id)?.value?.trim() || "";
 
 function showMessage(message, type = "info") {
     if (!messageBox) return;
-
     messageBox.textContent = message;
     messageBox.className = `staff-message ${type}`;
 }
 
 function clearMessage() {
     if (!messageBox) return;
-
     messageBox.textContent = "";
     messageBox.className = "staff-message";
 }
 
-function addCell(row, content) {
-    const cell = document.createElement("td");
-    cell.textContent = content ?? "—";
-    row.appendChild(cell);
-    return cell;
+function formatStatus(status) {
+    return ({
+        active: "Active",
+        inactive: "Inactive",
+        on_leave: "On Leave",
+        left: "Left Hospital",
+        retired: "Retired"
+    })[status] || status || "Active";
+}
+
+function normalizeStatus(status) {
+    const aliases = {
+        "on leave": "on_leave",
+        "left hospital": "left"
+    };
+
+    const normalized = (status || "active").toLowerCase().trim();
+    return aliases[normalized] || normalized;
 }
 
 function createOption(value, label) {
@@ -95,37 +66,82 @@ function createOption(value, label) {
     return option;
 }
 
-function formatStatus(status) {
-    const labels = {
-        active: "Active",
-        inactive: "Inactive",
-        on_leave: "On Leave",
-        left: "Left Hospital",
-        retired: "Retired"
-    };
-
-    return labels[status] || status || "Active";
+function addCell(row, content) {
+    const cell = document.createElement("td");
+    cell.textContent = content ?? "—";
+    row.appendChild(cell);
+    return cell;
 }
 
-function normalizeStatus(status) {
-    const value = (status || "active").toLowerCase().trim();
+// =====================================
+// PHOTO PREVIEW
+// =====================================
 
-    const aliases = {
-        "on leave": "on_leave",
-        "left hospital": "left"
+photoInput?.addEventListener("change", () => {
+    const file = photoInput.files?.[0];
+
+    if (!file) return;
+
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowed.includes(file.type) || file.size > 5 * 1024 * 1024) {
+        photoInput.value = "";
+        showMessage("Select JPG, PNG or WEBP image under 5 MB.", "error");
+        return;
+    }
+
+    if (photoPreview) {
+        photoPreview.src = URL.createObjectURL(file);
+        photoPreview.style.display = "block";
+    }
+
+    clearMessage();
+});
+
+// =====================================
+// PHOTO UPLOAD
+// =====================================
+
+async function uploadStaffPhoto(staffId) {
+    const file = photoInput?.files?.[0];
+
+    if (!file) return null;
+
+    const extensions = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp"
     };
 
-    return aliases[value] || value;
+    const extension = extensions[file.type];
+
+    if (!extension || file.size > 5 * 1024 * 1024) {
+        throw new Error("Invalid photo. Maximum size is 5 MB.");
+    }
+
+    const path =
+        `${currentProfile.hospital_id}/${staffId}/${crypto.randomUUID()}.${extension}`;
+
+    const { error } = await supabase.storage
+        .from("staff-photos")
+        .upload(path, file, {
+            contentType: file.type,
+            upsert: false
+        });
+
+    if (error) throw error;
+
+    return path;
 }
 
-// ==========================================
-// DEPARTMENTS
-// ==========================================
+// =====================================
+// LOAD DEPARTMENTS
+// =====================================
 
 async function loadDepartments() {
     const { data, error } = await supabase
         .from("departments")
-        .select("id, name")
+        .select("id,name")
         .eq("hospital_id", currentProfile.hospital_id)
         .order("name");
 
@@ -133,27 +149,20 @@ async function loadDepartments() {
 
     allDepartments = data || [];
 
-    if (!departmentSelect) return;
-
-    departmentSelect.replaceChildren(
-        createOption("", "Select Department")
+    departmentSelect?.replaceChildren(
+        createOption("", "Select Department"),
+        ...allDepartments.map(d => createOption(d.id, d.name))
     );
-
-    allDepartments.forEach(department => {
-        departmentSelect.appendChild(
-            createOption(department.id, department.name)
-        );
-    });
 }
 
-// ==========================================
-// WARDS
-// ==========================================
+// =====================================
+// LOAD WARDS
+// =====================================
 
 async function loadWards() {
     const { data, error } = await supabase
         .from("wards")
-        .select("id, ward_name, department_id")
+        .select("id,ward_name,department_id")
         .eq("hospital_id", currentProfile.hospital_id)
         .order("ward_name");
 
@@ -166,70 +175,35 @@ async function loadWards() {
 function renderWardOptions() {
     if (!wardSelect) return;
 
-    const selectedDepartment = departmentSelect?.value || "";
+    const departmentId = departmentSelect?.value || "";
 
-    const filtered = allWards.filter(ward =>
-        !selectedDepartment ||
-        ward.department_id === selectedDepartment
+    const wards = allWards.filter(w =>
+        !departmentId || w.department_id === departmentId
     );
 
     wardSelect.replaceChildren(
-        createOption("", "Select Ward")
+        createOption("", "Select Ward"),
+        ...wards.map(w => createOption(w.id, w.ward_name))
     );
-
-    filtered.forEach(ward => {
-        wardSelect.appendChild(
-            createOption(ward.id, ward.ward_name)
-        );
-    });
 }
 
-// ==========================================
-// STAFF RECORDS
-// ==========================================
+departmentSelect?.addEventListener("change", renderWardOptions);
+
+// =====================================
+// LOAD STAFF
+// =====================================
 
 async function loadStaff() {
-    if (tableBody) {
-        tableBody.replaceChildren();
-
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-
-        cell.colSpan = 8;
-        cell.textContent = "Loading staff records...";
-
-        row.appendChild(cell);
-        tableBody.appendChild(row);
-    }
-
     const { data, error } = await supabase
         .from("nursing_staff")
         .select(`
-            id,
-            employee_id,
-            full_name,
-            date_of_birth,
-            gender,
-            blood_group,
-            mobile_number,
-            email,
-            address,
-            qualification,
-            experience_years,
-            registration_number,
-            registration_authority,
-            registration_expiry_date,
-            department_id,
-            ward_id,
-            designation,
-            joining_date,
-            employment_type,
-            employment_status,
-            emergency_contact_name,
-            emergency_contact_relationship,
-            emergency_contact_number,
-            profile_photo_url,
-            created_at
+            id,employee_id,full_name,date_of_birth,gender,blood_group,
+            mobile_number,email,address,qualification,experience_years,
+            registration_number,registration_authority,
+            registration_expiry_date,department_id,ward_id,designation,
+            joining_date,employment_type,employment_status,
+            emergency_contact_name,emergency_contact_relationship,
+            emergency_contact_number,profile_photo_url,created_at
         `)
         .eq("hospital_id", currentProfile.hospital_id)
         .order("created_at", { ascending: false })
@@ -241,118 +215,97 @@ async function loadStaff() {
     renderStaff();
 }
 
-// ==========================================
+// =====================================
 // RENDER STAFF
-// ==========================================
+// =====================================
 
 function renderStaff() {
-    if (!tableBody) return;
+    const tbody = $("staff-table-body");
+    if (!tbody) return;
 
-    tableBody.replaceChildren();
+    tbody.replaceChildren();
 
-    const searchTerm = searchInput?.value.trim().toLowerCase() || "";
-    const selectedStatus = filterSelect?.value || "";
+    const search = value("staff-search").toLowerCase();
+    const status = value("staff-filter");
 
-    const filteredStaff = allStaff.filter(staff => {
+    const filtered = allStaff.filter(staff => {
         const matchesSearch = [
             staff.full_name,
             staff.employee_id,
             staff.registration_number,
             staff.mobile_number,
             staff.designation
-        ].some(item =>
-            (item || "").toLowerCase().includes(searchTerm)
-        );
+        ].some(v => (v || "").toLowerCase().includes(search));
 
         const matchesStatus =
-            !selectedStatus ||
-            normalizeStatus(staff.employment_status) === selectedStatus;
+            !status || normalizeStatus(staff.employment_status) === status;
 
         return matchesSearch && matchesStatus;
     });
 
-    if (totalStaff) {
-        totalStaff.textContent = allStaff.length;
-    }
+    $("total-staff").textContent = allStaff.length;
+    $("active-staff").textContent = allStaff.filter(
+        s => normalizeStatus(s.employment_status) === "active"
+    ).length;
+    $("inactive-staff").textContent = allStaff.filter(
+        s => normalizeStatus(s.employment_status) === "inactive"
+    ).length;
 
-    if (activeStaff) {
-        activeStaff.textContent = allStaff.filter(
-            staff => normalizeStatus(staff.employment_status) === "active"
-        ).length;
-    }
-
-    if (inactiveStaff) {
-        inactiveStaff.textContent = allStaff.filter(
-            staff => normalizeStatus(staff.employment_status) === "inactive"
-        ).length;
-    }
-
-    if (!filteredStaff.length) {
+    if (!filtered.length) {
         const row = document.createElement("tr");
-        const cell = document.createElement("td");
-
+        const cell = addCell(row, "No nursing staff records found.");
         cell.colSpan = 8;
-        cell.textContent = "No nursing staff records found.";
-
-        row.appendChild(cell);
-        tableBody.appendChild(row);
+        tbody.appendChild(row);
         return;
     }
 
-    filteredStaff.forEach(staff => {
+    filtered.forEach(staff => {
         const row = document.createElement("tr");
 
         addCell(row, staff.employee_id);
         addCell(row, staff.full_name);
         addCell(row, staff.qualification);
+
         addCell(row, staff.registration_number);
 
-        const department = allDepartments.find(
-            item => item.id === staff.department_id
+        addCell(row,
+            allDepartments.find(d => d.id === staff.department_id)?.name
         );
 
-        const ward = allWards.find(
-            item => item.id === staff.ward_id
+        addCell(row,
+            allWards.find(w => w.id === staff.ward_id)?.ward_name
         );
 
-        addCell(row, department?.name || "—");
-        addCell(row, ward?.ward_name || "—");
-
-        const statusCell = addCell(
-            row,
+        const statusCell = addCell(row,
             formatStatus(normalizeStatus(staff.employment_status))
         );
 
         statusCell.classList.add("staff-status-cell");
 
         const actionCell = document.createElement("td");
-
         const editButton = document.createElement("button");
+
         editButton.type = "button";
         editButton.textContent = "Edit";
         editButton.className = "staff-edit-button";
 
-        editButton.addEventListener("click", () => {
-            editStaff(staff);
-        });
+        editButton.addEventListener("click", () => editStaff(staff));
 
         actionCell.appendChild(editButton);
         row.appendChild(actionCell);
-
-        tableBody.appendChild(row);
+        tbody.appendChild(row);
     });
 }
 
-// ==========================================
-// GET FORM DATA
-// ==========================================
+// =====================================
+// FORM DATA
+// =====================================
 
 function getStaffFormData() {
     const experience = value("experience-years");
 
     return {
         hospital_id: currentProfile.hospital_id,
-
         employee_id: value("employee-id"),
         full_name: value("full-name"),
 
@@ -369,8 +322,7 @@ function getStaffFormData() {
 
         registration_number: value("registration-number") || null,
         registration_authority: value("registration-authority") || null,
-        registration_expiry_date:
-            value("registration-expiry-date") || null,
+        registration_expiry_date: value("registration-expiry-date") || null,
 
         department_id: departmentSelect?.value || null,
         ward_id: wardSelect?.value || null,
@@ -379,41 +331,29 @@ function getStaffFormData() {
         joining_date: value("joining-date") || null,
         employment_type: value("employment-type") || null,
 
-        employment_status: normalizeStatus(
-            $("employment-status")?.value || "active"
-        ),
+        employment_status: normalizeStatus(value("employment-status")),
 
-        emergency_contact_name:
-            value("emergency-contact-name") || null,
-
+        emergency_contact_name: value("emergency-contact-name") || null,
         emergency_contact_relationship:
             value("emergency-contact-relationship") || null,
-
-        emergency_contact_number:
-            value("emergency-contact-number") || null,
-
-        profile_photo_url: value("profile-photo-url") || null
+        emergency_contact_number: value("emergency-contact-number") || null
     };
 }
 
-// ==========================================
-// REGISTER / UPDATE STAFF
-// ==========================================
+// =====================================
+// SAVE STAFF
+// =====================================
 
 staffForm?.addEventListener("submit", async event => {
     event.preventDefault();
+    clearMessage();
 
     if (!currentProfile) return;
-
-    clearMessage();
 
     const staffData = getStaffFormData();
 
     if (!staffData.employee_id || !staffData.full_name) {
-        showMessage(
-            "Employee ID and Full Name are required.",
-            "error"
-        );
+        showMessage("Employee ID and Full Name are required.", "error");
         return;
     }
 
@@ -422,20 +362,7 @@ staffForm?.addEventListener("submit", async event => {
         (!Number.isFinite(staffData.experience_years) ||
             staffData.experience_years < 0)
     ) {
-        showMessage("Enter valid experience in years.", "error");
-        return;
-    }
-
-    const allowedStatuses = [
-        "active",
-        "inactive",
-        "on_leave",
-        "left",
-        "retired"
-    ];
-
-    if (!allowedStatuses.includes(staffData.employment_status)) {
-        showMessage("Invalid employment status.", "error");
+        showMessage("Enter valid experience years.", "error");
         return;
     }
 
@@ -444,6 +371,7 @@ staffForm?.addEventListener("submit", async event => {
 
     try {
         const editId = staffForm.dataset.editId;
+        let staffId = editId;
 
         if (editId) {
             const { error } = await supabase
@@ -454,58 +382,69 @@ staffForm?.addEventListener("submit", async event => {
 
             if (error) throw error;
 
-            showMessage(
-                "Staff profile updated successfully.",
-                "success"
-            );
-
         } else {
-            const { error } = await supabase
+            const { data, error } = await supabase
                 .from("nursing_staff")
-                .insert(staffData);
+                .insert(staffData)
+                .select("id")
+                .single();
 
             if (error) throw error;
 
-            showMessage(
-                "Staff profile registered successfully.",
-                "success"
-            );
+            staffId = data.id;
         }
+
+        // Upload selected photo
+        const photoPath = await uploadStaffPhoto(staffId);
+
+        if (photoPath) {
+            const { error } = await supabase
+                .from("nursing_staff")
+                .update({ profile_photo_url: photoPath })
+                .eq("id", staffId)
+                .eq("hospital_id", currentProfile.hospital_id);
+
+            if (error) throw error;
+        }
+
+        showMessage(
+            editId ? "Staff profile updated successfully." :
+                     "Staff registered successfully.",
+            "success"
+        );
 
         staffForm.reset();
         delete staffForm.dataset.editId;
 
-        saveButton.textContent = "Register Staff";
+        if (photoPreview) {
+            photoPreview.removeAttribute("src");
+            photoPreview.style.display = "none";
+        }
 
-        renderWardOptions();
+        saveButton.textContent = "Register Staff";
 
         await loadStaff();
 
     } catch (error) {
         console.error("Staff save error:", error);
-
-        showMessage(
-            error.message || "Unable to save staff profile.",
-            "error"
-        );
+        showMessage(error.message || "Unable to save staff.", "error");
 
     } finally {
         saveButton.disabled = false;
-
         if (!staffForm.dataset.editId) {
             saveButton.textContent = "Register Staff";
         }
     }
 });
 
-// ==========================================
-// EDIT STAFF PROFILE
-// ==========================================
+// =====================================
+// EDIT STAFF
+// =====================================
 
 function editStaff(staff) {
     staffForm.dataset.editId = staff.id;
 
-    const values = {
+    const fields = {
         "employee-id": staff.employee_id,
         "full-name": staff.full_name,
         "date-of-birth": staff.date_of_birth,
@@ -529,77 +468,62 @@ function editStaff(staff) {
         "profile-photo-url": staff.profile_photo_url
     };
 
-    Object.entries(values).forEach(([id, fieldValue]) => {
-        const element = $(id);
-
-        if (element) {
-            element.value = fieldValue ?? "";
-        }
+    Object.entries(fields).forEach(([id, val]) => {
+        if ($(id)) $(id).value = val ?? "";
     });
 
-    if (departmentSelect) {
-        departmentSelect.value = staff.department_id || "";
-    }
+    if (departmentSelect) departmentSelect.value = staff.department_id || "";
 
     renderWardOptions();
 
-    if (wardSelect) {
-        wardSelect.value = staff.ward_id || "";
-    }
+    if (wardSelect) wardSelect.value = staff.ward_id || "";
+
+    if (photoInput) photoInput.value = "";
 
     saveButton.textContent = "Update Staff";
-
     clearMessage();
 
-    staffForm.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-    });
+    staffForm.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-// ==========================================
-// EVENTS
-// ==========================================
+// =====================================
+// SEARCH AND FILTER
+// =====================================
 
-departmentSelect?.addEventListener("change", renderWardOptions);
-
-searchInput?.addEventListener("input", renderStaff);
-filterSelect?.addEventListener("change", renderStaff);
+$("staff-search")?.addEventListener("input", renderStaff);
+$("staff-filter")?.addEventListener("change", renderStaff);
 
 staffForm?.addEventListener("reset", () => {
     delete staffForm.dataset.editId;
     clearMessage();
 
-    if (saveButton) {
-        saveButton.textContent = "Register Staff";
+    if (saveButton) saveButton.textContent = "Register Staff";
+
+    if (photoPreview) {
+        photoPreview.removeAttribute("src");
+        photoPreview.style.display = "none";
     }
 
     setTimeout(renderWardOptions, 0);
 });
 
-// ==========================================
+// =====================================
 // LOGOUT
-// ==========================================
+// =====================================
 
-logoutButton?.addEventListener("click", async () => {
-    logoutButton.disabled = true;
-    logoutButton.textContent = "Signing out...";
-
+$("logout-button")?.addEventListener("click", async () => {
     try {
         await logout();
         window.location.replace("login.html");
-
     } catch (error) {
-        console.error("Logout error:", error);
-
-        logoutButton.disabled = false;
-        logoutButton.textContent = "Sign Out";
+        console.error(error);
+        showMessage("Unable to sign out.", "error");
     }
 });
 
-// ==========================================
-// PAGE INITIALIZATION
-// ==========================================
+// =====================================
+// INITIALIZE
+// =====================================
 
 async function initializeStaffPage() {
     try {
@@ -612,17 +536,14 @@ async function initializeStaffPage() {
 
         const profile = await getProfile();
 
-        if (!profile || !profile.is_active) {
+        if (!profile || profile.is_active === false) {
             await logout();
             window.location.replace("login.html");
             return;
         }
 
         if (!managerRoles.includes(profile.role)) {
-            showMessage(
-                "You do not have permission to manage nursing staff.",
-                "error"
-            );
+            showMessage("You do not have permission to manage nursing staff.", "error");
             return;
         }
 
@@ -632,28 +553,15 @@ async function initializeStaffPage() {
 
         currentProfile = profile;
 
-        if (adminName) {
-            adminName.textContent = profile.full_name || "Admin";
-        }
+        $("admin-name").textContent = profile.full_name || "Admin";
+        $("admin-role").textContent = profile.role.replaceAll("_", " ");
 
-        if (adminRole) {
-            adminRole.textContent = profile.role.replaceAll("_", " ");
-        }
-
-        await Promise.all([
-            loadDepartments(),
-            loadWards()
-        ]);
-
+        await Promise.all([loadDepartments(), loadWards()]);
         await loadStaff();
 
     } catch (error) {
-        console.error("Staff initialization error:", error);
-
-        showMessage(
-            error.message || "Unable to initialize Nursing Staff page.",
-            "error"
-        );
+        console.error("Initialization error:", error);
+        showMessage(error.message || "Unable to load Nursing Staff.", "error");
     }
 }
 
