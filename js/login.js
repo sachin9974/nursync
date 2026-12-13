@@ -1,5 +1,5 @@
 
-import { login, getProfile, logout } from "./auth.js";
+import { login, getProfile } from "./auth.js";
 
 const loginForm = document.getElementById("login-form");
 const loginButton = document.getElementById("login-button");
@@ -45,22 +45,19 @@ loginForm.addEventListener("submit", async (event) => {
     window.location.replace("dashboard.html");
 
   } catch (error) {
-    console.error("Login error:", error);
+    console.error("Login diagnostic:", error);
 
-    await logout().catch(() => {});
+    const message =
+      error?.message || error?.details || "Unknown error";
 
-    const errorMessage = error?.message || "Unknown error";
-
-    if (errorMessage.includes("Invalid login credentials")) {
+    if (message.includes("Invalid login credentials")) {
       showMessage("Incorrect email or password.");
-    } else if (errorMessage.includes("Failed to fetch")) {
-      showMessage("Network error. Check Supabase connection.");
-    } else if (errorMessage.includes("PROFILE_NOT_FOUND")) {
-      showMessage("Login succeeded, but user profile was not found.");
-    } else if (errorMessage.includes("ACCOUNT_INACTIVE")) {
+    } else if (message.includes("PROFILE_NOT_FOUND")) {
+      showMessage("Profile not found. Contact administrator.");
+    } else if (message.includes("ACCOUNT_INACTIVE")) {
       showMessage("Your account is inactive.");
     } else {
-      showMessage("Login error: " + errorMessage);
+      showMessage("Login verification failed: " + message);
     }
 
     loginButton.disabled = false;
