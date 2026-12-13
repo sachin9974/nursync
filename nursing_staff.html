@@ -15,7 +15,6 @@
 
 <div class="dashboard-layout">
 
-    <!-- SIDEBAR -->
     <aside class="sidebar">
         <div class="sidebar-brand">
             <h2>NurSync</h2>
@@ -39,7 +38,6 @@
         </button>
     </aside>
 
-    <!-- MAIN CONTENT -->
     <main class="dashboard-main">
 
         <header class="dashboard-header">
@@ -81,8 +79,8 @@
                 <div>
                     <h2>Create Employee ID</h2>
                     <p>
-                        Create a temporary employee ID for
-                        nursing staff onboarding.
+                        Reserve a temporary employee ID for nursing
+                        staff onboarding.
                     </p>
                 </div>
             </div>
@@ -112,9 +110,7 @@
                             autocomplete="off"
                             required>
 
-                        <small>
-                            Assigned by authorized HR only.
-                        </small>
+                        <small>Assigned by authorized HR only.</small>
                     </div>
 
                     <div class="form-group">
@@ -163,14 +159,10 @@
                 <div class="notification-item">
                     <div>
                         <strong>Email Notification</strong>
-                        <p>
-                            Employee ID and secure account setup link.
-                        </p>
+                        <p>Employee ID and secure account setup link.</p>
                     </div>
 
-                    <span class="notification-status">
-                        Planned
-                    </span>
+                    <span class="notification-status">Planned</span>
                 </div>
 
                 <div class="notification-item">
@@ -188,6 +180,60 @@
 
         </section>
 
+        <!-- RESERVED EMPLOYEE IDS -->
+        <section
+            class="staff-panel"
+            id="reserved-employee-ids-panel">
+
+            <div class="staff-panel-header">
+                <div>
+                    <h2>Reserved Employee IDs</h2>
+                    <p>
+                        View temporary IDs reserved by HR for staff
+                        onboarding.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    id="refresh-reservations-button">
+                    Refresh
+                </button>
+            </div>
+
+            <div
+                id="reservation-message"
+                class="staff-message"
+                role="status"
+                aria-live="polite">
+            </div>
+
+            <div class="staff-table-wrapper">
+
+                <table class="staff-table">
+
+                    <thead>
+                        <tr>
+                            <th>Temporary Employee ID</th>
+                            <th>Email</th>
+                            <th>Mobile</th>
+                            <th>Status</th>
+                            <th>Reserved On</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="reservations-table-body">
+                        <tr>
+                            <td colspan="5">Loading reservations...</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
         <!-- DOCUMENT VERIFICATION -->
         <section
             class="staff-panel"
@@ -197,14 +243,12 @@
                 <div>
                     <h2>Document Verification</h2>
                     <p>
-                        Review nursing staff documents and
-                        approve or request corrections.
+                        Review nursing staff documents and approve
+                        or request corrections.
                     </p>
                 </div>
 
-                <span id="pending-document-count">
-                    0 Pending
-                </span>
+                <span id="pending-document-count">0 Pending</span>
             </div>
 
             <div
