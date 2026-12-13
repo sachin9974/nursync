@@ -4,7 +4,6 @@
    Premium Hospital Management UI
 ========================================= */
 
-/* Main page */
 .dashboard-main {
   min-width: 0;
 }
@@ -13,7 +12,8 @@
   margin-bottom: 25px;
 }
 
-/* Summary cards */
+/* SUMMARY CARDS */
+
 .staff-summary-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -22,11 +22,11 @@
 }
 
 .staff-summary-card {
-  background: #ffffff;
+  background: #fff;
   border: 1px solid #e5edf6;
   border-radius: 14px;
   padding: 23px;
-  box-shadow: 0 4px 15px rgba(32, 66, 112, 0.05);
+  box-shadow: 0 4px 15px rgba(32,66,112,.05);
 }
 
 .staff-summary-card h3 {
@@ -43,15 +43,16 @@
   margin: 0;
 }
 
-/* Registration and records panels */
+/* PANELS */
+
 .staff-panel {
   width: 100%;
-  background: #ffffff;
+  background: #fff;
   border: 1px solid #e4ebf4;
   border-radius: 16px;
   padding: 28px;
   margin-bottom: 28px;
-  box-shadow: 0 5px 20px rgba(32, 66, 112, 0.05);
+  box-shadow: 0 5px 20px rgba(32,66,112,.05);
 }
 
 .staff-panel h2 {
@@ -67,7 +68,8 @@
   margin: 0 0 26px;
 }
 
-/* Registration form grid */
+/* FORM GRID */
+
 .staff-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -87,19 +89,25 @@
   font-weight: 650;
 }
 
-/* Input and select fields */
+/* INPUTS */
+
 .staff-form-group input,
-.staff-form-group select {
+.staff-form-group select,
+.staff-form-group textarea {
   width: 100%;
-  height: 49px;
-  padding: 0 15px;
+  min-height: 49px;
+  padding: 12px 15px;
   border: 1px solid #dce5f0;
   border-radius: 9px;
-  background-color: #f8fbff;
+  background: #f8fbff;
   color: #253b59;
   font-family: inherit;
   font-size: 14px;
-  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  transition: .2s ease;
+}
+
+.staff-form-group textarea {
+  resize: vertical;
 }
 
 .staff-form-group input::placeholder {
@@ -107,19 +115,83 @@
 }
 
 .staff-form-group input:hover,
-.staff-form-group select:hover {
+.staff-form-group select:hover,
+.staff-form-group textarea:hover {
   border-color: #9bbce8;
 }
 
 .staff-form-group input:focus,
-.staff-form-group select:focus {
+.staff-form-group select:focus,
+.staff-form-group textarea:focus {
   outline: none;
-  background: #ffffff;
+  background: #fff;
   border-color: #3578ca;
-  box-shadow: 0 0 0 3px rgba(53, 120, 202, 0.12);
+  box-shadow: 0 0 0 3px rgba(53,120,202,.12);
 }
 
-/* Form buttons */
+.staff-form-group input[type="file"] {
+  cursor: pointer;
+}
+
+/* PHOTO PREVIEW */
+
+#staff-photo-preview {
+  border: 3px solid #eaf2ff;
+  background: #f1f6fc;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+/* =========================================
+   ALL BUTTONS - PREMIUM BLUE DESIGN
+========================================= */
+
+.dashboard-main button,
+.dashboard-main input[type="button"],
+.dashboard-main input[type="submit"],
+.dashboard-main input[type="reset"] {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid #2868bd;
+  border-radius: 9px;
+  background: #2868bd;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all .2s ease;
+}
+
+.dashboard-main button:hover,
+.dashboard-main input[type="button"]:hover,
+.dashboard-main input[type="submit"]:hover,
+.dashboard-main input[type="reset"]:hover {
+  background: #1c5199;
+  border-color: #1c5199;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(40,104,189,.16);
+}
+
+.dashboard-main button:active {
+  transform: translateY(0);
+}
+
+.dashboard-main button:focus-visible {
+  outline: 3px solid rgba(53,120,202,.25);
+  outline-offset: 2px;
+}
+
+.dashboard-main button:disabled,
+.dashboard-main input:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* FORM ACTIONS */
+
 .staff-form-actions {
   display: flex;
   align-items: center;
@@ -132,38 +204,36 @@
 .staff-form-actions button {
   min-height: 46px;
   padding: 0 24px;
-  border-radius: 9px;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 650;
-  cursor: pointer;
-  transition: all 0.2s ease;
 }
 
 #save-staff-button {
   background: #2868bd;
-  color: #ffffff;
+  color: #fff;
   border: 1px solid #2868bd;
-  box-shadow: 0 4px 10px rgba(40, 104, 189, 0.16);
+  box-shadow: 0 4px 10px rgba(40,104,189,.16);
 }
 
 #save-staff-button:hover {
   background: #1c5199;
-  border-color: #1c5199;
-  transform: translateY(-1px);
 }
+
+/* RESET BUTTON */
 
 .staff-form-actions button[type="reset"] {
   background: #f1f5fa;
   color: #52647c;
   border: 1px solid #dce5ef;
+  box-shadow: none;
 }
 
 .staff-form-actions button[type="reset"]:hover {
   background: #e5edf7;
+  color: #344563;
+  border-color: #cbd9e9;
 }
 
-/* Form messages */
+/* MESSAGES */
+
 .staff-message {
   margin-top: 16px;
   padding: 12px 15px;
@@ -181,7 +251,8 @@
   background: #fff0ef;
 }
 
-/* Staff records toolbar */
+/* TOOLBAR */
+
 .staff-toolbar {
   display: flex;
   justify-content: space-between;
@@ -202,7 +273,15 @@
   font-size: 13px;
 }
 
-/* Records table */
+.staff-toolbar input:focus,
+.staff-toolbar select:focus {
+  outline: none;
+  border-color: #3578ca;
+  box-shadow: 0 0 0 3px rgba(53,120,202,.12);
+}
+
+/* STAFF TABLE */
+
 .staff-table-wrapper {
   width: 100%;
   overflow-x: auto;
@@ -212,9 +291,9 @@
 
 .staff-table {
   width: 100%;
-  min-width: 800px;
+  min-width: 950px;
   border-collapse: collapse;
-  background: #ffffff;
+  background: #fff;
 }
 
 .staff-table th {
@@ -239,7 +318,34 @@
   background: #f8fbff;
 }
 
-/* Responsive design */
+/* STAFF PHOTO IN TABLE */
+
+.staff-table-photo {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #e5edf6;
+  background: #f1f6fc;
+}
+
+/* EDIT BUTTON */
+
+.staff-edit-button {
+  min-height: 36px !important;
+  padding: 7px 15px !important;
+  font-size: 12px !important;
+  background: #2868bd !important;
+  color: #fff !important;
+  border: 1px solid #2868bd !important;
+}
+
+.staff-edit-button:hover {
+  background: #1c5199 !important;
+}
+
+/* RESPONSIVE TABLET */
+
 @media (max-width: 900px) {
   .staff-summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -249,6 +355,8 @@
     padding: 22px;
   }
 }
+
+/* RESPONSIVE MOBILE */
 
 @media (max-width: 600px) {
   .staff-summary-grid {
@@ -291,5 +399,9 @@
   .staff-toolbar input,
   .staff-toolbar select {
     width: 100%;
+  }
+
+  .dashboard-main button {
+    min-height: 44px;
   }
 }
