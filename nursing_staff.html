@@ -53,6 +53,7 @@
         <!-- SUMMARY -->
 
         <section class="staff-summary">
+
             <article class="staff-summary-card">
                 <span>Total Nursing Staff</span>
                 <h2 id="total-staff">0</h2>
@@ -67,6 +68,7 @@
                 <span>Inactive Staff</span>
                 <h2 id="inactive-staff">0</h2>
             </article>
+
         </section>
 
         <!-- REGISTRATION FORM -->
@@ -76,7 +78,7 @@
             <div class="staff-panel-header">
                 <div>
                     <h2>Register Nursing Staff</h2>
-                    <p>Create a complete professional employee profile.</p>
+                    <p>Create a professional employee profile and temporary login account.</p>
                 </div>
             </div>
 
@@ -102,13 +104,23 @@
                     <div class="staff-form-grid">
 
                         <div class="form-group">
-                            <label for="employee-id">Employee ID *</label>
-                            <input type="text" id="employee-id" required>
+                            <label for="employee-id">Temporary Employee ID *</label>
+                            <input
+                                type="text"
+                                id="employee-id"
+                                placeholder="TEMP-NUR-AMD-26-0001"
+                                pattern="TEMP-NUR-[A-Z0-9]+-[0-9]{2}-[0-9]{4}"
+                                title="Format: TEMP-NUR-AMD-26-0001"
+                                autocomplete="off"
+                                required
+                            >
+                            <small>Manually assigned by authorized HR.</small>
                         </div>
 
                         <div class="form-group">
                             <label for="full-name">Full Name *</label>
-                            <input type="text" id="full-name" required>
+                            <input type="text" id="full-name"
+                                   autocomplete="name" required>
                         </div>
 
                         <div class="form-group">
@@ -161,12 +173,27 @@
 
                         <div class="form-group">
                             <label for="mobile-number">Mobile Number</label>
-                            <input type="tel" id="mobile-number">
+                            <input type="tel" id="mobile-number"
+                                   autocomplete="tel">
                         </div>
 
                         <div class="form-group">
-                            <label for="email">Email Address</label>
-                            <input type="email" id="email">
+                            <label for="email">Email Address *</label>
+                            <input type="email" id="email"
+                                   autocomplete="email" required>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="initial-password">Initial Login Password *</label>
+                            <input
+                                type="password"
+                                id="initial-password"
+                                minlength="12"
+                                autocomplete="new-password"
+                                placeholder="Minimum 12 characters"
+                                required
+                            >
+                            <small>Staff can change their password after login. HR should not reuse personal passwords.</small>
                         </div>
 
                         <div class="form-group full-width">
@@ -387,7 +414,7 @@
                     </button>
 
                     <button type="submit" id="save-staff-button">
-                        Register Staff
+                        Create Staff Account
                     </button>
 
                 </div>
