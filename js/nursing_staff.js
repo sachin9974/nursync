@@ -74,6 +74,25 @@ function addCell(row, content) {
 }
 
 // =====================================
+// PHOTO SIGNED URL
+// =====================================
+
+async function getStaffPhotoUrl(path) {
+    if (!path) return null;
+
+    const { data, error } = await supabase.storage
+        .from("staff-photos")
+        .createSignedUrl(path, 3600);
+
+    if (error) {
+        console.error("Staff photo URL error:", error);
+        return null;
+    }
+
+    return data?.signedUrl || null;
+}
+
+// =====================================
 // PHOTO PREVIEW
 // =====================================
 
@@ -91,7 +110,13 @@ photoInput?.addEventListener("change", () => {
     }
 
     if (photoPreview) {
-        photoPreview.src = URL.createObjectURL(file);
+        if (photoPreview.dataset.objectUrl) {
+            URL.revokeObjectURL(photoPreview.dataset.objectUrl);
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        photoPreview.dataset.objectUrl = objectUrl;
+        photoPreview.src = objectUrl;
         photoPreview.style.display = "block";
     }
 
@@ -212,14 +237,14 @@ async function loadStaff() {
     if (error) throw error;
 
     allStaff = data || [];
-    renderStaff();
+    await renderStaff();
 }
 
 // =====================================
-// RENDER STAFF
+// RENDER STAFF WITH PHOTO
 // =====================================
 
-function renderStaff() {
+async function renderStaff() {
     const tbody = $("staff-table-body");
     if (!tbody) return;
 
@@ -244,9 +269,11 @@ function renderStaff() {
     });
 
     $("total-staff").textContent = allStaff.length;
+
     $("active-staff").textContent = allStaff.filter(
         s => normalizeStatus(s.employment_status) === "active"
     ).length;
+
     $("inactive-staff").textContent = allStaff.filter(
         s => normalizeStatus(s.employment_status) === "inactive"
     ).length;
@@ -254,18 +281,35 @@ function renderStaff() {
     if (!filtered.length) {
         const row = document.createElement("tr");
         const cell = addCell(row, "No nursing staff records found.");
-        cell.colSpan = 8;
+        cell.colSpan = 9;
         tbody.appendChild(row);
         return;
     }
 
-    filtered.forEach(staff => {
+    for (const staff of filtered) {
         const row = document.createElement("tr");
+
+        const photoCell = document.createElement("td");
+        const photo = document.createElement("img");
+
+        photo.className = "staff-table-photo";
+        photo.alt = staff.full_name || "Staff photo";
+
+        const photoUrl = await getStaffPhotoUrl(staff.profile_photo_url);
+
+        if (photoUrl) {
+            photo.src = photoUrl;
+        } else {
+            photo.alt = "No photo";
+            photo.classList.add("no-photo");
+        }
+
+        photoCell.appendChild(photo);
+        row.appendChild(photoCell);
 
         addCell(row, staff.employee_id);
         addCell(row, staff.full_name);
         addCell(row, staff.qualification);
-
         addCell(row, staff.registration_number);
 
         addCell(row,
@@ -276,7 +320,8 @@ function renderStaff() {
             allWards.find(w => w.id === staff.ward_id)?.ward_name
         );
 
-        const statusCell = addCell(row,
+        const statusCell = addCell(
+            row,
             formatStatus(normalizeStatus(staff.employment_status))
         );
 
@@ -293,8 +338,9 @@ function renderStaff() {
 
         actionCell.appendChild(editButton);
         row.appendChild(actionCell);
+
         tbody.appendChild(row);
-    });
+    }
 }
 
 // =====================================
@@ -381,7 +427,6 @@ staffForm?.addEventListener("submit", async event => {
                 .eq("hospital_id", currentProfile.hospital_id);
 
             if (error) throw error;
-
         } else {
             const { data, error } = await supabase
                 .from("nursing_staff")
@@ -394,7 +439,6 @@ staffForm?.addEventListener("submit", async event => {
             staffId = data.id;
         }
 
-        // Upload selected photo
         const photoPath = await uploadStaffPhoto(staffId);
 
         if (photoPath) {
@@ -409,7 +453,7 @@ staffForm?.addEventListener("submit", async event => {
 
         showMessage(
             editId ? "Staff profile updated successfully." :
-                     "Staff registered successfully.",
+                "Staff registered successfully.",
             "success"
         );
 
@@ -417,6 +461,11 @@ staffForm?.addEventListener("submit", async event => {
         delete staffForm.dataset.editId;
 
         if (photoPreview) {
+            if (photoPreview.dataset.objectUrl) {
+                URL.revokeObjectURL(photoPreview.dataset.objectUrl);
+                delete photoPreview.dataset.objectUrl;
+            }
+
             photoPreview.removeAttribute("src");
             photoPreview.style.display = "none";
         }
@@ -428,9 +477,9 @@ staffForm?.addEventListener("submit", async event => {
     } catch (error) {
         console.error("Staff save error:", error);
         showMessage(error.message || "Unable to save staff.", "error");
-
     } finally {
         saveButton.disabled = false;
+
         if (!staffForm.dataset.editId) {
             saveButton.textContent = "Register Staff";
         }
@@ -438,10 +487,10 @@ staffForm?.addEventListener("submit", async event => {
 });
 
 // =====================================
-// EDIT STAFF
+// EDIT STAFF WITH EXISTING PHOTO
 // =====================================
 
-function editStaff(staff) {
+async function editStaff(staff) {
     staffForm.dataset.editId = staff.id;
 
     const fields = {
@@ -480,6 +529,18 @@ function editStaff(staff) {
 
     if (photoInput) photoInput.value = "";
 
+    if (photoPreview) {
+        const url = await getStaffPhotoUrl(staff.profile_photo_url);
+
+        if (url) {
+            photoPreview.src = url;
+            photoPreview.style.display = "block";
+        } else {
+            photoPreview.removeAttribute("src");
+            photoPreview.style.display = "none";
+        }
+    }
+
     saveButton.textContent = "Update Staff";
     clearMessage();
 
@@ -493,6 +554,10 @@ function editStaff(staff) {
 $("staff-search")?.addEventListener("input", renderStaff);
 $("staff-filter")?.addEventListener("change", renderStaff);
 
+// =====================================
+// FORM RESET
+// =====================================
+
 staffForm?.addEventListener("reset", () => {
     delete staffForm.dataset.editId;
     clearMessage();
@@ -500,6 +565,11 @@ staffForm?.addEventListener("reset", () => {
     if (saveButton) saveButton.textContent = "Register Staff";
 
     if (photoPreview) {
+        if (photoPreview.dataset.objectUrl) {
+            URL.revokeObjectURL(photoPreview.dataset.objectUrl);
+            delete photoPreview.dataset.objectUrl;
+        }
+
         photoPreview.removeAttribute("src");
         photoPreview.style.display = "none";
     }
@@ -543,7 +613,10 @@ async function initializeStaffPage() {
         }
 
         if (!managerRoles.includes(profile.role)) {
-            showMessage("You do not have permission to manage nursing staff.", "error");
+            showMessage(
+                "You do not have permission to manage nursing staff.",
+                "error"
+            );
             return;
         }
 
