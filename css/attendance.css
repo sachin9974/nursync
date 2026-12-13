@@ -1,0 +1,381 @@
+
+/* =====================================
+   NURSYNC ATTENDANCE MODULE
+   Royal Blue + Ice Blue Theme
+===================================== */
+
+.attendance-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin: 24px 0;
+}
+
+.summary-card,
+.attendance-card {
+    background: #ffffff;
+    border: 1px solid #e5edf7;
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 4px 18px rgba(25, 65, 120, 0.05);
+}
+
+.summary-card span {
+    color: #718096;
+    font-size: 14px;
+}
+
+.summary-card h2 {
+    color: #2456a6;
+    font-size: 28px;
+    margin: 12px 0 0;
+}
+
+.attendance-card {
+    margin-bottom: 24px;
+}
+
+.section-heading {
+    margin-bottom: 22px;
+}
+
+.section-heading h2 {
+    color: #183b70;
+    font-size: 21px;
+    margin: 0 0 7px;
+}
+
+.section-heading p {
+    color: #718096;
+    font-size: 14px;
+    margin: 0;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.attendance-date {
+    background: #edf5ff;
+    color: #2456a6;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.attendance-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.form-group label {
+    color: #344563;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #d8e3f0;
+    border-radius: 10px;
+    background: #f9fbfe;
+    padding: 13px 14px;
+    color: #26364d;
+    font: inherit;
+    outline: none;
+    transition: 0.2s ease;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    border-color: #3977d5;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(57, 119, 213, 0.10);
+}
+
+.form-group textarea {
+    resize: vertical;
+}
+
+#outside-duty-fields {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+#outside-duty-fields[hidden],
+#manager-approval-section[hidden] {
+    display: none !important;
+}
+
+.camera-section,
+.location-section {
+    border: 1px solid #e2ebf7;
+    background: #f7faff;
+    padding: 20px;
+    border-radius: 14px;
+    margin-top: 22px;
+}
+
+.camera-section h3,
+.location-section h3 {
+    color: #183b70;
+    margin: 0 0 16px;
+    font-size: 17px;
+}
+
+.camera-preview {
+    min-height: 230px;
+    max-width: 420px;
+    width: 100%;
+    margin: 0 auto 16px;
+    border: 2px dashed #b8cce8;
+    border-radius: 14px;
+    background: #eaf2fc;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+.camera-preview video,
+.camera-preview img {
+    width: 100%;
+    height: 100%;
+    max-height: 360px;
+    object-fit: cover;
+}
+
+#camera-placeholder {
+    color: #718096;
+    text-align: center;
+}
+
+.camera-actions,
+.attendance-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 15px;
+}
+
+.camera-actions button,
+.location-section button,
+.attendance-actions button {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.camera-actions button,
+.location-section button {
+    background: #e4efff;
+    color: #2456a6;
+}
+
+.attendance-actions button {
+    background: #2456a6;
+    color: #ffffff;
+    min-width: 140px;
+}
+
+#check-out-button {
+    background: #16845b;
+}
+
+.camera-actions button:hover,
+.location-section button:hover,
+.attendance-actions button:hover {
+    filter: brightness(0.95);
+    transform: translateY(-1px);
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+.help-text {
+    color: #718096;
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+.location-status {
+    background: #edf5ff;
+    color: #2456a6;
+    padding: 12px;
+    border-radius: 9px;
+    margin-bottom: 14px;
+    font-size: 14px;
+}
+
+.location-details {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.location-details p {
+    background: #ffffff;
+    border: 1px solid #e1eaf5;
+    padding: 12px;
+    border-radius: 9px;
+    font-size: 13px;
+    color: #718096;
+    overflow-wrap: anywhere;
+}
+
+.location-details strong {
+    color: #183b70;
+    display: block;
+    margin-top: 5px;
+}
+
+.table-container {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.attendance-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
+
+.attendance-table th,
+.attendance-table td {
+    padding: 14px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e8eef6;
+    font-size: 13px;
+}
+
+.attendance-table th {
+    background: #f2f7ff;
+    color: #2456a6;
+    font-weight: 700;
+}
+
+.attendance-table td {
+    color: #526176;
+}
+
+.attendance-message {
+    display: none;
+    padding: 13px 15px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    font-size: 14px;
+}
+
+.attendance-message.success {
+    display: block;
+    color: #126b48;
+    background: #e5f7ee;
+}
+
+.attendance-message.error {
+    display: block;
+    color: #a32d35;
+    background: #fff0f0;
+}
+
+.attendance-message.info {
+    display: block;
+    color: #2456a6;
+    background: #edf5ff;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #edf5ff;
+    color: #2456a6;
+}
+
+.status-badge.pending {
+    background: #fff5df;
+    color: #996600;
+}
+
+.status-badge.approved {
+    background: #e5f7ee;
+    color: #126b48;
+}
+
+.status-badge.rejected {
+    background: #fff0f0;
+    color: #a32d35;
+}
+
+/* =====================================
+   RESPONSIVE DESIGN
+===================================== */
+
+@media (max-width: 1000px) {
+    .attendance-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .attendance-summary {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .summary-card,
+    .attendance-card {
+        padding: 16px;
+        border-radius: 12px;
+    }
+
+    .summary-card h2 {
+        font-size: 23px;
+    }
+
+    .attendance-form,
+    #outside-duty-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .location-details {
+        grid-template-columns: 1fr;
+        gap: 5px;
+    }
+
+    .camera-actions button,
+    .attendance-actions button {
+        flex: 1 1 100%;
+    }
+
+    .page-header h1 {
+        font-size: 23px;
+    }
+}
