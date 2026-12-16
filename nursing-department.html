@@ -1,1 +1,132 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nursing Department | NurSync</title>
+
+  <link rel="stylesheet" href="css/nursing-department.css">
+</head>
+<body>
+
+  <header class="header">
+    <div>
+      <h1>NurSync</h1>
+      <p>Nursing Department Management</p>
+    </div>
+    <a href="dashboard.html" class="back-btn">Dashboard</a>
+  </header>
+
+  <main class="container">
+
+    <section class="page-heading">
+      <div>
+        <h2>Nursing Department</h2>
+        <p>Manage nursing categories, wards, locations, rooms and beds.</p>
+      </div>
+      <span class="preview-label">Frontend Preview</span>
+    </section>
+
+    <div class="notice">
+      Demo mode: Data is temporary. Supabase integration will be added later.
+    </div>
+
+    <section class="summary">
+      <div class="summary-card">
+        <span>Categories</span>
+        <strong id="count-categories">0</strong>
+      </div>
+      <div class="summary-card">
+        <span>Wards / Units</span>
+        <strong id="count-units">0</strong>
+      </div>
+      <div class="summary-card">
+        <span>Rooms</span>
+        <strong id="count-rooms">0</strong>
+      </div>
+      <div class="summary-card">
+        <span>Beds</span>
+        <strong id="count-beds">0</strong>
+      </div>
+    </section>
+
+    <section class="management-card">
+      <div class="section-heading">
+        <div>
+          <h2>Structure Management</h2>
+          <p>Manage your nursing organization and locations.</p>
+        </div>
+        <button id="add-record-btn" class="primary-btn">+ Add New</button>
+      </div>
+
+      <nav class="tabs">
+        <button class="tab active" data-tab="categories">Categories</button>
+        <button class="tab" data-tab="units">Wards / Units</button>
+        <button class="tab" data-tab="buildings">Buildings</button>
+        <button class="tab" data-tab="floors">Floors</button>
+        <button class="tab" data-tab="rooms">Rooms</button>
+        <button class="tab" data-tab="beds">Beds</button>
+        <button class="tab" data-tab="assignments">Staff Assignments</button>
+      </nav>
+
+      <div class="toolbar">
+        <input id="record-search" type="search" placeholder="Search...">
+        <select id="status-filter">
+          <option value="all">All Records</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead id="records-head"></thead>
+          <tbody id="records-body"></tbody>
+        </table>
+      </div>
+
+      <p id="empty-message" class="empty-message" hidden>
+        No records found.
+      </p>
+    </section>
+
+    <section class="info-card">
+      <h3>NurSync Structure</h3>
+      <p>
+        Nursing Categories and Wards describe the nursing organization.
+        Buildings, Floors, Rooms and Beds describe physical locations.
+        Both structures are managed separately.
+      </p>
+    </section>
+
+  </main>
+
+  <div id="record-modal" class="modal-backdrop" hidden>
+    <div class="modal">
+      <div class="modal-heading">
+        <h2 id="modal-title">Add Record</h2>
+        <button id="close-modal-btn" class="close-btn">×</button>
+      </div>
+
+      <form id="record-form">
+        <div id="form-fields" class="form-grid"></div>
+        <p id="form-error" class="form-error"></p>
+
+        <div class="modal-actions">
+          <button type="button" id="cancel-modal-btn" class="secondary-btn">
+            Cancel
+          </button>
+          <button type="submit" class="primary-btn">
+            Save Record
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="js/nursing-department.js"></script>
+
+</body>
+</html>
+
