@@ -1,10 +1,13 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#2456A6">
+
+    <meta name="description" content="NurSync Hospital Nursing Management Dashboard">
 
     <title>Dashboard | NurSync</title>
 
@@ -14,140 +17,224 @@
 
 <body>
 
-    <div class="dashboard-layout">
+<div class="dashboard-layout">
 
-        <!-- Sidebar -->
-        <aside class="sidebar">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
 
-            <div class="sidebar-brand">
-                <h2>NurSync</h2>
-                <span>Nursing Management</span>
+        <div class="sidebar-brand">
+            <h2>NurSync</h2>
+            <span>Nursing Management</span>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Main navigation">
+
+            <a href="dashboard.html" class="active" aria-current="page">
+                Dashboard
+            </a>
+
+            <a href="patients.html">
+                Patients
+            </a>
+
+            <a href="nursing_staff.html">
+                Nursing Staff
+            </a>
+
+            <a href="attendance.html">
+                Attendance
+            </a>
+
+            <a href="nursing-department.html">
+                Nursing Department
+            </a>
+
+            <a href="nursing-department.html#wards">
+                Wards / Units
+            </a>
+
+            <a href="dashboard.html#roster">
+                Duty Roster
+            </a>
+
+            <a href="dashboard.html#reports">
+                Reports
+            </a>
+
+            <a href="dashboard.html#settings">
+                Settings
+            </a>
+
+        </nav>
+
+        <button id="logout-button" class="logout-button" type="button">
+            Sign Out
+        </button>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="dashboard-main">
+
+        <!-- HEADER -->
+        <header class="dashboard-header">
+
+            <div>
+                <h1>Dashboard</h1>
+                <p>Hospital Nursing Administration</p>
             </div>
 
-            <nav class="sidebar-nav">
+            <div class="admin-info">
+                <span id="admin-name">Loading...</span>
+                <small id="admin-role">Verifying access...</small>
+            </div>
 
-                <a href="dashboard.html" class="active">
-                    Dashboard
+        </header>
+
+
+        <!-- WELCOME -->
+        <section class="welcome-section">
+
+            <h2>Welcome to NurSync</h2>
+
+            <p>
+                Your hospital nursing management workspace.
+                Manage nursing operations from one place.
+            </p>
+
+        </section>
+
+
+        <!-- SUMMARY CARDS -->
+        <section class="dashboard-cards" aria-label="Dashboard summary">
+
+            <article class="dashboard-card">
+                <span>Patients</span>
+                <h3>—</h3>
+                <p>Registered patient records</p>
+            </article>
+
+            <article class="dashboard-card">
+                <span>Nursing Staff</span>
+                <h3>—</h3>
+                <p>Registered nursing staff</p>
+            </article>
+
+            <article class="dashboard-card">
+                <span>Departments</span>
+                <h3>—</h3>
+                <p>Nursing categories</p>
+            </article>
+
+            <article class="dashboard-card">
+                <span>Wards</span>
+                <h3>—</h3>
+                <p>Registered nursing wards</p>
+            </article>
+
+        </section>
+
+
+        <!-- NURSING OPERATIONS -->
+        <section class="dashboard-content">
+
+            <h2>Nursing Operations</h2>
+
+            <p>
+                Access the main nursing management modules.
+            </p>
+
+            <div class="dashboard-module-grid">
+
+                <a href="nursing_staff.html" class="dashboard-module-card">
+                    <h3>Nursing Staff</h3>
+                    <p>Manage nursing staff records and profiles.</p>
+                    <span>Open Module →</span>
                 </a>
 
-                <a href="patients.html">
-                    Patients
+                <a href="nursing-department.html" class="dashboard-module-card">
+                    <h3>Nursing Department</h3>
+                    <p>Manage categories, wards, buildings, floors, rooms and beds.</p>
+                    <span>Open Module →</span>
                 </a>
 
-                <a href="nursing_staff.html">
-                    Nursing Staff
+                <a href="attendance.html" class="dashboard-module-card">
+                    <h3>Attendance</h3>
+                    <p>Manage nursing staff attendance and duty records.</p>
+                    <span>Open Module →</span>
                 </a>
 
-                <a href="attendance.html">
-                    Attendance
+                <a href="patients.html" class="dashboard-module-card">
+                    <h3>Patients</h3>
+                    <p>Access patient records and nursing information.</p>
+                    <span>Open Module →</span>
                 </a>
 
-                
-<a href="nursing-department.html">
-    Nursing Department
-</a>
-                
+            </div>
 
-                <a href="#wards">
-                    Wards
-                </a>
+        </section>
 
-                <a href="#roster">
-                    Duty Roster
-                </a>
 
-                <a href="#reports">
-                    Reports
-                </a>
+        <!-- DUTY ROSTER -->
+        <section class="dashboard-content" id="roster">
 
-                <a href="#settings">
-                    Settings
-                </a>
+            <h2>Duty Roster</h2>
 
-            </nav>
+            <p>
+                Manage and review nursing staff duty schedules.
+            </p>
 
-            <button id="logout-button" class="logout-button">
-                Sign Out
-            </button>
-
-        </aside>
-
-        <!-- Main Content -->
-        <main class="dashboard-main">
-
-            <!-- Header -->
-            <header class="dashboard-header">
-
-                <div>
-                    <h1>Dashboard</h1>
-                    <p>Hospital Nursing Administration</p>
-                </div>
-
-                <div class="admin-info">
-                    <span id="admin-name">Loading...</span>
-                    <small id="admin-role">Verifying access...</small>
-                </div>
-
-            </header>
-
-            <!-- Welcome Section -->
-            <section class="welcome-section">
-
-                <h2>Welcome to NurSync</h2>
-
+            <a href="duty_roster.html" class="dashboard-module-card roster-module-link">
+                <h3>Nursing Duty Roster</h3>
                 <p>
-                    Your hospital nursing management workspace.
+                    Open the roster workspace to prepare and manage
+                    weekly and monthly duty schedules.
                 </p>
+                <span>Open Duty Roster →</span>
+            </a>
 
-            </section>
+        </section>
 
-            <!-- Dashboard Cards -->
-            <section class="dashboard-cards">
 
-                <article class="dashboard-card">
-                    <span>Patients</span>
-                    <h3>—</h3>
-                    <p>Registered patients</p>
-                </article>
+        <!-- REPORTS -->
+        <section class="dashboard-content" id="reports">
 
-                <article class="dashboard-card">
-                    <span>Nursing Staff</span>
-                    <h3>—</h3>
-                    <p>Registered staff</p>
-                </article>
+            <h2>Reports</h2>
 
-                <article class="dashboard-card">
-                    <span>Departments</span>
-                    <h3>—</h3>
-                    <p>Hospital departments</p>
-                </article>
+            <p>
+                Nursing reports and summaries will be available
+                as these modules are developed.
+            </p>
 
-                <article class="dashboard-card">
-                    <span>Wards</span>
-                    <h3>—</h3>
-                    <p>Available wards</p>
-                </article>
+        </section>
 
-            </section>
 
-            <!-- Administration Modules -->
-            <section class="dashboard-content">
+        <!-- SETTINGS -->
+        <section class="dashboard-content" id="settings">
 
-                <h2>Administration Modules</h2>
+            <h2>Settings</h2>
 
-                <p>
-                    Module functionality will be activated in upcoming
-                    development phases.
-                </p>
+            <p>
+                Nursing management settings and configuration.
+            </p>
 
-            </section>
+        </section>
 
-        </main>
 
-    </div>
+        <!-- FOOTER -->
+        <footer class="page-footer">
+            <p>NurSync · Nursing Management System</p>
+        </footer>
 
-    <!-- Dashboard JavaScript -->
-    <script type="module" src="js/dashboard.js"></script>
+    </main>
+
+</div>
+
+
+<!-- DASHBOARD JAVASCRIPT -->
+<script type="module" src="js/dashboard.js"></script>
 
 </body>
-</html>
+            </html>
+                    
