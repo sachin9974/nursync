@@ -6,209 +6,244 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#2456A6">
   <title>Nursing Department | NurSync</title>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
   <link rel="stylesheet" href="css/nursing-department.css">
 </head>
 <body>
 
-  <header class="topbar">
-    <div>
-      <h1>NurSync</h1>
-      <p>Nursing Department Management</p>
+<div class="dashboard-layout">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <h2>NurSync</h2>
+      <span>Nursing Management</span>
     </div>
-    <a href="dashboard.html" class="back-btn">Dashboard</a>
-  </header>
 
-  <main class="container">
-    <section class="page-heading">
-      <h2>Nursing Department</h2>
-      <p>Manage nursing categories, wards, locations, beds and staff assignments.</p>
-      <div id="pageMessage" class="message" role="status"></div>
-    </section>
-
-    <nav class="tabs" aria-label="Nursing management sections">
-      <button class="tab active" data-tab="categories">Categories</button>
-      <button class="tab" data-tab="wards">Wards / Units</button>
-      <button class="tab" data-tab="buildings">Buildings</button>
-      <button class="tab" data-tab="floors">Floors</button>
-      <button class="tab" data-tab="rooms">Rooms</button>
-      <button class="tab" data-tab="beds">Beds</button>
-      <button class="tab" data-tab="assignments">Staff Assignments</button>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="patients.html">Patients</a>
+      <a href="nursing_staff.html">Nursing Staff</a>
+      <a href="nursing-department.html" class="active">Nursing Department</a>
+      <a href="attendance.html">Attendance</a>
+      <a href="dashboard.html#roster">Duty Roster</a>
+      <a href="dashboard.html#reports">Reports</a>
+      <a href="dashboard.html#settings">Settings</a>
     </nav>
+  </aside>
 
-    <section id="categories" class="tab-panel active">
-      <div class="section-heading">
-        <div>
-          <h3>Nursing Categories</h3>
-          <p>Create and manage nursing categories.</p>
-        </div>
-        <button class="primary-btn" data-open-form="categoryForm">+ Add Category</button>
+  <main class="dashboard-main">
+
+    <header class="dashboard-header">
+      <div>
+        <h1>Nursing Department</h1>
+        <p>Manage nursing categories, wards, locations, beds and staff assignments.</p>
       </div>
-      <form id="categoryForm" class="data-form hidden">
-        <h4>Add Nursing Category</h4>
-        <input name="name" placeholder="Category name" required>
-        <textarea name="description" placeholder="Description (optional)"></textarea>
-        <div class="form-actions">
-          <button type="submit" class="primary-btn">Save</button>
-          <button type="button" class="secondary-btn" data-close-form>Cancel</button>
-        </div>
-      </form>
-      <div id="categoriesList" class="data-list"></div>
-    </section>
+      <a href="dashboard.html" class="department-dashboard-btn">Dashboard</a>
+    </header>
 
-    <section id="wards" class="tab-panel">
-      <div class="section-heading">
-        <div>
-          <h3>Wards / Units</h3>
-          <p>Link wards and units with nursing categories.</p>
-        </div>
-        <button class="primary-btn" data-open-form="wardForm">+ Add Ward</button>
+    <section class="department-content">
+
+      <div class="page-message-wrap">
+        <div id="pageMessage" class="message" role="status"></div>
       </div>
-      <form id="wardForm" class="data-form hidden">
-        <h4>Add Ward / Unit</h4>
-        <input name="ward_name" placeholder="Ward / Unit name" required>
-        <select name="department_id" id="wardCategory" required>
-          <option value="">Select nursing category</option>
-        </select>
-        <textarea name="description" placeholder="Description (optional)"></textarea>
-        <div class="form-actions">
-          <button type="submit" class="primary-btn">Save</button>
-          <button type="button" class="secondary-btn" data-close-form>Cancel</button>
-        </div>
-      </form>
-      <div id="wardsList" class="data-list"></div>
-    </section>
 
-    <section id="buildings" class="tab-panel">
-      <div class="section-heading">
-        <div>
-          <h3>Buildings</h3>
-          <p>Manage hospital building locations.</p>
-        </div>
-        <button class="primary-btn" data-open-form="buildingForm">+ Add Building</button>
-      </div>
-      <form id="buildingForm" class="data-form hidden">
-        <h4>Add Building</h4>
-        <input name="name" placeholder="Building name" required>
-        <textarea name="description" placeholder="Description (optional)"></textarea>
-        <div class="form-actions">
-          <button type="submit" class="primary-btn">Save</button>
-          <button type="button" class="secondary-btn" data-close-form>Cancel</button>
-        </div>
-      </form>
-      <div id="buildingsList" class="data-list"></div>
-    </section>
+      <nav class="tabs" aria-label="Nursing management sections">
+        <button type="button" class="tab active" data-tab="categories">Categories</button>
+        <button type="button" class="tab" data-tab="wards">Wards / Units</button>
+        <button type="button" class="tab" data-tab="buildings">Buildings</button>
+        <button type="button" class="tab" data-tab="floors">Floors</button>
+        <button type="button" class="tab" data-tab="rooms">Rooms</button>
+        <button type="button" class="tab" data-tab="beds">Beds</button>
+        <button type="button" class="tab" data-tab="assignments">Staff Assignments</button>
+      </nav>
 
-    <section id="floors" class="tab-panel">
-      <div class="section-heading">
-        <div>
-          <h3>Floors</h3>
-          <p>Manage floors within buildings.</p>
+      <section id="categories" class="tab-panel active">
+        <div class="section-heading">
+          <div>
+            <h3>Nursing Categories</h3>
+            <p>Create and manage nursing categories.</p>
+          </div>
+          <button type="button" class="primary-btn" data-open-form="categoryForm">+ Add Category</button>
         </div>
-        <button class="primary-btn" data-open-form="floorForm">+ Add Floor</button>
-      </div>
-      <form id="floorForm" class="data-form hidden">
-        <h4>Add Floor</h4>
-        <input name="name" placeholder="Floor name (e.g. Ground Floor)" required>
-        <select name="building_id" id="floorBuilding">
-          <option value="">No building selected</option>
-        </select>
-        <div class="form-actions">
-          <button type="submit" class="primary-btn">Save</button>
-          <button type="button" class="secondary-btn" data-close-form>Cancel</button>
-        </div>
-      </form>
-      <div id="floorsList" class="data-list"></div>
-    </section>
 
-    <section id="rooms" class="tab-panel">
-      <div class="section-heading">
-        <div>
-          <h3>Rooms</h3>
-          <p>Connect rooms with wards and physical locations.</p>
-        </div>
-        <button class="primary-btn" data-open-form="roomForm">+ Add Room</button>
-      </div>
-      <form id="roomForm" class="data-form hidden">
-        <h4>Add Room</h4>
-        <input name="name" placeholder="Room name / number" required>
-        <select name="ward_id" id="roomWard" required>
-          <option value="">Select ward / unit</option>
-        </select>
-        <select name="building_id" id="roomBuilding">
-          <option value="">No building selected</option>
-        </select>
-        <select name="floor_id" id="roomFloor">
-          <option value="">No floor selected</option>
-        </select>
-        <textarea name="description" placeholder="Description (optional)"></textarea>
-        <div class="form-actions">
-          <button type="submit" class="primary-btn">Save</button>
-          <button type="button" class="secondary-btn" data-close-form>Cancel</button>
-        </div>
-      </form>
-      <div id="roomsList" class="data-list"></div>
-    </section>
+        <form id="categoryForm" class="data-form hidden">
+          <h4>Add Nursing Category</h4>
+          <input name="name" placeholder="Category name" required>
+          <textarea name="description" placeholder="Description (optional)"></textarea>
+          <div class="form-actions">
+            <button type="submit" class="primary-btn">Save</button>
+            <button type="button" class="secondary-btn" data-close-form>Cancel</button>
+          </div>
+        </form>
+        <div id="categoriesList" class="data-list"></div>
+      </section>
 
-    <section id="beds" class="tab-panel">
-      <div class="section-heading">
-        <div>
-          <h3>Beds</h3>
-          <p>Manage beds inside nursing rooms.</p>
+      <section id="wards" class="tab-panel">
+        <div class="section-heading">
+          <div>
+            <h3>Wards / Units</h3>
+            <p>Link wards and units with nursing categories.</p>
+          </div>
+          <button type="button" class="primary-btn" data-open-form="wardForm">+ Add Ward</button>
         </div>
-        <button class="primary-btn" data-open-form="bedForm">+ Add Bed</button>
-      </div>
-      <form id="bedForm" class="data-form hidden">
-        <h4>Add Bed</h4>
-        <input name="bed_name" placeholder="Bed number / name" required>
-        <select name="room_id" id="bedRoom" required>
-          <option value="">Select room</option>
-        </select>
-        <input name="bed_type" placeholder="Bed type (optional)">
-        <div class="form-actions">
-          <button type="submit" class="primary-btn">Save</button>
-          <button type="button" class="secondary-btn" data-close-form>Cancel</button>
-        </div>
-      </form>
-      <div id="bedsList" class="data-list"></div>
-    </section>
 
-    <section id="assignments" class="tab-panel">
-      <div class="section-heading">
-        <div>
-          <h3>Staff Assignments</h3>
-          <p>Assign nursing staff to wards / units.</p>
-        </div>
-        <button class="primary-btn" data-open-form="assignmentForm">+ Assign Staff</button>
-      </div>
-      <form id="assignmentForm" class="data-form hidden">
-        <h4>Assign Nursing Staff</h4>
-        <select name="nursing_staff_id" id="assignmentStaff" required>
-          <option value="">Select nursing staff</option>
-        </select>
-        <select name="ward_id" id="assignmentWard" required>
-          <option value="">Select ward / unit</option>
-        </select>
-        <select name="assignment_type" required>
-          <option value="primary">Primary</option>
-          <option value="additional">Additional</option>
-          <option value="temporary">Temporary</option>
-        </select>
-        <label>Effective from</label>
-        <input type="date" name="effective_from" required>
-        <textarea name="notes" placeholder="Notes (optional)"></textarea>
-        <div class="form-actions">
-          <button type="submit" class="primary-btn">Save Assignment</button>
-          <button type="button" class="secondary-btn" data-close-form>Cancel</button>
-        </div>
-      </form>
-      <div id="assignmentsList" class="data-list"></div>
-    </section>
+        <form id="wardForm" class="data-form hidden">
+          <h4>Add Ward / Unit</h4>
+          <input name="ward_name" placeholder="Ward / Unit name" required>
+          <select name="department_id" id="wardCategory" required>
+            <option value="">Select nursing category</option>
+          </select>
+          <textarea name="description" placeholder="Description (optional)"></textarea>
+          <div class="form-actions">
+            <button type="submit" class="primary-btn">Save</button>
+            <button type="button" class="secondary-btn" data-close-form>Cancel</button>
+          </div>
+        </form>
+        <div id="wardsList" class="data-list"></div>
+      </section>
 
-    <footer class="page-footer">
-      <p>NurSync · Nursing Management System</p>
-    </footer>
+      <section id="buildings" class="tab-panel">
+        <div class="section-heading">
+          <div>
+            <h3>Buildings</h3>
+            <p>Manage hospital building locations.</p>
+          </div>
+          <button type="button" class="primary-btn" data-open-form="buildingForm">+ Add Building</button>
+        </div>
+
+        <form id="buildingForm" class="data-form hidden">
+          <h4>Add Building</h4>
+          <input name="name" placeholder="Building name" required>
+          <textarea name="description" placeholder="Description (optional)"></textarea>
+          <div class="form-actions">
+            <button type="submit" class="primary-btn">Save</button>
+            <button type="button" class="secondary-btn" data-close-form>Cancel</button>
+          </div>
+        </form>
+        <div id="buildingsList" class="data-list"></div>
+      </section>
+
+      <section id="floors" class="tab-panel">
+        <div class="section-heading">
+          <div>
+            <h3>Floors</h3>
+            <p>Manage floors within buildings.</p>
+          </div>
+          <button type="button" class="primary-btn" data-open-form="floorForm">+ Add Floor</button>
+        </div>
+
+        <form id="floorForm" class="data-form hidden">
+          <h4>Add Floor</h4>
+          <input name="name" placeholder="Floor name (e.g. Ground Floor)" required>
+          <select name="building_id" id="floorBuilding">
+            <option value="">No building selected</option>
+          </select>
+          <div class="form-actions">
+            <button type="submit" class="primary-btn">Save</button>
+            <button type="button" class="secondary-btn" data-close-form>Cancel</button>
+          </div>
+        </form>
+        <div id="floorsList" class="data-list"></div>
+      </section>
+
+      <section id="rooms" class="tab-panel">
+        <div class="section-heading">
+          <div>
+            <h3>Rooms</h3>
+            <p>Connect rooms with wards and physical locations.</p>
+          </div>
+          <button type="button" class="primary-btn" data-open-form="roomForm">+ Add Room</button>
+        </div>
+
+        <form id="roomForm" class="data-form hidden">
+          <h4>Add Room</h4>
+          <input name="name" placeholder="Room name / number" required>
+          <select name="ward_id" id="roomWard" required>
+            <option value="">Select ward / unit</option>
+          </select>
+          <select name="building_id" id="roomBuilding">
+            <option value="">No building selected</option>
+          </select>
+          <select name="floor_id" id="roomFloor">
+            <option value="">No floor selected</option>
+          </select>
+          <textarea name="description" placeholder="Description (optional)"></textarea>
+          <div class="form-actions">
+            <button type="submit" class="primary-btn">Save</button>
+            <button type="button" class="secondary-btn" data-close-form>Cancel</button>
+          </div>
+        </form>
+        <div id="roomsList" class="data-list"></div>
+      </section>
+
+      <section id="beds" class="tab-panel">
+        <div class="section-heading">
+          <div>
+            <h3>Beds</h3>
+            <p>Manage beds inside nursing rooms.</p>
+          </div>
+          <button type="button" class="primary-btn" data-open-form="bedForm">+ Add Bed</button>
+        </div>
+
+        <form id="bedForm" class="data-form hidden">
+          <h4>Add Bed</h4>
+          <input name="bed_name" placeholder="Bed number / name" required>
+          <select name="room_id" id="bedRoom" required>
+            <option value="">Select room</option>
+          </select>
+          <input name="bed_type" placeholder="Bed type (optional)">
+          <div class="form-actions">
+            <button type="submit" class="primary-btn">Save</button>
+            <button type="button" class="secondary-btn" data-close-form>Cancel</button>
+          </div>
+        </form>
+        <div id="bedsList" class="data-list"></div>
+      </section>
+
+      <section id="assignments" class="tab-panel">
+        <div class="section-heading">
+          <div>
+            <h3>Staff Assignments</h3>
+            <p>Assign nursing staff to wards / units.</p>
+          </div>
+          <button type="button" class="primary-btn" data-open-form="assignmentForm">+ Assign Staff</button>
+        </div>
+
+        <form id="assignmentForm" class="data-form hidden">
+          <h4>Assign Nursing Staff</h4>
+          <select name="nursing_staff_id" id="assignmentStaff" required>
+            <option value="">Select nursing staff</option>
+          </select>
+          <select name="ward_id" id="assignmentWard" required>
+            <option value="">Select ward / unit</option>
+          </select>
+          <select name="assignment_type" required>
+            <option value="primary">Primary</option>
+            <option value="additional">Additional</option>
+            <option value="temporary">Temporary</option>
+          </select>
+          <label>Effective from</label>
+          <input type="date" name="effective_from" required>
+          <textarea name="notes" placeholder="Notes (optional)"></textarea>
+          <div class="form-actions">
+            <button type="submit" class="primary-btn">Save Assignment</button>
+            <button type="button" class="secondary-btn" data-close-form>Cancel</button>
+          </div>
+        </form>
+        <div id="assignmentsList" class="data-list"></div>
+      </section>
+
+      <footer class="page-footer">
+        <p>NurSync · Nursing Management System</p>
+      </footer>
+
+    </section>
   </main>
+</div>
 
-  <script type="module" src="js/nursing-department.js"></script>
+<script type="module" src="js/nursing-department.js"></script>
 </body>
-</html>
+      </html>
+  
