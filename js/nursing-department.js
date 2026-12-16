@@ -1,156 +1,44 @@
 
-/* ==========================================
-   NurSync - Nursing Department
-   Frontend Demo Only - No Supabase
-========================================== */
+import { supabase } from "./supabase.js";
+import { getSession, getProfile } from "./auth.js";
 
 const $ = (id) => document.getElementById(id);
 
-const tabs = {
-  categories: {
-    title: "Nursing Categories",
-    fields: [
-      { key: "name", label: "Category Name", required: true },
-      { key: "description", label: "Description" }
-    ],
-    columns: ["name", "description", "status"]
-  },
+const ALLOWED_ROLES = [
+  "super_admin",
+  "hospital_admin",
+  "nursing_superintendent",
+  "deputy_superintendent",
+  "nursing_supervisor"
+];
 
-  units: {
-    title: "Wards / Units",
-    fields: [
-      { key: "name", label: "Ward / Unit Name", required: true },
-      { key: "categoryId", label: "Nursing Category", type: "category", required: true },
-      { key: "description", label: "Description" }
-    ],
-    columns: ["name", "categoryId", "description", "status"]
-  },
-
-  buildings: {
-    title: "Buildings",
-    fields: [
-      { key: "name", label: "Building / Block Name", required: true }
-    ],
-    columns: ["name", "status"]
-  },
-
-  floors: {
-    title: "Floors",
-    fields: [
-      { key: "name", label: "Floor Name / Number", required: true },
-      { key: "buildingId", label: "Building", type: "building", required: true }
-    ],
-    columns: ["name", "buildingId", "status"]
-  },
-
-  rooms: {
-    title: "Rooms",
-    fields: [
-      { key: "name", label: "Room Number / Name", required: true },
-      { key: "unitId", label: "Nursing Ward / Unit", type: "unit", required: true },
-      { key: "buildingId", label: "Building", type: "building" },
-      { key: "floorId", label: "Floor", type: "floor" }
-    ],
-    columns: ["name", "unitId", "buildingId", "floorId", "status"]
-  },
-
-  beds: {
-    title: "Beds",
-    fields: [
-      { key: "name", label: "Bed Number / Name", required: true },
-      { key: "roomId", label: "Room", type: "room", required: true },
-      { key: "bedType", label: "Bed Type" }
-    ],
-    columns: ["name", "roomId", "bedType", "status"]
-  },
-
-  assignments: {
-    title: "Staff Assignments",
-    fields: [
-      { key: "staffName", label: "Nursing Staff Name", required: true },
-      { key: "staffId", label: "Employee ID", required: true },
-      { key: "unitId", label: "Ward / Unit", type: "unit", required: true },
-      {
-        key: "assignmentType",
-        label: "Assignment Type",
-        type: "choice",
-        options: ["Primary", "Additional", "Temporary"]
-      },
-      { key: "startDate", label: "Assignment Start Date", type: "date" }
-    ],
-    columns: [
-      "staffName",
-      "staffId",
-      "unitId",
-      "assignmentType",
-      "startDate",
-      "status"
-    ]
-  }
-};
-
-let currentTab = "categories";
-let editingId = null;
+let session = null;
+let profile = null;
+let hospitalId = null;
 
 const data = {
-  categories: [
-    { id: "c1", name: "Medical Nursing", description: "Medical care units", status: "active" },
-    { id: "c2", name: "Surgical Nursing", description: "Surgical care units", status: "active" },
-    { id: "c3", name: "Critical Care Nursing", description: "Critical care units", status: "active" },
-    { id: "c4", name: "Emergency Nursing", description: "Emergency care units", status: "active" },
-    { id: "c5", name: "Other Nursing Units", description: "Other nursing services", status: "active" }
-  ],
-
-  units: [
-    { id: "u1", name: "Male Medical Ward", categoryId: "c1", description: "Male medical unit", status: "active" },
-    { id: "u2", name: "Female Medical Ward", categoryId: "c1", description: "Female medical unit", status: "active" },
-    { id: "u3", name: "Surgical Ward", categoryId: "c2", description: "Surgical unit", status: "active" },
-    { id: "u4", name: "ICU", categoryId: "c3", description: "Intensive care unit", status: "active" }
-  ],
-
-  buildings: [
-    { id: "b1", name: "Main Building", status: "active" },
-    { id: "b2", name: "Block B", status: "active" }
-  ],
-
-  floors: [
-    { id: "f1", name: "Ground Floor", buildingId: "b1", status: "active" },
-    { id: "f2", name: "First Floor", buildingId: "b1", status: "active" },
-    { id: "f3", name: "Second Floor", buildingId: "b2", status: "active" }
-  ],
-
-  rooms: [
-    { id: "r1", name: "401", unitId: "u1", buildingId: "b1", floorId: "f2", status: "active" },
-    { id: "r2", name: "402", unitId: "u1", buildingId: "b1", floorId: "f2", status: "active" },
-    { id: "r3", name: "201", unitId: "u4", buildingId: "b2", floorId: "f3", status: "active" }
-  ],
-
-  beds: [
-    { id: "bd1", name: "401-A", roomId: "r1", bedType: "General", status: "active" },
-    { id: "bd2", name: "401-B", roomId: "r1", bedType: "General", status: "active" },
-    { id: "bd3", name: "402-A", roomId: "r2", bedType: "General", status: "active" },
-    { id: "bd4", name: "201-A", roomId: "r3", bedType: "ICU", status: "active" }
-  ],
-
-  assignments: [
-    {
-      id: "a1",
-      staffName: "Demo Nurse",
-      staffId: "DEMO-001",
-      unitId: "u1",
-      assignmentType: "Primary",
-      startDate: "2026-12-01",
-      status: "active"
-    }
-  ]
+  categories: [],
+  wards: [],
+  buildings: [],
+  floors: [],
+  rooms: [],
+  beds: [],
+  assignments: [],
+  staff: []
 };
 
-// Unique demo record IDs
-function makeId() {
-  return "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-}
+const tables = {
+  categories: "departments",
+  wards: "wards",
+  buildings: "nursing_buildings",
+  floors: "nursing_floors",
+  rooms: "nursing_rooms",
+  beds: "nursing_beds",
+  assignments: "nursing_staff_ward_assignments"
+};
 
-// Safe display text
+const today = () => new Date().toISOString().slice(0, 10);
+
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -161,344 +49,626 @@ function escapeHTML(value) {
   })[char]);
 }
 
-// Convert linked IDs into readable names
-function displayValue(key, value) {
-  const relation = {
-    categoryId: ["categories", "name"],
-    unitId: ["units", "name"],
-    buildingId: ["buildings", "name"],
-    floorId: ["floors", "name"],
-    roomId: ["rooms", "name"]
-  };
-
-  if (relation[key]) {
-    const [table, field] = relation[key];
-    const record = data[table].find(item => item.id === value);
-    return record ? record[field] : "—";
-  }
-
-  return value || "—";
+function showMessage(message, type = "success") {
+  const box = $("pageMessage");
+  box.textContent = message;
+  box.className = `message show ${type}`;
 }
 
-// Update summary cards
-function updateSummary() {
-  $("count-categories").textContent =
-    data.categories.filter(x => x.status === "active").length;
-
-  $("count-units").textContent =
-    data.units.filter(x => x.status === "active").length;
-
-  $("count-rooms").textContent =
-    data.rooms.filter(x => x.status === "active").length;
-
-  $("count-beds").textContent =
-    data.beds.filter(x => x.status === "active").length;
+function clearMessage() {
+  const box = $("pageMessage");
+  box.textContent = "";
+  box.className = "message";
 }
 
-// Render current table
-function renderTable() {
-  const config = tabs[currentTab];
-  const search = $("record-search").value.toLowerCase();
-  const status = $("status-filter").value;
-
-  $("records-head").innerHTML = `
-    <tr>
-      ${config.columns.map(col =>
-        `<th>${escapeHTML(col === "status" ? "Status" : config.fields.find(f => f.key === col)?.label || col)}</th>`
-      ).join("")}
-      <th>Actions</th>
-    </tr>
-  `;
-
-  const records = data[currentTab].filter(record => {
-    const matchesStatus = status === "all" || record.status === status;
-
-    const searchable = config.columns
-      .map(key => displayValue(key, record[key]))
-      .join(" ")
-      .toLowerCase();
-
-    return matchesStatus && searchable.includes(search);
-  });
-
-  $("records-body").innerHTML = records.map(record => `
-    <tr>
-      ${config.columns.map(key => {
-        if (key === "status") {
-          return `<td>
-            <span class="status-${record.status}">
-              ${escapeHTML(record.status)}
-            </span>
-          </td>`;
-        }
-
-        return `<td>${escapeHTML(displayValue(key, record[key]))}</td>`;
-      }).join("")}
-
-      <td>
-        <button class="action-btn" data-action="edit" data-id="${escapeHTML(record.id)}">
-          Edit
-        </button>
-        <button class="action-btn" data-action="toggle" data-id="${escapeHTML(record.id)}">
-          ${record.status === "active" ? "Deactivate" : "Activate"}
-        </button>
-      </td>
-    </tr>
-  `).join("");
-
-  $("empty-message").hidden = records.length !== 0;
+function showError(error, context = "Operation failed") {
+  console.error(context, error);
+  showMessage(`${context}: ${error.message || "Please try again."}`, "error");
 }
 
-// Change tab
-function changeTab(tabName) {
-  if (!tabs[tabName]) return;
+function setOptions(id, rows, labelField, placeholder, valueField = "id") {
+  const select = $(id);
+  if (!select) return;
 
-  currentTab = tabName;
-  editingId = null;
+  const currentValue = select.value;
 
-  document.querySelectorAll(".tab").forEach(button => {
-    button.classList.toggle("active", button.dataset.tab === tabName);
-  });
+  select.innerHTML =
+    `<option value="">${escapeHTML(placeholder)}</option>` +
+    rows.map(row => `
+      <option value="${escapeHTML(row[valueField])}">
+        ${escapeHTML(row[labelField])}
+      </option>
+    `).join("");
 
-  $("record-search").value = "";
-  $("status-filter").value = "all";
-  $("add-record-btn").textContent = "+ Add New";
-
-  renderTable();
+  if (rows.some(row => String(row[valueField]) === currentValue)) {
+    select.value = currentValue;
+  }
 }
 
-// Build dropdown options
-function getOptions(type, record) {
-  let options = [];
-
-  if (type === "category") {
-    options = data.categories.filter(x => x.status === "active");
-  }
-
-  if (type === "unit") {
-    options = data.units.filter(x => x.status === "active");
-  }
-
-  if (type === "building") {
-    options = data.buildings.filter(x => x.status === "active");
-  }
-
-  if (type === "floor") {
-    options = data.floors.filter(x =>
-      x.status === "active" &&
-      (!record.buildingId || x.buildingId === record.buildingId)
-    );
-  }
-
-  if (type === "room") {
-    options = data.rooms.filter(x => x.status === "active");
-  }
-
-  const selected = record.id || "";
-
-  return options.map(item => `
-    <option value="${escapeHTML(item.id)}"
-      ${selected === item.id ? "selected" : ""}>
-      ${escapeHTML(item.name)}
-    </option>
-  `).join("");
+function active(rows) {
+  return rows.filter(row => row.is_active === true);
 }
 
-// Create form fields
-function buildForm(record = {}) {
-  const config = tabs[currentTab];
+function findName(rows, id, field = "name") {
+  return rows.find(row => row.id === id)?.[field] || "—";
+}
 
-  $("form-fields").innerHTML = config.fields.map(field => {
-    const value = record[field.key] || "";
-    let control = "";
+function renderList(elementId, rows, title, details, tableKey) {
+  const container = $(elementId);
 
-    if (field.type === "choice") {
-      control = `
-        <select name="${field.key}" ${field.required ? "required" : ""}>
-          <option value="">Select</option>
-          ${field.options.map(option => `
-            <option value="${escapeHTML(option)}"
-              ${value === option ? "selected" : ""}>
-              ${escapeHTML(option)}
-            </option>
-          `).join("")}
-        </select>
-      `;
-    } else if (field.type && field.type !== "date") {
-      control = `
-        <select name="${field.key}" ${field.required ? "required" : ""}>
-          <option value="">Select ${escapeHTML(field.label)}</option>
-          ${getOptions(field.type, {
-            id: value,
-            buildingId: record.buildingId
-          })}
-        </select>
-      `;
-    } else {
-      control = `
-        <input
-          type="${field.type || "text"}"
-          name="${field.key}"
-          value="${escapeHTML(value)}"
-          ${field.required ? "required" : ""}
-        >
-      `;
-    }
+  if (!rows.length) {
+    container.innerHTML = `<div class="empty-state">No records found. Use the Add button to create one.</div>`;
+    return;
+  }
+
+  container.innerHTML = rows.map(row => {
+    const isActive = row.is_active === true;
 
     return `
-      <div class="form-field">
-        <label>${escapeHTML(field.label)}</label>
-        ${control}
-      </div>
+      <article class="data-card">
+        <div>
+          <h4>${escapeHTML(title(row))}</h4>
+          ${details(row).map(line => `
+            <p>${escapeHTML(line)}</p>
+          `).join("")}
+          <span class="status ${isActive ? "" : "inactive"}">
+            ${isActive ? "Active" : "Inactive"}
+          </span>
+        </div>
+
+        <div class="card-actions">
+          <button
+            class="small-btn ${isActive ? "danger" : ""}"
+            data-toggle="${tableKey}"
+            data-id="${escapeHTML(row.id)}"
+            type="button">
+            ${isActive ? "Deactivate" : "Activate"}
+          </button>
+        </div>
+      </article>
     `;
   }).join("");
+}
 
-  // Update floor list when building changes
-  const buildingSelect = $("form-fields").querySelector('[name="buildingId"]');
-  const floorSelect = $("form-fields").querySelector('[name="floorId"]');
+function renderAll() {
+  renderList(
+    "categoriesList",
+    data.categories,
+    row => row.name,
+    row => [row.description || "No description"],
+    "categories"
+  );
 
-  if (buildingSelect && floorSelect) {
-    buildingSelect.addEventListener("change", () => {
-      const oldValue = floorSelect.value;
-      const options = getOptions("floor", {
-        buildingId: buildingSelect.value
-      });
+  renderList(
+    "wardsList",
+    data.wards,
+    row => row.ward_name,
+    row => [
+      `Category: ${findName(data.categories, row.department_id)}`,
+      row.description || "No description"
+    ],
+    "wards"
+  );
 
-      floorSelect.innerHTML =
-        '<option value="">Select Floor</option>' + options;
+  renderList(
+    "buildingsList",
+    data.buildings,
+    row => row.name,
+    row => [row.description || "No description"],
+    "buildings"
+  );
 
-      if ([...floorSelect.options].some(x => x.value === oldValue)) {
-        floorSelect.value = oldValue;
-      }
-    });
+  renderList(
+    "floorsList",
+    data.floors,
+    row => row.name,
+    row => [
+      `Building: ${findName(data.buildings, row.building_id)}`
+    ],
+    "floors"
+  );
+
+  renderList(
+    "roomsList",
+    data.rooms,
+    row => row.name,
+    row => [
+      `Ward: ${findName(data.wards, row.ward_id, "ward_name")}`,
+      `Building: ${findName(data.buildings, row.building_id)}`,
+      `Floor: ${findName(data.floors, row.floor_id)}`,
+      row.description || "No description"
+    ],
+    "rooms"
+  );
+
+  renderList(
+    "bedsList",
+    data.beds,
+    row => row.bed_name,
+    row => [
+      `Room: ${findName(data.rooms, row.room_id)}`,
+      `Bed type: ${row.bed_type || "Not specified"}`
+    ],
+    "beds"
+  );
+
+  renderList(
+    "assignmentsList",
+    data.assignments,
+    row => {
+      const staff = data.staff.find(x => x.id === row.nursing_staff_id);
+      return staff
+        ? `${staff.full_name} (${staff.employee_id || "No ID"})`
+        : "Nursing staff";
+    },
+    row => [
+      `Ward: ${findName(data.wards, row.ward_id, "ward_name")}`,
+      `Type: ${row.assignment_type}`,
+      `From: ${row.effective_from}`,
+      row.effective_to ? `To: ${row.effective_to}` : "Currently assigned",
+      row.notes || ""
+    ],
+    "assignments"
+  );
+}
+
+function refreshDropdowns() {
+  setOptions(
+    "wardCategory",
+    active(data.categories),
+    "name",
+    "Select nursing category"
+  );
+
+  setOptions(
+    "floorBuilding",
+    active(data.buildings),
+    "name",
+    "No building selected"
+  );
+
+  setOptions(
+    "roomWard",
+    active(data.wards),
+    "ward_name",
+    "Select ward / unit"
+  );
+
+  setOptions(
+    "roomBuilding",
+    active(data.buildings),
+    "name",
+    "No building selected"
+  );
+
+  setOptions(
+    "roomFloor",
+    active(data.floors),
+    "name",
+    "No floor selected"
+  );
+
+  setOptions(
+    "bedRoom",
+    active(data.rooms),
+    "name",
+    "Select room"
+  );
+
+  const availableStaff = data.staff.filter(
+    row => row.employment_status === "active"
+  );
+
+  const staffSelect = $("assignmentStaff");
+
+  if (staffSelect) {
+    staffSelect.innerHTML =
+      '<option value="">Select nursing staff</option>' +
+      availableStaff.map(row => `
+        <option value="${escapeHTML(row.id)}">
+          ${escapeHTML(row.full_name)}
+          (${escapeHTML(row.employee_id || "No ID")})
+        </option>
+      `).join("");
+  }
+
+  setOptions(
+    "assignmentWard",
+    active(data.wards),
+    "ward_name",
+    "Select ward / unit"
+  );
+}
+
+async function loadTable(key, columns = "*") {
+  const { data: rows, error } = await supabase
+    .from(tables[key])
+    .select(columns)
+    .eq("hospital_id", hospitalId)
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  data[key] = rows || [];
+}
+
+async function loadStaff() {
+  const { data: rows, error } = await supabase
+    .from("nursing_staff")
+    .select("id, employee_id, full_name, employment_status")
+    .eq("hospital_id", hospitalId)
+    .order("full_name");
+
+  if (error) throw error;
+
+  data.staff = rows || [];
+}
+
+async function loadAll() {
+  clearMessage();
+
+  try {
+    await Promise.all([
+      loadTable("categories"),
+      loadTable("wards"),
+      loadTable("buildings"),
+      loadTable("floors"),
+      loadTable("rooms"),
+      loadTable("beds"),
+      loadTable("assignments"),
+      loadStaff()
+    ]);
+
+    refreshDropdowns();
+    renderAll();
+
+    showMessage("Nursing department data loaded successfully.");
+  } catch (error) {
+    showError(error, "Unable to load nursing department data");
   }
 }
 
-// Open add/edit modal
-function openModal(record = null) {
-  editingId = record ? record.id : null;
+function openForm(formId) {
+  const form = $(formId);
+  if (!form) return;
 
-  $("modal-title").textContent = record
-    ? "Edit " + tabs[currentTab].title
-    : "Add " + tabs[currentTab].title;
-
-  $("form-error").textContent = "";
-
-  buildForm(record || {});
-
-  $("record-modal").hidden = false;
+  form.classList.remove("hidden");
+  form.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
-// Close modal
-function closeModal() {
-  $("record-modal").hidden = true;
-  $("record-form").reset();
-  editingId = null;
+function closeForm(form) {
+  form.reset();
+  form.classList.add("hidden");
 }
 
-// Save record
-function saveRecord(event) {
-  event.preventDefault();
+async function insertRecord(tableKey, payload) {
+  const { error } = await supabase
+    .from(tables[tableKey])
+    .insert({
+      ...payload,
+      hospital_id: hospitalId
+    });
 
-  const formData = new FormData($("record-form"));
-  const record = {};
+  if (error) throw error;
 
-  tabs[currentTab].fields.forEach(field => {
-    record[field.key] = String(formData.get(field.key) || "").trim();
+  await loadAll();
+  showMessage("Record saved successfully.");
+}
+
+function formPayload(form) {
+  return Object.fromEntries(
+    new FormData(form).entries()
+  );
+}
+
+function optional(value) {
+  return value?.trim() || null;
+}
+
+async function handleCategory(form) {
+  const values = formPayload(form);
+
+  await insertRecord("categories", {
+    name: values.name.trim(),
+    description: optional(values.description),
+    is_active: true
   });
-
-  const missing = tabs[currentTab].fields.find(field =>
-    field.required && !record[field.key]
-  );
-
-  if (missing) {
-    $("form-error").textContent = missing.label + " is required.";
-    return;
-  }
-
-  // Check duplicate names within the same collection
-  const duplicate = data[currentTab].some(item =>
-    item.name &&
-    item.name.toLowerCase() === (record.name || "").toLowerCase() &&
-    item.id !== editingId
-  );
-
-  if (duplicate) {
-    $("form-error").textContent = "This name already exists.";
-    return;
-  }
-
-  if (editingId) {
-    const index = data[currentTab].findIndex(x => x.id === editingId);
-
-    if (index !== -1) {
-      data[currentTab][index] = {
-        ...data[currentTab][index],
-        ...record
-      };
-    }
-  } else {
-    data[currentTab].push({
-      id: makeId(),
-      ...record,
-      status: "active"
-    });
-  }
-
-  closeModal();
-  renderTable();
-  updateSummary();
 }
 
-// Edit or activate/deactivate records
-function handleTableAction(event) {
-  const button = event.target.closest("[data-action]");
-  if (!button) return;
+async function handleWard(form) {
+  const values = formPayload(form);
 
-  const record = data[currentTab].find(x => x.id === button.dataset.id);
+  await insertRecord("wards", {
+    ward_name: values.ward_name.trim(),
+    department_id: values.department_id,
+    description: optional(values.description),
+    is_active: true
+  });
+}
+
+async function handleBuilding(form) {
+  const values = formPayload(form);
+
+  await insertRecord("buildings", {
+    name: values.name.trim(),
+    description: optional(values.description),
+    is_active: true
+  });
+}
+
+async function handleFloor(form) {
+  const values = formPayload(form);
+
+  await insertRecord("floors", {
+    name: values.name.trim(),
+    building_id: optional(values.building_id),
+    is_active: true
+  });
+}
+
+async function handleRoom(form) {
+  const values = formPayload(form);
+
+  const floorId = optional(values.floor_id);
+  let buildingId = optional(values.building_id);
+
+  if (floorId) {
+    const selectedFloor = data.floors.find(
+      row => row.id === floorId
+    );
+
+    if (!selectedFloor) {
+      throw new Error("Selected floor was not found.");
+    }
+
+    if (
+      selectedFloor.building_id &&
+      buildingId !== selectedFloor.building_id
+    ) {
+      throw new Error("Select the building linked to this floor.");
+    }
+
+    buildingId = selectedFloor.building_id;
+  }
+
+  await insertRecord("rooms", {
+    name: values.name.trim(),
+    ward_id: values.ward_id,
+    building_id: buildingId,
+    floor_id: floorId,
+    description: optional(values.description),
+    is_active: true
+  });
+}
+
+async function handleBed(form) {
+  const values = formPayload(form);
+
+  await insertRecord("beds", {
+    bed_name: values.bed_name.trim(),
+    room_id: values.room_id,
+    bed_type: optional(values.bed_type),
+    is_active: true
+  });
+}
+
+async function handleAssignment(form) {
+  const values = formPayload(form);
+
+  const staff = data.staff.find(
+    row => row.id === values.nursing_staff_id
+  );
+
+  if (!staff || staff.employment_status !== "active") {
+    throw new Error("Select an active nursing staff member.");
+  }
+
+  await insertRecord("assignments", {
+    nursing_staff_id: values.nursing_staff_id,
+    ward_id: values.ward_id,
+    assignment_type: values.assignment_type,
+    effective_from: values.effective_from || today(),
+    notes: optional(values.notes),
+    assigned_by: session.user.id,
+    is_active: true
+  });
+}
+
+const formHandlers = {
+  categoryForm: handleCategory,
+  wardForm: handleWard,
+  buildingForm: handleBuilding,
+  floorForm: handleFloor,
+  roomForm: handleRoom,
+  bedForm: handleBed,
+  assignmentForm: handleAssignment
+};
+
+async function handleFormSubmit(event) {
+  const form = event.target;
+
+  if (!formHandlers[form.id]) return;
+
+  event.preventDefault();
+  clearMessage();
+
+  const submitButton = form.querySelector(
+    'button[type="submit"]'
+  );
+
+  if (submitButton) submitButton.disabled = true;
+
+  try {
+    await formHandlers[form.id](form);
+    closeForm(form);
+  } catch (error) {
+    showError(error, "Unable to save record");
+  } finally {
+    if (submitButton) submitButton.disabled = false;
+  }
+}
+
+async function toggleRecord(tableKey, id) {
+  const record = data[tableKey].find(row => row.id === id);
+
   if (!record) return;
 
-  if (button.dataset.action === "edit") {
-    openModal(record);
+  const nextStatus = !record.is_active;
+
+  if (
+    !confirm(
+      nextStatus
+        ? "Activate this record?"
+        : "Deactivate this record? Existing records will be preserved."
+    )
+  ) return;
+
+  clearMessage();
+
+  const updateValues = {
+    is_active: nextStatus
+  };
+
+  if (tableKey === "assignments") {
+    updateValues.effective_to = nextStatus ? null : today();
   }
 
-  if (button.dataset.action === "toggle") {
-    record.status = record.status === "active" ? "inactive" : "active";
+  const { error } = await supabase
+    .from(tables[tableKey])
+    .update(updateValues)
+    .eq("id", id)
+    .eq("hospital_id", hospitalId);
 
-    renderTable();
-    updateSummary();
+  if (error) {
+    showError(error, "Unable to update record");
+    return;
+  }
+
+  await loadAll();
+  showMessage("Record status updated successfully.");
+}
+
+function setupEvents() {
+  document.querySelectorAll(".tab").forEach(button => {
+    button.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(tab => {
+        tab.classList.toggle(
+          "active",
+          tab === button
+        );
+      });
+
+      document.querySelectorAll(".tab-panel").forEach(panel => {
+        panel.classList.toggle(
+          "active",
+          panel.id === button.dataset.tab
+        );
+      });
+
+      clearMessage();
+    });
+  });
+
+  document.querySelectorAll("[data-open-form]").forEach(button => {
+    button.addEventListener("click", () => {
+      openForm(button.dataset.openForm);
+    });
+  });
+
+  document.querySelectorAll("[data-close-form]").forEach(button => {
+    button.addEventListener("click", () => {
+      closeForm(button.closest("form"));
+    });
+  });
+
+  Object.keys(formHandlers).forEach(formId => {
+    $(formId).addEventListener("submit", handleFormSubmit);
+  });
+
+  document.addEventListener("click", async event => {
+    const button = event.target.closest("[data-toggle]");
+    if (!button) return;
+
+    button.disabled = true;
+
+    try {
+      await toggleRecord(
+        button.dataset.toggle,
+        button.dataset.id
+      );
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("roomFloor").addEventListener("change", () => {
+    const floor = data.floors.find(
+      row => row.id === $("roomFloor").value
+    );
+
+    if (floor?.building_id) {
+      $("roomBuilding").value = floor.building_id;
+    }
+  });
+
+  $("roomBuilding").addEventListener("change", () => {
+    const buildingId = $("roomBuilding").value;
+
+    const floors = active(data.floors).filter(
+      row => !row.building_id || row.building_id === buildingId
+    );
+
+    setOptions(
+      "roomFloor",
+      floors,
+      "name",
+      "No floor selected"
+    );
+  });
+
+  $("floorBuilding").addEventListener("change", () => {
+    clearMessage();
+  });
+}
+
+async function initialize() {
+  try {
+    session = await getSession();
+
+    if (!session) {
+      window.location.href = "login.html";
+      return;
+    }
+
+    profile = await getProfile();
+
+    if (!ALLOWED_ROLES.includes(profile.role)) {
+      showMessage(
+        "You do not have permission to manage nursing departments.",
+        "error"
+      );
+      return;
+    }
+
+    hospitalId = profile.hospital_id;
+
+    if (!hospitalId) {
+      throw new Error("Your account is not linked to a hospital.");
+    }
+
+    setupEvents();
+    await loadAll();
+
+  } catch (error) {
+    console.error("Nursing Department initialization failed:", error);
+
+    if (error.message === "NO_ACTIVE_SESSION") {
+      window.location.href = "login.html";
+      return;
+    }
+
+    showError(error, "Unable to open Nursing Department");
   }
 }
 
-// Event listeners
-document.querySelectorAll(".tab").forEach(button => {
-  button.addEventListener("click", () => {
-    changeTab(button.dataset.tab);
-  });
-});
-
-$("add-record-btn").addEventListener("click", () => openModal());
-
-$("close-modal-btn").addEventListener("click", closeModal);
-$("cancel-modal-btn").addEventListener("click", closeModal);
-
-$("record-form").addEventListener("submit", saveRecord);
-
-$("records-body").addEventListener("click", handleTableAction);
-
-$("record-search").addEventListener("input", renderTable);
-$("status-filter").addEventListener("change", renderTable);
-
-// Close modal by clicking outside
-$("record-modal").addEventListener("click", event => {
-  if (event.target === $("record-modal")) {
-    closeModal();
-  }
-});
-
-// Initial page load
-changeTab("categories");
-updateSummary();
-
-console.log("NurSync Nursing Department Demo Loaded");
-
+initialize();
