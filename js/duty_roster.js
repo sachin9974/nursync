@@ -1,7 +1,7 @@
 
 /* =========================================
    NURSYNC - DUTY ROSTER
-   Frontend Demo - No Supabase Connection
+   Frontend Demo - Supabase not connected yet
 ========================================= */
 
 const $ = (id) => document.getElementById(id);
@@ -13,88 +13,25 @@ const wardInput = $("roster-ward");
 
 const tableHead = $("roster-table-head");
 const tableBody = $("roster-table-body");
-
 const messageBox = $("roster-message");
 
 const SHIFT_INFO = {
-    M: {
-        name: "Morning",
-        time: "07:00 AM - 01:00 PM",
-        short: "07 AM-01 PM",
-        className: "morning"
-    },
-    E: {
-        name: "Evening",
-        time: "01:00 PM - 07:00 PM",
-        short: "01 PM-07 PM",
-        className: "evening"
-    },
-    N: {
-        name: "Night",
-        time: "07:00 PM - 07:00 AM",
-        short: "07 PM-07 AM",
-        className: "night"
-    },
-    G: {
-        name: "General",
-        time: "09:00 AM - 05:00 PM",
-        short: "09 AM-05 PM",
-        className: "general"
-    },
-    OFF: {
-        name: "Weekly Off",
-        time: "No Duty",
-        short: "OFF",
-        className: "off"
-    },
-    "": {
-        name: "Unassigned",
-        time: "Not Assigned",
-        short: "—",
-        className: "unassigned"
-    }
+    M: { name: "Morning", time: "07:00 AM - 01:00 PM", className: "morning" },
+    E: { name: "Evening", time: "01:00 PM - 07:00 PM", className: "evening" },
+    N: { name: "Night", time: "07:00 PM - 07:00 AM", className: "night" },
+    G: { name: "General", time: "09:00 AM - 05:00 PM", className: "general" },
+    OFF: { name: "Weekly Off", time: "No Duty", className: "off" },
+    "": { name: "Unassigned", time: "Not Assigned", className: "unassigned" }
 };
 
-// DEMO STAFF
-// Later this list will come from Supabase.
-
+// DEMO STAFF — Supabase integration will be added later.
 const demoStaff = [
-    {
-        id: "NUR-AMD-26-0001",
-        name: "Nurse A",
-        department: "General Nursing",
-        ward: "General Ward"
-    },
-    {
-        id: "NUR-AMD-26-0002",
-        name: "Nurse B",
-        department: "Critical Care",
-        ward: "ICU"
-    },
-    {
-        id: "NUR-AMD-26-0003",
-        name: "Nurse C",
-        department: "Emergency",
-        ward: "Emergency Ward"
-    },
-    {
-        id: "NUR-AMD-26-0004",
-        name: "Nurse D",
-        department: "Operation Theatre",
-        ward: "OT"
-    },
-    {
-        id: "NUR-AMD-26-0005",
-        name: "Nurse E",
-        department: "Pediatrics",
-        ward: "Pediatric Ward"
-    },
-    {
-        id: "NUR-AMD-26-0006",
-        name: "Nurse F",
-        department: "General Nursing",
-        ward: "General Ward"
-    }
+    { id: "NUR-AMD-26-0001", name: "Nurse A", department: "General Nursing", ward: "General Ward" },
+    { id: "NUR-AMD-26-0002", name: "Nurse B", department: "Critical Care", ward: "ICU" },
+    { id: "NUR-AMD-26-0003", name: "Nurse C", department: "Emergency", ward: "Emergency Ward" },
+    { id: "NUR-AMD-26-0004", name: "Nurse D", department: "Operation Theatre", ward: "OT" },
+    { id: "NUR-AMD-26-0005", name: "Nurse E", department: "Pediatrics", ward: "Pediatric Ward" },
+    { id: "NUR-AMD-26-0006", name: "Nurse F", department: "General Nursing", ward: "General Ward" }
 ];
 
 let rosterData = [];
@@ -112,15 +49,17 @@ function localDateString(date) {
 }
 
 function showMessage(message, type = "success") {
+    if (!messageBox) return;
+
     messageBox.textContent = message;
     messageBox.className = `roster-message ${type}`;
 
-    window.clearTimeout(showMessage.timer);
+    clearTimeout(showMessage.timer);
 
-    showMessage.timer = window.setTimeout(() => {
-        messageBox.className = "roster-message";
+    showMessage.timer = setTimeout(() => {
         messageBox.textContent = "";
-    }, 4500);
+        messageBox.className = "roster-message";
+    }, 4000);
 }
 
 function getSelectedMonth() {
@@ -129,36 +68,28 @@ function getSelectedMonth() {
     }
 
     const [year, month] = monthInput.value.split("-").map(Number);
-
     return new Date(year, month - 1, 1);
 }
 
 function getVisibleDates() {
-    const monthDate = getSelectedMonth();
-    const year = monthDate.getFullYear();
-    const month = monthDate.getMonth();
-
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const selectedMonth = getSelectedMonth();
+    const year = selectedMonth.getFullYear();
+    const month = selectedMonth.getMonth();
 
     if (periodInput.value === "monthly") {
-        return Array.from({ length: daysInMonth }, (_, index) => {
-            return new Date(year, month, index + 1);
-        });
+        const days = new Date(year, month + 1, 0).getDate();
+
+        return Array.from({ length: days }, (_, index) =>
+            new Date(year, month, index + 1)
+        );
     }
 
-    // Weekly view: week containing today if the
-    // selected month is current; otherwise first week.
-
-    let referenceDate;
-
-    if (
-        year === today.getFullYear() &&
-        month === today.getMonth()
-    ) {
-        referenceDate = new Date(today);
-    } else {
-        referenceDate = new Date(year, month, 1);
-    }
+    // Weekly view: current week for current month,
+    // otherwise first week containing the month's first day.
+    const referenceDate =
+        year === today.getFullYear() && month === today.getMonth()
+            ? new Date(today)
+            : new Date(year, month, 1);
 
     const mondayOffset = (referenceDate.getDay() + 6) % 7;
 
@@ -173,11 +104,7 @@ function getVisibleDates() {
 }
 
 function getShiftForStaff(staffIndex, date) {
-    const day = date.getDate();
-
-    // Demo rotation only.
-    // Actual roster assignments will be stored later.
-
+    // Demo rotation only. Not a saved/live roster.
     const patterns = [
         ["M", "M", "E", "E", "N", "N", "OFF"],
         ["E", "E", "N", "N", "OFF", "M", "M"],
@@ -188,8 +115,7 @@ function getShiftForStaff(staffIndex, date) {
     ];
 
     const pattern = patterns[staffIndex % patterns.length];
-
-    return pattern[(day - 1) % pattern.length];
+    return pattern[(date.getDate() - 1) % pattern.length];
 }
 
 function getFilteredStaff() {
@@ -198,12 +124,10 @@ function getFilteredStaff() {
 
     return demoStaff.filter((staff) => {
         const departmentMatch =
-            department === "all" ||
-            staff.department === department;
+            department === "all" || staff.department === department;
 
         const wardMatch =
-            ward === "all" ||
-            staff.ward === ward;
+            ward === "all" || staff.ward === ward;
 
         return departmentMatch && wardMatch;
     });
@@ -216,9 +140,9 @@ function createRosterData() {
     rosterData = filteredStaff.map((staff) => {
         const shifts = {};
 
-        visibleDates.forEach((date, index) => {
-            shifts[localDateString(date)] =
-                getShiftForStaff(demoStaff.indexOf(staff), date);
+        visibleDates.forEach((date) => {
+            const key = localDateString(date);
+            shifts[key] = getShiftForStaff(demoStaff.indexOf(staff), date);
         });
 
         return {
@@ -229,40 +153,38 @@ function createRosterData() {
 }
 
 function renderTableHeader() {
-    tableHead.innerHTML = `
-        <th>Employee Name</th>
-        <th>Employee ID</th>
-    `;
+    tableHead.innerHTML = "";
+
+    const headings = ["Employee Name", "Employee ID", "Ward"];
+
+    headings.forEach((heading) => {
+        const th = document.createElement("th");
+        th.textContent = heading;
+        tableHead.appendChild(th);
+    });
 
     visibleDates.forEach((date) => {
         const th = document.createElement("th");
 
-        th.innerHTML = `
-            ${date.getDate()}
-            <br>
-            <small>${date.toLocaleDateString("en-IN", {
-                weekday: "short"
-            })}</small>
-        `;
+        const weekday = date.toLocaleDateString("en-IN", {
+            weekday: "short"
+        });
 
+        th.textContent = `${date.getDate()} ${weekday}`;
         tableHead.appendChild(th);
     });
 }
 
-function getShiftOptions(selectedShift) {
-    const shifts = ["M", "E", "N", "G", "OFF", ""];
+function createShiftOptions(selectedShift) {
+    const options = ["M", "E", "N", "G", "OFF", ""];
 
-    return shifts.map((shift) => {
-        const selected = shift === selectedShift ? "selected" : "";
-
-        const label = shift || "Unassigned";
-
-        return `
-            <option value="${shift}" ${selected}>
-                ${label}
-            </option>
-        `;
-    }).join("");
+    return options.map((shift) => {
+        const option = document.createElement("option");
+        option.value = shift;
+        option.textContent = shift || "Unassigned";
+        option.selected = shift === selectedShift;
+        return option;
+    });
 }
 
 function renderTableBody() {
@@ -272,12 +194,13 @@ function renderTableBody() {
         const row = document.createElement("tr");
         const cell = document.createElement("td");
 
-        cell.colSpan = visibleDates.length + 2;
+        cell.colSpan = visibleDates.length + 3;
         cell.textContent = "No staff found for this selection.";
 
         row.appendChild(cell);
         tableBody.appendChild(row);
 
+        updateSummary();
         return;
     }
 
@@ -290,8 +213,10 @@ function renderTableBody() {
         const idCell = document.createElement("td");
         idCell.textContent = staff.id;
 
-        row.appendChild(nameCell);
-        row.appendChild(idCell);
+        const wardCell = document.createElement("td");
+        wardCell.textContent = staff.ward;
+
+        row.append(nameCell, idCell, wardCell);
 
         visibleDates.forEach((date) => {
             const dateKey = localDateString(date);
@@ -302,7 +227,6 @@ function renderTableBody() {
             cell.className = `shift-cell ${info.className}`;
 
             const select = document.createElement("select");
-
             select.className = "shift-select";
             select.dataset.staffIndex = staffIndex;
             select.dataset.date = dateKey;
@@ -311,18 +235,16 @@ function renderTableBody() {
                 `${staff.name}, ${dateKey} shift`
             );
 
-            select.innerHTML = getShiftOptions(shift);
+            createShiftOptions(shift).forEach((option) => {
+                select.appendChild(option);
+            });
 
+            // Print view shows ONLY the shift code.
             const printLabel = document.createElement("span");
             printLabel.className = "print-shift";
-            printLabel.innerHTML = `
-                ${info.short}
-                <small>${info.time}</small>
-            `;
+            printLabel.textContent = shift || "—";
 
-            cell.appendChild(select);
-            cell.appendChild(printLabel);
-
+            cell.append(select, printLabel);
             row.appendChild(cell);
         });
 
@@ -336,7 +258,6 @@ function updateSummary() {
     $("total-staff").textContent = filteredStaff.length;
 
     const todayKey = localDateString(today);
-
     const todayIsVisible = visibleDates.some(
         (date) => localDateString(date) === todayKey
     );
@@ -349,19 +270,12 @@ function updateSummary() {
         if (todayIsVisible) {
             const shift = staff.shifts[todayKey];
 
-            if (shift && shift !== "OFF") {
-                todayDuty++;
-            }
-
-            if (shift === "OFF") {
-                weeklyOff++;
-            }
+            if (shift && shift !== "OFF") todayDuty++;
+            if (shift === "OFF") weeklyOff++;
         }
 
         Object.values(staff.shifts).forEach((shift) => {
-            if (!shift) {
-                unassigned++;
-            }
+            if (!shift) unassigned++;
         });
     });
 
@@ -394,7 +308,6 @@ function updateDateLabel() {
 
 function createPrintHeading() {
     const panel = document.querySelector(".roster-table-panel");
-
     if (!panel) return;
 
     let heading = $("print-roster-heading");
@@ -403,7 +316,6 @@ function createPrintHeading() {
         heading = document.createElement("div");
         heading.id = "print-roster-heading";
         heading.className = "print-roster-heading";
-
         panel.insertBefore(heading, panel.firstChild);
     }
 
@@ -420,12 +332,7 @@ function createPrintHeading() {
     heading.innerHTML = `
         <h1>NurSync Hospital</h1>
         <h2>Nursing Department - Duty Roster</h2>
-        <p>
-            ${$("roster-date-label").textContent}
-            | ${department}
-            | ${ward}
-        </p>
-        <p>Prepared for official nursing duty scheduling</p>
+        <p>${$("roster-date-label").textContent} | ${department} | ${ward}</p>
     `;
 }
 
@@ -447,23 +354,19 @@ function handleShiftChange(event) {
     const shift = select.value;
 
     const staff = rosterData[staffIndex];
-
     if (!staff) return;
 
     staff.shifts[date] = shift;
 
     const info = SHIFT_INFO[shift];
-
     const cell = select.closest("td");
 
     cell.className = `shift-cell ${info.className}`;
 
     const printLabel = cell.querySelector(".print-shift");
 
-    printLabel.innerHTML = `
-        ${info.short}
-        <small>${info.time}</small>
-    `;
+    // Only the shift code appears in the roster cell.
+    printLabel.textContent = shift || "—";
 
     updateSummary();
     showMessage(`${staff.name}'s duty updated for ${date}.`);
@@ -481,34 +384,34 @@ function printRoster() {
     }
 
     createPrintHeading();
-
     window.print();
 }
 
 function initialize() {
+    if (
+        !monthInput ||
+        !periodInput ||
+        !departmentInput ||
+        !wardInput ||
+        !tableHead ||
+        !tableBody
+    ) {
+        console.error("Duty Roster: Required HTML elements are missing.");
+        return;
+    }
+
     monthInput.value =
         `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
 
-    $("generate-roster-button").addEventListener(
-        "click",
-        handleGenerate
-    );
+    $("generate-roster-button")?.addEventListener("click", handleGenerate);
+    $("print-roster-button")?.addEventListener("click", printRoster);
 
-    $("print-roster-button").addEventListener(
-        "click",
-        printRoster
-    );
-
-    $("download-pdf-button").addEventListener(
-        "click",
-        () => {
-            showMessage(
-                "In the print window, choose Save as PDF to download your roster."
-            );
-
-            printRoster();
-        }
-    );
+    $("download-pdf-button")?.addEventListener("click", () => {
+        showMessage(
+            "In the print window, choose Save as PDF to download your roster."
+        );
+        printRoster();
+    });
 
     tableBody.addEventListener("change", handleShiftChange);
 
