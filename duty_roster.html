@@ -5,21 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#2456A6">
-
     <title>Duty Roster | NurSync</title>
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css">
     <link rel="stylesheet" href="css/duty_roster.css">
 </head>
-
 <body>
 
 <div class="dashboard-layout">
 
-    <!-- SIDEBAR -->
     <aside class="sidebar">
-
         <div class="sidebar-brand">
             <h2>NurSync</h2>
             <span>Nursing Management</span>
@@ -37,13 +33,11 @@
             <a href="dashboard.html#settings">Settings</a>
         </nav>
 
-        <button id="logout-button" class="logout-button">
+        <button id="logout-button" class="logout-button" type="button">
             Sign Out
         </button>
-
     </aside>
 
-    <!-- MAIN CONTENT -->
     <main class="dashboard-main">
 
         <header class="dashboard-header">
@@ -51,47 +45,37 @@
                 <h1>Duty Roster</h1>
                 <p>Nursing Staff Duty Scheduling & Management</p>
             </div>
-
             <div class="admin-info">
-                <span id="admin-name">Demo Mode</span>
+                <span id="admin-name">Loading...</span>
                 <small id="admin-role">Duty Roster</small>
             </div>
         </header>
 
-        <!-- SUMMARY -->
         <section class="roster-summary">
-
             <article class="roster-summary-card">
                 <span>Total Staff</span>
                 <h2 id="total-staff">0</h2>
             </article>
-
             <article class="roster-summary-card">
                 <span>Today's Duty</span>
                 <h2 id="today-duty">0</h2>
             </article>
-
             <article class="roster-summary-card">
                 <span>Weekly Off</span>
                 <h2 id="weekly-off">0</h2>
             </article>
-
             <article class="roster-summary-card">
                 <span>Unassigned Duty</span>
                 <h2 id="unassigned-duty">0</h2>
             </article>
-
         </section>
 
-        <!-- ROSTER CONTROLS -->
         <section class="roster-panel">
-
             <div class="roster-panel-header">
                 <div>
                     <h2>Roster Management</h2>
                     <p>Create and manage nursing staff duty schedules.</p>
                 </div>
-
                 <span class="demo-badge">Frontend Demo</span>
             </div>
 
@@ -145,66 +129,52 @@
                 <button type="button" id="generate-roster-button">
                     Generate Roster
                 </button>
-
                 <button type="button"
                         class="secondary-button"
                         id="print-roster-button">
                     Print Roster
                 </button>
-
                 <button type="button"
                         class="secondary-button"
                         id="download-pdf-button">
                     Download PDF
                 </button>
             </div>
-
         </section>
 
-        <!-- SHIFT SETTINGS -->
         <section class="roster-panel">
-
             <div class="roster-panel-header">
                 <div>
-                    <h2>Shift Timing</h2>
-                    <p>Demo shift timings. These can be customized later.</p>
+                    <h2>Shift Timing Reference</h2>
+                    <p>Shift timings are shown here separately, not inside roster cells.</p>
                 </div>
             </div>
 
             <div class="shift-settings-grid">
-
                 <div class="shift-setting">
                     <strong>Morning (M)</strong>
                     <span>07:00 AM – 01:00 PM</span>
                 </div>
-
                 <div class="shift-setting">
                     <strong>Evening (E)</strong>
                     <span>01:00 PM – 07:00 PM</span>
                 </div>
-
                 <div class="shift-setting">
                     <strong>Night (N)</strong>
                     <span>07:00 PM – 07:00 AM</span>
                 </div>
-
                 <div class="shift-setting">
                     <strong>General (G)</strong>
                     <span>09:00 AM – 05:00 PM</span>
                 </div>
-
                 <div class="shift-setting">
                     <strong>Weekly Off (OFF)</strong>
                     <span>No duty assigned</span>
                 </div>
-
             </div>
-
         </section>
 
-        <!-- ROSTER TABLE -->
         <section class="roster-panel roster-table-panel">
-
             <div class="roster-panel-header">
                 <div>
                     <h2 id="roster-table-title">Monthly Duty Roster</h2>
@@ -221,76 +191,60 @@
             </div>
 
             <div class="roster-table-wrapper">
-
                 <table class="roster-table" id="roster-table">
-
                     <thead>
                         <tr id="roster-table-head">
                             <th>Employee Name</th>
                             <th>Employee ID</th>
+                            <th>Ward</th>
                         </tr>
                     </thead>
-
                     <tbody id="roster-table-body">
                         <tr>
-                            <td colspan="3">
+                            <td colspan="4">
                                 Generate a roster to view staff schedules.
                             </td>
                         </tr>
                     </tbody>
-
                 </table>
-
             </div>
-
         </section>
 
-        <!-- ROSTER AUTHORITY -->
         <section class="roster-panel roster-authority">
-
             <h2>Roster Management Authority</h2>
 
             <div class="authority-grid">
-
                 <div>
                     <strong>Nursing Supervisor</strong>
                     <span>Primary roster creation and management</span>
                 </div>
-
                 <div>
                     <strong>Deputy Nursing Superintendent</strong>
                     <span>Roster review and management</span>
                 </div>
-
                 <div>
                     <strong>Nursing Superintendent</strong>
                     <span>Overall roster authority</span>
                 </div>
-
             </div>
 
             <div class="signature-grid">
-
                 <div>
                     <span>Prepared By</span>
                     <strong>Nursing Supervisor</strong>
                     <div class="signature-line"></div>
                 </div>
-
                 <div>
                     <span>Reviewed By</span>
                     <strong>Deputy Nursing Superintendent</strong>
                     <div class="signature-line"></div>
                 </div>
-
                 <div>
                     <span>Approved By</span>
                     <strong>Nursing Superintendent</strong>
                     <div class="signature-line"></div>
                 </div>
-
             </div>
-
         </section>
 
         <footer class="roster-footer">
@@ -298,10 +252,8 @@
         </footer>
 
     </main>
-
 </div>
 
 <script type="module" src="js/duty_roster.js"></script>
-
 </body>
 </html>
