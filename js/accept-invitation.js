@@ -1,133 +1,79 @@
 
-import { supabase } from "./supabase.js";
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2456A6">
 
-const form = document.getElementById("invitation-form");
-const button = document.getElementById("submit-button");
-const message = document.getElementById("message");
+  <title>Accept Invitation | NurSync</title>
 
-const params = new URLSearchParams(window.location.search);
-const invitationToken = params.get("token");
+  <link rel="stylesheet" href="css/accept-invitation.css">
+</head>
 
-function showMessage(text, type = "error") {
-  message.textContent = text;
-  message.style.color =
-    type === "success" ? "#16803c" : "#c0392b";
-}
+<body>
 
-async function acceptInvitation() {
-  const { data, error } = await supabase.functions.invoke(
-    "accept-user-invitation",
-    {
-      body: { token: invitationToken }
-    }
-  );
+  <main class="invitation-container">
 
-  if (error) {
-    throw new Error(error.message || "Invitation acceptance failed.");
-  }
+    <div class="brand">
+      <div class="brand-logo">N</div>
+      <h2>NurSync</h2>
+      <small>LEARN • PRACTISE • GROW</small>
+    </div>
 
-  if (!data?.success) {
-    throw new Error(data?.error || "Invitation acceptance failed.");
-  }
+    <h1>Accept Your Invitation</h1>
 
-  showMessage(
-    "Invitation accepted successfully! Redirecting to login...",
-    "success"
-  );
+    <p class="description">
+      Welcome to NurSync! Create your password to activate
+      your Nursing Supervisor account.
+    </p>
 
-  setTimeout(() => {
-    window.location.replace("login.html");
-  }, 2000);
-}
+    <form id="invitation-form">
 
-// After email confirmation, process the invitation.
-async function checkConfirmedSession() {
-  if (!invitationToken) {
-    showMessage("Invitation token is missing or invalid.");
-    form.style.display = "none";
-    return;
-  }
+      <label for="email">Email Address</label>
+      <input
+        type="email"
+        id="email"
+        placeholder="Enter your email address"
+        required
+        autocomplete="email"
+      >
 
-  const { data: { session }, error } =
-    await supabase.auth.getSession();
+      <label for="password">Create Password</label>
+      <input
+        type="password"
+        id="password"
+        placeholder="Minimum 8 characters"
+        required
+        minlength="8"
+        autocomplete="new-password"
+      >
 
-  if (error) {
-    showMessage("Unable to verify your session. Please try again.");
-    return;
-  }
+      <label for="confirm-password">Confirm Password</label>
+      <input
+        type="password"
+        id="confirm-password"
+        placeholder="Confirm your password"
+        required
+        minlength="8"
+        autocomplete="new-password"
+      >
 
-  if (session) {
-    button.disabled = true;
-    button.textContent = "Activating Account...";
+      <button type="submit" id="submit-button">
+        Create Account
+      </button>
 
-    try {
-      await acceptInvitation();
-    } catch (error) {
-      showMessage(error.message);
-      button.disabled = false;
-      button.textContent = "Create Account";
-    }
-  }
-}
+    </form>
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
+    <div id="message" role="status" aria-live="polite"></div>
 
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-  const confirmPassword =
-    document.getElementById("confirm-password").value;
+    <div class="footer">
+      © NurSync | Nursing Management System
+    </div>
 
-  if (!invitationToken) {
-    showMessage("Invitation token is missing.");
-    return;
-  }
+  </main>
 
-  if (password.length < 8) {
-    showMessage("Password must contain at least 8 characters.");
-    return;
-  }
+  <script type="module" src="js/accept-invitation.js"></script>
 
-  if (password !== confirmPassword) {
-    showMessage("Passwords do not match.");
-    return;
-  }
-
-  button.disabled = true;
-  button.textContent = "Creating Account...";
-  showMessage("");
-
-  try {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo:
-          `${window.location.origin}${window.location.pathname}` +
-          `?token=${encodeURIComponent(invitationToken)}`
-      }
-    });
-
-    if (error) throw error;
-
-    if (data.session) {
-      button.textContent = "Activating Account...";
-      await acceptInvitation();
-    } else {
-      showMessage(
-        "Account registration started. Please check your email and confirm your email address to activate your invitation.",
-        "success"
-      );
-      button.disabled = true;
-      button.textContent = "Check Your Email";
-    }
-
-  } catch (error) {
-    console.error("Invitation registration error:", error);
-    showMessage(error.message || "Unable to create account.");
-    button.disabled = false;
-    button.textContent = "Create Account";
-  }
-});
-
-checkConfirmedSession();
+</body>
+</html>
