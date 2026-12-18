@@ -335,25 +335,32 @@
 }
 
 .shift-select {
+    display: block;
+    position: relative;
+    z-index: 2;
     width: 100%;
-    min-width: 42px;
-    padding: 6px 3px;
-    border: 1px solid transparent;
+    min-width: 55px;
+    min-height: 36px;
+    padding: 6px 4px;
+    border: 1px solid #D8E5F2;
     border-radius: 5px;
-    background: transparent;
-    color: inherit;
+    background-color: #FFFFFF;
+    color: #26374A;
     font-size: 12px;
     font-weight: 800;
     text-align: center;
     cursor: pointer;
+    pointer-events: auto;
     outline: none;
+    appearance: auto;
+    -webkit-appearance: menulist;
 }
 
 .shift-select:focus {
-    border-color: var(--roster-primary);
-    background: #FFFFFF;
+    border-color: #2456A6;
+    background-color: #FFFFFF;
+    outline: 2px solid rgba(36, 86, 166, 0.15);
 }
-
 .print-shift {
     display: none;
     font-size: 11px;
