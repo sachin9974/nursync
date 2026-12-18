@@ -628,7 +628,7 @@ async function saveShift(event) {
                 ward_id: staff.ward_id || null,
                 shift_id: selectedShift.id,
                 duty_date: date,
-                status: "scheduled"
+                status: shiftName === "OFF" ? "weekly_off" : "scheduled"
             };
 
             if (assignment.recordId) {
