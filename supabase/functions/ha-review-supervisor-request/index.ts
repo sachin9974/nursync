@@ -114,7 +114,10 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Invalid decision" }, 400);
     }
 
-    if (decision === "rejected" && (reason.length < 3 || reason.length > 1000)) {
+    if (
+      decision === "rejected" &&
+      (reason.length < 3 || reason.length > 1000)
+    ) {
       return jsonResponse(
         { error: "Rejection reason must be 3–1000 characters" },
         400,
@@ -126,7 +129,7 @@ Deno.serve(async (req) => {
     let encryptedPayload: string | null = null;
 
     if (decision === "approved") {
-      // Read invitation details from the database, not from frontend input.
+      // Read invitation details from the database, not frontend input.
       const { data: request, error: requestError } = await adminClient
         .from("nursing_role_requests")
         .select("full_name, email")
@@ -172,6 +175,7 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Review request and create invitation atomically through RPC.
     const { data: invitationId, error: reviewError } =
       await adminClient.rpc("nms_review_supervisor_request", {
         p_request_id: requestId,
@@ -186,18 +190,67 @@ Deno.serve(async (req) => {
 
     if (reviewError) {
       console.error("Request review RPC failed:", reviewError.message);
+
       return jsonResponse(
         { error: "Request review failed. Please refresh and try again." },
         400,
       );
     }
 
+    // Trigger email worker after successful approval.
+    // Email failure must not reverse the approved request.
+    let emailDeliveryTriggered = false;
+
+    if (decision === "approved" && invitationId) {
+      try {
+        const supabaseUrl = Deno.env.get("SUPABASE_URL");
+        const workerSecret = Deno.env.get("NURSYNC_SECRET_KEY");
+
+        if (!supabaseUrl || !workerSecret) {
+          throw new Error("Email worker configuration missing");
+        }
+
+        const emailResponse = await fetch(
+          `${supabaseUrl.replace(/\/$/, "")}/functions/v1/send-invitation-email`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-worker-secret": workerSecret,
+            },
+            body: JSON.stringify({}),
+          },
+        );
+
+        if (emailResponse.ok) {
+          const emailResult = await emailResponse.json();
+
+          emailDeliveryTriggered = emailResult.success === true;
+
+          if (!emailDeliveryTriggered) {
+            console.error("Email worker returned an unsuccessful result");
+          }
+        } else {
+          console.error(
+            "Email worker failed:",
+            emailResponse.status,
+            await emailResponse.text(),
+          );
+        }
+      } catch (emailError) {
+        console.error("Email delivery trigger error:", emailError);
+      }
+    }
+
     return jsonResponse({
       success: true,
       status: decision,
       invitation_id: invitationId ?? null,
+      email_delivery_triggered: emailDeliveryTriggered,
       message: decision === "approved"
-        ? "Request approved. Invitation added to the email delivery queue."
+        ? emailDeliveryTriggered
+          ? "Request approved. Email delivery worker processed the queue."
+          : "Request approved. Invitation is queued; email delivery needs attention."
         : "Supervisor request rejected.",
     });
   } catch (error) {
@@ -221,6 +274,9 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Permission denied" }, 403);
     }
 
-    return jsonResponse({ error: "Server configuration or processing error" }, 500);
+    return jsonResponse(
+      { error: "Server configuration or processing error" },
+      500,
+    );
   }
 });
