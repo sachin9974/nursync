@@ -5,78 +5,61 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#2456A6">
+
   <title>Accept Invitation | NurSync</title>
-  <link rel="stylesheet" href="css/style.css">
-  <style>
-    .invitation-container {
-      max-width: 440px;
-      margin: 60px auto;
-      padding: 28px;
-      background: #fff;
-      border-radius: 12px;
-      box-shadow: 0 4px 20px rgba(24, 56, 95, .12);
-    }
-    .invitation-container h1 {
-      color: #18385F;
-      margin-bottom: 8px;
-    }
-    .invitation-container p {
-      color: #52677e;
-      margin-bottom: 22px;
-    }
-    .invitation-container label {
-      display: block;
-      margin: 14px 0 6px;
-      font-weight: 600;
-    }
-    .invitation-container input {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid #cbd8e6;
-      border-radius: 7px;
-      box-sizing: border-box;
-    }
-    .invitation-container button {
-      width: 100%;
-      margin-top: 22px;
-      padding: 13px;
-      background: #2456A6;
-      color: white;
-      border: 0;
-      border-radius: 7px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    #message {
-      margin-top: 16px;
-      font-size: 14px;
-      overflow-wrap: anywhere;
-    }
-  </style>
+
+  <link rel="stylesheet" href="css/accept-invitation.css">
 </head>
+
 <body>
+
   <main class="invitation-container">
+
+    <div class="brand">
+      <div class="brand-logo">N</div>
+      <h2>NurSync</h2>
+      <small>LEARN • PRACTISE • GROW</small>
+    </div>
+
     <h1>Accept Your Invitation</h1>
-    <p>Create your NurSync account password to activate your Nursing Supervisor account.</p>
+
+    <p class="description">
+      Welcome to NurSync! Create your password to activate
+      your Nursing Supervisor account.
+    </p>
 
     <form id="invitation-form">
+
       <label for="email">Email Address</label>
-      <input type="email" id="email" required autocomplete="email">
+      <input type="email" id="email"
+        placeholder="Enter your email address"
+        required autocomplete="email">
 
       <label for="password">Create Password</label>
-      <input type="password" id="password" required minlength="8"
-        autocomplete="new-password">
+      <input type="password" id="password"
+        placeholder="Minimum 8 characters"
+        required minlength="8" autocomplete="new-password">
 
       <label for="confirm-password">Confirm Password</label>
-      <input type="password" id="confirm-password" required minlength="8"
-        autocomplete="new-password">
+      <input type="password" id="confirm-password"
+        placeholder="Confirm your password"
+        required minlength="8" autocomplete="new-password">
 
-      <button type="submit" id="submit-button">Create Account</button>
+      <button type="submit" id="submit-button">
+        Create Account
+      </button>
+
     </form>
 
     <div id="message" role="status" aria-live="polite"></div>
+
+    <div class="footer">
+      © NurSync | Nursing Management System
+    </div>
+
   </main>
 
   <script type="module" src="js/accept-invitation.js"></script>
+
 </body>
 </html>
