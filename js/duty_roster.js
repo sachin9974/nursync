@@ -378,13 +378,12 @@ function renderTableHeader() {
 
 function createShiftOptions(selectedShift) {
     const options = [
-        { value: "", label: "—" },
-        ...shifts.map(shift => ({
-            value: shift.shift_name,
-            label: shift.shift_name
-        })),
-        { value: "OFF", label: "OFF (Setup pending)", disabled: true }
-    ];
+    { value: "", label: "—" },
+    ...shifts.map(shift => ({
+        value: shift.shift_name,
+        label: shift.shift_name
+    }))
+];
 
     return options.map(item => {
         const option = document.createElement("option");
