@@ -1,0 +1,2 @@
+[functions.ns-request-supervisor]
+verify_jwt = true
