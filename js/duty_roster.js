@@ -13,12 +13,12 @@ const tableBody = $("roster-table-body");
 const messageBox = $("roster-message");
 
 const SHIFT_INFO = {
-    M: { name: "Morning", className: "morning" },
-    E: { name: "Evening", className: "evening" },
-    N: { name: "Night", className: "night" },
-    G: { name: "General", className: "general" },
-    OFF: { name: "Weekly Off", className: "off" },
-    "": { name: "Unassigned", className: "unassigned" }
+    M: { className: "morning" },
+    E: { className: "evening" },
+    N: { className: "night" },
+    G: { className: "general" },
+    OFF: { className: "off" },
+    "": { className: "unassigned" }
 };
 
 const EDIT_ROLES = [
@@ -38,6 +38,7 @@ let rosterData = [];
 let visibleDates = [];
 let canEdit = false;
 let loading = false;
+let initialized = false;
 
 const today = new Date();
 
@@ -66,6 +67,10 @@ function setLoading(value) {
         const button = $(id);
         if (button) button.disabled = value;
     });
+}
+
+function redirectToLogin() {
+    window.location.replace("index.html");
 }
 
 function getSelectedMonth() {
@@ -112,6 +117,41 @@ function getVisibleDates() {
    AUTHENTICATION
 ========================================= */
 
+function setupAuthentication() {
+    const logoutButton = $("logout-button");
+
+    logoutButton?.addEventListener("click", async () => {
+        try {
+            await logout();
+            redirectToLogin();
+        } catch (error) {
+            showMessage(error.message, "error");
+        }
+    });
+
+    // Sign-out in another tab also redirects this page.
+    supabase.auth.onAuthStateChange((event, session) => {
+        if (event === "SIGNED_OUT" || !session) {
+            redirectToLogin();
+        }
+    });
+
+    // Recheck session when browser restores this page.
+    window.addEventListener("pageshow", async () => {
+        if (!initialized) return;
+
+        try {
+            const { data, error } = await supabase.auth.getSession();
+
+            if (error || !data.session) {
+                redirectToLogin();
+            }
+        } catch {
+            redirectToLogin();
+        }
+    });
+}
+
 async function checkAccess() {
     profile = await getProfile();
 
@@ -121,18 +161,21 @@ async function checkAccess() {
 
     canEdit = EDIT_ROLES.includes(profile.role);
 
+    // Super Admin is always view-only.
     if (profile.role === "super_admin") {
         canEdit = false;
     }
 
-    $("admin-name") && (
-        $("admin-name").textContent = profile.full_name || "User"
-    );
+    const adminName = $("admin-name");
+    const adminRole = $("admin-role");
 
-    $("admin-role") && (
-        $("admin-role").textContent =
-            profile.role.replaceAll("_", " ")
-    );
+    if (adminName) {
+        adminName.textContent = profile.full_name || "User";
+    }
+
+    if (adminRole) {
+        adminRole.textContent = profile.role.replaceAll("_", " ");
+    }
 
     if (!canEdit) {
         showMessage(
@@ -140,21 +183,10 @@ async function checkAccess() {
             "info"
         );
     }
-
-    const logoutButton = $("logout-button");
-
-    logoutButton?.addEventListener("click", async () => {
-        try {
-            await logout();
-            window.location.href = "index.html";
-        } catch (error) {
-            showMessage(error.message, "error");
-        }
-    });
 }
 
 /* =========================================
-   LOAD DATABASE DATA
+   DATABASE LOAD
 ========================================= */
 
 async function loadDepartments() {
@@ -218,6 +250,11 @@ async function loadStaff() {
 }
 
 async function loadRosterRecords() {
+    if (!visibleDates.length) {
+        rosterRecords = [];
+        return;
+    }
+
     const firstDate = localDateString(visibleDates[0]);
     const lastDate = localDateString(
         visibleDates[visibleDates.length - 1]
@@ -243,7 +280,7 @@ async function loadRosterRecords() {
 }
 
 /* =========================================
-   DROPDOWNS
+   FILTER DROPDOWNS
 ========================================= */
 
 function populateSelect(select, items, valueKey, labelKey, allLabel) {
@@ -378,12 +415,12 @@ function renderTableHeader() {
 
 function createShiftOptions(selectedShift) {
     const options = [
-    { value: "", label: "—" },
-    ...shifts.map(shift => ({
-        value: shift.shift_name,
-        label: shift.shift_name
-    }))
-];
+        { value: "", label: "—" },
+        ...shifts.map(shift => ({
+            value: shift.shift_name,
+            label: shift.shift_name
+        }))
+    ];
 
     return options.map(item => {
         const option = document.createElement("option");
@@ -391,7 +428,6 @@ function createShiftOptions(selectedShift) {
         option.value = item.value;
         option.textContent = item.label;
         option.selected = item.value === selectedShift;
-        option.disabled = Boolean(item.disabled);
 
         return option;
     });
@@ -422,10 +458,10 @@ function renderTableBody() {
         const row = document.createElement("tr");
 
         const nameCell = document.createElement("td");
-        nameCell.textContent = staff.full_name;
+        nameCell.textContent = staff.full_name || "Unnamed";
 
         const idCell = document.createElement("td");
-        idCell.textContent = staff.employee_id;
+        idCell.textContent = staff.employee_id || "—";
 
         const wardCell = document.createElement("td");
         const ward = wards.find(w => w.id === staff.ward_id);
@@ -439,10 +475,12 @@ function renderTableBody() {
             const shift = assignment.shift || "";
 
             const cell = document.createElement("td");
+
             cell.className =
                 `shift-cell ${(SHIFT_INFO[shift] || SHIFT_INFO[""]).className}`;
 
             const select = document.createElement("select");
+
             select.className = "shift-select";
             select.dataset.staffIndex = staffIndex;
             select.dataset.date = dateKey;
@@ -568,6 +606,8 @@ function createPrintHeading() {
 ========================================= */
 
 function renderRoster() {
+    if (!profile) return;
+
     createRosterData();
     renderTableHeader();
     renderTableBody();
@@ -576,14 +616,13 @@ function renderRoster() {
 }
 
 /* =========================================
-   SAVE / DELETE ROSTER
+   SAVE / DELETE SHIFT
 ========================================= */
 
 async function saveShift(event) {
     const select = event.target;
 
     if (!select.classList.contains("shift-select")) return;
-
     if (!canEdit || loading) return;
 
     const staffIndex = Number(select.dataset.staffIndex);
@@ -591,11 +630,9 @@ async function saveShift(event) {
     const shiftName = select.value;
 
     const staff = rosterData[staffIndex];
-
     if (!staff) return;
 
     const assignment = staff.shifts[date];
-
     const previousShift = assignment.shift;
 
     try {
@@ -628,7 +665,9 @@ async function saveShift(event) {
                 ward_id: staff.ward_id || null,
                 shift_id: selectedShift.id,
                 duty_date: date,
-                status: shiftName === "OFF" ? "weekly_off" : "scheduled"
+                status: shiftName === "OFF"
+                    ? "weekly_off"
+                    : "scheduled"
             };
 
             if (assignment.recordId) {
@@ -652,8 +691,6 @@ async function saveShift(event) {
             }
         }
 
-        assignment.shift = shiftName;
-
         await loadRosterRecords();
         renderRoster();
 
@@ -664,10 +701,11 @@ async function saveShift(event) {
     } catch (error) {
         console.error("Roster save failed:", error);
 
-        select.value = previousShift;
         showMessage(error.message, "error");
 
+        await loadRosterRecords().catch(() => {});
         renderRoster();
+
     } finally {
         if (select.isConnected) {
             select.disabled = !canEdit;
@@ -680,17 +718,22 @@ async function saveShift(event) {
 ========================================= */
 
 async function handleGenerate() {
+    if (!profile) return;
+
     try {
         setLoading(true);
+
         visibleDates = getVisibleDates();
 
         await loadRosterRecords();
         renderRoster();
 
         showMessage("Roster loaded from Supabase.");
+
     } catch (error) {
-        console.error(error);
+        console.error("Roster loading failed:", error);
         showMessage(error.message, "error");
+
     } finally {
         setLoading(false);
         renderRoster();
@@ -705,6 +748,29 @@ function printRoster() {
 
     createPrintHeading();
     window.print();
+}
+
+/* =========================================
+   EVENT LISTENERS
+========================================= */
+
+function setupPageEvents() {
+    $("generate-roster-button")
+        ?.addEventListener("click", handleGenerate);
+
+    $("print-roster-button")
+        ?.addEventListener("click", printRoster);
+
+    $("download-pdf-button")
+        ?.addEventListener("click", printRoster);
+
+    tableBody.addEventListener("change", saveShift);
+
+    periodInput.addEventListener("change", handleGenerate);
+    monthInput.addEventListener("change", handleGenerate);
+
+    departmentInput.addEventListener("change", renderRoster);
+    wardInput.addEventListener("change", renderRoster);
 }
 
 /* =========================================
@@ -724,9 +790,15 @@ async function initialize() {
         return;
     }
 
+    // Remove the old frontend demo label.
+    document.querySelector(".demo-badge")?.remove();
+
+    setupAuthentication();
+    setupPageEvents();
+
     try {
         setLoading(true);
-        showMessage("Connecting to Supabase...", "info");
+        showMessage("Checking login and connecting to Supabase...", "info");
 
         monthInput.value =
             `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
@@ -742,51 +814,48 @@ async function initialize() {
 
         populateFilters();
 
-        const demoBadge = document.querySelector(".demo-badge");
-        if (demoBadge) demoBadge.style.display = "none";
-
         visibleDates = getVisibleDates();
 
         await loadRosterRecords();
 
         renderRoster();
 
-        if (!shifts.some(s => s.shift_name === "OFF")) {
+        initialized = true;
+
+        if (!canEdit) {
             showMessage(
-                "Connected. M/E/N/G shifts are ready. OFF setup is pending.",
+                "Roster connected. Your account has view-only access.",
                 "info"
             );
         } else {
-            showMessage("Duty Roster connected successfully.", "success");
+            showMessage(
+                "Duty Roster connected successfully.",
+                "success"
+            );
         }
 
     } catch (error) {
         console.error("Duty Roster initialization failed:", error);
 
+        const authErrors = [
+            "NO_ACTIVE_SESSION",
+            "PROFILE_NOT_FOUND",
+            "ACCOUNT_INACTIVE"
+        ];
+
+        if (authErrors.includes(error.message)) {
+            redirectToLogin();
+            return;
+        }
+
         showMessage(
             error.message || "Unable to connect to Supabase.",
             "error"
         );
+
     } finally {
         setLoading(false);
-        renderRoster();
     }
-
-    $("generate-roster-button")
-        ?.addEventListener("click", handleGenerate);
-
-    $("print-roster-button")
-        ?.addEventListener("click", printRoster);
-
-    $("download-pdf-button")
-        ?.addEventListener("click", printRoster);
-
-    tableBody.addEventListener("change", saveShift);
-
-    periodInput.addEventListener("change", handleGenerate);
-    monthInput.addEventListener("change", handleGenerate);
-    departmentInput.addEventListener("change", renderRoster);
-    wardInput.addEventListener("change", renderRoster);
 }
 
 initialize();
