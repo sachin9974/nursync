@@ -39,7 +39,16 @@ const clinicalSuggestions = {
   resp_oxygen_support: ["Room air","Nasal cannula","Simple face mask","Venturi mask","Non-rebreather mask","High-flow nasal cannula (HFNC)","Non-invasive ventilation (CPAP/BiPAP)","Invasive ventilator","Tracheostomy oxygen","Other — document device"],
   nutrition_diet_route: ["Oral — regular diet","Oral — modified texture","NPO","Nasogastric (NG) tube","PEG / gastrostomy","Jejunostomy tube","Parenteral nutrition","Other — document route"],
   mobility_assistance: ["Independent","Supervision required","One-person assistance","Two-person assistance","Transfer aid required","Bed-bound","On bed rest as prescribed","Other — document"],
-  patient_isolation_precautions: ["Standard precautions","Contact precautions","Droplet precautions","Airborne precautions","Protective isolation","Combined precautions — specify","No additional isolation documented","Other — verify current order"]
+  patient_isolation_precautions: ["Standard precautions","Contact precautions","Droplet precautions","Airborne precautions","Protective isolation","Combined precautions — specify","No additional isolation documented","Other — verify current order"],
+  transfusion_status: ["Not started","Running","Completed","Stopped","Reaction suspected","Reaction reported"],
+  blood_component: ["Packed Red Blood Cells (PRBC)","Whole Blood","Platelets","Fresh Frozen Plasma (FFP)","Cryoprecipitate","Other component — enter details"],
+  device_type: ["Peripheral IV cannula","Central venous catheter (CVC)","PICC line","Arterial line","Urinary catheter (Foley)","Ryle's / NG tube","PEG tube","Tracheostomy tube","Chest drain","Surgical drain","Other device — enter details"],
+  patency_condition: ["Patent","Not patent / blocked","Leaking","Redness / inflammation","Clean, dry and intact","Dislodged","Needs review"],
+  fall_risk: ["Low","Moderate","High","Not assessed — document reason"],
+  pressure_injury_risk: ["Low","Moderate","High","Not assessed — document reason"],
+  pending_investigations: ["CBC","RFT","LFT","Serum electrolytes","Blood glucose","Blood culture","Urine culture","ECG","Chest X-ray","Ultrasound","CT scan","MRI","Other — enter test name"],
+  priority: ["Critical","High","Medium","Low"],
+  completion_status_reason_pending: ["Pending","In progress","Completed","Partially completed","Deferred","Not done — document reason"]
 };
 
 function localDateString(date = new Date()) {
@@ -233,6 +242,9 @@ function attachClinicalSuggestions(control, section, fieldKey) {
     select.id = control.id;
     select.name = control.name;
     select.className = control.className;
+    Array.from(control.attributes).forEach(attribute => {
+      if (attribute.name !== "type" && attribute.name !== "placeholder") select.setAttribute(attribute.name, attribute.value);
+    });
     select.required = control.required;
     select.disabled = control.disabled;
     select.dataset.handoverField = fieldKey;
@@ -640,6 +652,62 @@ async function ensureDraftHandover() {
   return data;
 }
 
+const permanentRequiredFields = new Set([
+  "vital_blood_pressure","vital_pulse_rate","vital_respiratory_rate","vital_temperature","vital_spo2","vitals_recorded_at","situation","assessment"
+]);
+
+function setConditionalRequired(sectionTitle, fieldKey, required) {
+  const section = getSection(sectionTitle);
+  const control = section?.querySelector(`[data-handover-field="${fieldKey}"]`);
+  if (!control) return;
+  const label = control.closest("label");
+  const shouldRequire = permanentRequiredFields.has(fieldKey) || required;
+  control.required = shouldRequire;
+  control.setAttribute("aria-required", shouldRequire ? "true" : "false");
+  if (!label) return;
+  label.classList.toggle("is-required", shouldRequire);
+  let marker = label.querySelector(":scope > .required-indicator");
+  if (shouldRequire && !permanentRequiredFields.has(fieldKey) && !marker) {
+    marker = document.createElement("span");
+    marker.className = "required-indicator";
+    marker.textContent = " *";
+    label.insertBefore(marker, control);
+  } else if (!shouldRequire && marker) marker.remove();
+}
+
+function validateConditionalHandoverFields() {
+  const medication=collectSectionData("Medication Handover"), iv=collectSectionData("IV Fluids & Infusions"),
+    blood=collectSectionData("Blood Transfusion"), lines=collectSectionData("Lines, Tubes & Drains"),
+    tasks=collectSectionData("Pending Nursing Tasks");
+  const conditions=[
+    ["Medication Handover","dose",!!medication.medicine_name],
+    ["Medication Handover","route",!!medication.medicine_name],
+    ["Medication Handover","frequency",!!medication.medicine_name],
+    ["Medication Handover","medication_status",!!medication.medicine_name],
+    ["IV Fluids & Infusions","fluid_status",!!iv.fluid_infusion_name],
+    ["IV Fluids & Infusions","current_rate",!!iv.fluid_infusion_name],
+    ["Blood Transfusion","blood_component",!!blood.transfusion_status&&blood.transfusion_status!=="Not started"],
+    ["Blood Transfusion","start_completion_time",!!blood.transfusion_status&&blood.transfusion_status!=="Not started"],
+    ["Lines, Tubes & Drains","site_location",!!lines.device_type],
+    ["Lines, Tubes & Drains","patency_condition",!!lines.device_type],
+    ["Pending Nursing Tasks","priority",!!tasks.task_action],
+    ["Pending Nursing Tasks","responsible_nurse",!!tasks.task_action],
+    ["Pending Nursing Tasks","due_time",!!tasks.task_action],
+    ["Pending Nursing Tasks","completion_status_reason_pending",!!tasks.task_action]
+  ];
+  conditions.forEach(([section,key,required])=>setConditionalRequired(section,key,required));
+  const missing=[];
+  conditions.forEach(([section,key,required])=>{
+    if(!required)return;
+    const control=getSection(section)?.querySelector(`[data-handover-field="${key}"]`);
+    if(control&&!String(control.value||"").trim()){
+      const label=control.closest("label")?.childNodes[0]?.textContent?.replace("*","").trim()||key.replaceAll("_"," ");
+      missing.push(label);
+    }
+  });
+  if(missing.length)throw new Error("Selected clinical details ke liye required fields (*) complete karein: "+[...new Set(missing)].join(", "));
+}
+
 async function savePatientHandover() {
   if (!selectedAdmission) throw new Error("Pehle patient select karein.");
   const handover = await ensureDraftHandover();
@@ -661,6 +729,7 @@ async function savePatientHandover() {
     const names = missingVitals.map(([,label]) => label).join(", ");
     throw new Error("Vitals handover ke liye required fields (*) complete karein: " + names);
   }
+  validateConditionalHandoverFields();
   const medicationData = collectSectionData("Medication Handover");
   const selectedMedicine = medicationData.medicine_name || "";
   const medicineInput = document.getElementById("handover-medicine-name");
