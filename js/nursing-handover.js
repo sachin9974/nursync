@@ -41,6 +41,73 @@ function showLoadError(message) {
   status.classList.add("is-error");
 }
 
+function renderAdmissions(admissions) {
+  const containers = [
+    document.getElementById("handover-prepare-patient-list"),
+    document.getElementById("handover-ward-patient-list")
+  ].filter(Boolean);
+
+  containers.forEach(container => {
+    container.replaceChildren();
+
+    if (!admissions.length) {
+      const empty = document.createElement("p");
+      empty.className = "handover-empty-inline";
+      empty.textContent = "No active patient admissions are assigned to your duty ward today.";
+      container.appendChild(empty);
+      return;
+    }
+
+    admissions.forEach(admission => {
+      const patient = Array.isArray(admission.patient)
+        ? admission.patient[0]
+        : admission.patient;
+
+      const card = document.createElement("article");
+      card.className = "handover-patient-card";
+
+      const heading = document.createElement("strong");
+      heading.textContent = patient?.full_name || "Patient name unavailable";
+
+      const details = document.createElement("p");
+      const detailParts = [
+        patient?.patient_number ? `Patient ID: ${patient.patient_number}` : "",
+        admission.bed_number ? `Bed: ${admission.bed_number}` : "",
+        patient?.gender || ""
+      ].filter(Boolean);
+      details.textContent = detailParts.join(" · ") || "Admission details";
+
+      const admissionStatus = document.createElement("span");
+      admissionStatus.className = "handover-patient-status";
+      admissionStatus.textContent = admission.status || "Admitted";
+
+      card.append(heading, details, admissionStatus);
+      container.appendChild(card);
+    });
+  });
+}
+
+async function loadAssignedWardAdmissions(hospitalId, wardId, duty) {
+  if (!duty || duty.status !== "scheduled" || !wardId || duty.ward_id !== wardId) {
+    renderAdmissions([]);
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from("admissions")
+    .select("id, ward_id, bed_number, admission_date, status, patient:patients!admissions_patient_hospital_fkey(patient_number, full_name, gender)")
+    .eq("hospital_id", hospitalId)
+    .eq("ward_id", wardId)
+    .is("discharge_date", null)
+    .order("bed_number");
+
+  if (error) throw error;
+
+  const admissions = data || [];
+  renderAdmissions(admissions);
+  return admissions;
+}
+
 async function loadNurseWardContext() {
   const session = await getSession();
   if (!session) {
@@ -122,11 +189,15 @@ async function loadNurseWardContext() {
   );
 
   const prepareNotice = document.getElementById("handover-assignment-notice");
+  const activeDutyWardId = duty?.status === "scheduled" ? duty.ward_id : null;
+
   if (prepareNotice) {
-    prepareNotice.textContent = duty
-      ? `Today's duty ward: ${wardName}. Patient assignments are not yet available to Staff Nurse through the current admissions access policy, so patient records are not displayed here.`
-      : "No duty assigned for today. Patient handover preparation remains unavailable until an authorized ward assignment is present.";
+    prepareNotice.textContent = activeDutyWardId
+      ? `Today's scheduled duty ward: ${wardName}. Only active admissions in this assigned ward are shown.`
+      : "No scheduled duty ward found for today. Patient admissions are not displayed.";
   }
+
+  await loadAssignedWardAdmissions(profile.hospital_id, activeDutyWardId, duty);
 }
 
 tabs.forEach(tab => {
