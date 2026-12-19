@@ -41,10 +41,10 @@ Deno.serve(async (req) => {
       .single();
 
     if (profileError || !profile || profile.is_active !== true) return response({ error: "Active profile not found." }, 403);
-    if (!["super_admin", "hospital_admin", "hr_manager"].includes(profile.role)) return response({ error: "Access denied." }, 403);
+    if (!["hospital_admin", "hr_manager"].includes(profile.role)) return response({ error: "Access denied." }, 403);
 
     const body = await req.json().catch(() => ({}));
-    const hospitalId = profile.role === "super_admin" ? body.hospital_id : profile.hospital_id;
+    const hospitalId = profile.hospital_id;
     if (!hospitalId) return response({ error: "Hospital ID is required." }, 400);
 
     const { data: reservations, error } = await adminClient
