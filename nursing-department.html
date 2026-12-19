@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2456A6">
+  <title>Departments & Wards | NurSync</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/nursing-department.css">
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar">
+    <div class="sidebar-brand"><h2>NurSync</h2><span>Nursing Management</span></div>
+    <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="department-sidebar-nav">☰ Menu</button>
+    <nav class="sidebar-nav" id="department-sidebar-nav" aria-label="Main navigation">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="attendance.html">Attendance</a>
+      <a href="duty_roster.html">Duty Roster</a>
+      <a href="patients.html">Patients</a>
+      <a href="nursing_staff.html">Nursing Staff</a>
+      <a href="nursing-department.html" class="active">Departments & Wards</a>
+    </nav>
+    <button id="logout-button" class="logout-button" type="button">Sign Out</button>
+  </aside>
+  <main class="dashboard-main department-main">
+    <header class="dashboard-header">
+      <div><h1>Departments & Wards</h1><p>Manage hospital nursing departments and their wards / units.</p></div>
+      <div class="admin-info"><span id="admin-name">Loading...</span><small id="admin-role">Verifying access...</small></div>
+    </header>
+
+    <div id="page-message" class="department-message" role="status" aria-live="polite">Connecting...</div>
+
+    <section class="department-grid">
+      <article class="department-panel">
+        <div class="department-panel-heading"><div><h2>Department</h2><p>Add and maintain hospital departments.</p></div></div>
+        <form id="department-form" class="department-form">
+          <input type="hidden" id="department-id">
+          <label for="department-name">Department Name *</label>
+          <input id="department-name" type="text" maxlength="120" placeholder="e.g. Medical / Surgical / Critical Care" required>
+          <label for="department-description">Description</label>
+          <textarea id="department-description" rows="2" maxlength="500" placeholder="Optional details"></textarea>
+          <div class="department-actions"><button class="primary-button" id="save-department" type="submit">Add Department</button><button class="secondary-button" id="cancel-department" type="button" hidden>Cancel Edit</button></div>
+        </form>
+        <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Department</th><th>Status</th><th>Action</th></tr></thead><tbody id="department-list"><tr><td colspan="3">Loading departments...</td></tr></tbody></table></div>
+      </article>
+
+      <article class="department-panel" id="wards">
+        <div class="department-panel-heading"><div><h2>Ward / Unit</h2><p>Add wards under an existing department.</p></div></div>
+        <form id="ward-form" class="department-form">
+          <input type="hidden" id="ward-id">
+          <label for="ward-department">Department *</label>
+          <select id="ward-department" required><option value="">Add a department first</option></select>
+          <label for="ward-name">Ward / Unit Name *</label>
+          <input id="ward-name" type="text" maxlength="120" placeholder="e.g. Medical Ward A / ICU" required>
+          <label for="ward-capacity">Bed Capacity</label>
+          <input id="ward-capacity" type="number" min="0" max="10000" value="0">
+          <label for="ward-description">Description</label>
+          <textarea id="ward-description" rows="2" maxlength="500" placeholder="Optional details"></textarea>
+          <div class="department-actions"><button class="primary-button" id="save-ward" type="submit">Add Ward / Unit</button><button class="secondary-button" id="cancel-ward" type="button" hidden>Cancel Edit</button></div>
+        </form>
+        <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Ward / Unit</th><th>Department</th><th>Status</th><th>Action</th></tr></thead><tbody id="ward-list"><tr><td colspan="4">Loading wards...</td></tr></tbody></table></div>
+      </article>
+    </section>
+  </main>
+</div>
+<script type="module" src="js/nursing-department.js"></script>
+</body>
+</html>
