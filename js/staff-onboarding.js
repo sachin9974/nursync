@@ -9,7 +9,8 @@ const message = $("page-message");
 const submitButton = $("submit-profile-button");
 
 let currentProfile = null;
-let currentStaff = null;\nlet uploadedDocuments = [];
+let currentStaff = null;
+let uploadedDocuments = [];
 
 function showMessage(text, type = "info") {
   message.textContent = text;
