@@ -25,6 +25,7 @@ const clinicalSuggestions = {
   medication_status: ["Current","Held","Discontinued","Pending","Completed"],
   risk_category: ["Low","Medium","High","Critical"],
   fluid_infusion_name: ["0.9% Sodium Chloride (Normal Saline)","Ringer's Lactate","5% Dextrose (D5W)","10% Dextrose (D10W)","DNS (Dextrose Normal Saline)","Half Normal Saline (0.45% NaCl)","Plasma-Lyte","As prescribed"],
+  fluid_status: ["Not started","Running","Paused","Completed","Stopped","On hold"],
   transfusion_status: ["Not started","Running","Completed","Stopped","Reaction suspected","Reaction reported"],
   blood_component: ["Packed Red Blood Cells (PRBC)","Whole Blood","Platelets","Fresh Frozen Plasma (FFP)","Cryoprecipitate","Other component — enter details"],
   device_type: ["Peripheral IV cannula","Central venous catheter (CVC)","PICC line","Arterial line","Urinary catheter (Foley)","Ryle's / NG tube","PEG tube","Tracheostomy tube","Chest drain","Surgical drain","Other device — enter details"],
