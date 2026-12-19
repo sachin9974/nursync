@@ -814,3 +814,8 @@
   }
   .staff-overview-card { padding: 18px; }
 }
+
+
+/* Staff Nurse dashboard duty status */
+.staff-overview-card strong.is-duty-assigned { color: #166534; }
+.staff-overview-card strong.is-no-duty { color: #991B1B; }
