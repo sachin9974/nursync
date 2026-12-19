@@ -34,7 +34,12 @@ const clinicalSuggestions = {
   pressure_injury_risk: ["Low","Moderate","High","Not assessed"],
   pending_investigations: ["CBC","RFT","LFT","Serum electrolytes","Blood glucose","Blood culture","Urine culture","ECG","Chest X-ray","Ultrasound","CT scan","MRI","Other — enter test name"],
   priority: ["Critical","High","Medium","Low"],
-  completion_status_reason_pending: ["Pending","In progress","Completed","Partially completed","Deferred","Not done — document reason"]
+  completion_status_reason_pending: ["Pending","In progress","Completed","Partially completed","Deferred","Not done — document reason"],
+  neuro_consciousness_avpu: ["Alert","Responds to Voice","Responds to Pain","Unresponsive","Not assessed — document reason"],
+  resp_oxygen_support: ["Room air","Nasal cannula","Simple face mask","Venturi mask","Non-rebreather mask","High-flow nasal cannula (HFNC)","Non-invasive ventilation (CPAP/BiPAP)","Invasive ventilator","Tracheostomy oxygen","Other — document device"],
+  nutrition_diet_route: ["Oral — regular diet","Oral — modified texture","NPO","Nasogastric (NG) tube","PEG / gastrostomy","Jejunostomy tube","Parenteral nutrition","Other — document route"],
+  mobility_assistance: ["Independent","Supervision required","One-person assistance","Two-person assistance","Transfer aid required","Bed-bound","On bed rest as prescribed","Other — document"],
+  patient_isolation_precautions: ["Standard precautions","Contact precautions","Droplet precautions","Airborne precautions","Protective isolation","Combined precautions — specify","No additional isolation documented","Other — verify current order"]
 };
 
 function localDateString(date = new Date()) {
@@ -641,6 +646,20 @@ async function savePatientHandover() {
   const sbarData = collectSectionData("SBAR Handover");
   if (!sbarData.situation || !sbarData.assessment) {
     throw new Error("Situation aur Assessment required hain. Dono complete karke save karein.");
+  }
+  const vitalsData = collectSectionData("Vitals & Nursing Assessment");
+  const requiredVitals = [
+    ["vital_blood_pressure","Blood Pressure"],
+    ["vital_pulse_rate","Pulse Rate"],
+    ["vital_respiratory_rate","Respiratory Rate"],
+    ["vital_temperature","Temperature"],
+    ["vital_spo2","SpO₂"],
+    ["vitals_recorded_at","Observation date & time"]
+  ];
+  const missingVitals = requiredVitals.filter(([key]) => !vitalsData[key]);
+  if (missingVitals.length) {
+    const names = missingVitals.map(([,label]) => label).join(", ");
+    throw new Error("Vitals handover ke liye required fields (*) complete karein: " + names);
   }
   const medicationData = collectSectionData("Medication Handover");
   const selectedMedicine = medicationData.medicine_name || "";
