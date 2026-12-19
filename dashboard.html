@@ -9,6 +9,7 @@
     <title>Dashboard | NurSync</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/staff-onboarding.css">
 </head>
 <body>
 <div class="dashboard-layout">
@@ -22,28 +23,18 @@
         <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="main-sidebar-nav">☰ Menu</button>
         <nav class="sidebar-nav" id="main-sidebar-nav" aria-label="Main navigation">
             <a href="dashboard.html" class="active">Dashboard</a>
-
-            <a href="staff-onboarding.html" id="staff-profile-nav" hidden>
-                My Profile
-            </a>
-
-            <a href="dashboard.html#staff-profile-review" id="staff-profile-review-nav" hidden>
-                Staff Profile Verification
-            </a>
-
-            <a href="patients.html">Patients</a>
-            <a href="nursing_staff.html">Nursing Staff</a>
+            <a href="#staff-onboarding" id="staff-profile-nav" hidden>My Profile</a>
             <a href="attendance.html">Attendance</a>
-            <a href="nursing-department.html">Nursing Department</a>
-            <a href="nursing-department.html#wards">Wards / Units</a>
             <a href="duty_roster.html">Duty Roster</a>
+            <a href="patients.html">Patients</a>
+            <a href="nursing-department.html#wards">Wards / Units</a>
             <a href="dashboard.html#reports">Reports</a>
             <a href="dashboard.html#settings">Settings</a>
-
-            <a href="#account-management" id="account-nav" hidden>
-                User Account Management
-            </a>
-        </nav>
+            <a href="dashboard.html#staff-profile-review" id="staff-profile-review-nav" hidden>Staff Profile Verification</a>
+            <a href="#account-management" id="account-nav" hidden>User Account Management</a>
+            <a href="nursing_staff.html">Nursing Staff</a>
+            <a href="nursing-department.html">Nursing Department</a>
+        </nav>  </nav>
 
         <button id="logout-button" class="logout-button" type="button">
             Sign Out
@@ -72,78 +63,92 @@
             </p>
         </section>
 
-        <!-- STAFF NURSE ONBOARDING -->
-        <section class="dashboard-content staff-onboarding"
+        <!-- STAFF NURSE MY PROFILE: SAME DASHBOARD INTERFACE -->
+        <section class="dashboard-content staff-profile-workspace"
                  id="staff-onboarding"
                  hidden>
-
-            <div class="onboarding-heading">
-                <div>
-                    <h2>My Staff Onboarding</h2>
-                    <p>
-                        View your employee ID, profile and document
-                        verification status.
-                    </p>
-                </div>
-                <span class="onboarding-readonly">Read Only</span>
+            <div class="dashboard-content">
+                <h2>My Profile</h2>
+                <p>Apni profile details aur required documents yahin manage karein.</p>
             </div>
-
-            <div id="onboarding-loading"
-                 class="form-message info"
-                 aria-live="polite">
-                Loading your onboarding details...
-            </div>
-
-            <div id="onboarding-error"
-                 class="form-message error"
-                 role="alert"
-                 hidden></div>
-
-            <div id="onboarding-details" hidden>
-
-                <div class="onboarding-id-grid">
-
-                    <article class="onboarding-info-card">
-                        <span>Temporary Employee ID</span>
-                        <strong id="onboarding-temp-id">—</strong>
-                    </article>
-
-                    <article class="onboarding-info-card">
-                        <span>Permanent Employee ID</span>
-                        <strong id="onboarding-permanent-id">
-                            Not Assigned
-                        </strong>
-                    </article>
-
-                    <article class="onboarding-info-card">
-                        <span>Onboarding Status</span>
-                        <strong id="onboarding-status">—</strong>
-                    </article>
-
-                    <article class="onboarding-info-card">
-                        <span>Profile Submission</span>
-                        <strong id="onboarding-profile-status">—</strong>
-                    </article>
-
-                </div>
-
-                <div class="onboarding-documents">
-                    <h3>My Uploaded Documents</h3>
-                    <p id="onboarding-document-count">
-                        Loading documents...
-                    </p>
-                    <div id="onboarding-document-list"></div>
-                </div>
-
-                <div class="onboarding-approval">
-                    <h3>HR Verification</h3>
-                    <p id="onboarding-hr-status">
-                        Awaiting HR review.
-                    </p>
-                    <p id="onboarding-rejection-reason" hidden></p>
-                </div>
-
-            </div>
+                        <section class="onboarding-intro">
+                  <h2>Staff Profile & Document Submission</h2>
+                  <p>Apni details verify karein. Required documents upload karne ke baad profile HR verification ke liye submit karein.</p>
+                  <div class="employee-id-display">
+                    <div><span>Temporary Employee ID</span><strong id="temp-employee-id">Loading...</strong></div>
+                    <div><span>Permanent Employee ID</span><strong id="permanent-employee-id">Not Assigned</strong></div>
+                  </div>
+                </section>
+            
+                <div id="page-message" class="onboarding-message" role="status" aria-live="polite">Loading your profile...</div>
+            
+                <section class="onboarding-section document-upload-section" id="staff-document-upload">
+                  <h2>4. Documents Upload</h2>
+                  <p class="document-upload-help">Har document ke liye alag upload button hai. PDF/JPG/PNG, maximum 5 MB per document. Passport photo JPG/PNG honi chahiye.</p>
+                  <div class="document-requirement-note">
+                    <strong>Required:</strong> Identity Proof, Passport Photo, Class 10, Class 12, Nursing Qualification Certificate, Nursing Marksheet/Transcript aur Nursing Registration Certificate.
+                    Experience certificate experience hone par required hai. Relieving letter tab required hai jab applicable ho. Additional course aur Other Document optional hain.
+                  </div>
+                  <div class="document-card-grid">
+                    <article class="document-upload-card" data-document-card="identity_document"><div><h3>Identity Proof <span class="required-tag">Required</span></h3><p>Aadhaar / PAN / other valid identity proof</p><p class="document-status" id="document-status-identity_document">Checking...</p></div><input id="file-identity_document" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><button type="button" id="upload-identity_document">Upload Document</button></article>
+                    <article class="document-upload-card" data-document-card="passport_photo"><div><h3>Passport Size Photo <span class="required-tag">Required</span></h3><p>Recent passport-size photograph</p><p class="document-status" id="document-status-passport_photo">Checking...</p></div><input id="file-passport_photo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"><button type="button" id="upload-passport_photo">Upload Photo</button></article>
+                    <article class="document-upload-card" data-document-card="class_10_certificate"><div><h3>Class 10 Marksheet / Certificate <span class="required-tag">Required</span></h3><p>10th standard proof</p><p class="document-status" id="document-status-class_10_certificate">Checking...</p></div><input id="file-class_10_certificate" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><button type="button" id="upload-class_10_certificate">Upload Document</button></article>
+                    <article class="document-upload-card" data-document-card="class_12_certificate"><div><h3>Class 12 Marksheet / Certificate <span class="required-tag">Required</span></h3><p>12th standard proof</p><p class="document-status" id="document-status-class_12_certificate">Checking...</p></div><input id="file-class_12_certificate" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><button type="button" id="upload-class_12_certificate">Upload Document</button></article>
+                    <article class="document-upload-card" data-document-card="qualification_certificate"><div><h3>Nursing Qualification Certificate <span class="required-tag">Required</span></h3><p>ANM / GNM / B.Sc / relevant certificate</p><p class="document-status" id="document-status-qualification_certificate">Checking...</p></div><input id="file-qualification_certificate" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><button type="button" id="upload-qualification_certificate">Upload Document</button></article>
+                    <article class="document-upload-card" data-document-card="nursing_marksheet"><div><h3>Nursing Marksheet / Transcript <span class="required-tag">Required</span></h3><p>All-year marksheet or consolidated transcript</p><p class="document-status" id="document-status-nursing_marksheet">Checking...</p></div><input id="file-nursing_marksheet" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><button type="button" id="upload-nursing_marksheet">Upload Document</button></article>
+                    <article class="document-upload-card" data-document-card="nursing_registration"><div><h3>Nursing Registration Certificate <span class="required-tag">Required</span></h3><p>State Nursing Council registration</p><p class="document-status" id="document-status-nursing_registration">Checking...</p></div><input id="file-nursing_registration" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><button type="button" id="upload-nursing_registration">Upload Document</button></article>
+                    <article class="document-upload-card" data-document-card="experience_certificate" hidden><div><h3>Experience Certificate <span class="conditional-tag">If applicable</span></h3><p>Previous employer experience proof</p><p class="document-status" id="document-status-experience_certificate">Checking...</p></div><input id="file-experience_certificate" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><button type="button" id="upload-experience_certificate">Upload Document</button></article>
+                    <article class="document-upload-card" data-document-card="relieving_letter" hidden><div><h3>Relieving Letter <span class="conditional-tag">If applicable</span></h3><p>Relieving letter from previous employer</p><p class="document-status" id="document-status-relieving_letter">Checking...</p></div><input id="file-relieving_letter" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><button type="button" id="upload-relieving_letter">Upload Document</button></article>
+                    <article class="document-upload-card" data-document-card="course_certificate"><div><h3>Additional Course Certificate <span class="optional-tag">Optional</span></h3><p>Any additional nursing / clinical course</p><p class="document-status" id="document-status-course_certificate">Checking...</p></div><input id="file-course_certificate" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><button type="button" id="upload-course_certificate">Upload Document</button></article>
+                    <article class="document-upload-card" data-document-card="other"><div><h3>Other Document <span class="optional-tag">Optional</span></h3><p>Any other supporting document</p><p class="document-status" id="document-status-other">Checking...</p></div><input id="file-other" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><button type="button" id="upload-other">Upload Document</button></article>
+                  </div>
+                  <div class="previous-employment-toggle"><label><input type="checkbox" id="previously-employed"> I have worked with a previous employer and a relieving letter is applicable.</label></div>
+                  <p id="document-upload-message" class="onboarding-message" role="status" aria-live="polite" hidden></p>
+                  <h3 class="uploaded-documents-heading">Uploaded Documents & HR Verification Status</h3>
+                  <div class="uploaded-document-list" id="staff-uploaded-documents"><p>Loading uploaded documents...</p></div>
+                </section>
+            
+                <form id="staff-profile-form" class="onboarding-form" hidden>
+                  <section class="onboarding-section">
+                    <h2>1. Personal Information</h2>
+                    <div class="onboarding-grid">
+                      <div class="form-group"><label for="full-name">Full Name *</label><input id="full-name" type="text" maxlength="150" required></div>
+                      <div class="form-group"><label for="date-of-birth">Date of Birth *</label><input id="date-of-birth" type="date" required></div>
+                      <div class="form-group"><label for="gender">Gender *</label><select id="gender" required><option value="">Select Gender</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></div>
+                      <div class="form-group"><label for="mobile-number">Mobile Number *</label><input id="mobile-number" type="tel" maxlength="10" pattern="[0-9]{10}" required></div>
+                      <div class="form-group full-width"><label for="address">Residential Address *</label><textarea id="address" rows="3" maxlength="1000" required></textarea></div>
+                      <div class="form-group"><label for="blood-group">Blood Group</label><select id="blood-group"><option value="">Select Blood Group</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+                    </div>
+                  </section>
+            
+                  <section class="onboarding-section">
+                    <h2>2. Nursing Qualification & Registration</h2>
+                    <div class="onboarding-grid">
+                      <div class="form-group"><label for="qualification">Highest Nursing Qualification *</label><select id="qualification" required><option value="">Select Qualification</option><option value="ANM">ANM</option><option value="GNM">GNM</option><option value="B.Sc Nursing">B.Sc Nursing</option><option value="Post Basic B.Sc Nursing">Post Basic B.Sc Nursing</option><option value="M.Sc Nursing">M.Sc Nursing</option><option value="Other">Other</option></select></div>
+                      <div class="form-group"><label for="registration-number">Nursing Registration Number *</label><input id="registration-number" type="text" maxlength="100" required></div>
+                      <div class="form-group"><label for="registration-authority">Registration Authority *</label><input id="registration-authority" type="text" maxlength="150" placeholder="e.g. Gujarat Nursing Council" required></div>
+                      <div class="form-group"><label for="registration-expiry">Registration Expiry Date</label><input id="registration-expiry" type="date"></div>
+                      <div class="form-group"><label for="experience-years">Experience (Years)</label><input id="experience-years" type="number" min="0" max="60" step="0.5"></div>
+                    </div>
+                  </section>
+            
+                  <section class="onboarding-section">
+                    <h2>3. Emergency Contact</h2>
+                    <div class="onboarding-grid">
+                      <div class="form-group"><label for="emergency-name">Contact Person Name *</label><input id="emergency-name" type="text" maxlength="150" required></div>
+                      <div class="form-group"><label for="emergency-number">Emergency Mobile Number *</label><input id="emergency-number" type="tel" maxlength="10" pattern="[0-9]{10}" required></div>
+                      <div class="form-group"><label for="emergency-relationship">Relationship</label><input id="emergency-relationship" type="text" maxlength="50" placeholder="e.g. Father, Mother, Spouse"></div>
+                    </div>
+                  </section>
+            
+                  <div class="onboarding-notice"><strong>Important:</strong> Correction ke case mein purani details automatically fill hongi. Pura form review karein aur sirf incorrect/missing details update karein. Employee ID, department, ward assignment aur HR verification status yahan change nahi honge.</div>
+                  <div class="onboarding-actions"><button type="submit" id="submit-profile-button">Submit Profile for HR Verification</button></div>
+                </form>
+            
+                <section id="submitted-panel" class="submitted-panel" hidden>
+                  <h2>Profile Submitted</h2><p id="submitted-message">Your profile has been submitted for HR verification.</p>
+                  
+                </section>
         </section>
 
         <!-- HR STAFF PROFILE VERIFICATION -->
@@ -399,5 +404,6 @@
 </div>
 
 <script type="module" src="js/dashboard.js"></script>
+<script type="module" src="js/staff-onboarding.js"></script>
 </body>
 </html>
