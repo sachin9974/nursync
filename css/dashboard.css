@@ -751,3 +751,24 @@
     width: 100%;
   }
 }
+
+
+/* STAFF NURSE: shared dashboard module workspace */
+.staff-module-workspace {
+  padding: 0;
+  overflow: hidden;
+}
+.staff-module-workspace iframe {
+  display: block;
+  width: 100%;
+  min-height: 760px;
+  height: calc(100vh - 190px);
+  border: 0;
+  background: var(--background);
+}
+@media (max-width: 650px) {
+  .staff-module-workspace iframe {
+    min-height: 720px;
+    height: calc(100vh - 160px);
+  }
+}
