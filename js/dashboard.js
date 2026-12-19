@@ -1099,7 +1099,11 @@ function setupStaffProfileNavigation() {
     showDashboard();
   });
 
-  showDashboard();
+  if (window.location.hash === "#staff-onboarding") {
+    showMyProfile();
+  } else {
+    showDashboard();
+  }
 }
 
 function setupMobileSidebar() {
