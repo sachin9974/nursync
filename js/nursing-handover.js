@@ -359,7 +359,7 @@ async function loadIncomingHandovers() {
   const container = document.getElementById("handover-incoming-patient-list");
   if (!container || !staffContext || !dutyContext?.ward_id) return;
   document.querySelectorAll("#handover-view-receive .handover-panel").forEach(section => {
-    if (!section.contains(container)) section.hidden = true;
+    if (!section.contains(container) && section.id !== "handover-live-incoming-review") section.hidden = true;
   });
   const { data, error } = await supabase.from("nursing_handovers")
     .select("id,handover_date,status,created_at,outgoing_staff_id,ward_id,shift_id")
@@ -601,7 +601,7 @@ async function loadDashboardSummary() {
   if (error) throw error;
   const ids = (handovers || []).map(item => item.id);
   const alertsResult = ids.length
-    ? await supabase.from("nursing_handover_alerts").select("id,title,description,severity,status,created_at,created_by").in("handover_id", ids)
+    ? await supabase.from("nursing_handover_alerts").select("id,handover_id,title,description,severity,status,created_at,created_by,due_at").in("handover_id", ids)
     : { data: [], error: null };
   if (alertsResult.error) throw alertsResult.error;
   const alerts = alertsResult.data || [];
@@ -609,7 +609,7 @@ async function loadDashboardSummary() {
   setText("handover-critical-count", alerts.filter(item => item.severity === "critical" && item.status !== "resolved").length);
   setText("handover-alert-open-count", alerts.filter(item => item.status === "open").length);
   setText("handover-alert-escalated-count", alerts.filter(item => item.status === "escalated").length);
-  setText("handover-alert-overdue-count", alerts.filter(item => item.status !== "resolved" && Date.now() - new Date(item.created_at).getTime() > 4 * 60 * 60 * 1000).length);
+  setText("handover-alert-overdue-count", alerts.filter(item => item.status !== "resolved" && item.due_at && new Date(item.due_at).getTime() < Date.now()).length);
   renderAlerts(alerts);
 }
 
@@ -626,6 +626,7 @@ function renderAlerts(alerts) {
     row.className = `handover-alert-record ${alertRecord.severity === "high" ? "is-high" : alertRecord.severity === "medium" ? "is-medium" : ""}`;
     addText(row, "strong", "", `${alertRecord.severity.toUpperCase()} · ${alertRecord.status.toUpperCase()} · ${alertRecord.title}`);
     addText(row, "p", "", alertRecord.description || `Alert ID: ${alertRecord.id}`);
+    if (alertRecord.due_at) addText(row, "p", "", `Due: ${new Date(alertRecord.due_at).toLocaleString()}`);
     if (alertRecord.created_by === profileContext.id && alertRecord.status === "open") {
       const reason = document.createElement("textarea");
       reason.rows = 2;
@@ -646,7 +647,7 @@ function renderAlerts(alerts) {
           escalated_at: new Date().toISOString()
         }).eq("id", alertRecord.id);
         if (error) throw error;
-        const eventResult = await appendEvent(ids[0], "clinical_alert_escalated", "alert", alertRecord.id);
+        const eventResult = await appendEvent(alertRecord.handover_id, "clinical_alert_escalated", "alert", alertRecord.id);
         if (eventResult.error) console.error("Alert escalation audit event failed:", eventResult.error);
         await loadDashboardSummary();
       });
@@ -679,12 +680,16 @@ function setupAlertCreation() {
     option.textContent = value[0].toUpperCase() + value.slice(1);
     severity.appendChild(option);
   });
+  const dueAt = document.createElement("input");
+  dueAt.type = "datetime-local";
+  dueAt.setAttribute("aria-label", "Alert due date and time (optional)");
+  dueAt.placeholder = "Due date and time (optional)";
   const submit = document.createElement("button");
   submit.type = "submit";
   submit.className = "handover-primary-button";
   submit.textContent = "Create Alert";
-  form.append(title, description, severity, submit);
-  [title, description, severity].forEach(control => {
+  form.append(title, description, severity, dueAt, submit);
+  [title, description, severity, dueAt].forEach(control => {
     control.style.display = "block";
     control.style.width = "100%";
     control.style.marginTop = "8px";
@@ -710,6 +715,7 @@ function setupAlertCreation() {
       title: title.value.trim(),
       description: description.value.trim(),
       severity: severity.value,
+      due_at: dueAt.value ? new Date(dueAt.value).toISOString() : null,
       created_by: profileContext.id
     }).select("id").single();
     if (error) throw error;
