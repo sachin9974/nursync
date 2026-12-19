@@ -125,3 +125,32 @@
 .handover-history-filters :focus-visible,.handover-action-row button:focus-visible { outline:3px solid #A9D4F5; outline-offset:2px; }
 @media(max-width:850px) { .handover-history-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .handover-history-filters { grid-template-columns:1fr; } .handover-history-record { grid-template-columns:1fr; } .handover-history-record .handover-status-label { justify-self:start; } }
+
+
+/* Critical clinical alerts and escalation */
+.handover-alert-panel { border-top:3px solid #B42318; }
+.handover-alert-legend { display:flex; flex-wrap:wrap; gap:8px; margin:13px 0; }
+.handover-alert-legend span { padding:6px 10px; border-radius:6px; font-size:11px; font-weight:800; }
+.handover-alert-legend .alert-critical { background:#FDECEC; color:#B42318; }
+.handover-alert-legend .alert-high { background:#FFF1DB; color:#B54708; }
+.handover-alert-legend .alert-medium { background:#FFF8D8; color:#8A6D00; }
+.handover-alert-legend .alert-resolved { background:#E8F7EE; color:#167647; }
+.handover-alert-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:14px 0; }
+.handover-alert-summary div { padding:12px; border:1px solid #E3EDF7; border-radius:8px; background:#F8FBFF; }
+.handover-alert-summary span,.handover-alert-summary strong { display:block; }
+.handover-alert-summary span { color:#647A91; font-size:11px; }
+.handover-alert-summary strong { margin-top:5px; color:#18385F; font-size:20px; }
+.handover-alert-list { display:grid; gap:10px; }
+.handover-alert-record { padding:13px; border:1px solid #F0C7C7; border-left:4px solid #B42318; border-radius:8px; background:#FFFAFA; }
+.handover-alert-record.is-high { border-color:#F2D29B; border-left-color:#D97706; background:#FFFCF5; }
+.handover-alert-record.is-medium { border-color:#F2E6A6; border-left-color:#C49A00; background:#FFFEF7; }
+.handover-alert-record strong { display:block; color:#18385F; font-size:13px; }
+.handover-alert-record p { margin-top:5px; color:#647A91; font-size:11px; line-height:1.5; }
+.handover-escalation-panel { margin-top:16px; padding:14px; border:1px solid #DCE9F7; border-radius:9px; background:#F8FBFF; }
+.handover-escalation-panel h4 { margin:0 0 7px; color:#18385F; font-size:13px; }
+.handover-escalation-panel p { color:#647A91; font-size:12px; line-height:1.55; }
+.handover-escalation-panel label { display:block; margin-top:12px; color:#36516F; font-size:12px; font-weight:700; }
+.handover-escalation-panel textarea { display:block; width:100%; margin-top:6px; padding:10px; border:1px solid #DCE9F7; border-radius:7px; background:#F5F8FC; color:#647A91; font-family:inherit; font-size:12px; resize:vertical; }
+.handover-escalation-panel textarea:disabled { opacity:1; }
+.handover-alert-safety-note { padding:11px 12px; border-left:3px solid #B42318; background:#FFF5F5; color:#8F1D1D; }
+@media(max-width:600px) { .handover-alert-summary { grid-template-columns:1fr; } }
