@@ -861,3 +861,16 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.account-form #incharge-ward-assignee {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 8px 0 18px;
+  padding: 10px 12px;
+  border: 1px solid #D4E1F0;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #18385F;
+  font: inherit;
+}
