@@ -1149,7 +1149,7 @@ async function loadStaffDashboardOverview() {
       const dutyValue = document.getElementById("staff-overview-duty");
       dutyValue?.classList.remove("is-duty-assigned");
       dutyValue?.classList.add("is-no-duty");
-      setCard("staff-overview-duty", "No duty assigned", "");
+      setCard("staff-overview-duty", "No duty Assigned", "No duty assigned for today.");
     } else {
       const roster = rosterResult.data;
       const dutyValue = document.getElementById("staff-overview-duty");
