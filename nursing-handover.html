@@ -90,6 +90,11 @@
           <label>Pain Score (0–10)<input type="text" data-handover-field="vital_pain_score" placeholder="Enter pain score" disabled></label>
           <label>Blood Glucose (mg/dL)<input type="text" data-handover-field="vital_blood_glucose" placeholder="If measured" disabled></label>
           <label>Observation date &amp; time<input type="datetime-local" step="60" data-handover-field="vitals_recorded_at" data-auto-now="true" disabled></label>
+          <label>Primary diagnosis / admission reason<textarea rows="2" data-handover-field="primary_diagnosis_admission_reason" placeholder="As documented in the current patient record" disabled></textarea></label>
+          <label>Relevant comorbidities<textarea rows="2" data-handover-field="relevant_comorbidities" placeholder="Important existing conditions affecting current care" disabled></textarea></label>
+          <label>Consultant / responsible doctor<input type="text" data-handover-field="responsible_consultant" placeholder="Name / team" disabled></label>
+          <label>Isolation / infection precautions<input type="text" data-handover-field="patient_isolation_precautions" placeholder="Precautions as currently prescribed" disabled></label>
+          <label class="clinical-wide">Code status / advance care plan (if documented)<textarea rows="2" data-handover-field="documented_care_plan_limitations" placeholder="Record only from the current verified clinical record and hospital policy" disabled></textarea></label>
           <label>Consciousness / AVPU<input type="text" data-handover-field="neuro_consciousness_avpu" placeholder="Alert / Voice / Pain / Unresponsive" disabled></label>
           <label>GCS (E / V / M)<input type="text" data-handover-field="neuro_gcs" placeholder="Record components and total" disabled></label>
           <label>Pupils<input type="text" data-handover-field="neuro_pupils" placeholder="Size, equality and reaction" disabled></label>
