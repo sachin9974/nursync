@@ -160,7 +160,19 @@ async function protectPatientsPage() {
     adminName.textContent = profile.full_name || "User";
     adminRole.textContent = ({ staff_nurse: "Staff Nurse", hospital_admin: "Hospital Administrator", super_admin: "Super Administrator" })[profile.role];
 
-    if (profile.role === "super_admin") {\n      const registrationSection = patientForm.closest(".patient-form-section");\n      if (registrationSection) registrationSection.hidden = true;\n      const subtitle = document.querySelector(".dashboard-header p");\n      if (subtitle) subtitle.textContent = "View-only patient records for your assigned hospital";\n      const nav = document.querySelector(".sidebar-nav");\n      if (nav) {\n        nav.replaceChildren();\n        [["Dashboard","dashboard.html"],["Hospitals","dashboard.html#hospitals"],["Hospital Overview","dashboard.html#hospital-overview"],["Reports","dashboard.html#reports"],["Settings","dashboard.html#settings"],["User Account Management","dashboard.html#account-management"],["Patients","patients.html"],["Nursing Staff","nursing_staff.html"],["Attendance","attendance.html"]].forEach(([label,href]) => { const link=document.createElement("a"); link.textContent=label; link.href=href; if(label==="Patients") link.classList.add("active"); nav.appendChild(link); });\n      }\n    }\n\n    if (profile.role === "staff_nurse") {
+    if (profile.role === "super_admin") {
+      const registrationSection = patientForm.closest(".patient-form-section");
+      if (registrationSection) registrationSection.hidden = true;
+      const subtitle = document.querySelector(".dashboard-header p");
+      if (subtitle) subtitle.textContent = "View-only patient records for your assigned hospital";
+      const nav = document.querySelector(".sidebar-nav");
+      if (nav) {
+        nav.replaceChildren();
+        [["Dashboard","dashboard.html"],["Hospitals","dashboard.html#hospitals"],["Hospital Overview","dashboard.html#hospital-overview"],["Reports","dashboard.html#reports"],["Settings","dashboard.html#settings"],["User Account Management","dashboard.html#account-management"],["Patients","patients.html"],["Nursing Staff","nursing_staff.html"],["Attendance","attendance.html"]].forEach(([label,href]) => { const link=document.createElement("a"); link.textContent=label; link.href=href; if(label==="Patients") link.classList.add("active"); nav.appendChild(link); });
+      }
+    }
+
+    if (profile.role === "staff_nurse") {
       const registrationSection = patientForm.closest(".patient-form-section");
       if (registrationSection) registrationSection.hidden = true;
       const subtitle = document.querySelector(".dashboard-header p");
