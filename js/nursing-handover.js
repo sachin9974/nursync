@@ -385,7 +385,7 @@ async function ensureDraftHandover() {
   if (error) throw error;
   currentHandover = data;
   const eventResult = await appendEvent(data.id, "handover_created");
-  if (eventResult.error) console.error("Handover audit event could not be saved:", eventResult.error);
+  if (eventResult.error) throw eventResult.error;
   return data;
 }
 
@@ -444,7 +444,7 @@ async function savePatientHandover() {
     saved = data;
   }
   const eventResult = await appendEvent(handover.id, "patient_handover_saved", "patient", saved.id, { admission_id: selectedAdmission.id });
-  if (eventResult.error) console.error("Handover audit event could not be saved:", eventResult.error);
+  if (eventResult.error) throw eventResult.error;
   setText("handover-data-status", "Patient handover saved as draft.");
   alert("Patient handover saved.");
 }
@@ -470,7 +470,7 @@ async function saveWardHandover() {
     saved = data;
   }
   const eventResult = await appendEvent(handover.id, "ward_handover_saved", "ward", saved.id);
-  if (eventResult.error) console.error("Handover audit event could not be saved:", eventResult.error);
+  if (eventResult.error) throw eventResult.error;
   setText("handover-data-status", "Common ward handover saved as draft.");
   alert("Ward handover saved.");
 }
@@ -490,7 +490,7 @@ async function submitHandover() {
   if (error) throw error;
   currentHandover = { ...handover, status: "submitted" };
   const eventResult = await appendEvent(handover.id, "handover_submitted");
-  if (eventResult.error) console.error("Handover audit event could not be saved:", eventResult.error);
+  if (eventResult.error) throw eventResult.error;
   setText("handover-data-status", "Handover submitted and available for the receiving nurse.");
   alert("Handover submitted successfully.");
   await loadDashboardSummary();
@@ -741,7 +741,7 @@ async function createAcknowledgement(scopeType, patientId, readBack) {
   });
   if (error) throw error;
   const eventResult = await appendEvent(selectedIncomingHandover.id, `${scopeType}_handover_acknowledged`, scopeType, patientId);
-  if (eventResult.error) console.error("Handover audit event could not be saved:", eventResult.error);
+  if (eventResult.error) throw eventResult.error;
   const [ackResult, patientResult] = await Promise.all([
     supabase.from("nursing_handover_acknowledgements").select("id,scope_type").eq("handover_id", selectedIncomingHandover.id),
     supabase.from("nursing_handover_patients").select("id").eq("handover_id", selectedIncomingHandover.id)
@@ -933,7 +933,7 @@ function renderAlerts(alerts) {
         }).eq("id", alertRecord.id);
         if (error) throw error;
         const eventResult = await appendEvent(alertRecord.handover_id, "clinical_alert_escalated", "alert", alertRecord.id);
-        if (eventResult.error) console.error("Alert escalation audit event failed:", eventResult.error);
+  if (eventResult.error) throw eventResult.error;
         await loadDashboardSummary();
       });
       row.append(reason, escalate);
@@ -1018,7 +1018,7 @@ function setupAlertCreation() {
     }).select("id").single();
     if (error) throw error;
     const eventResult = await appendEvent(alertHandover.id, "clinical_alert_created", "alert", data.id, { severity: severity.value });
-    if (eventResult.error) console.error("Alert audit event could not be saved:", eventResult.error);
+  if (eventResult.error) throw eventResult.error;
     form.reset();
     await loadDashboardSummary();
     alert("Clinical alert created.");
@@ -1141,7 +1141,7 @@ async function updateLeaderAlert(record,nextStatus,reason = "") {
   if (error) throw error;
   const eventType = nextStatus === "acknowledged" ? "clinical_alert_acknowledged" : nextStatus === "escalated" ? "clinical_alert_escalated" : "clinical_alert_resolved";
   const eventResult = await appendEvent(record.handover_id,eventType,"alert",record.id,reason ? {message:reason} : {});
-  if (eventResult.error) console.error("Alert audit event could not be saved:",eventResult.error);
+  if (eventResult.error) throw eventResult.error;
   await loadLeaderAlerts();
 }
 
