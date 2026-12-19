@@ -220,11 +220,32 @@
     </section>
 
     <section class="handover-view" id="handover-view-history" data-panel="history" hidden>
-      <div class="handover-section-heading"><div><h2>Handover History</h2><p>Search and review previously submitted and received handover records.</p></div></div>
-      <div class="handover-empty-state compact">
-        <h3>No handover history loaded</h3>
-        <p>History will be populated from protected database records. Submitted records will not be silently overwritten or deleted.</p>
-      </div>
+      <div class="handover-section-heading"><div><h2>Handover History &amp; Audit Trail</h2><p>Review submitted, received, acknowledged and escalated handover activity.</p></div></div>
+      <div class="handover-notice" role="status"><strong>History is not connected to secure handover records yet.</strong> This screen will show only records the signed-in nurse is authorized to access. No sample clinical records are displayed.</div>
+      <section class="handover-panel">
+        <h3>Find Handover Records</h3>
+        <div class="handover-history-filters">
+          <label>Search patient / handover ID<input type="search" placeholder="Search by patient or record ID" disabled></label>
+          <label>From date<input type="date" disabled></label>
+          <label>To date<input type="date" disabled></label>
+          <label>Handover status<select disabled><option>All statuses</option><option>Draft</option><option>Submitted</option><option>Received</option><option>Clarification Requested</option><option>Acknowledged</option><option>Closed</option><option>Incomplete</option><option>Escalated</option></select></label>
+        </div>
+        <div class="handover-action-row"><button type="button" class="handover-secondary-button" disabled>Apply Filters</button><button type="button" class="handover-secondary-button" disabled>Reset</button></div>
+      </section>
+      <section class="handover-panel">
+        <div class="handover-panel-title-row"><h3>Handover Records</h3><span class="handover-status-label status-pending">Awaiting secure records</span></div>
+        <div id="handover-history-list" class="handover-history-list">
+          <p class="handover-empty-inline">No handover records are available. Records will appear here after secure handover storage is connected.</p>
+        </div>
+      </section>
+      <section class="handover-panel">
+        <h3>Audit Trail</h3>
+        <p class="handover-muted">Each event will retain the actor, action, affected patient or ward, and server-recorded timestamp. Historical events must not be silently edited or deleted.</p>
+        <div id="handover-audit-list" class="handover-audit-list">
+          <p class="handover-empty-inline">No audit events loaded. Audit history will be read from protected, append-only event records.</p>
+        </div>
+      </section>
+      <p class="handover-helper-text">Status changes and acknowledgement events will be traceable. A receiving nurse's acknowledgement is recorded separately for every patient and for the common ward handover.</p>
     </section>
   </main>
   <script type="module" src="js/nursing-handover.js"></script>
