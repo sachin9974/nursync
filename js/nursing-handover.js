@@ -259,12 +259,15 @@ async function ensureDraftHandover() {
     .eq("ward_id", dutyContext.ward_id)
     .eq("handover_date", today)
     .eq("outgoing_staff_id", staffContext.id)
-    .eq("status", "draft");
+    .neq("status", "cancelled");
   query = dutyContext.shift_id ? query.eq("shift_id", dutyContext.shift_id) : query.is("shift_id", null);
   const { data: existing, error: lookupError } = await query.limit(1).maybeSingle();
   if (lookupError) throw lookupError;
   if (existing) {
     currentHandover = existing;
+    if (existing.status !== "draft") {
+      throw new Error("A handover for this shift has already been submitted. It cannot be edited or duplicated.");
+    }
     return existing;
   }
 
@@ -1041,7 +1044,20 @@ async function loadNurseWardContext() {
 }
 
 async function loadPatientDraft() {
-  if (!currentHandover?.id || !selectedAdmission) return;
+  if (!selectedAdmission || !staffContext || !dutyContext?.ward_id || dutyContext.status !== "scheduled") return;
+  if (!currentHandover?.id) {
+    let lookup = supabase.from("nursing_handovers").select("id,status")
+      .eq("hospital_id",profileContext.hospital_id)
+      .eq("ward_id",dutyContext.ward_id)
+      .eq("handover_date",today)
+      .eq("outgoing_staff_id",staffContext.id)
+      .eq("status","draft");
+    lookup = dutyContext.shift_id ? lookup.eq("shift_id",dutyContext.shift_id) : lookup.is("shift_id",null);
+    const { data: draft, error: draftError } = await lookup.limit(1).maybeSingle();
+    if (draftError) throw draftError;
+    currentHandover = draft || null;
+  }
+  if (!currentHandover?.id) return;
   const { data, error } = await supabase.from("nursing_handover_patients")
     .select("clinical_data")
     .eq("handover_id", currentHandover.id)
