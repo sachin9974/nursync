@@ -103,12 +103,8 @@ Deno.serve(async (req) => {
       return response({ error: "Invalid mobile number" }, 400);
     }
 
-    // Hospital is always taken from the verified profile.
-    // Super Admin must explicitly select a hospital.
-    const hospitalId =
-      caller.role === "super_admin"
-        ? clean(body.hospital_id)
-        : caller.hospital_id;
+    // Hospital scope always comes from the verified HR / Hospital Admin profile.
+    const hospitalId = caller.hospital_id;
 
     if (!hospitalId) {
       return response({ error: "Hospital selection required" }, 400);
