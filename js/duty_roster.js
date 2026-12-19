@@ -161,21 +161,12 @@ async function checkAccess() {
 
     canEdit = EDIT_ROLES.includes(profile.role);
 
-    // Staff Nurse sees only their own schedule and the four permitted menu items.
-    const sidebarLinks = document.querySelectorAll(".sidebar-nav a");
+    // Keep all sidebar modules visible; Staff Nurse data remains limited to own schedule.
+    setupMobileSidebar();
     const staffProfileNav = $("staff-profile-nav");
     if (staffProfileNav) staffProfileNav.hidden = profile.role !== "staff_nurse";
 
     if (profile.role === "staff_nurse") {
-        sidebarLinks.forEach(link => {
-            const href = link.getAttribute("href") || "";
-            link.hidden = ![
-                "dashboard.html",
-                "staff-onboarding.html",
-                "attendance.html",
-                "duty_roster.html"
-            ].includes(href);
-        });
 
         document.querySelector(".roster-summary")?.setAttribute("hidden", "");
         document.querySelector(".roster-authority")?.setAttribute("hidden", "");
@@ -905,3 +896,24 @@ async function initialize() {
 }
 
 initialize();
+
+
+function setupMobileSidebar() {
+    const sidebar = document.querySelector(".sidebar");
+    const toggle = document.querySelector(".sidebar-toggle");
+    if (!sidebar || !toggle) return;
+    toggle.addEventListener("click", () => {
+        const isOpen = sidebar.classList.toggle("mobile-open");
+        toggle.setAttribute("aria-expanded", String(isOpen));
+        toggle.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
+    });
+    sidebar.querySelectorAll(".sidebar-nav a").forEach(link => {
+        link.addEventListener("click", () => {
+            if (window.matchMedia("(max-width: 650px)").matches) {
+                sidebar.classList.remove("mobile-open");
+                toggle.setAttribute("aria-expanded", "false");
+                toggle.textContent = "☰ Menu";
+            }
+        });
+    });
+}
