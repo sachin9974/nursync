@@ -283,11 +283,18 @@ function configureRoleDashboard(role) {
     const allowedLinks = new Set([
       "Dashboard",
       "Staff Profile Verification",
-      "Nursing Staff"
+      "Nursing Staff",
+      "Attendance"
     ]);
 
     nav.querySelectorAll("a").forEach(link => {
       link.hidden = !allowedLinks.has(link.textContent.trim());
+    });
+
+    // HR must not see operational modules such as the Duty Roster.
+    ["roster", "reports", "settings"].forEach(sectionId => {
+      const section = document.getElementById(sectionId);
+      if (section) section.hidden = true;
     });
 
     const summary = document.querySelector(".dashboard-cards");
