@@ -755,21 +755,26 @@
 
 /* STAFF NURSE: shared dashboard module workspace */
 .staff-module-workspace {
-  padding: 0;
-  overflow: hidden;
+  padding: 24px;
+  overflow: visible;
+  background: #FFFFFF;
 }
 .staff-module-workspace iframe {
   display: block;
   width: 100%;
-  min-height: 760px;
-  height: calc(100vh - 190px);
+  min-height: 520px;
+  height: 520px;
   border: 0;
-  background: var(--background);
+  background: transparent;
+  overflow: hidden;
 }
 @media (max-width: 650px) {
+  .staff-module-workspace {
+    padding: 15px;
+  }
   .staff-module-workspace iframe {
-    min-height: 720px;
-    height: calc(100vh - 160px);
+    min-height: 520px;
+    height: 520px;
   }
 }
 
