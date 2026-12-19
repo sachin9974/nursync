@@ -173,7 +173,7 @@ async function initialize() {
     if (!profile?.hospital_id) throw new Error("Your account is not assigned to a hospital.");
     $("admin-name").textContent = profile.full_name || "User";
     $("admin-role").textContent = profile.role.replaceAll("_", " ");
-    const canManage = MANAGE_ROLES.includes(profile.role);
+    canManage = MANAGE_ROLES.includes(profile.role);
     if (!canManage) {
       document.body.classList.add("view-only");
       departmentForm.hidden = true;
