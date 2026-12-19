@@ -52,3 +52,11 @@
 .handover-patient-status { display:inline-block; padding:4px 8px; border-radius:12px; background:#EAF3FF; color:#2456A6; font-size:11px; font-weight:700; }
 .handover-data-error { color:#B42318 !important; }
 @media(max-width:600px) { .handover-patient-list { grid-template-columns:1fr; } }
+
+
+/* Patient selection and current handover context */
+.handover-patient-card.is-selected { border-color:#2456A6; box-shadow:0 0 0 2px rgba(36,86,166,.12); }
+.handover-select-patient { margin-top:12px; min-height:36px; padding:8px 12px; border:1px solid #2456A6; border-radius:7px; background:#FFFFFF; color:#2456A6; font:600 12px inherit; cursor:pointer; }
+.handover-select-patient[aria-pressed="true"] { background:#2456A6; color:#FFFFFF; }
+.handover-select-patient:focus-visible { outline:3px solid #A9D4F5; outline-offset:2px; }
+.handover-selected-patient-details { padding:13px 14px; border:1px solid #B8CCE2; border-left:4px solid #2456A6; border-radius:8px; background:#F5FAFF; color:#18385F; font-size:13px; font-weight:700; line-height:1.6; overflow-wrap:anywhere; }
