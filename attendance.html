@@ -10,7 +10,7 @@
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css">
-    <link rel="stylesheet" href="css/attendance.css">
+    <link rel="stylesheet" href="css/attendance.css?v=20261220-menu-fix-1">
 </head>
 
 <body>
@@ -25,7 +25,11 @@
             <span>Nursing Management</span>
         </div>
 
-        <nav class="sidebar-nav">
+        <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="attendance-sidebar-nav">
+            ☰ Menu
+        </button>
+
+        <nav class="sidebar-nav" id="attendance-sidebar-nav">
             <a href="dashboard.html">Dashboard</a>
             <a href="patients.html">Patients</a>
             <a href="nursing_staff.html">Nursing Staff</a>
