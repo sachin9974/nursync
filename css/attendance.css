@@ -414,3 +414,48 @@ button:disabled {
         font-size: 23px;
     }
 }
+
+
+/* Shared responsive sidebar behavior for Attendance and HR navigation. */
+.sidebar-toggle {
+    display: none;
+}
+.sidebar-nav a[hidden] {
+    display: none !important;
+}
+@media (max-width: 650px) {
+    .app-container {
+        flex-direction: column;
+    }
+    .app-container > .sidebar {
+        width: 100%;
+        min-height: auto;
+        flex: none;
+        padding: 16px;
+    }
+    .sidebar-toggle {
+        display: block !important;
+        width: 100%;
+        min-height: 44px;
+        margin: 8px 0 12px;
+        padding: 10px 14px;
+        border: 1px solid #6C85A7;
+        border-radius: 8px;
+        background: transparent;
+        color: #FFFFFF;
+        text-align: left;
+        font: inherit;
+        cursor: pointer;
+    }
+    .sidebar-nav {
+        display: none !important;
+    }
+    .sidebar.mobile-open .sidebar-nav {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+    .sidebar-nav a[hidden] {
+        display: none !important;
+    }
+}
