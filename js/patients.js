@@ -142,31 +142,37 @@ async function protectPatientsPage() {
 
     const profile = await getProfile();
 
-    if (!profile || profile.role !== "hospital_admin") {
-      await logout();
-      window.location.replace("login.html");
+    if (!profile || !["hospital_admin", "staff_nurse"].includes(profile.role)) {
+      loadingMessage.hidden = true;
+      errorMessage.textContent = "You are not authorized to view patient records.";
+      errorMessage.hidden = false;
       return;
     }
 
     if (!profile.hospital_id) {
-      throw new Error("Hospital Admin account has no hospital assigned.");
+      loadingMessage.hidden = true;
+      errorMessage.textContent = "Your account is not assigned to a hospital. Please contact your administrator.";
+      errorMessage.hidden = false;
+      return;
     }
 
     currentProfile = profile;
-    adminName.textContent = profile.full_name || "Hospital Admin";
-    adminRole.textContent = "Hospital Administrator";
+    adminName.textContent = profile.full_name || "User";
+    adminRole.textContent = profile.role === "staff_nurse" ? "Staff Nurse" : "Hospital Administrator";
+
+    if (profile.role === "staff_nurse") {
+      const registrationSection = patientForm.closest(".patient-form-section");
+      if (registrationSection) registrationSection.hidden = true;
+      const subtitle = document.querySelector(".dashboard-header p");
+      if (subtitle) subtitle.textContent = "View and search hospital patient records";
+    }
 
     await loadPatients();
   } catch (error) {
     console.error("Patient page authorization error:", error);
-
-    try {
-      await logout();
-    } catch (logoutError) {
-      console.error("Session cleanup failed:", logoutError);
-    }
-
-    window.location.replace("login.html");
+    loadingMessage.hidden = true;
+    errorMessage.textContent = error.message || "Unable to verify your access. Please refresh or sign in again.";
+    errorMessage.hidden = false;
   }
 }
 
@@ -247,5 +253,25 @@ logoutButton.addEventListener("click", async () => {
     logoutButton.textContent = "Sign Out";
   }
 });
+
+
+const sidebar = document.querySelector(".sidebar");
+const sidebarToggle = document.querySelector(".sidebar-toggle");
+if (sidebar && sidebarToggle) {
+  sidebarToggle.addEventListener("click", () => {
+    const isOpen = sidebar.classList.toggle("mobile-open");
+    sidebarToggle.setAttribute("aria-expanded", String(isOpen));
+    sidebarToggle.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
+  });
+  sidebar.querySelectorAll(".sidebar-nav a").forEach(link => {
+    link.addEventListener("click", () => {
+      if (window.matchMedia("(max-width: 650px)").matches) {
+        sidebar.classList.remove("mobile-open");
+        sidebarToggle.setAttribute("aria-expanded", "false");
+        sidebarToggle.textContent = "☰ Menu";
+      }
+    });
+  });
+}
 
 protectPatientsPage();
