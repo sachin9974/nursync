@@ -154,3 +154,19 @@
 .handover-escalation-panel textarea:disabled { opacity:1; }
 .handover-alert-safety-note { padding:11px 12px; border-left:3px solid #B42318; background:#FFF5F5; color:#8F1D1D; }
 @media(max-width:600px) { .handover-alert-summary { grid-template-columns:1fr; } }
+
+
+/* Live handover workflow controls */
+.handover-action-row button { cursor:pointer; }
+.handover-action-row .handover-primary-button { border:1px solid #2456A6; background:#2456A6; color:#FFFFFF; }
+.handover-action-row button:focus-visible,.handover-alert-record button:focus-visible { outline:3px solid #A9D4F5; outline-offset:2px; }
+#handover-create-alert-form input,#handover-create-alert-form textarea,#handover-create-alert-form select { box-sizing:border-box; background:#FFFFFF; color:#24364B; }
+#handover-create-alert-form button,.handover-alert-record button { margin-top:9px; min-height:38px; padding:9px 13px; border:1px solid #2456A6; border-radius:8px; background:#FFFFFF; color:#2456A6; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+#handover-live-incoming-review { margin-top:18px; }
+#handover-live-incoming-review .handover-history-record { grid-template-columns:1fr; align-items:start; }
+#handover-live-incoming-review textarea { box-sizing:border-box; display:block; width:100%; margin-top:10px; padding:10px; border:1px solid #DCE9F7; border-radius:8px; font:inherit; font-size:12px; }
+#handover-live-incoming-review .handover-primary-button { min-height:38px; margin-top:10px; padding:9px 13px; border:1px solid #2456A6; border-radius:8px; background:#2456A6; color:#FFFFFF; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+@media(max-width:600px) {
+  #handover-live-incoming-review .handover-history-record { padding:11px; }
+  #handover-create-alert-form input,#handover-create-alert-form textarea,#handover-create-alert-form select { font-size:16px; }
+}
