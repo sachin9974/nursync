@@ -313,22 +313,45 @@ async function savePatientHandover() {
     patient_safety: collectSectionData("Patient Safety, Investigations & Events"),
     pending_tasks: collectSectionData("Pending Nursing Tasks")
   };
-  const { data: saved, error } = await supabase.from("nursing_handover_patients")
-    .upsert({
-      handover_id: handover.id,
-      hospital_id: profileContext.hospital_id,
-      admission_id: selectedAdmission.id,
-      patient_snapshot: {
-        patient_name: (Array.isArray(selectedAdmission.patient) ? selectedAdmission.patient[0] : selectedAdmission.patient)?.full_name || "Patient name unavailable",
-        patient_number: (Array.isArray(selectedAdmission.patient) ? selectedAdmission.patient[0] : selectedAdmission.patient)?.patient_number || null,
-        gender: (Array.isArray(selectedAdmission.patient) ? selectedAdmission.patient[0] : selectedAdmission.patient)?.gender || null,
-        bed_number: selectedAdmission.bed_number || null
-      },
-      clinical_data: clinicalData,
-      status: "pending"
-    }, { onConflict: "handover_id,admission_id" })
-    .select("id").single();
-  if (error) throw error;
+  const patientSnapshot = {
+    patient_name: (Array.isArray(selectedAdmission.patient) ? selectedAdmission.patient[0] : selectedAdmission.patient)?.full_name || "Patient name unavailable",
+    patient_number: (Array.isArray(selectedAdmission.patient) ? selectedAdmission.patient[0] : selectedAdmission.patient)?.patient_number || null,
+    gender: (Array.isArray(selectedAdmission.patient) ? selectedAdmission.patient[0] : selectedAdmission.patient)?.gender || null,
+    bed_number: selectedAdmission.bed_number || null
+  };
+  const { data: existingPatientHandover, error: existingError } = await supabase.from("nursing_handover_patients")
+    .select("id")
+    .eq("handover_id", handover.id)
+    .eq("admission_id", selectedAdmission.id)
+    .maybeSingle();
+  if (existingError) throw existingError;
+  let saved;
+  if (existingPatientHandover) {
+    const { data, error } = await supabase.from("nursing_handover_patients")
+      .update({
+        patient_snapshot: patientSnapshot,
+        clinical_data: clinicalData,
+        status: "pending",
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", existingPatientHandover.id)
+      .select("id").single();
+    if (error) throw error;
+    saved = data;
+  } else {
+    const { data, error } = await supabase.from("nursing_handover_patients")
+      .insert({
+        handover_id: handover.id,
+        hospital_id: profileContext.hospital_id,
+        admission_id: selectedAdmission.id,
+        patient_snapshot: patientSnapshot,
+        clinical_data: clinicalData,
+        status: "pending"
+      })
+      .select("id").single();
+    if (error) throw error;
+    saved = data;
+  }
   const eventResult = await appendEvent(handover.id, "patient_handover_saved", "patient", saved.id, { admission_id: selectedAdmission.id });
   if (eventResult.error) console.error("Handover audit event could not be saved:", eventResult.error);
   setText("handover-data-status", "Patient handover saved as draft.");
@@ -338,15 +361,23 @@ async function savePatientHandover() {
 async function saveWardHandover() {
   const handover = await ensureDraftHandover();
   const wardData = collectSectionData("Common Ward Handover");
-  const { data: saved, error } = await supabase.from("nursing_handover_ward")
-    .upsert({
-      handover_id: handover.id,
-      hospital_id: profileContext.hospital_id,
-      ward_data: wardData,
-      status: "pending"
-    }, { onConflict: "handover_id" })
-    .select("id").single();
-  if (error) throw error;
+  const { data: existingWardHandover, error: existingError } = await supabase.from("nursing_handover_ward")
+    .select("id").eq("handover_id", handover.id).maybeSingle();
+  if (existingError) throw existingError;
+  let saved;
+  if (existingWardHandover) {
+    const { data, error } = await supabase.from("nursing_handover_ward")
+      .update({ ward_data: wardData, status: "pending", updated_at: new Date().toISOString() })
+      .eq("id", existingWardHandover.id).select("id").single();
+    if (error) throw error;
+    saved = data;
+  } else {
+    const { data, error } = await supabase.from("nursing_handover_ward")
+      .insert({ handover_id: handover.id, hospital_id: profileContext.hospital_id, ward_data: wardData, status: "pending" })
+      .select("id").single();
+    if (error) throw error;
+    saved = data;
+  }
   const eventResult = await appendEvent(handover.id, "ward_handover_saved", "ward", saved.id);
   if (eventResult.error) console.error("Handover audit event could not be saved:", eventResult.error);
   setText("handover-data-status", "Common ward handover saved as draft.");
