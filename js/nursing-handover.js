@@ -14,34 +14,7 @@ function showHandoverView(viewName) {
     panel.classList.toggle("is-visible", active);
   });
 
-  document.addEventListener("click", event => {
-  const button = event.target.closest("[data-select-admission]");
-  if (!button) return;
-  const admissionId = button.dataset.selectAdmission;
-  const patientCard = button.closest(".handover-patient-card");
-  const patientName = patientCard?.querySelector("strong")?.textContent || "Selected patient";
-  const patientDetails = patientCard?.querySelector("p")?.textContent || "";
-  const patientStatus = patientCard?.querySelector(".handover-patient-status")?.textContent || "";
-  selectedAdmission = {
-    id: admissionId,
-    patient: { full_name: patientName },
-    bed_number: patientDetails,
-    status: patientStatus
-  };
-  document.querySelectorAll("[data-select-admission]").forEach(item => {
-    const selected = item.dataset.selectAdmission === admissionId;
-    item.textContent = selected ? "Selected" : "Select patient";
-    item.setAttribute("aria-pressed", String(selected));
-    item.closest(".handover-patient-card")?.classList.toggle("is-selected", selected);
-  });
-  const target = document.getElementById("handover-selected-patient");
-  if (target) {
-    target.className = "handover-selected-patient-details";
-    target.textContent = [patientName, patientDetails, patientStatus].filter(Boolean).join(" · ");
-  }
-});
-
-tabs.forEach(tab => {
+  tabs.forEach(tab => {
     const active = tab.dataset.view === viewName;
     tab.classList.toggle("is-active", active);
     if (active) tab.setAttribute("aria-current", "page");
@@ -77,6 +50,7 @@ function showLoadError(message) {
 }
 
 let selectedAdmission = null;
+const admissionsById = new Map();
 
 function renderSelectedPatient() {
   const target = document.getElementById("handover-selected-patient");
@@ -99,6 +73,12 @@ function renderSelectedPatient() {
 }
 
 function renderAdmissions(admissions) {
+  admissionsById.clear();
+  admissions.forEach(admission => admissionsById.set(String(admission.id), admission));
+  if (selectedAdmission && !admissionsById.has(String(selectedAdmission.id))) {
+    selectedAdmission = null;
+  }
+
   const containers = [
     document.getElementById("handover-prepare-patient-list"),
     document.getElementById("handover-ward-patient-list")
@@ -265,6 +245,17 @@ async function loadNurseWardContext() {
 
   await loadAssignedWardAdmissions(profile.hospital_id, activeDutyWardId, duty);
 }
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-select-admission]");
+  if (!button) return;
+
+  const admission = admissionsById.get(String(button.dataset.selectAdmission));
+  if (!admission) return;
+
+  selectedAdmission = admission;
+  renderAdmissions(Array.from(admissionsById.values()));
+});
 
 tabs.forEach(tab => {
   tab.addEventListener("click", () => showHandoverView(tab.dataset.view));
