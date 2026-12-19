@@ -396,6 +396,15 @@ function getShiftName(shiftId) {
     return shift ? shift.shift_name : "";
 }
 
+function getShiftLabel(shiftId) {
+    const shift = shifts.find(item => item.id === shiftId);
+    if (!shift) return "Shift not specified";
+    const start = shift.start_time ? shift.start_time.slice(0, 5) : "";
+    const end = shift.end_time ? shift.end_time.slice(0, 5) : "";
+    const timing = start && end ? ` · ${start}–${end}` : "";
+    return `${shift.shift_name}${timing}`;
+}
+
 function createRosterData() {
     visibleDates = getVisibleDates();
 
@@ -656,7 +665,7 @@ function renderStaffPersonalRoster() {
         wards.find(ward => ward.id === staffList[0]?.ward_id);
 
     $("staff-today-shift").textContent = ownRecord
-        ? (todayShift || "Shift assigned")
+        ? getShiftLabel(ownRecord.shift_id)
         : "No duty assigned";
     $("staff-today-details").textContent = ownRecord
         ? `${todayWard?.ward_name || "Ward not specified"} · ${ownRecord.status || "Scheduled"}`
@@ -695,7 +704,7 @@ function renderStaffPersonalRoster() {
             const detail = document.createElement("span");
             const ward = wards.find(entry => entry.id === record.ward_id) ||
                 wards.find(entry => entry.id === staffList[0]?.ward_id);
-            detail.textContent = `${getShiftName(record.shift_id) || "Shift not specified"} · ${ward?.ward_name || "Ward not specified"} · ${record.status || "Scheduled"}`;
+            detail.textContent = `${getShiftLabel(record.shift_id)} · ${ward?.ward_name || "Ward not specified"} · ${record.status || "Scheduled"}`;
 
             item.append(date, detail);
             container.appendChild(item);
