@@ -154,6 +154,7 @@ async function protectDashboard() {
         if (hiddenStaffLinks.includes(link.textContent.trim())) link.hidden = true;
       });
     }
+    configureRoleDashboard(profile.role);
     setupMobileSidebar();
 
     configureAccountManagement(profile.role);
@@ -178,6 +179,50 @@ async function protectDashboard() {
     }
 
     window.location.replace("login.html");
+  }
+}
+
+// ROLE-SPECIFIC DASHBOARD MENU AND HOME VIEW
+function configureRoleDashboard(role) {
+  const nav = document.getElementById("main-sidebar-nav");
+  if (!nav) return;
+
+  // HR Manager focuses on employee records and staff profile verification.
+  if (role === "hr_manager") {
+    const allowedLinks = new Set([
+      "Dashboard",
+      "Staff Profile Verification",
+      "Nursing Staff"
+    ]);
+
+    nav.querySelectorAll("a").forEach(link => {
+      link.hidden = !allowedLinks.has(link.textContent.trim());
+    });
+
+    const summary = document.querySelector(".dashboard-cards");
+    if (summary) summary.hidden = true;
+
+    // Hide the general nursing operations launcher; HR has a focused staff workflow.
+    document.querySelectorAll(".dashboard-content").forEach(section => {
+      if (section.id === "staff-profile-review") return;
+      if (section.id === "account-management") {
+        section.hidden = true;
+        return;
+      }
+      const heading = section.querySelector(":scope > h2");
+      if (heading?.textContent.trim() === "Nursing Operations") {
+        section.hidden = true;
+      }
+    });
+
+    const welcome = document.querySelector(".welcome-section");
+    if (welcome) {
+      const heading = welcome.querySelector("h2");
+      const description = welcome.querySelector("p");
+      if (heading) heading.textContent = "HR Dashboard";
+      if (description) description.textContent =
+        "Manage nursing staff records, review submitted profiles and verify required documents.";
+    }
   }
 }
 
