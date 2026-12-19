@@ -127,9 +127,22 @@ async function protectDashboard() {
     adminName.textContent = profile.full_name || "User";
     adminRole.textContent = roleNames[profile.role];
 
-    // SHOW MY PROFILE ONLY TO STAFF NURSE
+    // ROLE-BASED SIDEBAR: STAFF NURSE ONLY SEES THEIR REQUIRED MODULES
     if (staffProfileNav) {
       staffProfileNav.hidden = profile.role !== "staff_nurse";
+    }
+
+    const sidebarLinks = document.querySelectorAll(".sidebar-nav a");
+    if (profile.role === "staff_nurse") {
+      sidebarLinks.forEach(link => {
+        const href = link.getAttribute("href") || "";
+        const allowed = href === "dashboard.html" ||
+          href === "staff-onboarding.html" ||
+          href === "attendance.html";
+        link.hidden = !allowed;
+      });
+    } else {
+      sidebarLinks.forEach(link => { link.hidden = false; });
     }
 
     configureAccountManagement(profile.role);
