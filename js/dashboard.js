@@ -1116,6 +1116,14 @@ function setupStaffNurseModuleNavigation() {
   const nav = document.getElementById("main-sidebar-nav");
   const dashboardLink = nav?.querySelector('a[href="dashboard.html"]');
   if (!main || !workspace || !frame || !nav || !dashboardLink) return;
+  const profilePanel = document.getElementById("staff-onboarding");
+  const mainSections = Array.from(main.children).filter(
+    element => element !== main.querySelector(".dashboard-header") &&
+      element !== workspace && element !== profilePanel
+  );
+  const originalVisibility = new Map(
+    mainSections.map(section => [section, section.hidden])
+  );
 
   const modules = {
     "attendance.html": { title: "Attendance", subtitle: "Staff attendance and shift records." },
@@ -1156,12 +1164,7 @@ function setupStaffNurseModuleNavigation() {
   function openModule(path) {
     const module = modules[path];
     if (!module) return;
-    const sections = Array.from(main.children).filter(
-      element => element !== main.querySelector(".dashboard-header") &&
-        element !== workspace
-    );
-    sections.forEach(section => { section.hidden = true; });
-    const profilePanel = document.getElementById("staff-onboarding");
+    mainSections.forEach(section => { section.hidden = true; });
     if (profilePanel) profilePanel.hidden = true;
     workspace.hidden = false;
     if (frame.dataset.path !== path) {
@@ -1198,13 +1201,10 @@ function setupStaffNurseModuleNavigation() {
     if (headerSubtitle) headerSubtitle.textContent = "Hospital Nursing Administration";
     nav.querySelectorAll("a").forEach(link => link.classList.remove("active"));
     dashboardLink.classList.add("active");
-    const profilePanel = document.getElementById("staff-onboarding");
     if (profilePanel) profilePanel.hidden = true;
-    const sections = Array.from(main.children).filter(
-      element => element !== main.querySelector(".dashboard-header") &&
-        element !== workspace && element !== profilePanel
-    );
-    sections.forEach(section => { section.hidden = false; });
+    mainSections.forEach(section => {
+      section.hidden = originalVisibility.get(section);
+    });
   });
 }
 
