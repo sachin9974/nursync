@@ -1298,29 +1298,47 @@ function setupStaffNurseModuleNavigation() {
     "nursing-handover.html": { title: "Nursing Handover", subtitle: "Patient-wise and ward-wise shift handover." }
   };
 
+  let moduleResizeObserver = null;
+
   function applyEmbeddedLayout() {
     try {
       const doc = frame.contentDocument;
-      if (!doc || doc.getElementById("nursync-embedded-layout")) return;
-      const style = doc.createElement("style");
-      style.id = "nursync-embedded-layout";
-      style.textContent = `
-        html, body { min-height: 100%; }
-        body { margin: 0 !important; background: transparent !important; }
-        body > .dashboard-layout,
-        body > .app-container { min-height: 0 !important; }
-        body .sidebar { display: none !important; }
-        body .dashboard-header,
-        body .page-header { display: none !important; }
-        body .dashboard-main,
-        body .main-content {
-          width: 100% !important; min-height: 0 !important;
-          margin: 0 !important; padding: 0 !important;
-        }
-        body .patients-main { gap: 18px !important; }
-        body .page-footer, body .roster-footer { display: none !important; }
-      `;
-      doc.head.appendChild(style);
+      if (!doc) return;
+
+      if (!doc.getElementById("nursync-embedded-layout")) {
+        const style = doc.createElement("style");
+        style.id = "nursync-embedded-layout";
+        style.textContent = `
+          html, body { min-height: 0 !important; height: auto !important; overflow-y: hidden !important; }
+          body { margin: 0 !important; background: transparent !important; }
+          body > .dashboard-layout,
+          body > .app-container { min-height: 0 !important; height: auto !important; }
+          body .sidebar { display: none !important; }
+          body .dashboard-header,
+          body .page-header { display: none !important; }
+          body .dashboard-main,
+          body .main-content {
+            width: 100% !important; min-height: 0 !important; height: auto !important;
+            margin: 0 !important; padding: 0 !important; overflow: visible !important;
+          }
+          body .patients-main { gap: 18px !important; }
+          body .page-footer, body .roster-footer { display: none !important; }
+        `;
+        doc.head.appendChild(style);
+      }
+
+      const resizeFrame = () => {
+        const height = Math.max(520, doc.documentElement.scrollHeight, doc.body?.scrollHeight || 0);
+        frame.style.height = height + "px";
+      };
+
+      if (moduleResizeObserver) moduleResizeObserver.disconnect();
+      if (typeof ResizeObserver !== "undefined") {
+        moduleResizeObserver = new ResizeObserver(resizeFrame);
+        moduleResizeObserver.observe(doc.documentElement);
+        if (doc.body) moduleResizeObserver.observe(doc.body);
+      }
+      resizeFrame();
     } catch (error) {
       console.error("Unable to apply shared module layout:", error);
     }
