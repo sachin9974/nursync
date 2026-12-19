@@ -827,3 +827,37 @@
 /* Staff Nurse dashboard duty status */
 .staff-overview-card strong.is-duty-assigned { color: #166534; }
 .staff-overview-card strong.is-no-duty { color: #991B1B; }
+
+
+/* Ward Incharge multi-ward assignment controls */
+.incharge-ward-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 12px 0 18px;
+}
+.account-form .incharge-ward-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px solid #DCE9F7;
+  border-radius: 8px;
+  background: #F8FBFF;
+  color: #18385F;
+  cursor: pointer;
+}
+.account-form .incharge-ward-option input[type="checkbox"] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: #2456A6;
+}
+.account-form .incharge-ward-option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
