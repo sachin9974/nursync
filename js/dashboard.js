@@ -109,9 +109,19 @@ async function protectDashboard() {
 
     console.log("Dashboard access verified:", profile);
 
+  
   } catch (error) {
     console.error("Dashboard verification error:", error);
-    alert("Dashboard Error: " + error.message);
+
+    // Clear invalid or unauthorized session
+    try {
+      await logout();
+    } catch (logoutError) {
+      console.error("Session cleanup failed:", logoutError);
+    }
+
+    // Return user to login page
+    window.location.replace("login.html");
   }
 }
 
