@@ -1351,20 +1351,24 @@ async function loadStaffDashboardOverview() {
     const dateKey = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
     const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
 
-    const { data: permanentAssignment, error: assignmentError } = await supabase
+    // Fetch active primary assignments first, then evaluate date validity locally.
+    // This avoids PostgREST date-filter edge cases that can hide a valid assignment.
+    const { data: assignmentRows, error: assignmentError } = await supabase
       .from("nursing_staff_ward_assignments")
-      .select("ward_id, effective_from, effective_to")
+      .select("ward_id, effective_from, effective_to, is_active")
       .eq("hospital_id", currentProfile.hospital_id)
       .eq("nursing_staff_id", staff.id)
       .eq("assignment_type", "primary")
       .eq("is_active", true)
-      .lte("effective_from", dateKey)
-      .or("effective_to.is.null,effective_to.gte." + dateKey)
-      .order("effective_from", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .order("effective_from", { ascending: false });
 
     if (assignmentError) throw assignmentError;
+
+    const todayKey = new Date().toLocaleDateString("en-CA");
+    const permanentAssignment = (assignmentRows || []).find(item =>
+      (!item.effective_from || item.effective_from <= todayKey) &&
+      (!item.effective_to || item.effective_to >= todayKey)
+    ) || null;
 
     const [attendanceResult, rosterResult] = await Promise.all([
       supabase.from("staff_attendance")
