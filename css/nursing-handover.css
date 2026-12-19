@@ -200,3 +200,10 @@
 .medicine-search-option strong { font-size:12px; }
 .medicine-search-option small,.medicine-search-empty { color:#647A91; font-size:11px; line-height:1.5; }
 .medicine-search-empty { margin:0; padding:10px; }
+
+
+/* Patient-specific clinical due timers */
+.handover-due-countdown { display:block; width:fit-content; max-width:100%; margin:7px 0 2px; padding:6px 9px; border:1px solid #B8CCE2; border-radius:7px; background:#F1F7FF; color:#2456A6; font-size:11px; font-weight:800; line-height:1.4; overflow-wrap:anywhere; }
+.handover-due-countdown.is-due-soon { border-color:#F2D29B; background:#FFF4E5; color:#9A5700; }
+.handover-due-countdown.is-overdue { border-color:#E7A3A3; background:#FDECEC; color:#B42318; }
+.handover-clinical-grid input[type="datetime-local"] { color:#18385F; background:#FFFFFF; }
