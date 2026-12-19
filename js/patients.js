@@ -170,6 +170,24 @@ async function protectPatientsPage() {
       document.getElementById("nursing-staff-page-nav").hidden = true;
       document.getElementById("departments-page-nav").hidden = true;
       document.getElementById("wards-page-nav").textContent = "Wards / Units";
+
+      // Match the approved Staff Nurse menu order without changing other roles.
+      const patientsNav = document.getElementById("patients-sidebar-nav");
+      const staffNurseMenuOrder = [
+        'a[href="dashboard.html"]',
+        "#staff-profile-page-nav",
+        'a[href="attendance.html"]',
+        'a[href="dashboard.html#roster"]',
+        'a[href="patients.html"]',
+        "#wards-page-nav",
+        'a[href="dashboard.html#reports"]',
+        'a[href="dashboard.html#settings"]'
+      ];
+
+      staffNurseMenuOrder.forEach(selector => {
+        const link = patientsNav?.querySelector(selector);
+        if (link) patientsNav.appendChild(link);
+      });
     }
 
     await loadPatients();
