@@ -283,8 +283,12 @@ async function ensureDraftHandover() {
 async function savePatientHandover() {
   if (!selectedAdmission) throw new Error("Pehle patient select karein.");
   const handover = await ensureDraftHandover();
+  const sbarData = collectSectionData("SBAR Handover");
+  if (!sbarData.situation || !sbarData.assessment) {
+    throw new Error("Situation aur Assessment required hain. Dono complete karke save karein.");
+  }
   const clinicalData = {
-    sbar: collectSectionData("SBAR Handover"),
+    sbar: sbarData,
     medication: collectSectionData("Medication Handover"),
     iv_fluids: collectSectionData("IV Fluids & Infusions"),
     transfusion: collectSectionData("Blood Transfusion"),
@@ -600,9 +604,12 @@ async function loadDashboardSummary() {
     .eq("ward_id", dutyContext.ward_id).eq("handover_date", today);
   if (error) throw error;
   const ids = (handovers || []).map(item => item.id);
-  const alertsResult = ids.length
-    ? await supabase.from("nursing_handover_alerts").select("id,handover_id,title,description,severity,status,created_at,created_by,due_at").in("handover_id", ids)
-    : { data: [], error: null };
+  const alertsResult = await supabase.from("nursing_handover_alerts")
+    .select("id,handover_id,title,description,severity,status,created_at,created_by,due_at")
+    .eq("hospital_id", profileContext.hospital_id)
+    .neq("status", "resolved")
+    .order("created_at", { ascending: false })
+    .limit(100);
   if (alertsResult.error) throw alertsResult.error;
   const alerts = alertsResult.data || [];
   setText("handover-pending-count", (handovers || []).filter(item => item.status === "submitted" || item.status === "partially_acknowledged").length);
