@@ -1071,6 +1071,14 @@ function hideStaffNurseDashboardCards() {
   main.querySelector("#settings")?.setAttribute("hidden", "");
   main.querySelector(".page-footer")?.setAttribute("hidden", "");
 
+  const welcome = main.querySelector(".welcome-section");
+  if (welcome && !welcome.querySelector("#staff-dashboard-guidance")) {
+    const guidance = document.createElement("p");
+    guidance.id = "staff-dashboard-guidance";
+    guidance.textContent = "Please select a section from the sidebar to continue.";
+    welcome.appendChild(guidance);
+  }
+
   const operationsSection = Array.from(main.querySelectorAll(".dashboard-content"))
     .find(section => section.querySelector("h2")?.textContent.trim() === "Nursing Operations");
   operationsSection?.setAttribute("hidden", "");
