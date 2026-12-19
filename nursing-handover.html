@@ -79,6 +79,39 @@
         <p id="handover-selected-patient" class="handover-empty-inline">Select a patient above to view their handover context.</p>
       </section>
       <section class="handover-panel">
+        <h3>Vitals &amp; Nursing Assessment</h3>
+        <p class="handover-muted">Record the latest verified observations and relevant bedside assessment. Use the hospital-approved observation chart and escalation criteria; do not calculate or invent missing values.</p>
+        <div class="handover-clinical-grid">
+          <label>Blood Pressure (mmHg)<input type="text" data-handover-field="vital_blood_pressure" placeholder="e.g. 120/80" disabled></label>
+          <label>Pulse Rate (beats/min)<input type="text" data-handover-field="vital_pulse_rate" placeholder="Enter pulse rate" disabled></label>
+          <label>Respiratory Rate (breaths/min)<input type="text" data-handover-field="vital_respiratory_rate" placeholder="Enter respiratory rate" disabled></label>
+          <label>Temperature (°C)<input type="text" data-handover-field="vital_temperature" placeholder="Enter temperature" disabled></label>
+          <label>SpO₂ (%)<input type="text" data-handover-field="vital_spo2" placeholder="Enter oxygen saturation" disabled></label>
+          <label>Pain Score (0–10)<input type="text" data-handover-field="vital_pain_score" placeholder="Enter pain score" disabled></label>
+          <label>Blood Glucose (mg/dL)<input type="text" data-handover-field="vital_blood_glucose" placeholder="If measured" disabled></label>
+          <label>Observation date &amp; time<input type="datetime-local" step="60" data-handover-field="vitals_recorded_at" data-auto-now="true" disabled></label>
+          <label>Consciousness / AVPU<input type="text" data-handover-field="neuro_consciousness_avpu" placeholder="Alert / Voice / Pain / Unresponsive" disabled></label>
+          <label>GCS (E / V / M)<input type="text" data-handover-field="neuro_gcs" placeholder="Record components and total" disabled></label>
+          <label>Pupils<input type="text" data-handover-field="neuro_pupils" placeholder="Size, equality and reaction" disabled></label>
+          <label>Neurological / limb movement<textarea rows="2" data-handover-field="neuro_limb_movement" placeholder="Strength, weakness, sensation or changes" disabled></textarea></label>
+          <label>Oxygen delivery / support<input type="text" data-handover-field="resp_oxygen_support" placeholder="Room air / nasal cannula / mask / ventilator" disabled></label>
+          <label>Oxygen flow / ventilator settings<input type="text" data-handover-field="resp_oxygen_flow_settings" placeholder="As currently prescribed / displayed" disabled></label>
+          <label>Airway / breathing assessment<textarea rows="2" data-handover-field="resp_airway_breathing" placeholder="Work of breathing, breath sounds, cough, secretions or suction" disabled></textarea></label>
+          <label>Circulation / cardiovascular assessment<textarea rows="2" data-handover-field="cardio_assessment" placeholder="Perfusion, capillary refill, pulse quality, oedema or rhythm concerns" disabled></textarea></label>
+          <label>Diet / feeding route<input type="text" data-handover-field="nutrition_diet_route" placeholder="Oral / NG / PEG / NPO / prescribed diet" disabled></label>
+          <label>Feeding tolerance<textarea rows="2" data-handover-field="nutrition_feeding_tolerance" placeholder="Intake, tolerance, nausea, vomiting or assistance" disabled></textarea></label>
+          <label>Mobility / assistance required<input type="text" data-handover-field="mobility_assistance" placeholder="Independent / assisted / bed-bound / transfer aid" disabled></label>
+          <label>Skin integrity / pressure areas<textarea rows="2" data-handover-field="skin_integrity_pressure_areas" placeholder="Site, condition, prevention and reassessment" disabled></textarea></label>
+          <label>Wound / dressing assessment<textarea rows="2" data-handover-field="wound_dressing_assessment" placeholder="Wound site, dressing condition, drainage and next care" disabled></textarea></label>
+          <label>Intake / output summary<textarea rows="2" data-handover-field="fluid_balance_summary" placeholder="Oral/IV intake, urine, drains and relevant balance period" disabled></textarea></label>
+          <label>Urine / bowel status<textarea rows="2" data-handover-field="elimination_status" placeholder="Last urine, catheter status, bowel movement or concerns" disabled></textarea></label>
+          <label>Communication / cognitive needs<textarea rows="2" data-handover-field="communication_cognitive_needs" placeholder="Preferred language, orientation, hearing/vision or communication support" disabled></textarea></label>
+          <label>Family / attendant update<textarea rows="2" data-handover-field="family_attendant_update" placeholder="Relevant update or pending communication" disabled></textarea></label>
+          <label class="clinical-wide">Doctor / clinical team informed and plan<textarea rows="2" data-handover-field="clinical_team_update" placeholder="Whom you informed, time, instructions received and pending review" disabled></textarea></label>
+          <label class="clinical-wide">Other significant change / nursing concern<textarea rows="2" data-handover-field="other_nursing_concern" placeholder="New symptoms, change from baseline or concern requiring follow-up" disabled></textarea></label>
+        </div>
+      </section>
+      <section class="handover-panel">
         <h3>SBAR Handover</h3>
         <div class="handover-form-grid">
           <label>Situation <textarea rows="3" placeholder="Current condition and reason for handover" disabled></textarea></label>
@@ -203,6 +236,7 @@
         <h3>Patient Handover Review</h3>
         <p class="handover-muted">Review the clinical details and outstanding tasks for one patient at a time. Acknowledging one patient will not acknowledge other patients or the ward handover.</p>
         <div class="handover-review-checklist">
+          <label><input type="checkbox" disabled> Latest vital signs and nursing assessment reviewed</label>
           <label><input type="checkbox" disabled> SBAR and current patient condition reviewed</label>
           <label><input type="checkbox" disabled> Medication status, allergies and due doses reviewed against MAR</label>
           <label><input type="checkbox" disabled> IV fluids, transfusion, lines and tubes reviewed</label>
