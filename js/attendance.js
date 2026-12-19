@@ -224,8 +224,14 @@ async function initializePage() {
             }
         );
 
-        if (isManager) {
+        if (isManager || isSuperAdminViewer) {
             $("manager-approval-section").hidden = false;
+            if (isSuperAdminViewer) {
+                const heading = $("manager-approval-section").querySelector(".section-heading h2");
+                const description = $("manager-approval-section").querySelector(".section-heading p");
+                if (heading) heading.textContent = "Attendance Approval Requests";
+                if (description) description.textContent = "Pending requests for your assigned hospital. View-only access; no approval or rejection actions are available."; 
+            }
         }
 
         if (!isHRViewer) await loadLinkedStaff();
@@ -316,7 +322,7 @@ async function loadAttendance() {
 
     renderAttendance();
 
-    if (isManager) {
+    if (isManager || isSuperAdminViewer) {
         await loadApprovalRequests();
     }
 }
@@ -703,7 +709,7 @@ async function checkOut() {
 async function loadApprovalRequests() {
     const body = $("approval-table-body");
 
-    if (!isManager) return;
+    if (!isManager && !isSuperAdminViewer) return;
 
     const { data, error } = await supabase
         .from("staff_attendance")
@@ -757,6 +763,7 @@ async function loadApprovalRequests() {
                 <td>${formatTime(row.check_in_at)}</td>
                 <td>${formatTime(row.check_out_at)}</td>
                 <td>
+                    ${isManager ? `
                     <button type="button"
                         class="approval-button approve-button"
                         data-id="${escapeHTML(row.id)}"
@@ -768,7 +775,7 @@ async function loadApprovalRequests() {
                         data-id="${escapeHTML(row.id)}"
                         data-decision="rejected">
                         Reject
-                    </button>
+                    </button>` : "View only"}
                 </td>
             </tr>
         `;
