@@ -278,36 +278,32 @@ function configureRoleDashboard(role) {
   const nav = document.getElementById("main-sidebar-nav");
   if (!nav) return;
 
-  // HR Manager focuses on employee records and staff profile verification.
-  if (role === "hr_manager") {
-    const allowedLinks = new Set([
-      "Dashboard",
-      "Staff Profile Verification",
-      "Nursing Staff",
-      "Attendance"
-    ]);
-
-    nav.querySelectorAll("a").forEach(link => {
-      const label = link.textContent.trim();
-      const destination = (link.getAttribute("href") || "").toLowerCase();
-      link.hidden = !allowedLinks.has(label) ||
-        destination.includes("duty_roster") ||
-        label.toLowerCase().includes("duty roster");
+  if (String(role || "").trim().toLowerCase() === "hr_manager") {
+    const menuItems = [
+      ["Dashboard", "dashboard.html", "dashboard"],
+      ["Staff Profile Verification", "dashboard.html#staff-profile-review", "staff-profile-review"],
+      ["Nursing Staff", "nursing_staff.html", "nursing_staff"],
+      ["Attendance", "attendance.html", "attendance"]
+    ];
+    nav.replaceChildren();
+    menuItems.forEach(([label, href, key]) => {
+      const link = document.createElement("a");
+      link.textContent = label;
+      link.href = href;
+      const current = window.location.pathname.split("/").pop() || "dashboard.html";
+      const active = (key === "dashboard" && current === "dashboard.html" && !window.location.hash) ||
+        (key === "staff-profile-review" && current === "dashboard.html" && window.location.hash === "#staff-profile-review") ||
+        current === key + ".html";
+      if (active) link.classList.add("active");
+      nav.appendChild(link);
     });
 
-    // Explicitly remove non-HR dashboard destinations from the rendered page.
-    ["roster", "reports", "settings"].forEach(sectionId => {
+    ["roster", "reports", "settings", "account-management"].forEach(sectionId => {
       const section = document.getElementById(sectionId);
       if (section) section.hidden = true;
     });
-    document.querySelectorAll('a[href*="duty_roster"], a[href*="duty-roster"]').forEach(link => {
-      link.hidden = true;
-    });
-
     const summary = document.querySelector(".dashboard-cards");
     if (summary) summary.hidden = true;
-
-    // Hide the general nursing operations launcher; HR has a focused staff workflow.
     document.querySelectorAll(".dashboard-content").forEach(section => {
       if (section.id === "staff-profile-review") return;
       if (section.id === "account-management") {
@@ -315,11 +311,8 @@ function configureRoleDashboard(role) {
         return;
       }
       const heading = section.querySelector(":scope > h2");
-      if (heading?.textContent.trim() === "Nursing Operations") {
-        section.hidden = true;
-      }
+      if (heading?.textContent.trim() === "Nursing Operations") section.hidden = true;
     });
-
     const welcome = document.querySelector(".welcome-section");
     if (welcome) {
       const heading = welcome.querySelector("h2");
