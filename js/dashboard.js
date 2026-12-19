@@ -134,7 +134,7 @@ async function protectDashboard() {
       staffProfileNav.hidden = profile.role !== "staff_nurse";
     }
     const nursingHandoverNav = document.getElementById("nursing-handover-nav");
-    if (nursingHandoverNav) nursingHandoverNav.hidden = profile.role !== "staff_nurse";
+    if (nursingHandoverNav) nursingHandoverNav.hidden = !["staff_nurse", "nursing_supervisor", "deputy_superintendent", "nursing_superintendent"].includes(profile.role);
     if (staffOnboardingPanel) {
       staffOnboardingPanel.hidden = true;
     }
