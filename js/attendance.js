@@ -13,12 +13,13 @@ let currentLocation = null;
 let openAttendance = null;
 let attendanceRows = [];
 let isManager = false;
+let isSuperAdminViewer = false;
 let isHRViewer = false;
+let canViewHospitalAttendance = false;
 let staffDirectory = [];
 let attendanceStaffMap = new Map();
 
 const managerRoles = [
-    "super_admin",
     "hospital_admin",
     "nursing_superintendent",
     "deputy_superintendent",
@@ -169,10 +170,12 @@ async function initializePage() {
         }
 
         isManager = managerRoles.includes(currentProfile.role);
+        isSuperAdminViewer = currentProfile.role === "super_admin";
         isHRViewer = currentProfile.role === "hr_manager";
+        canViewHospitalAttendance = isManager || isSuperAdminViewer || isHRViewer;
         setupAttendanceSidebar(currentProfile);
 
-        if (isManager || isHRViewer) {
+        if (canViewHospitalAttendance) {
             document.querySelector(".attendance-form")?.closest(".attendance-card")?.setAttribute("hidden", "");
         }
 
@@ -204,7 +207,7 @@ async function initializePage() {
         if (!isHRViewer) await loadLinkedStaff();
         await loadAttendance();
 
-        if (!currentStaff && !isManager && !isHRViewer) {
+        if (!currentStaff && !canViewHospitalAttendance) {
             showMessage(
                 "Your login is not linked to an active Nursing Staff record. Please contact your hospital administrator.",
                 "error"
@@ -250,8 +253,6 @@ async function loadAttendanceStaffDirectory() {
 }
 
 async function loadAttendance() {
-    const canViewHospitalAttendance = isManager || isHRViewer;
-
     let query = supabase
         .from("staff_attendance")
         .select("*")
