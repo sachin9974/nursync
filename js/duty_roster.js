@@ -310,23 +310,48 @@ async function loadStaff() {
         return;
     }
 
-    let staffRequest = supabase
+    const { data, error } = await supabase
         .from("nursing_staff")
         .select("id, employee_id, full_name, department_id, ward_id, employment_status")
-        .eq("hospital_id", profile.hospital_id);
-
-    if (profile.role === "ward_incharge") {
-        staffRequest = staffRequest.in("ward_id", assignedWardIds);
-    }
-
-    const { data, error } = await staffRequest.order("full_name");
+        .eq("hospital_id", profile.hospital_id)
+        .order("full_name");
 
     if (error) throw error;
 
-    staffList = (data || []).filter(staff =>
-        !staff.employment_status ||
-        staff.employment_status === "active"
-    );
+    let staffWardMap = new Map();
+
+    if (profile.role === "ward_incharge" && assignedWardIds.length) {
+        const todayKey = localDateString(today);
+        const { data: assignments, error: assignmentError } = await supabase
+            .from("nursing_staff_ward_assignments")
+            .select("nursing_staff_id, ward_id")
+            .eq("hospital_id", profile.hospital_id)
+            .eq("is_active", true)
+            .in("ward_id", assignedWardIds)
+            .or(`effective_from.is.null,effective_from.lte.${todayKey}`)
+            .or(`effective_to.is.null,effective_to.gte.${todayKey}`);
+
+        if (assignmentError) throw assignmentError;
+
+        (assignments || []).forEach(item => {
+            const current = staffWardMap.get(item.nursing_staff_id) || [];
+            current.push(item.ward_id);
+            staffWardMap.set(item.nursing_staff_id, current);
+        });
+    }
+
+    staffList = (data || [])
+        .filter(staff =>
+            !staff.employment_status ||
+            staff.employment_status === "active"
+        )
+        .map(staff => ({
+            ...staff,
+            assigned_ward_ids: [...new Set([
+                staff.ward_id,
+                ...(staffWardMap.get(staff.id) || [])
+            ].filter(Boolean))]
+        }));
 }
 
 async function loadRosterRecords() {
@@ -430,13 +455,14 @@ function getFilteredStaff() {
             departmentId === "all" ||
             staff.department_id === departmentId;
 
+        const staffWardIds = staff.assigned_ward_ids || [staff.ward_id].filter(Boolean);
         const wardMatch =
             wardId === "all" ||
-            staff.ward_id === wardId;
+            staffWardIds.includes(wardId);
 
         const assignedWardMatch =
             profile?.role !== "ward_incharge" ||
-            assignedWardIds.includes(staff.ward_id);
+            staffWardIds.some(id => assignedWardIds.includes(id));
 
         return departmentMatch && wardMatch && assignedWardMatch;
     });
@@ -479,7 +505,10 @@ function createRosterData() {
             staffRoster[dateKey] = {
                 shift: record ? getShiftName(record.shift_id) : "",
                 recordId: record?.id || null,
-                wardId: record?.ward_id || staff.ward_id || null
+                wardId: record?.ward_id ||
+                    (wardInput.value !== "all" && (staff.assigned_ward_ids || []).includes(wardInput.value)
+                        ? wardInput.value
+                        : staff.ward_id || staff.assigned_ward_ids?.[0] || null)
             };
         });
 
@@ -569,7 +598,11 @@ function renderTableBody() {
         idCell.textContent = staff.employee_id || "—";
 
         const wardCell = document.createElement("td");
-        const ward = wards.find(w => w.id === staff.ward_id);
+        const displayWardId = wardInput.value !== "all" &&
+            (staff.assigned_ward_ids || []).includes(wardInput.value)
+                ? wardInput.value
+                : staff.ward_id || staff.assigned_ward_ids?.[0];
+        const ward = wards.find(w => w.id === displayWardId);
         wardCell.textContent = ward?.ward_name || "Not Assigned";
 
         row.append(nameCell, idCell, wardCell);
@@ -833,7 +866,8 @@ async function saveShift(event) {
             const payload = {
                 hospital_id: profile.hospital_id,
                 staff_id: staff.id,
-                ward_id: staff.ward_id || null,
+                ward_id: assignment.wardId ||
+                    (wardInput.value !== "all" ? wardInput.value : staff.ward_id || staff.assigned_ward_ids?.[0] || null),
                 shift_id: selectedShift.id,
                 duty_date: date,
                 status: shiftName === "OFF"
