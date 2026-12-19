@@ -367,6 +367,130 @@
   background: #8F2020;
 }
 
+/* STAFF NURSE ONBOARDING */
+
+.staff-onboarding {
+  margin-top: 24px;
+  border: 1px solid #DCE9F7;
+  background: #FFFFFF;
+}
+
+.onboarding-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #E6EEF7;
+}
+
+.onboarding-heading h2 {
+  color: #18385F;
+  font-size: 20px;
+}
+
+.onboarding-heading p {
+  margin-top: 8px;
+  color: #718096;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.onboarding-readonly {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border: 1px solid #C9DDF3;
+  border-radius: 20px;
+  background: #EDF5FF;
+  color: #2456A6;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.onboarding-id-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.onboarding-info-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #E1EAF5;
+  border-radius: 10px;
+  background: #F8FBFF;
+}
+
+.onboarding-info-card span {
+  display: block;
+  color: #718096;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.onboarding-info-card strong {
+  display: block;
+  margin-top: 10px;
+  color: #18385F;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.onboarding-documents,
+.onboarding-approval {
+  margin-top: 22px;
+  padding: 20px;
+  border: 1px solid #E1EAF5;
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+
+.onboarding-documents h3,
+.onboarding-approval h3 {
+  color: #18385F;
+  font-size: 16px;
+}
+
+.onboarding-documents > p,
+.onboarding-approval > p {
+  color: #718096;
+  line-height: 1.6;
+}
+
+.onboarding-document-item {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #E1EAF5;
+  border-radius: 9px;
+  background: #F8FBFF;
+}
+
+.onboarding-document-item h4 {
+  color: #2456A6;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.onboarding-document-item p {
+  margin-top: 8px;
+  color: #596B80;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+#onboarding-rejection-reason {
+  padding: 12px;
+  border-left: 3px solid #C0392B;
+  border-radius: 5px;
+  background: #FFF5F5;
+  color: #A52A2A;
+  overflow-wrap: anywhere;
+}
+
+/* FOOTER */
+
 .page-footer {
   margin-top: 35px;
   padding: 20px 0;
@@ -443,6 +567,19 @@
 
   .account-form {
     padding: 16px;
+  }
+
+  .onboarding-id-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .onboarding-heading {
+    flex-direction: column;
+  }
+
+  .onboarding-documents,
+  .onboarding-approval {
+    padding: 15px;
   }
 }
 
