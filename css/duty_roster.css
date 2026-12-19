@@ -729,6 +729,26 @@
     color: var(--roster-dark);
     font-size: 18px;
 }
+.staff-duty-status {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    margin: 0 0 10px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+.staff-duty-status.is-assigned {
+    color: #166534;
+    background: #DCFCE7;
+    border: 1px solid #86EFAC;
+}
+.staff-duty-status.is-no-duty {
+    color: #991B1B;
+    background: #FEE2E2;
+    border: 1px solid #FCA5A5;
+}
 .staff-today-duty strong {
     display: block;
     color: var(--roster-primary);
