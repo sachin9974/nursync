@@ -11,5 +11,5 @@ The live project currently reports 40 applied database migrations. The repositor
 
 ## Function notes
 
-- `hr-create-staff` remains deployed and tracked for compatibility, but the current HR UI uses the reserve/link Employee ID workflow instead.
-- `create-test-role-accounts` is a test utility; do not use it for routine hospital onboarding.
+- `hr-create-staff` is retained as a disabled `410 Gone` stub; the current HR workflow uses Employee ID reservation and existing-account linking.
+- `create-test-role-accounts` is retained as a disabled `403` stub; live test-account creation is not permitted.
