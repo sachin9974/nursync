@@ -29,7 +29,7 @@ function setupAttendanceSidebar(profile) {
     if (!sidebar || !toggle || !nav) return;
 
     if (profile.role === "hr_manager") {
-        const allowed = new Set(["Dashboard", "Nursing Staff", "Attendance"]);
+        const allowed = new Set(["Dashboard", "Staff Profile Verification", "Nursing Staff", "Attendance"]);
         nav.querySelectorAll("a").forEach(link => {
             link.hidden = !allowed.has(link.textContent.trim());
         });
