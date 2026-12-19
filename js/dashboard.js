@@ -35,6 +35,8 @@ const onboardingRejectionReason = document.getElementById("onboarding-rejection-
 
 // MY PROFILE NAVIGATION
 const staffProfileNav = document.getElementById("staff-profile-nav");
+const dashboardNav = document.querySelector('#main-sidebar-nav a[href="dashboard.html"]');
+
 const staffProfileReviewNav = document.getElementById("staff-profile-review-nav");
 const staffProfileReviewPanel = document.getElementById("staff-profile-review");
 const staffProfileReviewMessage = document.getElementById("staff-profile-review-message");
@@ -132,7 +134,7 @@ async function protectDashboard() {
       staffProfileNav.hidden = profile.role !== "staff_nurse";
     }
     if (staffOnboardingPanel) {
-      staffOnboardingPanel.hidden = profile.role !== "staff_nurse";
+      staffOnboardingPanel.hidden = true;
     }
 
     // Staff Nurse sees only the eight agreed sidebar destinations.
@@ -146,6 +148,10 @@ async function protectDashboard() {
 
     configureAccountManagement(profile.role);
     configureStaffProfileReview(profile.role);
+
+    if (profile.role === "staff_nurse") {
+      setupStaffProfileNavigation();
+    }
 
     // Staff Nurse profile form is initialized by staff-onboarding.js inside this dashboard.
 
@@ -1052,6 +1058,49 @@ logoutButton.addEventListener("click", async () => {
 
 protectDashboard();
 
+
+function setupStaffProfileNavigation() {
+  const main = document.querySelector(".dashboard-main");
+  if (!main || !staffOnboardingPanel || !staffProfileNav || !dashboardNav) return;
+
+  const header = main.querySelector(".dashboard-header");
+  const otherSections = Array.from(main.children).filter(
+    element => element !== header && element !== staffOnboardingPanel
+  );
+  const originalVisibility = new Map(
+    otherSections.map(element => [element, element.hidden])
+  );
+
+  function showDashboard() {
+    staffOnboardingPanel.hidden = true;
+    otherSections.forEach(element => {
+      element.hidden = originalVisibility.get(element);
+    });
+    staffProfileNav.classList.remove("active");
+    dashboardNav.classList.add("active");
+  }
+
+  function showMyProfile() {
+    otherSections.forEach(element => {
+      element.hidden = true;
+    });
+    staffOnboardingPanel.hidden = false;
+    dashboardNav.classList.remove("active");
+    staffProfileNav.classList.add("active");
+  }
+
+  staffProfileNav.addEventListener("click", event => {
+    event.preventDefault();
+    showMyProfile();
+  });
+
+  dashboardNav.addEventListener("click", event => {
+    event.preventDefault();
+    showDashboard();
+  });
+
+  showDashboard();
+}
 
 function setupMobileSidebar() {
   const sidebar = document.querySelector(".sidebar");
