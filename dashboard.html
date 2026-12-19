@@ -21,6 +21,11 @@
 
         <nav class="sidebar-nav" aria-label="Main navigation">
             <a href="dashboard.html" class="active">Dashboard</a>
+
+            <a href="staff-onboarding.html" id="staff-profile-nav" hidden>
+                My Profile
+            </a>
+
             <a href="patients.html">Patients</a>
             <a href="nursing_staff.html">Nursing Staff</a>
             <a href="attendance.html">Attendance</a>
@@ -29,6 +34,7 @@
             <a href="dashboard.html#roster">Duty Roster</a>
             <a href="dashboard.html#reports">Reports</a>
             <a href="dashboard.html#settings">Settings</a>
+
             <a href="#account-management" id="account-nav" hidden>
                 User Account Management
             </a>
@@ -61,7 +67,7 @@
             </p>
         </section>
 
-        <!-- STAFF NURSE ONBOARDING: STAFF NURSE ONLY -->
+        <!-- STAFF NURSE ONBOARDING -->
         <section class="dashboard-content staff-onboarding"
                  id="staff-onboarding"
                  hidden>
@@ -129,7 +135,6 @@
                     <p id="onboarding-hr-status">
                         Awaiting HR review.
                     </p>
-
                     <p id="onboarding-rejection-reason" hidden></p>
                 </div>
 
@@ -177,7 +182,6 @@
                 and approval requests.
             </p>
 
-            <!-- SUPER ADMIN: CREATE HOSPITAL ADMIN -->
             <form id="hospital-admin-form"
                   class="account-form"
                   hidden>
@@ -190,103 +194,75 @@
                 </p>
 
                 <label for="ha-full-name">Full Name</label>
-                <input id="ha-full-name"
-                       type="text"
-                       maxlength="120"
-                       autocomplete="name"
-                       required>
+                <input id="ha-full-name" type="text"
+                       maxlength="120" autocomplete="name" required>
 
                 <label for="ha-email">Email Address</label>
-                <input id="ha-email"
-                       type="email"
-                       maxlength="254"
-                       autocomplete="off"
-                       required>
+                <input id="ha-email" type="email"
+                       maxlength="254" autocomplete="off" required>
 
                 <label for="ha-password">Temporary Password</label>
-                <input id="ha-password"
-                       type="password"
-                       minlength="10"
-                       maxlength="128"
-                       autocomplete="new-password"
-                       required>
+                <input id="ha-password" type="password"
+                       minlength="10" maxlength="128"
+                       autocomplete="new-password" required>
 
                 <button type="submit">
                     Create Hospital Admin Account
                 </button>
             </form>
 
-            <!-- HOSPITAL ADMIN: INVITE NURSING SUPERINTENDENT -->
             <form id="superintendent-form"
                   class="account-form"
                   hidden>
 
                 <h3>Invite Nursing Superintendent</h3>
-
-                <p>
-                    Invite a Nursing Superintendent for your hospital.
-                </p>
+                <p>Invite a Nursing Superintendent for your hospital.</p>
 
                 <label for="ns-full-name">Full Name</label>
-                <input id="ns-full-name"
-                       type="text"
-                       maxlength="150"
-                       required>
+                <input id="ns-full-name" type="text"
+                       maxlength="150" required>
 
                 <label for="ns-email">Email Address</label>
-                <input id="ns-email"
-                       type="email"
-                       maxlength="254"
-                       required>
+                <input id="ns-email" type="email"
+                       maxlength="254" required>
 
                 <button type="submit">
                     Send Nursing Superintendent Invitation
                 </button>
             </form>
 
-            <!-- NURSING SUPERINTENDENT: REQUEST SUPERVISOR -->
             <form id="supervisor-request-form"
                   class="account-form"
                   hidden>
 
                 <h3>Request Nursing Supervisor Account</h3>
-
                 <p>
                     Your request will be sent to the Hospital Admin
                     for approval.
                 </p>
 
                 <label for="sr-full-name">Full Name</label>
-                <input id="sr-full-name"
-                       type="text"
-                       maxlength="120"
-                       required>
+                <input id="sr-full-name" type="text"
+                       maxlength="120" required>
 
                 <label for="sr-email">Email Address</label>
-                <input id="sr-email"
-                       type="email"
-                       maxlength="254"
-                       required>
+                <input id="sr-email" type="email"
+                       maxlength="254" required>
 
                 <label for="sr-mobile">Mobile Number</label>
-                <input id="sr-mobile"
-                       type="tel"
+                <input id="sr-mobile" type="tel"
                        inputmode="numeric"
                        pattern="[0-9]{10}"
-                       maxlength="10"
-                       required>
+                       maxlength="10" required>
 
                 <label for="sr-department">Department ID</label>
-                <input id="sr-department"
-                       type="text"
+                <input id="sr-department" type="text"
                        required
                        placeholder="Enter existing department UUID">
 
                 <label for="sr-reason">Request Reason</label>
-                <textarea id="sr-reason"
-                          rows="4"
-                          minlength="5"
-                          maxlength="1000"
+                <textarea id="sr-reason" rows="4"
+                          minlength="5" maxlength="1000"
                           required></textarea>
 
                 <button type="submit">
@@ -294,7 +270,6 @@
                 </button>
             </form>
 
-            <!-- HOSPITAL ADMIN: REVIEW SUPERVISOR REQUESTS -->
             <div id="supervisor-requests-panel"
                  class="account-form"
                  hidden>
@@ -328,10 +303,7 @@
         <section class="dashboard-content">
 
             <h2>Nursing Operations</h2>
-
-            <p>
-                Access the main nursing management modules.
-            </p>
+            <p>Access the main nursing management modules.</p>
 
             <div class="dashboard-module-grid">
 
@@ -355,66 +327,46 @@
                 <a href="attendance.html"
                    class="dashboard-module-card">
                     <h3>Attendance</h3>
-                    <p>
-                        Manage nursing staff attendance and duty records.
-                    </p>
+                    <p>Manage nursing staff attendance and duty records.</p>
                     <span>Open Module →</span>
                 </a>
 
                 <a href="patients.html"
                    class="dashboard-module-card">
                     <h3>Patients</h3>
-                    <p>
-                        Access patient records and nursing information.
-                    </p>
+                    <p>Access patient records and nursing information.</p>
                     <span>Open Module →</span>
                 </a>
 
             </div>
         </section>
 
-        <!-- DUTY ROSTER -->
         <section class="dashboard-content" id="roster">
-
             <h2>Duty Roster</h2>
-
-            <p>
-                Manage and review nursing staff duty schedules.
-            </p>
+            <p>Manage and review nursing staff duty schedules.</p>
 
             <a href="duty_roster.html"
                class="dashboard-module-card roster-module-link">
-
                 <h3>Nursing Duty Roster</h3>
-
                 <p>
                     Open the roster workspace to prepare and manage
                     weekly and monthly duty schedules.
                 </p>
-
                 <span>Open Duty Roster →</span>
             </a>
         </section>
 
-        <!-- REPORTS -->
         <section class="dashboard-content" id="reports">
-
             <h2>Reports</h2>
-
             <p>
                 Nursing reports and summaries will be available
                 as these modules are developed.
             </p>
         </section>
 
-        <!-- SETTINGS -->
         <section class="dashboard-content" id="settings">
-
             <h2>Settings</h2>
-
-            <p>
-                Nursing management settings and configuration.
-            </p>
+            <p>Nursing management settings and configuration.</p>
         </section>
 
         <footer class="page-footer">
@@ -425,6 +377,5 @@
 </div>
 
 <script type="module" src="js/dashboard.js"></script>
-
 </body>
 </html>
