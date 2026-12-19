@@ -852,6 +852,125 @@ function setupAlertCreation() {
   panel.appendChild(form);
 }
 
+function setupLeaderAlertView() {
+  const allowedRoles = ["nursing_supervisor","deputy_superintendent","nursing_superintendent"];
+  tabs.forEach(tab => { tab.hidden = tab.dataset.view !== "overview"; });
+  panels.forEach(panel => { if (panel.dataset.panel !== "overview") panel.hidden = true; });
+  const heading = document.querySelector("#handover-view-overview .handover-section-heading h2");
+  if (heading) heading.textContent = "Clinical Alert Center";
+  setText("handover-data-status", "Hospital nursing alerts only. Patient handover records are not available in this role view.");
+  setText("handover-today-ward", "Restricted");
+  setText("handover-current-duty", profileContext.role.replaceAll("_"," "));
+  const cards = Array.from(document.querySelectorAll("#handover-view-overview .handover-stat-card"));
+  cards.forEach((card,index) => { card.hidden = index !== 3; });
+  const empty = document.querySelector("#handover-view-overview .handover-empty-state");
+  if (empty) empty.hidden = true;
+  const oldEscalation = document.querySelector(".handover-alert-panel .handover-escalation-panel");
+  if (oldEscalation) oldEscalation.hidden = true;
+  loadLeaderAlerts().catch(showWorkflowError);
+}
+
+async function loadLeaderAlerts() {
+  const container = document.getElementById("handover-alert-list");
+  if (!container) return;
+  const { data: alerts, error } = await supabase.from("nursing_handover_alerts")
+    .select("id,handover_id,title,description,severity,status,created_at,due_at,escalation_reason")
+    .eq("hospital_id", profileContext.hospital_id)
+    .neq("status","resolved")
+    .order("created_at",{ascending:false}).limit(200);
+  if (error) throw error;
+  const rows = alerts || [];
+  setText("handover-critical-count", rows.filter(item => item.severity === "critical").length);
+  setText("handover-alert-open-count", rows.filter(item => item.status === "open").length);
+  setText("handover-alert-escalated-count", rows.filter(item => item.status === "escalated").length);
+  setText("handover-alert-overdue-count", rows.filter(item => item.due_at && new Date(item.due_at).getTime() < Date.now()).length);
+  container.replaceChildren();
+  if (!rows.length) emptyMessage(container,"No unresolved nursing alerts for this hospital.");
+  rows.forEach(record => {
+    const card = document.createElement("article");
+    card.className = `handover-alert-record ${record.severity === "high" ? "is-high" : record.severity === "medium" ? "is-medium" : ""}`;
+    addText(card,"strong","",`${record.severity.toUpperCase()} · ${record.status.toUpperCase()} · ${record.title}`);
+    addText(card,"p","",record.description);
+    if (record.due_at) addText(card,"p","",`Due: ${new Date(record.due_at).toLocaleString()}`);
+    if (record.escalation_reason) addText(card,"p","",`Escalation: ${record.escalation_reason}`);
+    const actions = document.createElement("div");
+    actions.className = "handover-action-row";
+    const acknowledge = document.createElement("button");
+    acknowledge.type = "button";
+    acknowledge.className = "handover-secondary-button";
+    acknowledge.textContent = "Acknowledge Alert";
+    acknowledge.disabled = record.status === "acknowledged";
+    acknowledge.addEventListener("click",() => updateLeaderAlert(record,"acknowledged").catch(showWorkflowError));
+    actions.appendChild(acknowledge);
+    if (profileContext.role === "nursing_supervisor" && record.status !== "escalated") {
+      const reason = document.createElement("textarea");
+      reason.rows = 2;
+      reason.placeholder = "Reason for escalation to Nursing Superintendent";
+      const escalate = document.createElement("button");
+      escalate.type = "button";
+      escalate.className = "handover-secondary-button";
+      escalate.textContent = "Escalate to Nursing Superintendent";
+      escalate.addEventListener("click",() => {
+        if (!reason.value.trim()) {
+          alert("Escalation reason likhna zaroori hai.");
+          return;
+        }
+        updateLeaderAlert(record,"escalated",reason.value.trim()).catch(showWorkflowError);
+      });
+      actions.append(reason,escalate);
+    }
+    if (["deputy_superintendent","nursing_superintendent"].includes(profileContext.role)) {
+      const resolve = document.createElement("button");
+      resolve.type = "button";
+      resolve.className = "handover-primary-button";
+      resolve.textContent = "Mark Resolved";
+      resolve.addEventListener("click",() => updateLeaderAlert(record,"resolved").catch(showWorkflowError));
+      actions.appendChild(resolve);
+    }
+    card.appendChild(actions);
+    container.appendChild(card);
+  });
+  const auditPanel = document.getElementById("handover-leader-alert-audit");
+  if (auditPanel) auditPanel.remove();
+  if (rows.length) {
+    const audit = document.createElement("section");
+    audit.id = "handover-leader-alert-audit";
+    audit.className = "handover-panel";
+    addText(audit,"h3","","Alert Audit Trail");
+    const { data: events, error: eventError } = await supabase.from("nursing_handover_events")
+      .select("id,event_type,created_at,event_data,target_id")
+      .in("handover_id",rows.map(item => item.handover_id))
+      .eq("scope_type","alert").order("created_at",{ascending:false}).limit(300);
+    if (eventError) throw eventError;
+    (events || []).forEach(event => {
+      addText(audit,"p","handover-helper-text",`${event.event_type.replaceAll("_"," ")} · ${new Date(event.created_at).toLocaleString()}${event.event_data?.message ? " · "+event.event_data.message : ""}`);
+    });
+    document.getElementById("handover-view-overview")?.appendChild(audit);
+  }
+}
+
+async function updateLeaderAlert(record,nextStatus,reason = "") {
+  const now = new Date().toISOString();
+  const changes = { status: nextStatus };
+  if (nextStatus === "acknowledged") {
+    changes.acknowledged_by = profileContext.id;
+    changes.acknowledged_at = now;
+  } else if (nextStatus === "escalated") {
+    changes.escalated_by = profileContext.id;
+    changes.escalated_at = now;
+    changes.escalation_reason = reason;
+  } else if (nextStatus === "resolved") {
+    changes.resolved_by = profileContext.id;
+    changes.resolved_at = now;
+  }
+  const { error } = await supabase.from("nursing_handover_alerts").update(changes).eq("id",record.id);
+  if (error) throw error;
+  const eventType = nextStatus === "acknowledged" ? "clinical_alert_acknowledged" : nextStatus === "escalated" ? "clinical_alert_escalated" : "clinical_alert_resolved";
+  const eventResult = await appendEvent(record.handover_id,eventType,"alert",record.id,reason ? {message:reason} : {});
+  if (eventResult.error) console.error("Alert audit event could not be saved:",eventResult.error);
+  await loadLeaderAlerts();
+}
+
 async function loadNurseWardContext() {
   const session = await getSession();
   if (!session) {
@@ -859,8 +978,16 @@ async function loadNurseWardContext() {
     return;
   }
   profileContext = await getProfile();
-  if (!profileContext || profileContext.role !== "staff_nurse" || !profileContext.hospital_id) {
-    setText("handover-data-status", "Nursing Handover is available to authorized Staff Nurse accounts only.");
+  if (!profileContext || !profileContext.hospital_id) {
+    setText("handover-data-status", "Your authorized hospital profile could not be loaded.");
+    return;
+  }
+  if (["nursing_supervisor","deputy_superintendent","nursing_superintendent"].includes(profileContext.role)) {
+    setupLeaderAlertView();
+    return;
+  }
+  if (profileContext.role !== "staff_nurse") {
+    setText("handover-data-status", "Nursing Handover is available to Staff Nurses and designated nursing leaders only.");
     return;
   }
   const { data: staff, error: staffError } = await supabase.from("nursing_staff")
