@@ -178,3 +178,8 @@
 .handover-medication-grid select.risk-value-high { border-color:#E6A4A4; background:#FDECEC; color:#B42318; font-weight:800; }
 .handover-medication-grid select.risk-value-medium { border-color:#F2D29B; background:#FFF1DB; color:#B54708; font-weight:800; }
 .handover-medication-grid select.risk-value-low { border-color:#A8D9B8; background:#E8F7EE; color:#167647; font-weight:800; }
+
+
+.handover-clarification-note { margin-top:10px; padding:9px 11px; border-left:3px solid #D97706; border-radius:6px; background:#FFF7E8; color:#92400E; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.handover-clarification-reply { margin-top:8px; padding:9px 11px; border-left:3px solid #167647; border-radius:6px; background:#EAF7EF; color:#17613C; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+#handover-live-incoming-review .handover-primary-button:disabled { border-color:#DCE4ED; background:#EEF2F6; color:#8795A5; cursor:not-allowed; }
