@@ -1,3 +1,4 @@
+
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 export type AllowedRole =
@@ -73,7 +74,12 @@ export async function authorizeUser(
     throw new Error("Account is inactive");
   }
 
-  if (!profile.hospital_id) {
+  // Hospital ID is mandatory for hospital-level roles.
+  // Platform Super Admin may operate without a hospital assignment.
+  if (
+    profile.role !== "super_admin" &&
+    !profile.hospital_id
+  ) {
     throw new Error("Hospital not assigned");
   }
 
