@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2456A6">
+  <title>Nursing Handover | NurSync</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/nursing-handover.css">
+</head>
+<body>
+  <main class="handover-app">
+    <header class="handover-page-heading">
+      <div>
+        <p class="handover-eyebrow">NURSING OPERATIONS</p>
+        <h1>Nursing Handover</h1>
+        <p>Structured shift-to-shift patient and ward handover.</p>
+      </div>
+      <span class="handover-phase-label">Initial module setup</span>
+    </header>
+
+    <nav class="handover-tabs" aria-label="Nursing handover navigation">
+      <button type="button" class="handover-tab is-active" data-view="overview" aria-current="page">Dashboard</button>
+      <button type="button" class="handover-tab" data-view="prepare">Prepare Handover</button>
+      <button type="button" class="handover-tab" data-view="receive">Receive Handover</button>
+      <button type="button" class="handover-tab" data-view="patients">Patient &amp; Ward</button>
+      <button type="button" class="handover-tab" data-view="history">Handover History</button>
+    </nav>
+
+    <section class="handover-view is-visible" id="handover-view-overview" data-panel="overview">
+      <div class="handover-section-heading">
+        <div>
+          <h2>My Handover Overview</h2>
+          <p>Live handover counts will appear here after the database workflow is connected.</p>
+        </div>
+      </div>
+      <div class="handover-stat-grid">
+        <article class="handover-stat-card"><span>Assigned Patients</span><strong>—</strong><small>Awaiting patient assignment integration</small></article>
+        <article class="handover-stat-card"><span>Received Handovers</span><strong>—</strong><small>Awaiting handover records</small></article>
+        <article class="handover-stat-card is-warning"><span>Pending Acknowledgement</span><strong>—</strong><small>Awaiting acknowledgement workflow</small></article>
+        <article class="handover-stat-card is-critical"><span>Critical Alerts</span><strong>—</strong><small>Awaiting clinical alert integration</small></article>
+      </div>
+      <div class="handover-empty-state">
+        <span class="handover-empty-icon" aria-hidden="true">↔</span>
+        <h3>Handover workspace is ready for integration</h3>
+        <p>Patient assignments, shift details and handover records will be connected to the existing NurSync data. No sample patient data is displayed.</p>
+        <button type="button" class="handover-primary-button" data-open-view="prepare">Open Prepare Handover</button>
+      </div>
+    </section>
+
+    <section class="handover-view" id="handover-view-prepare" data-panel="prepare" hidden>
+      <div class="handover-section-heading">
+        <div><h2>Prepare Handover</h2><p>Outgoing nurse prepares patient-wise SBAR and common ward information.</p></div>
+      </div>
+      <div class="handover-notice" role="status"><strong>Patient assignment integration pending.</strong> Assigned patients will be loaded from the existing NurSync patient and duty assignment records. Patient details will not be entered manually here.</div>
+      <section class="handover-panel">
+        <h3>Patient Selection</h3>
+        <div class="handover-empty-inline">No patient list loaded yet. This section will use the logged-in nurse's authorized ward and patient assignments.</div>
+      </section>
+      <section class="handover-panel">
+        <h3>SBAR Handover</h3>
+        <div class="handover-form-grid">
+          <label>Situation <textarea rows="3" placeholder="Current condition and reason for handover" disabled></textarea></label>
+          <label>Background <textarea rows="3" placeholder="Relevant diagnosis and clinical background" disabled></textarea></label>
+          <label>Assessment <textarea rows="3" placeholder="Current nursing assessment and observations" disabled></textarea></label>
+          <label>Recommendation <textarea rows="3" placeholder="Required monitoring and follow-up" disabled></textarea></label>
+        </div>
+        <p class="handover-helper-text">Form entry will be enabled after patient assignment, clinical field validation and secure save workflow are connected.</p>
+      </section>
+      <section class="handover-panel">
+        <h3>Patient Safety &amp; Follow-up Sections</h3>
+        <div class="handover-feature-list">
+          <span>Medication status and risk classification</span><span>IV fluids, lines and tubes</span>
+          <span>Critical alerts</span><span>Pending tasks and investigations</span>
+          <span>Fall risk and pressure injury precautions</span><span>Special nursing instructions</span>
+        </div>
+      </section>
+      <section class="handover-panel">
+        <h3>Common Ward Handover</h3>
+        <p class="handover-muted">Ward-level staffing, equipment, supplies and general nursing concerns will be captured separately from patient-wise handovers.</p>
+      </section>
+    </section>
+
+    <section class="handover-view" id="handover-view-receive" data-panel="receive" hidden>
+      <div class="handover-section-heading"><div><h2>Receive Handover</h2><p>Review assigned incoming handovers and acknowledge each patient and ward separately.</p></div></div>
+      <div class="handover-empty-state compact">
+        <h3>No received handovers loaded</h3>
+        <p>Incoming handovers will appear here after the secure handover records and designated incoming nurse workflow are connected.</p>
+      </div>
+    </section>
+
+    <section class="handover-view" id="handover-view-patients" data-panel="patients" hidden>
+      <div class="handover-section-heading"><div><h2>Patient &amp; Ward</h2><p>View patient-wise handover progress and the separate common ward handover.</p></div></div>
+      <div class="handover-empty-state compact">
+        <h3>Patient and ward status will appear here</h3>
+        <p>Only patients and wards authorized for the logged-in nurse will be displayed.</p>
+      </div>
+    </section>
+
+    <section class="handover-view" id="handover-view-history" data-panel="history" hidden>
+      <div class="handover-section-heading"><div><h2>Handover History</h2><p>Search and review previously submitted and received handover records.</p></div></div>
+      <div class="handover-empty-state compact">
+        <h3>No handover history loaded</h3>
+        <p>History will be populated from protected database records. Submitted records will not be silently overwritten or deleted.</p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="js/nursing-handover.js"></script>
+</body>
+</html>
