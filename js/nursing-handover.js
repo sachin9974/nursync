@@ -396,6 +396,11 @@ function fillSectionData(title, values = {}) {
       control.value = savedValue;
     }
     updateMedicationRiskColor(control);
+    const dueTimer = control.nextElementSibling?.matches?.("[data-due-countdown]") ? control.nextElementSibling : null;
+    if (dueTimer) {
+      dueTimer.dataset.dueCountdown = control.value || "";
+      updateDueCountdown(dueTimer);
+    }
   });
 }
 
