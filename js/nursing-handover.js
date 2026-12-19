@@ -637,6 +637,27 @@ function renderHandoverHistory() {
     const body = document.createElement("div");
     addText(body, "strong", "", event.event_type.replaceAll("_", " "));
     addText(body, "p", "", `${new Date(event.created_at).toLocaleString()} · Actor: ${event.actor_id}`);
+    if (event.event_data?.message) addText(body, "p", "", event.event_data.message);
+    const parentHandover = historyHandovers.find(item => item.id === event.handover_id);
+    if (event.event_type === "clarification_requested" && parentHandover?.outgoing_staff_id === staffContext.id) {
+      const reply = document.createElement("textarea");
+      reply.rows = 2;
+      reply.placeholder = "Reply to this clarification request";
+      const sendReply = document.createElement("button");
+      sendReply.type = "button";
+      sendReply.className = "handover-secondary-button";
+      sendReply.textContent = "Send Clarification Reply";
+      sendReply.addEventListener("click", async () => {
+        if (!reply.value.trim()) {
+          alert("Reply likhein.");
+          return;
+        }
+        const result = await appendEvent(event.handover_id, "clarification_response", "patient", event.target_id, { message: reply.value.trim(), reply_to: event.id });
+        if (result.error) throw result.error;
+        await loadHandoverHistory();
+      });
+      body.append(reply, sendReply);
+    }
     row.appendChild(body);
     audit.appendChild(row);
   });
@@ -647,7 +668,7 @@ async function loadHandoverHistory() {
   const audit = document.getElementById("handover-audit-list");
   if (!list || !audit || !staffContext) return;
   const { data: handovers, error } = await supabase.from("nursing_handovers")
-    .select("id,handover_date,status,created_at,ward:wards(ward_name)")
+    .select("id,handover_date,status,created_at,outgoing_staff_id,ward:wards(ward_name)")
     .eq("hospital_id", profileContext.hospital_id)
     .order("created_at", { ascending: false }).limit(100);
   if (error) throw error;
@@ -665,7 +686,7 @@ async function loadHandoverHistory() {
       if (label) historyPatientLabels.set(row.handover_id,[historyPatientLabels.get(row.handover_id),label].filter(Boolean).join(" | "));
     });
     const { data: events, error: eventError } = await supabase.from("nursing_handover_events")
-      .select("id,handover_id,actor_id,event_type,scope_type,created_at,event_data")
+      .select("id,handover_id,actor_id,event_type,scope_type,target_id,created_at,event_data")
       .in("handover_id", ids).order("created_at", { ascending: false }).limit(500);
     if (eventError) throw eventError;
     historyEvents = events || [];
