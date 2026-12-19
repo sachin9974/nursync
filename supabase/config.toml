@@ -14,3 +14,5 @@ entrypoint = "./functions/send-invitation-email/index.ts"
 # static_files = [ "./functions/send-invitation-email/*.html" ]
 [functions.send-invitation-email]
 verify_jwt = false
+[functions.staff-submit-onboarding]
+verify_jwt = true
