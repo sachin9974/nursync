@@ -902,9 +902,10 @@ async function loadLeaderAlerts() {
     acknowledge.type = "button";
     acknowledge.className = "handover-secondary-button";
     acknowledge.textContent = "Acknowledge Alert";
-    acknowledge.disabled = record.status === "acknowledged";
+    acknowledge.hidden = record.status !== "open";
     acknowledge.addEventListener("click",() => updateLeaderAlert(record,"acknowledged").catch(showWorkflowError));
-    actions.appendChild(acknowledge);
+    if (record.status === "open") actions.appendChild(acknowledge);
+    else addText(actions,"span","handover-status-label status-pending",record.status.replaceAll("_"," "));
     if (profileContext.role === "nursing_supervisor" && record.status !== "escalated") {
       const reason = document.createElement("textarea");
       reason.rows = 2;
