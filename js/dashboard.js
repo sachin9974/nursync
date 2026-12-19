@@ -1142,11 +1142,19 @@ async function loadStaffDashboardOverview() {
     }
 
     if (rosterResult.error) {
+      const dutyValue = document.getElementById("staff-overview-duty");
+      dutyValue?.classList.remove("is-duty-assigned", "is-no-duty");
       setCard("staff-overview-duty", "Unavailable", "Today's roster could not be loaded.");
     } else if (!rosterResult.data) {
-      setCard("staff-overview-duty", "Not Published", "No duty assigned for today.");
+      const dutyValue = document.getElementById("staff-overview-duty");
+      dutyValue?.classList.remove("is-duty-assigned");
+      dutyValue?.classList.add("is-no-duty");
+      setCard("staff-overview-duty", "No duty assigned", "");
     } else {
       const roster = rosterResult.data;
+      const dutyValue = document.getElementById("staff-overview-duty");
+      dutyValue?.classList.remove("is-no-duty");
+      dutyValue?.classList.add("is-duty-assigned");
       let shiftName = roster.status === "off" ? "Weekly Off" : "Duty Assigned";
       let shiftTime = "Today's schedule";
       if (roster.shift_id) {
@@ -1182,6 +1190,8 @@ async function loadStaffDashboardOverview() {
     console.error("Staff Nurse dashboard overview failed:", error);
     setCard("staff-overview-profile", "Unavailable", "Unable to load your profile status.");
     setCard("staff-overview-attendance", "Unavailable", "Unable to load attendance status.");
+    const dutyValue = document.getElementById("staff-overview-duty");
+    dutyValue?.classList.remove("is-duty-assigned", "is-no-duty");
     setCard("staff-overview-duty", "Unavailable", "Unable to load today's duty.");
     setCard("staff-overview-ward", "Unavailable", "Unable to load ward assignment.");
   }
