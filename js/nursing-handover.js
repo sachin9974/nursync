@@ -416,6 +416,42 @@ async function loadIncomingHandover(handoverId) {
   renderIncomingReview(ward.data, acknowledgements.data || []);
 }
 
+function renderClinicalData(target, data) {
+  const sectionLabels = {
+    sbar: "SBAR",
+    medication: "Medication Handover",
+    iv_fluids: "IV Fluids & Infusions",
+    transfusion: "Blood Transfusion",
+    lines_tubes_drains: "Lines, Tubes & Drains",
+    patient_safety: "Patient Safety & Investigations",
+    pending_tasks: "Pending Nursing Tasks"
+  };
+  Object.entries(data || {}).forEach(([sectionKey, fields]) => {
+    if (!fields || typeof fields !== "object") return;
+    const values = Object.entries(fields).filter(([,value]) => value !== "" && value !== null && value !== undefined && value !== false);
+    if (!values.length) return;
+    const group = document.createElement("div");
+    group.className = "handover-clinical-summary";
+    addText(group, "h4", "", sectionLabels[sectionKey] || sectionKey.replaceAll("_"," "));
+    values.forEach(([key,value]) => {
+      const row = document.createElement("p");
+      const label = key.replaceAll("_"," ");
+      if (key.includes("risk_category") && typeof value === "string") {
+        addText(row, "strong", "", `${label}: `);
+        const risk = document.createElement("span");
+        const normalized = value.toLowerCase();
+        risk.className = normalized.includes("high") ? "risk-high" : normalized.includes("medium") ? "risk-medium" : normalized.includes("low") ? "risk-low" : "";
+        risk.textContent = value;
+        row.appendChild(risk);
+      } else {
+        row.textContent = `${label}: ${typeof value === "boolean" ? "Yes" : String(value)}`;
+      }
+      group.appendChild(row);
+    });
+    target.appendChild(group);
+  });
+}
+
 function renderIncomingReview(wardRecord, acknowledgements) {
   let panel = document.getElementById("handover-live-incoming-review");
   if (!panel) {
@@ -435,7 +471,7 @@ function renderIncomingReview(wardRecord, acknowledgements) {
     const info = document.createElement("div");
     addText(info, "strong", "", patient?.full_name || "Patient");
     addText(info, "small", "", `Patient ID: ${patient?.patient_number || "—"} · Bed: ${admission?.bed_number || "—"}`);
-    addText(info, "p", "", JSON.stringify(record.clinical_data));
+    renderClinicalData(info, record.clinical_data);
     card.appendChild(info);
     if (acknowledgedIds.has(record.id)) {
       addText(card, "span", "handover-status-label status-pending", "Acknowledged");
@@ -496,7 +532,8 @@ function renderIncomingReview(wardRecord, acknowledgements) {
   const wardCard = document.createElement("article");
   wardCard.className = "handover-panel";
   addText(wardCard, "h4", "", "Common Ward Handover");
-  addText(wardCard, "p", "handover-muted", wardRecord ? JSON.stringify(wardRecord.ward_data) : "No common ward handover saved.");
+  if (wardRecord) renderClinicalData(wardCard, { ward_information: wardRecord.ward_data });
+  else addText(wardCard, "p", "handover-muted", "No common ward handover saved.");
   if (acknowledgements.some(a => a.scope_type === "ward")) {
     addText(wardCard, "span", "handover-status-label status-pending", "Ward handover acknowledged");
   } else if (wardRecord) {
