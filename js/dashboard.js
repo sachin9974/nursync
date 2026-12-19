@@ -163,6 +163,7 @@ async function protectDashboard() {
 
     configureAccountManagement(profile.role);
     if (profile.role === "super_admin") setupSuperAdminNavigation();
+    if (profile.role === "super_admin") loadSuperAdminDashboardSummary();
     configureStaffProfileReview(profile.role);
 
     if (profile.role === "staff_nurse") {
@@ -271,6 +272,64 @@ async function loadHrDashboardOverview() {
     console.error("HR dashboard overview failed:", error);
     message.textContent = error.message || "Unable to load staff overview. Please refresh the dashboard.";
     message.className = "form-message error";
+  }
+}
+
+// SUPER ADMIN: LIVE, READ-ONLY DASHBOARD SUMMARY FOR THE ASSIGNED HOSPITAL
+async function loadSuperAdminDashboardSummary() {
+  if (currentProfile?.role !== "super_admin" || !currentProfile.hospital_id) return;
+
+  const grid = document.querySelector(".dashboard-cards");
+  if (!grid) return;
+
+  grid.replaceChildren();
+  const hospitalId = currentProfile.hospital_id;
+  const now = new Date();
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+
+  const [patientResult, staffResult, attendanceResult] = await Promise.all([
+    supabase.from("patients").select("id", { count: "exact", head: true }).eq("hospital_id", hospitalId),
+    supabase.from("nursing_staff").select("id", { count: "exact", head: true }).eq("hospital_id", hospitalId),
+    supabase.from("staff_attendance")
+      .select("nursing_staff_id, check_in_at, check_out_at, approval_status")
+      .eq("hospital_id", hospitalId)
+      .gte("check_in_at", start.toISOString())
+      .lt("check_in_at", end.toISOString())
+  ]);
+
+  const attendanceRows = attendanceResult.error ? [] : (attendanceResult.data || []);
+  const present = new Set(attendanceRows.map(row => row.nursing_staff_id)).size;
+  const working = attendanceRows.filter(row => !row.check_out_at).length;
+  const pending = attendanceRows.filter(row => row.approval_status === "pending").length;
+  const completed = attendanceRows.filter(row => Boolean(row.check_out_at)).length;
+
+  const metrics = [
+    ["Patient Records", patientResult.error ? "Restricted" : (patientResult.count ?? 0), patientResult.error ? "Database read access not enabled" : "Assigned hospital records"],
+    ["Nursing Staff", staffResult.error ? "Unavailable" : (staffResult.count ?? 0), "Registered staff records"],
+    ["Today's Present", attendanceResult.error ? "Unavailable" : present, "Unique staff with a check-in today"],
+    ["Currently Working", attendanceResult.error ? "Unavailable" : working, "Today's open attendance records"],
+    ["Pending Approval", attendanceResult.error ? "Unavailable" : pending, "Today's pending attendance records"],
+    ["Completed Shifts", attendanceResult.error ? "Unavailable" : completed, "Today's checked-out records"]
+  ];
+
+  metrics.forEach(([label, value, note]) => {
+    const card = document.createElement("article");
+    card.className = "dashboard-card";
+    const title = document.createElement("span");
+    title.textContent = label;
+    const number = document.createElement("h3");
+    number.textContent = String(value);
+    const description = document.createElement("p");
+    description.textContent = note;
+    card.append(title, number, description);
+    grid.appendChild(card);
+  });
+
+  if (attendanceResult.error) {
+    console.error("Super Admin attendance summary failed:", attendanceResult.error);
   }
 }
 
