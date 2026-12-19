@@ -708,3 +708,66 @@
         margin-top: 5px;
     }
 }
+
+
+/* Staff Nurse personal duty roster */
+.staff-personal-roster {
+    display: grid;
+    gap: 16px;
+    margin: 20px 0;
+}
+.staff-today-duty {
+    padding: 22px;
+    border: 1px solid var(--roster-border);
+    border-radius: 13px;
+    background: #FFFFFF;
+    box-shadow: 0 3px 12px rgba(24, 56, 95, 0.05);
+}
+.staff-today-duty h2,
+.staff-roster-lists h2 {
+    margin: 0 0 12px;
+    color: var(--roster-dark);
+    font-size: 18px;
+}
+.staff-today-duty strong {
+    display: block;
+    color: var(--roster-primary);
+    font-size: 24px;
+}
+.staff-today-duty p {
+    margin: 8px 0 0;
+    color: var(--roster-muted);
+    font-size: 13px;
+}
+.staff-roster-lists {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+.staff-duty-list {
+    display: grid;
+    gap: 10px;
+}
+.staff-duty-item {
+    display: grid;
+    gap: 5px;
+    padding: 12px;
+    border: 1px solid var(--roster-border);
+    border-radius: 8px;
+    background: var(--roster-bg);
+}
+.staff-duty-item strong {
+    color: var(--roster-dark);
+    font-size: 13px;
+}
+.staff-duty-item span,
+.staff-duty-empty {
+    color: var(--roster-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+@media (max-width: 650px) {
+    .staff-roster-lists {
+        grid-template-columns: 1fr;
+    }
+}
