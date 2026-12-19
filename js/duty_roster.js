@@ -184,6 +184,14 @@ async function checkAccess() {
     const staffProfileNav = $("staff-profile-nav");
     if (staffProfileNav) staffProfileNav.hidden = profile.role !== "staff_nurse";
 
+    if (profile.role === "ward_incharge") {
+        const panelTitle = document.querySelector(".roster-panel-header h2");
+        const panelDescription = document.querySelector(".roster-panel-header p");
+        if (panelTitle) panelTitle.textContent = "Assigned Ward Roster Management";
+        if (panelDescription) panelDescription.textContent = "Create and manage weekly or monthly duty schedules only for your assigned Wards / Units.";
+        $("roster-table-title").textContent = "Assigned Ward Duty Roster";
+    }
+
     if (profile.role === "staff_nurse") {
         document.querySelector(".roster-summary")?.setAttribute("hidden", "");
         document.querySelector(".roster-authority")?.setAttribute("hidden", "");
@@ -973,6 +981,12 @@ async function initialize() {
             loadStaff(),
             ...(profile.role === "staff_nurse" ? [] : [loadDepartments(), loadWards()])
         ]);
+
+        if (profile.role === "ward_incharge") {
+            const allowedDepartmentIds = new Set(wards.map(ward => ward.department_id).filter(Boolean));
+            departments = departments.filter(department => allowedDepartmentIds.has(department.id));
+            if (departmentInput) departmentInput.value = "all";
+        }
 
         if (profile.role !== "staff_nurse") populateFilters();
 
