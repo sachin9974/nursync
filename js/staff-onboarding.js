@@ -56,60 +56,73 @@ async function loadStaffDocuments() {
   if (!list || !currentStaff) return;
 
   list.replaceChildren();
-  const { data, error } = await supabase
-    .from("staff_documents")
-    .select("id,document_type,file_name,file_path,verification_status,uploaded_at,review_remarks")
-    .eq("staff_id", currentStaff.id)
-    .eq("hospital_id", currentProfile.hospital_id)
-    .order("uploaded_at", { ascending: false });
+  const loading = document.createElement("p");
+  loading.textContent = "Checking uploaded documents...";
+  list.appendChild(loading);
 
-  if (error) throw error;
-  uploadedDocuments = data || [];
+  try {
+    const { data, error } = await supabase
+      .from("staff_documents")
+      .select("id,document_type,file_name,file_path,verification_status,uploaded_at,review_remarks")
+      .eq("staff_id", currentStaff.id)
+      .eq("hospital_id", currentProfile.hospital_id)
+      .order("uploaded_at", { ascending: false });
 
-  if (!uploadedDocuments.length) {
-    const empty = document.createElement("p");
-    empty.textContent = "Abhi koi document upload nahi hua hai.";
-    list.appendChild(empty);
-    return;
-  }
+    if (error) throw error;
+    uploadedDocuments = data || [];
+    list.replaceChildren();
 
-  for (const doc of uploadedDocuments) {
-    const card = document.createElement("article");
-    card.className = "onboarding-document-item";
-
-    const title = document.createElement("h4");
-    title.textContent = String(doc.document_type || "document")
-      .replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase());
-
-    const filename = document.createElement("p");
-    filename.textContent = "File: " + (doc.file_name || "Document");
-
-    const status = document.createElement("p");
-    status.textContent = "Verification: " + String(doc.verification_status || "pending")
-      .replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase());
-
-    const link = document.createElement("a");
-    link.textContent = "View uploaded document";
-    link.href = "#";
-    link.addEventListener("click", async event => {
-      event.preventDefault();
-      const { data: signed, error: urlError } = await supabase.storage
-        .from("staff-documents")
-        .createSignedUrl(doc.file_path, 300);
-      if (urlError || !signed?.signedUrl) {
-        showDocumentUploadMessage("Document open nahi ho paya. Please try again.", "error");
-        return;
-      }
-      window.open(signed.signedUrl, "_blank", "noopener,noreferrer");
-    });
-
-    card.append(title, filename, status, link);
-    if (doc.review_remarks) {
-      const remarks = document.createElement("p");
-      remarks.textContent = "HR Remarks: " + doc.review_remarks;
-      card.appendChild(remarks);
+    if (!uploadedDocuments.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "Abhi koi document upload nahi hua hai.";
+      list.appendChild(empty);
+      return;
     }
-    list.appendChild(card);
+
+    for (const doc of uploadedDocuments) {
+      const card = document.createElement("article");
+      card.className = "onboarding-document-item";
+
+      const title = document.createElement("h4");
+      title.textContent = String(doc.document_type || "document")
+        .replaceAll("_", " ").replace(/\\b\\w/g, c => c.toUpperCase());
+
+      const filename = document.createElement("p");
+      filename.textContent = "File: " + (doc.file_name || "Document");
+
+      const status = document.createElement("p");
+      status.textContent = "Verification: " + String(doc.verification_status || "pending")
+        .replaceAll("_", " ").replace(/\\b\\w/g, c => c.toUpperCase());
+
+      const link = document.createElement("a");
+      link.textContent = "View uploaded document";
+      link.href = "#";
+      link.addEventListener("click", async event => {
+        event.preventDefault();
+        const { data: signed, error: urlError } = await supabase.storage
+          .from("staff-documents")
+          .createSignedUrl(doc.file_path, 300);
+        if (urlError || !signed?.signedUrl) {
+          showDocumentUploadMessage("Document open nahi ho paya. Please try again.", "error");
+          return;
+        }
+        window.open(signed.signedUrl, "_blank", "noopener,noreferrer");
+      });
+
+      card.append(title, filename, status, link);
+      if (doc.review_remarks) {
+        const remarks = document.createElement("p");
+        remarks.textContent = "HR Remarks: " + doc.review_remarks;
+        card.appendChild(remarks);
+      }
+      list.appendChild(card);
+    }
+  } catch (error) {
+    console.error("Loading staff documents failed:", error);
+    list.replaceChildren();
+    const errorText = document.createElement("p");
+    errorText.textContent = "Documents load nahi ho paye: " + (error.message || "Unknown error");
+    list.appendChild(errorText);
   }
 }
 
