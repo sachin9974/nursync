@@ -93,6 +93,58 @@
         <p class="handover-helper-text">Risk colours will use the hospital-approved medication safety list: red for high risk, orange for medium risk and green for low risk. Green does not mean automatically safe to administer.</p>
       </section>
       <section class="handover-panel">
+        <h3>IV Fluids &amp; Infusions</h3>
+        <div class="handover-clinical-grid">
+          <label>Fluid / infusion name<input type="text" placeholder="Name and concentration" disabled></label>
+          <label>Current rate<input type="text" placeholder="mL/hour" disabled></label>
+          <label>Remaining volume<input type="text" placeholder="mL remaining" disabled></label>
+          <label>Next change due<input type="text" placeholder="Date and time" disabled></label>
+          <label class="clinical-wide">Site condition / concerns<textarea rows="2" placeholder="Document site assessment and concerns" disabled></textarea></label>
+        </div>
+      </section>
+      <section class="handover-panel">
+        <h3>Blood Transfusion</h3>
+        <div class="handover-clinical-grid">
+          <label>Transfusion status<input type="text" placeholder="Not started / running / completed / stopped" disabled></label>
+          <label>Blood component<input type="text" placeholder="Component and unit reference" disabled></label>
+          <label>Start / completion time<input type="text" placeholder="Date and time" disabled></label>
+          <label>Next monitoring due<input type="text" placeholder="Date and time" disabled></label>
+          <label class="clinical-wide">Observations, reaction or pending checks<textarea rows="2" placeholder="Record monitoring, reaction and escalation details" disabled></textarea></label>
+        </div>
+      </section>
+      <section class="handover-panel">
+        <h3>Lines, Tubes &amp; Drains</h3>
+        <div class="handover-clinical-grid">
+          <label>Device / type<input type="text" placeholder="IV cannula / catheter / drain / feeding tube" disabled></label>
+          <label>Site / location<input type="text" placeholder="Insertion site or location" disabled></label>
+          <label>Insertion / last changed<input type="text" placeholder="Date and time" disabled></label>
+          <label>Patency / condition<input type="text" placeholder="Current condition" disabled></label>
+          <label class="clinical-wide">Output, care due and concerns<textarea rows="2" placeholder="Output, next care and escalation needs" disabled></textarea></label>
+        </div>
+      </section>
+      <section class="handover-panel">
+        <h3>Patient Safety, Investigations &amp; Events</h3>
+        <div class="handover-clinical-grid">
+          <label>Fall risk<input type="text" placeholder="Risk level and precautions" disabled></label>
+          <label>Pressure injury risk<input type="text" placeholder="Risk level, skin status and prevention" disabled></label>
+          <label>Pending investigations<input type="text" placeholder="Test / investigation" disabled></label>
+          <label>Due time / follow-up<input type="text" placeholder="Date and time" disabled></label>
+          <label class="clinical-wide">Emergency event, intervention and patient response<textarea rows="3" placeholder="Event, actions taken, escalation and response" disabled></textarea></label>
+          <label class="clinical-wide">Special nursing instructions<textarea rows="2" placeholder="Monitoring and patient-specific precautions" disabled></textarea></label>
+        </div>
+      </section>
+      <section class="handover-panel">
+        <h3>Pending Nursing Tasks</h3>
+        <div class="handover-clinical-grid">
+          <label>Task / action<input type="text" placeholder="Pending nursing task" disabled></label>
+          <label>Priority<input type="text" placeholder="Critical / High / Medium / Low" disabled></label>
+          <label>Responsible nurse<input type="text" placeholder="Assigned nurse" disabled></label>
+          <label>Due time<input type="text" placeholder="Date and time" disabled></label>
+          <label class="clinical-wide">Completion status / reason pending<textarea rows="2" placeholder="Pending / completed and relevant details" disabled></textarea></label>
+        </div>
+        <p class="handover-helper-text">Critical or overdue tasks will require explicit escalation and must remain visible until resolved and acknowledged.</p>
+      </section>
+      <section class="handover-panel">
         <h3>Patient Safety &amp; Follow-up Sections</h3>
         <div class="handover-feature-list">
           <span>Medication status and risk classification</span><span>IV fluids, lines and tubes</span>
