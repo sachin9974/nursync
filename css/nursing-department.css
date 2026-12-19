@@ -18,3 +18,5 @@
 .department-row-actions button:disabled,.department-form button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:900px){.department-grid{grid-template-columns:1fr}}
 @media(max-width:550px){.department-panel{padding:16px}.department-actions{flex-direction:column}.department-actions button{width:100%}}
+
+body.view-only .department-row-actions{display:none}
