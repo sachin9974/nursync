@@ -95,7 +95,9 @@
           <span class="risk-high">High Risk</span><span class="risk-medium">Medium Risk</span><span class="risk-low">Low Risk</span>
         </div>
         <div class="handover-medication-grid">
-          <label>Medicine name<input type="text" placeholder="Medicine name" disabled></label>
+          <label class="medication-wide">Medicine name — PM Jan Aushadhi generic list<input id="handover-medicine-name" data-handover-field="medicine_name" type="search" list="pmbjp-medicine-options" placeholder="Search generic medicine name..." autocomplete="off" disabled><datalist id="pmbjp-medicine-options"></datalist></label>
+          <p id="handover-medicine-catalog-status" class="handover-helper-text medication-wide" role="status">Loading PM Jan Aushadhi generic medicine catalogue…</p>
+          <p id="handover-medicine-catalog-details" class="handover-helper-text medication-wide" aria-live="polite">Select a generic medicine from the official PMBI list.</p>
           <label>Dose<input type="text" placeholder="Dose" disabled></label>
           <label>Route<input type="text" placeholder="Route" disabled></label>
           <label>Frequency<input type="text" placeholder="Frequency" disabled></label>
