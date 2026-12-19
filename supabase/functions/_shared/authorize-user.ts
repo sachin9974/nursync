@@ -5,6 +5,10 @@ export type AllowedRole =
   | "super_admin"
   | "hospital_admin"
   | "nursing_superintendent"
+  | "deputy_superintendent"
+  | "nursing_supervisor"
+  | "ward_incharge"
+  | "hr_manager"
   | "staff_nurse";
 export async function authorizeUser(
   req: Request,
