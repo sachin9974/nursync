@@ -150,6 +150,7 @@ async function protectDashboard() {
     configureStaffProfileReview(profile.role);
 
     if (profile.role === "staff_nurse") {
+      hideStaffNurseDashboardCards();
       setupStaffProfileNavigation();
       setupStaffNurseModuleNavigation();
     }
@@ -1059,6 +1060,21 @@ logoutButton.addEventListener("click", async () => {
 
 protectDashboard();
 
+
+function hideStaffNurseDashboardCards() {
+  const main = document.querySelector(".dashboard-main");
+  if (!main) return;
+
+  main.querySelector(".dashboard-cards")?.setAttribute("hidden", "");
+  main.querySelector("#roster")?.setAttribute("hidden", "");
+  main.querySelector("#reports")?.setAttribute("hidden", "");
+  main.querySelector("#settings")?.setAttribute("hidden", "");
+  main.querySelector(".page-footer")?.setAttribute("hidden", "");
+
+  const operationsSection = Array.from(main.querySelectorAll(".dashboard-content"))
+    .find(section => section.querySelector("h2")?.textContent.trim() === "Nursing Operations");
+  operationsSection?.setAttribute("hidden", "");
+}
 
 function setupStaffProfileNavigation() {
   const main = document.querySelector(".dashboard-main");
