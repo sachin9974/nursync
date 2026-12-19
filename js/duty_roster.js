@@ -451,11 +451,12 @@ function getFilteredStaff() {
     const wardId = wardInput.value;
 
     return staffList.filter(staff => {
+        const staffWardIds = staff.assigned_ward_ids || [staff.ward_id].filter(Boolean);
         const departmentMatch =
             departmentId === "all" ||
-            staff.department_id === departmentId;
+            staff.department_id === departmentId ||
+            staffWardIds.some(id => wards.find(ward => ward.id === id)?.department_id === departmentId);
 
-        const staffWardIds = staff.assigned_ward_ids || [staff.ward_id].filter(Boolean);
         const wardMatch =
             wardId === "all" ||
             staffWardIds.includes(wardId);
