@@ -161,6 +161,30 @@ async function checkAccess() {
 
     canEdit = EDIT_ROLES.includes(profile.role);
 
+    // Staff Nurse sees only their own schedule and the four permitted menu items.
+    const sidebarLinks = document.querySelectorAll(".sidebar-nav a");
+    const staffProfileNav = $("staff-profile-nav");
+    if (staffProfileNav) staffProfileNav.hidden = profile.role !== "staff_nurse";
+
+    if (profile.role === "staff_nurse") {
+        sidebarLinks.forEach(link => {
+            const href = link.getAttribute("href") || "";
+            link.hidden = ![
+                "dashboard.html",
+                "staff-onboarding.html",
+                "attendance.html",
+                "duty_roster.html"
+            ].includes(href);
+        });
+
+        document.querySelector(".roster-summary")?.setAttribute("hidden", "");
+        document.querySelector(".roster-authority")?.setAttribute("hidden", "");
+        document.querySelector(".roster-panel .roster-controls #roster-department")?.closest(".roster-field")?.setAttribute("hidden", "");
+        document.querySelector(".roster-panel .roster-controls #roster-ward")?.closest(".roster-field")?.setAttribute("hidden", "");
+        $("generate-roster-button")?.setAttribute("hidden", "");
+        $("roster-table-title").textContent = "My Duty Schedule";
+    }
+
     // Super Admin is always view-only.
     if (profile.role === "super_admin") {
         canEdit = false;
@@ -241,6 +265,20 @@ async function loadStaff() {
         .eq("hospital_id", profile.hospital_id)
         .order("full_name");
 
+    if (profile.role === "staff_nurse") {
+        // Never load another employee's roster into a Staff Nurse session.
+        const { data: ownStaff, error: ownStaffError } = await supabase
+            .from("nursing_staff")
+            .select("id, employee_id, full_name, department_id, ward_id, employment_status")
+            .eq("hospital_id", profile.hospital_id)
+            .eq("user_id", profile.id)
+            .maybeSingle();
+
+        if (ownStaffError) throw ownStaffError;
+        staffList = ownStaff ? [ownStaff] : [];
+        return;
+    }
+
     if (error) throw error;
 
     staffList = (data || []).filter(staff =>
@@ -277,6 +315,13 @@ async function loadRosterRecords() {
     if (error) throw error;
 
     rosterRecords = data || [];
+
+    if (profile.role === "staff_nurse") {
+        const ownStaffId = staffList[0]?.id;
+        rosterRecords = ownStaffId
+            ? rosterRecords.filter(record => record.staff_id === ownStaffId)
+            : [];
+    }
 }
 
 /* =========================================
@@ -330,6 +375,8 @@ function populateFilters() {
 ========================================= */
 
 function getFilteredStaff() {
+    if (profile?.role === "staff_nurse") return staffList;
+
     const departmentId = departmentInput.value;
     const wardId = wardInput.value;
 
@@ -806,13 +853,12 @@ async function initialize() {
         await checkAccess();
 
         await Promise.all([
-            loadDepartments(),
-            loadWards(),
             loadShifts(),
-            loadStaff()
+            loadStaff(),
+            ...(profile.role === "staff_nurse" ? [] : [loadDepartments(), loadWards()])
         ]);
 
-        populateFilters();
+        if (profile.role !== "staff_nurse") populateFilters();
 
         visibleDates = getVisibleDates();
 
