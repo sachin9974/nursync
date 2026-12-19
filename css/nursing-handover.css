@@ -207,3 +207,9 @@
 .handover-due-countdown.is-due-soon { border-color:#F2D29B; background:#FFF4E5; color:#9A5700; }
 .handover-due-countdown.is-overdue { border-color:#E7A3A3; background:#FDECEC; color:#B42318; }
 .handover-clinical-grid input[type="datetime-local"] { color:#18385F; background:#FFFFFF; }
+
+/* Required fields in clinical handover */
+.handover-clinical-grid label.is-required { color:#18385F; }
+.handover-clinical-grid label.is-required input,
+.handover-clinical-grid label.is-required select,
+.handover-clinical-grid label.is-required textarea { border-color:#8BA9CC; }
