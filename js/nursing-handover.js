@@ -23,6 +23,7 @@ const clinicalSuggestions = {
   route: ["Oral","IV","IM","SC","ID","Topical","Inhalation","Sublingual","Buccal","Rectal","Vaginal","Ophthalmic","Otic","Nasal","Enteral / NG tube","Intrathecal","Intra-articular"],
   frequency: ["Once","STAT","OD","BD","TDS","QID","Every 4 hours","Every 6 hours","Every 8 hours","Every 12 hours","At bedtime (HS)","Before meals (AC)","After meals (PC)","PRN","SOS","As prescribed"],
   medication_status: ["Current","Held","Discontinued","Pending","Completed"],
+  risk_category: ["Low","Medium","High","Critical"],
   fluid_infusion_name: ["0.9% Sodium Chloride (Normal Saline)","Ringer's Lactate","5% Dextrose (D5W)","10% Dextrose (D10W)","DNS (Dextrose Normal Saline)","Half Normal Saline (0.45% NaCl)","Plasma-Lyte","As prescribed"],
   transfusion_status: ["Not started","Running","Completed","Stopped","Reaction suspected","Reaction reported"],
   blood_component: ["Packed Red Blood Cells (PRBC)","Whole Blood","Platelets","Fresh Frozen Plasma (FFP)","Cryoprecipitate","Other component — enter details"],
@@ -213,27 +214,46 @@ function updateMedicationRiskColor(control) {
   if (!control || control.dataset.handoverField !== "risk_category") return;
   control.classList.remove("risk-value-high","risk-value-medium","risk-value-low");
   if (["high","medium","low"].includes(control.value)) control.classList.add(`risk-value-${control.value}`);
+  else if (control.value === "critical") control.classList.add("risk-value-high");
 }
 
 function attachClinicalSuggestions(control, section, fieldKey) {
   const options = clinicalSuggestions[fieldKey];
-  if (!options || control.tagName !== "INPUT") return;
-  const listId = `handover-options-${fieldKey}`;
-  let datalist = document.getElementById(listId);
-  if (!datalist) {
-    datalist = document.createElement("datalist");
-    datalist.id = listId;
-    options.forEach(value => {
-      const option = document.createElement("option");
-      option.value = value;
-      datalist.appendChild(option);
-    });
-    section.appendChild(datalist);
+  if (!options) return control;
+
+  let select = control;
+  if (control.tagName !== "SELECT") {
+    select = document.createElement("select");
+    select.id = control.id;
+    select.name = control.name;
+    select.className = control.className;
+    select.required = control.required;
+    select.disabled = control.disabled;
+    select.dataset.handoverField = fieldKey;
+    select.setAttribute("aria-label", `${fieldKey.replaceAll("_"," ")} — select an option`);
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Select an option";
+    select.appendChild(placeholder);
+    control.replaceWith(select);
+  } else {
+    select.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Select an option";
+    select.appendChild(placeholder);
   }
-  control.type = "search";
-  control.setAttribute("list", listId);
-  control.setAttribute("autocomplete", "off");
-  control.setAttribute("aria-label", `${fieldKey.replaceAll("_"," ")} — search suggestions or enter another value`);
+
+  options.forEach(value => {
+    const option = document.createElement("option");
+    const normalized = fieldKey === "risk_category" ? value.toLowerCase() : value;
+    option.value = normalized;
+    option.textContent = value;
+    select.appendChild(option);
+  });
+  select.dataset.handoverField = fieldKey;
+  select.setAttribute("aria-label", `${fieldKey.replaceAll("_"," ")} — select an option`);
+  return select;
 }
 
 function prepareClinicalFields() {
@@ -248,7 +268,7 @@ function prepareClinicalFields() {
     const section = getSection(title);
     if (!section) return;
     section.querySelectorAll("label").forEach(label => {
-      const control = label.querySelector("input, textarea, select");
+      let control = label.querySelector("input, textarea, select");
       if (!control) return;
       const labelText = Array.from(label.childNodes)
         .filter(node => node.nodeType === Node.TEXT_NODE)
@@ -256,7 +276,7 @@ function prepareClinicalFields() {
         .find(Boolean) || label.textContent.trim();
       control.dataset.handoverField = control.dataset.handoverField || slugify(labelText);
       control.disabled = false;
-      attachClinicalSuggestions(control, section, control.dataset.handoverField);
+      control = attachClinicalSuggestions(control, section, control.dataset.handoverField);
       if (control.dataset.handoverField === "risk_category") {
         control.addEventListener("change",() => updateMedicationRiskColor(control));
         updateMedicationRiskColor(control);
@@ -314,7 +334,16 @@ function fillSectionData(title, values = {}) {
     const key = control.dataset.handoverField;
     if (!(key in values)) return;
     if (control.type === "checkbox") control.checked = Boolean(values[key]);
-    else control.value = values[key] ?? "";
+    else {
+      const savedValue = values[key] ?? "";
+      if (control.tagName === "SELECT" && savedValue && !Array.from(control.options).some(option => option.value === savedValue)) {
+        const legacyOption = document.createElement("option");
+        legacyOption.value = savedValue;
+        legacyOption.textContent = savedValue;
+        control.appendChild(legacyOption);
+      }
+      control.value = savedValue;
+    }
     updateMedicationRiskColor(control);
   });
 }
