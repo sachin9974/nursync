@@ -168,3 +168,9 @@
   #handover-live-incoming-review .handover-history-record { padding:11px; }
   #handover-create-alert-form input,#handover-create-alert-form textarea,#handover-create-alert-form select { font-size:16px; }
 }
+
+
+.handover-clinical-summary { margin-top:12px; padding:12px; border:1px solid #E3EDF7; border-radius:8px; background:#F8FBFF; }
+.handover-clinical-summary h4 { margin:0 0 8px; color:#18385F; font-size:12px; }
+.handover-clinical-summary p { margin:5px 0; color:#36516F; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.handover-clinical-summary .risk-high,.handover-clinical-summary .risk-medium,.handover-clinical-summary .risk-low { display:inline-block; padding:4px 8px; border-radius:12px; font-size:11px; font-weight:800; }
