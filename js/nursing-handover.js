@@ -15,6 +15,8 @@ let historyHandovers = [];
 let historyEvents = [];
 let historyPatientLabels = new Map();
 const admissionsById = new Map();
+const patientProgressByAdmission = new Map();
+let wardHandoverProgress = null;
 
 function localDateString(date = new Date()) {
   const year = date.getFullYear();
@@ -229,6 +231,10 @@ function renderAdmissions(admissions) {
       const status = document.createElement("span");
       status.className = "handover-patient-status";
       status.textContent = admission.status || "Admitted";
+      const progress = patientProgressByAdmission.get(String(admission.id));
+      const handoverProgress = document.createElement("span");
+      handoverProgress.className = `handover-patient-status ${progress?.acknowledged ? "is-acknowledged" : "is-pending"}`;
+      handoverProgress.textContent = progress?.label || "No handover saved yet";
       const select = document.createElement("button");
       select.type = "button";
       select.className = "handover-select-patient";
@@ -236,16 +242,87 @@ function renderAdmissions(admissions) {
       select.textContent = selectedAdmission?.id === admission.id ? "Selected" : "Select patient";
       select.setAttribute("aria-pressed", String(selectedAdmission?.id === admission.id));
       card.classList.toggle("is-selected", selectedAdmission?.id === admission.id);
-      card.append(heading, details, status, select);
+      card.append(heading, details, status, handoverProgress, select);
       container.appendChild(card);
     });
   });
   renderSelectedPatient();
 }
 
+async function loadTodayHandoverProgress(hospitalId, wardId) {
+  patientProgressByAdmission.clear();
+  wardHandoverProgress = null;
+  const target = document.getElementById("handover-ward-progress");
+  if (!target) return;
+  if (!wardId) {
+    emptyMessage(target, "No scheduled ward assignment is available today.");
+    return;
+  }
+  const { data: handovers, error } = await supabase.from("nursing_handovers")
+    .select("id,status,created_at")
+    .eq("hospital_id", hospitalId)
+    .eq("ward_id", wardId)
+    .eq("handover_date", today)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  const ids = (handovers || []).map(item => item.id);
+  if (!ids.length) {
+    emptyMessage(target, "No common ward handover has been saved today.");
+    renderAdmissions(Array.from(admissionsById.values()));
+    return;
+  }
+  const [patientRows, wardRows, acknowledgements, events] = await Promise.all([
+    supabase.from("nursing_handover_patients").select("id,handover_id,admission_id").in("handover_id", ids),
+    supabase.from("nursing_handover_ward").select("handover_id,status").in("handover_id", ids),
+    supabase.from("nursing_handover_acknowledgements").select("handover_id,scope_type,handover_patient_id").in("handover_id", ids),
+    supabase.from("nursing_handover_events").select("id,handover_id,target_id,event_type,event_data").in("handover_id", ids)
+  ]);
+  if (patientRows.error) throw patientRows.error;
+  if (wardRows.error) throw wardRows.error;
+  if (acknowledgements.error) throw acknowledgements.error;
+  if (events.error) throw events.error;
+  const handoverById = new Map(handovers.map(item => [item.id,item]));
+  const patientAckIds = new Set((acknowledgements.data || []).filter(item => item.scope_type === "patient").map(item => item.handover_patient_id));
+  const clarificationRequests = (events.data || []).filter(item => item.event_type === "clarification_requested");
+  const clarificationReplies = (events.data || []).filter(item => item.event_type === "clarification_response");
+  const responded = new Set(clarificationReplies.map(item => item.event_data?.reply_to).filter(Boolean));
+  const pendingTargets = new Set(clarificationRequests.filter(item => !responded.has(item.id)).map(item => item.target_id));
+  const orderedPatientRows = [...(patientRows.data || [])].sort((a,b) =>
+    new Date(handoverById.get(b.handover_id)?.created_at || 0) - new Date(handoverById.get(a.handover_id)?.created_at || 0)
+  );
+  orderedPatientRows.forEach(item => {
+    if (patientProgressByAdmission.has(String(item.admission_id))) return;
+    const parent = handoverById.get(item.handover_id);
+    const acknowledged = patientAckIds.has(item.id);
+    patientProgressByAdmission.set(String(item.admission_id), {
+      acknowledged,
+      label: pendingTargets.has(item.id) ? "Clarification pending" : acknowledged ? "Acknowledged" : parent?.status === "draft" ? "Draft saved" : "Awaiting acknowledgement"
+    });
+  });
+  const wardAckIds = new Set((acknowledgements.data || []).filter(item => item.scope_type === "ward").map(item => item.handover_id));
+  const latestWard = (wardRows.data || []).sort((a,b) =>
+    new Date(handoverById.get(b.handover_id)?.created_at || 0) - new Date(handoverById.get(a.handover_id)?.created_at || 0)
+  )[0];
+  if (latestWard) {
+    const parent = handoverById.get(latestWard.handover_id);
+    wardHandoverProgress = wardAckIds.has(latestWard.handover_id)
+      ? "Common ward handover acknowledged."
+      : parent?.status === "draft"
+        ? "Common ward handover saved as draft; awaiting submission."
+        : "Common ward handover is awaiting acknowledgement.";
+    emptyMessage(target, wardHandoverProgress);
+  } else {
+    emptyMessage(target, "No common ward handover has been saved today.");
+  }
+  renderAdmissions(Array.from(admissionsById.values()));
+}
+
 async function loadAssignedWardAdmissions(hospitalId, wardId, duty) {
   if (!duty || duty.status !== "scheduled" || !wardId || duty.ward_id !== wardId) {
+    patientProgressByAdmission.clear();
     renderAdmissions([]);
+    const target = document.getElementById("handover-ward-progress");
+    if (target) emptyMessage(target, "No scheduled ward assignment is available today.");
     return [];
   }
   const { data, error } = await supabase.from("admissions")
@@ -253,6 +330,7 @@ async function loadAssignedWardAdmissions(hospitalId, wardId, duty) {
     .eq("hospital_id", hospitalId).eq("ward_id", wardId).is("discharge_date", null).order("bed_number");
   if (error) throw error;
   renderAdmissions(data || []);
+  await loadTodayHandoverProgress(hospitalId, wardId);
   return data || [];
 }
 
