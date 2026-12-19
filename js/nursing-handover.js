@@ -282,7 +282,7 @@ function updateDueCountdown(element) {
   const days = Math.floor(totalMinutes / 1440);
   const hours = Math.floor((totalMinutes % 1440) / 60);
   const minutes = totalMinutes % 60;
-  if (remaining <= 30 * 60000) element.classList.add("is-due-soon");
+  if (remaining <= 72 * 60 * 60 * 1000) element.classList.add("is-due-soon");
   element.textContent = `Time remaining · ${days ? `${days}d ` : ""}${hours}h ${minutes}m`;
 }
 
@@ -306,6 +306,23 @@ function attachDueCountdown(control) {
   refresh();
 }
 
+function toLocalDateTimeValue(date = new Date()) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0,16);
+}
+
+function attachAutoTimestamp(control) {
+  if (control.dataset.autoNowAttached === "true") return;
+  control.addEventListener("focus", () => {
+    if (!control.value) {
+      control.value = toLocalDateTimeValue();
+      control.dispatchEvent(new Event("input", { bubbles: true }));
+      control.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  });
+  control.dataset.autoNowAttached = "true";
+}
+
 function prepareClinicalFields() {
   const titles = [
     "SBAR Handover", "Medication Handover", "IV Fluids & Infusions",
@@ -327,7 +344,7 @@ function prepareClinicalFields() {
       control.dataset.handoverField = control.dataset.handoverField || slugify(labelText);
       control.disabled = false;
       control = attachClinicalSuggestions(control, section, control.dataset.handoverField);
-      if (dueCountdownFields.has(control.dataset.handoverField)) attachDueCountdown(control);
+      if (dueCountdownFields.has(control.dataset.handoverField)) attachDueCountdown(control);\n      if (control.dataset.autoNow === "true") attachAutoTimestamp(control);
       if (control.dataset.handoverField === "risk_category") {
         control.addEventListener("change",() => updateMedicationRiskColor(control));
         updateMedicationRiskColor(control);
