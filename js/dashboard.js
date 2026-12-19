@@ -572,6 +572,8 @@ function configureAccountManagement(role) {
 
   if (role === "super_admin") {
     hospitalAdminForm.hidden = false;
+    const adminAccountsPanel = document.getElementById("hospital-admin-accounts-panel");
+    if (adminAccountsPanel) adminAccountsPanel.hidden = false;
     loadHospitalAdminAccounts();
   }
 
