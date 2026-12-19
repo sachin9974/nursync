@@ -13,6 +13,7 @@
   color: white;
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
 }
 
 .sidebar-brand {
@@ -172,6 +173,214 @@
   font-size: 13px;
 }
 
+/* DASHBOARD MODULE CARDS */
+
+.dashboard-module-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.dashboard-module-card {
+  display: block;
+  min-width: 0;
+  padding: 21px;
+  color: #24364B;
+  background: #FFFFFF;
+  border: 1px solid #E2EBF5;
+  border-radius: 12px;
+  text-decoration: none;
+  box-shadow: 0 3px 14px rgba(24, 56, 95, 0.05);
+  transition: 0.2s ease;
+}
+
+.dashboard-module-card:hover {
+  border-color: #2456A6;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(24, 56, 95, 0.09);
+}
+
+.dashboard-module-card h3 {
+  margin: 0 0 9px;
+  color: #18385F;
+  font-size: 17px;
+}
+
+.dashboard-module-card p {
+  margin: 0 0 15px;
+  color: #718096;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.dashboard-module-card span {
+  color: #2456A6;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.roster-module-link {
+  margin-top: 18px;
+}
+
+/* ACCOUNT MANAGEMENT */
+
+.account-management {
+  scroll-margin-top: 20px;
+}
+
+.section-description {
+  margin-bottom: 20px;
+}
+
+.account-form {
+  margin-top: 22px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #F8FBFF;
+}
+
+.account-form h3 {
+  color: var(--deep-navy);
+  font-size: 17px;
+}
+
+.account-form > p {
+  margin: 8px 0 18px;
+  line-height: 1.6;
+}
+
+.account-form label {
+  display: block;
+  margin: 15px 0 7px;
+  color: var(--deep-navy);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.account-form input,
+.account-form textarea {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #D5E2F0;
+  border-radius: 8px;
+  background: white;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.account-form input:focus,
+.account-form textarea:focus {
+  border-color: var(--royal-blue);
+  box-shadow: 0 0 0 3px rgba(36, 86, 166, 0.10);
+}
+
+.account-form textarea {
+  resize: vertical;
+}
+
+.account-form button,
+.secondary-button {
+  margin-top: 18px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  background: var(--royal-blue);
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-form button:hover,
+.secondary-button:hover {
+  background: var(--deep-navy);
+}
+
+.account-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.form-message {
+  margin-top: 15px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.form-message.success {
+  color: #16804A;
+}
+
+.form-message.error {
+  color: #C0392B;
+}
+
+.form-message.info {
+  color: var(--muted);
+}
+
+.supervisor-request-card {
+  margin-top: 15px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: white;
+}
+
+.supervisor-request-card h4 {
+  color: var(--deep-navy);
+  font-size: 16px;
+}
+
+.supervisor-request-card p {
+  margin-top: 9px;
+  overflow-wrap: anywhere;
+}
+
+.supervisor-request-card small {
+  display: block;
+  margin-top: 12px;
+  color: var(--muted);
+}
+
+.request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.request-actions button {
+  margin-top: 15px;
+}
+
+.request-actions .reject-button {
+  background: #B83232;
+}
+
+.request-actions .reject-button:hover {
+  background: #8F2020;
+}
+
+.page-footer {
+  margin-top: 35px;
+  padding: 20px 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* RESPONSIVE */
+
 @media (max-width: 900px) {
   .dashboard-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -223,6 +432,18 @@
   .dashboard-card {
     padding: 15px;
   }
+
+  .dashboard-module-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-module-card {
+    padding: 17px;
+  }
+
+  .account-form {
+    padding: 16px;
+  }
 }
 
 @media (max-width: 360px) {
@@ -230,64 +451,3 @@
     grid-template-columns: 1fr;
   }
 }
-
-/* DASHBOARD MODULE CARDS */
-
-.dashboard-module-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    margin-top: 20px;
-}
-
-.dashboard-module-card {
-    display: block;
-    min-width: 0;
-    padding: 21px;
-    color: #24364B;
-    background: #FFFFFF;
-    border: 1px solid #E2EBF5;
-    border-radius: 12px;
-    text-decoration: none;
-    box-shadow: 0 3px 14px rgba(24, 56, 95, 0.05);
-    transition: 0.2s ease;
-}
-
-.dashboard-module-card:hover {
-    border-color: #2456A6;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 18px rgba(24, 56, 95, 0.09);
-}
-
-.dashboard-module-card h3 {
-    margin: 0 0 9px;
-    color: #18385F;
-    font-size: 17px;
-}
-
-.dashboard-module-card p {
-    margin: 0 0 15px;
-    color: #718096;
-    font-size: 13px;
-    line-height: 1.6;
-}
-
-.dashboard-module-card span {
-    color: #2456A6;
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.roster-module-link {
-    margin-top: 18px;
-}
-
-@media (max-width: 650px) {
-    .dashboard-module-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .dashboard-module-card {
-        padding: 17px;
-    }
-  }
