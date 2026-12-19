@@ -106,3 +106,22 @@
 .handover-action-row button:disabled { border:1px solid #DCE4ED; background:#EEF2F6; color:#8795A5; cursor:not-allowed; }
 .handover-secondary-button { border:1px solid #2456A6; background:#FFFFFF; color:#2456A6; cursor:pointer; }
 @media(max-width:600px) { .handover-action-row { display:grid; grid-template-columns:1fr; } .handover-action-row button { width:100%; } }
+
+
+/* Handover history and audit trail */
+.handover-history-filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:14px; }
+.handover-history-filters label { display:block; min-width:0; color:#36516F; font-size:12px; font-weight:700; }
+.handover-history-filters input,.handover-history-filters select { display:block; width:100%; min-width:0; margin-top:7px; padding:10px; border:1px solid #DCE9F7; border-radius:7px; background:#F5F8FC; color:#647A91; font-family:inherit; font-size:12px; }
+.handover-history-filters input:disabled,.handover-history-filters select:disabled { opacity:1; }
+.handover-history-list,.handover-audit-list { display:grid; gap:10px; }
+.handover-history-record { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:center; padding:13px; border:1px solid #E3EDF7; border-radius:9px; background:#F8FBFF; }
+.handover-history-record strong { display:block; color:#18385F; font-size:13px; overflow-wrap:anywhere; }
+.handover-history-record small { display:block; margin-top:5px; color:#647A91; font-size:11px; line-height:1.5; }
+.handover-history-record .handover-status-label { justify-self:end; }
+.handover-audit-event { position:relative; display:grid; grid-template-columns:12px minmax(0,1fr); gap:10px; padding:3px 0 13px; }
+.handover-audit-event::before { content:""; width:8px; height:8px; margin-top:5px; border-radius:50%; background:#2456A6; box-shadow:0 0 0 4px #EAF3FF; }
+.handover-audit-event strong { display:block; color:#18385F; font-size:12px; }
+.handover-audit-event p { margin-top:4px; color:#647A91; font-size:11px; line-height:1.5; }
+.handover-history-filters :focus-visible,.handover-action-row button:focus-visible { outline:3px solid #A9D4F5; outline-offset:2px; }
+@media(max-width:850px) { .handover-history-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) { .handover-history-filters { grid-template-columns:1fr; } .handover-history-record { grid-template-columns:1fr; } .handover-history-record .handover-status-label { justify-self:start; } }
