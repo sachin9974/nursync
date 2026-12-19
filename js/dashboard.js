@@ -291,8 +291,8 @@ async function loadSuperAdminHospitalOverview() {
   try {
     const hospitalId = currentProfile.hospital_id;
     const [hospitalResult, patientResult, staffResult, departmentResult] = await Promise.all([
-      supabase.from("hospitals").select("*").eq("id", hospitalId).maybeSingle(),
-      supabase.from("patients").select("id, department_id", { count: "exact" }).eq("hospital_id", hospitalId).limit(10000),
+      supabase.from("hospitals").select("hospital_name, address, phone").eq("id", hospitalId).maybeSingle(),
+      supabase.from("patients").select("id", { count: "exact", head: true }).eq("hospital_id", hospitalId),
       supabase.from("nursing_staff").select("id", { count: "exact", head: true }).eq("hospital_id", hospitalId),
       supabase.from("departments").select("id, name").eq("hospital_id", hospitalId).order("name")
     ]);
@@ -302,18 +302,24 @@ async function loadSuperAdminHospitalOverview() {
     if (departmentResult.error) throw departmentResult.error;
 
     const hospital = hospitalResult.data;
-    const possibleNames = ["hospital_name", "name", "institution_name", "title"];
-    const hospitalName = hospital && possibleNames.map(key => hospital[key]).find(value => typeof value === "string" && value.trim())
-      || "Assigned Hospital";
-    const detail = document.createElement("p");
-    detail.textContent = hospitalName;
-    detail.style.fontWeight = "700";
-    detail.style.color = "#18385F";
-    hospitalCard.replaceChildren(detail);
+    const name = document.createElement("p");
+    name.textContent = hospital?.hospital_name || "Assigned Hospital";
+    name.style.fontWeight = "700";
+    name.style.color = "#18385F";
+    hospitalCard.replaceChildren(name);
+    if (hospital?.address) {
+      const address = document.createElement("p");
+      address.textContent = hospital.address;
+      hospitalCard.appendChild(address);
+    }
+    if (hospital?.phone) {
+      const phone = document.createElement("p");
+      phone.textContent = "Phone: " + hospital.phone;
+      hospitalCard.appendChild(phone);
+    }
 
-    const patientError = patientResult.error;
     const metrics = [
-      ["Patient Records", patientError ? "Unavailable" : (patientResult.count ?? patientResult.data?.length ?? 0), "Records in the assigned hospital"],
+      ["Patient Records", patientResult.error ? "Restricted" : (patientResult.count ?? 0), "Assigned hospital patient records"],
       ["Nursing Staff", staffResult.count ?? 0, "Registered nursing staff records"],
       ["Departments", departmentResult.data?.length ?? 0, "Registered departments"]
     ];
@@ -335,31 +341,17 @@ async function loadSuperAdminHospitalOverview() {
     heading.style.margin = "22px 0 12px";
     breakdown.appendChild(heading);
 
-    if (patientError) {
-      const note = document.createElement("p");
-      note.textContent = "Patient counts cannot be displayed until read-only access is configured for this role.";
-      breakdown.appendChild(note);
-      message.textContent = "Hospital and staff data loaded. Patient data access is currently restricted.";
+    const note = document.createElement("p");
+    if (patientResult.error) {
+      note.textContent = "Patient totals are restricted by the current database read policy. A Super Admin read-only policy is required.";
+      message.textContent = "Hospital, staff and department data loaded. Patient totals are restricted.";
       message.className = "form-message info";
     } else {
-      const patientRows = patientResult.data || [];
-      const departments = departmentResult.data || [];
-      const list = document.createElement("div");
-      departments.forEach(department => {
-        const count = patientRows.filter(patient => patient.department_id === department.id).length;
-        const row = document.createElement("p");
-        row.textContent = (department.name || "Unnamed Department") + ": " + count;
-        list.appendChild(row);
-      });
-      if (!departments.length) {
-        const note = document.createElement("p");
-        note.textContent = "No departments are registered for this hospital.";
-        list.appendChild(note);
-      }
-      breakdown.appendChild(list);
-      message.textContent = "Overview loaded from assigned-hospital records.";
-      message.className = "form-message success";
+      note.textContent = "Department-wise patient counts are not available yet: the current patients table has no department_id field linking a patient to a department.";
+      message.textContent = "Assigned-hospital overview loaded. Department-wise patient counts need a patient-to-department data link.";
+      message.className = "form-message info";
     }
+    breakdown.appendChild(note);
   } catch (error) {
     console.error("Super Admin hospital overview failed:", error);
     hospitalCard.textContent = "Unable to load assigned hospital details.";
