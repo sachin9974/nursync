@@ -29,7 +29,6 @@ function todayString() {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-
   return `${year}-${month}-${day}`;
 }
 
@@ -38,7 +37,6 @@ patientDob.max = todayString();
 function generatePatientNumber() {
   const date = todayString().replaceAll("-", "");
   const randomValues = crypto.getRandomValues(new Uint32Array(2));
-
   const randomPart = Array.from(
     randomValues,
     value => value.toString(36).toUpperCase()
@@ -54,21 +52,15 @@ function showFormMessage(message, type) {
 
 function formatDate(value) {
   if (!value) return "—";
-
   const date = new Date(`${value}T00:00:00`);
-
   if (Number.isNaN(date.getTime())) return "—";
-
   return date.toLocaleDateString("en-IN");
 }
 
 function formatTimestamp(value) {
   if (!value) return "—";
-
   const date = new Date(value);
-
   if (Number.isNaN(date.getTime())) return "—";
-
   return date.toLocaleDateString("en-IN");
 }
 
@@ -76,16 +68,13 @@ function renderPatients(searchTerm = "") {
   patientTableBody.replaceChildren();
 
   const term = searchTerm.trim().toLowerCase();
-
   const filteredPatients = allPatients.filter(patient => {
-    return (
-      patient.full_name.toLowerCase().includes(term) ||
-      patient.patient_number.toLowerCase().includes(term)
-    );
+    const name = (patient.full_name || "").toLowerCase();
+    const number = (patient.patient_number || "").toLowerCase();
+    return name.includes(term) || number.includes(term);
   });
 
   patientCount.textContent = allPatients.length;
-
   emptyMessage.hidden = filteredPatients.length !== 0;
 
   if (filteredPatients.length === 0) {
@@ -97,7 +86,6 @@ function renderPatients(searchTerm = "") {
 
   filteredPatients.forEach(patient => {
     const row = document.createElement("tr");
-
     const values = [
       patient.patient_number,
       patient.full_name,
@@ -108,7 +96,7 @@ function renderPatients(searchTerm = "") {
 
     values.forEach(value => {
       const cell = document.createElement("td");
-      cell.textContent = value;
+      cell.textContent = value ?? "—";
       row.appendChild(cell);
     });
 
@@ -124,9 +112,7 @@ async function loadPatients() {
   try {
     const { data, error } = await supabase
       .from("patients")
-      .select(
-        "id, patient_number, full_name, date_of_birth, gender, created_at"
-      )
+      .select("id, patient_number, full_name, date_of_birth, gender, created_at")
       .eq("hospital_id", currentProfile.hospital_id)
       .order("created_at", { ascending: false })
       .limit(1000);
@@ -135,13 +121,11 @@ async function loadPatients() {
 
     allPatients = data || [];
     renderPatients(patientSearch.value);
-
   } catch (error) {
     console.error("Patient loading error:", error);
     errorMessage.textContent =
       "Unable to load patients. Please check your access and connection.";
     errorMessage.hidden = false;
-
   } finally {
     loadingMessage.hidden = true;
   }
@@ -158,33 +142,30 @@ async function protectPatientsPage() {
 
     const profile = await getProfile();
 
-    if (!profile) {
-      await logout();
-      window.location.replace("login.html");
-      return;
-    }
-
-    if (profile.role !== "super_admin") {
+    if (!profile || profile.role !== "hospital_admin") {
       await logout();
       window.location.replace("login.html");
       return;
     }
 
     if (!profile.hospital_id) {
-      throw new Error("Hospital account is not configured.");
+      throw new Error("Hospital Admin account has no hospital assigned.");
     }
 
     currentProfile = profile;
-
-    adminName.textContent = profile.full_name || "Super Admin";
-    adminRole.textContent = "Super Administrator";
+    adminName.textContent = profile.full_name || "Hospital Admin";
+    adminRole.textContent = "Hospital Administrator";
 
     await loadPatients();
-
   } catch (error) {
     console.error("Patient page authorization error:", error);
 
-    await logout().catch(() => {});
+    try {
+      await logout();
+    } catch (logoutError) {
+      console.error("Session cleanup failed:", logoutError);
+    }
+
     window.location.replace("login.html");
   }
 }
@@ -192,7 +173,10 @@ async function protectPatientsPage() {
 patientForm.addEventListener("submit", async event => {
   event.preventDefault();
 
-  if (!currentProfile) return;
+  if (!currentProfile || currentProfile.role !== "hospital_admin") {
+    showFormMessage("Only Hospital Admin can register patients.", "error");
+    return;
+  }
 
   const fullName = patientName.value.trim();
   const dob = patientDob.value || null;
@@ -217,7 +201,7 @@ patientForm.addEventListener("submit", async event => {
       patient_number: generatePatientNumber(),
       full_name: fullName,
       date_of_birth: dob,
-      gender: gender
+      gender
     };
 
     const { error } = await supabase
@@ -228,17 +212,13 @@ patientForm.addEventListener("submit", async event => {
 
     patientForm.reset();
     showFormMessage("Patient registered successfully.", "success");
-
     await loadPatients();
-
   } catch (error) {
     console.error("Patient registration error:", error);
-
     showFormMessage(
       "Patient registration failed. Please check your access and try again.",
       "error"
     );
-
   } finally {
     saveButton.disabled = false;
     saveButton.textContent = "Register Patient";
@@ -261,10 +241,8 @@ logoutButton.addEventListener("click", async () => {
   try {
     await logout();
     window.location.replace("login.html");
-
   } catch (error) {
     console.error("Logout error:", error);
-
     logoutButton.disabled = false;
     logoutButton.textContent = "Sign Out";
   }
