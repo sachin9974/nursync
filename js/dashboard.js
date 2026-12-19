@@ -288,13 +288,20 @@ function configureRoleDashboard(role) {
     ]);
 
     nav.querySelectorAll("a").forEach(link => {
-      link.hidden = !allowedLinks.has(link.textContent.trim());
+      const label = link.textContent.trim();
+      const destination = (link.getAttribute("href") || "").toLowerCase();
+      link.hidden = !allowedLinks.has(label) ||
+        destination.includes("duty_roster") ||
+        label.toLowerCase().includes("duty roster");
     });
 
-    // HR must not see operational modules such as the Duty Roster.
+    // Explicitly remove non-HR dashboard destinations from the rendered page.
     ["roster", "reports", "settings"].forEach(sectionId => {
       const section = document.getElementById(sectionId);
       if (section) section.hidden = true;
+    });
+    document.querySelectorAll('a[href*="duty_roster"], a[href*="duty-roster"]').forEach(link => {
+      link.hidden = true;
     });
 
     const summary = document.querySelector(".dashboard-cards");
