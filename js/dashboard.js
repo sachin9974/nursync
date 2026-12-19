@@ -155,7 +155,6 @@ async function protectDashboard() {
       });
     }
     configureRoleDashboard(profile.role);
-    if (profile.role === "super_admin") setupSuperAdminNavigation();
     if (profile.role === "hr_manager") {
       createHrDashboardOverview();
       loadHrDashboardOverview();
@@ -163,6 +162,7 @@ async function protectDashboard() {
     setupMobileSidebar();
 
     configureAccountManagement(profile.role);
+    if (profile.role === "super_admin") setupSuperAdminNavigation();
     configureStaffProfileReview(profile.role);
 
     if (profile.role === "staff_nurse") {
