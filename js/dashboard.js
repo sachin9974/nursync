@@ -21,7 +21,6 @@ const refreshRequestsButton = document.getElementById("refresh-requests");
 
 let currentProfile = null;
 
-// Supported role names
 const roleNames = {
   super_admin: "Super Administrator",
   hospital_admin: "Hospital Administrator",
@@ -41,7 +40,6 @@ function showMessage(element, message, type = "info") {
 
 function setFormLoading(form, loading, loadingText = "Processing...") {
   const button = form.querySelector('button[type="submit"]');
-
   if (!button) return;
 
   if (loading) {
@@ -67,16 +65,14 @@ async function invokeFunction(functionName, body) {
         const details = await error.context.json();
         message = details.error || details.message || message;
       } catch {
-        // Keep original error message.
+        // Keep original error.
       }
     }
 
     throw new Error(message);
   }
 
-  if (data?.error) {
-    throw new Error(data.error);
-  }
+  if (data?.error) throw new Error(data.error);
 
   return data;
 }
@@ -107,20 +103,15 @@ async function protectDashboard() {
 
     configureAccountManagement(profile.role);
 
-    console.log("Dashboard access verified:", profile);
-
-  
   } catch (error) {
     console.error("Dashboard verification error:", error);
 
-    // Clear invalid or unauthorized session
     try {
       await logout();
     } catch (logoutError) {
       console.error("Session cleanup failed:", logoutError);
     }
 
-    // Return user to login page
     window.location.replace("login.html");
   }
 }
@@ -153,37 +144,40 @@ function configureAccountManagement(role) {
   }
 }
 
-// SUPER ADMIN: INVITE HOSPITAL ADMIN
+// SUPER ADMIN: DIRECT CREATE HOSPITAL ADMIN
 hospitalAdminForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
+  if (currentProfile?.role !== "super_admin") return;
+
   showMessage(accountMessage, "");
-  setFormLoading(hospitalAdminForm, true, "Sending invitation...");
+  setFormLoading(hospitalAdminForm, true, "Creating account...");
 
   try {
     const fullName = document.getElementById("ha-full-name").value.trim();
     const email = document.getElementById("ha-email").value.trim();
-    const verificationReference =
-      document.getElementById("ha-verification").value.trim();
+    const password = document.getElementById("ha-password").value;
 
-    const result = await invokeFunction("provision-hospital-role", {
-      full_name: fullName,
-      email,
-      target_role: "hospital_admin",
-      verification_reference: verificationReference,
-      dry_run: true
-    });
+    const result = await invokeFunction(
+      "super-admin-manage-hospital-admin",
+      {
+        action: "create",
+        full_name: fullName,
+        email,
+        temporary_password: password
+      }
+    );
 
     showMessage(
       accountMessage,
-      result.message || "Hospital Admin invitation process completed.",
+      result.message || "Hospital Admin account created successfully.",
       "success"
     );
 
     hospitalAdminForm.reset();
 
   } catch (error) {
-    console.error("Hospital Admin invitation error:", error);
+    console.error("Hospital Admin creation error:", error);
     showMessage(accountMessage, error.message, "error");
   } finally {
     setFormLoading(hospitalAdminForm, false);
@@ -193,6 +187,8 @@ hospitalAdminForm.addEventListener("submit", async (event) => {
 // HOSPITAL ADMIN: INVITE NURSING SUPERINTENDENT
 superintendentForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+
+  if (currentProfile?.role !== "hospital_admin") return;
 
   showMessage(accountMessage, "");
   setFormLoading(superintendentForm, true, "Sending invitation...");
@@ -227,6 +223,8 @@ superintendentForm.addEventListener("submit", async (event) => {
 // NURSING SUPERINTENDENT: REQUEST SUPERVISOR ACCOUNT
 supervisorRequestForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+
+  if (currentProfile?.role !== "nursing_superintendent") return;
 
   showMessage(accountMessage, "");
   setFormLoading(supervisorRequestForm, true, "Submitting request...");
@@ -355,7 +353,7 @@ async function loadSupervisorRequests() {
   }
 }
 
-// HOSPITAL ADMIN: APPROVE OR REJECT REQUEST
+// HOSPITAL ADMIN: APPROVE OR REJECT SUPERVISOR REQUEST
 async function reviewSupervisorRequest(
   requestId,
   decision,
@@ -394,7 +392,11 @@ async function reviewSupervisorRequest(
   }
 }
 
-refreshRequestsButton.addEventListener("click", loadSupervisorRequests);
+refreshRequestsButton.addEventListener("click", () => {
+  if (currentProfile?.role === "hospital_admin") {
+    loadSupervisorRequests();
+  }
+});
 
 // LOGOUT
 logoutButton.addEventListener("click", async () => {
