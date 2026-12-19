@@ -213,3 +213,9 @@
 .handover-clinical-grid label.is-required input,
 .handover-clinical-grid label.is-required select,
 .handover-clinical-grid label.is-required textarea { border-color:#8BA9CC; }
+
+
+/* Required handover fields across every clinical section */
+.handover-form-grid label.is-required,.handover-medication-grid label.is-required,.handover-clinical-grid label.is-required{color:#18385F;}
+.handover-form-grid label.is-required textarea,.handover-medication-grid label.is-required input,.handover-medication-grid label.is-required select,.handover-medication-grid label.is-required textarea,.handover-clinical-grid label.is-required input,.handover-clinical-grid label.is-required select,.handover-clinical-grid label.is-required textarea{border-color:#8BA9CC;}
+.required-indicator{color:#B42318;font-weight:800;}
