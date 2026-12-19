@@ -31,12 +31,12 @@
       <div class="handover-section-heading">
         <div>
           <h2>My Handover Overview</h2>
-          <p>Live handover counts will appear here after the database workflow is connected.</p>
+          <p id="handover-data-status" role="status">Connecting to your authorized staff and duty records…</p>
         </div>
       </div>
       <div class="handover-stat-grid">
-        <article class="handover-stat-card"><span>Assigned Patients</span><strong>—</strong><small>Awaiting patient assignment integration</small></article>
-        <article class="handover-stat-card"><span>Received Handovers</span><strong>—</strong><small>Awaiting handover records</small></article>
+        <article class="handover-stat-card"><span>Today’s Ward</span><strong id="handover-today-ward">Loading…</strong><small>From your authorized duty assignment</small></article>
+        <article class="handover-stat-card"><span>Today’s Duty</span><strong id="handover-current-duty">Loading…</strong><small>From your personal duty roster</small></article>
         <article class="handover-stat-card is-warning"><span>Pending Acknowledgement</span><strong>—</strong><small>Awaiting acknowledgement workflow</small></article>
         <article class="handover-stat-card is-critical"><span>Critical Alerts</span><strong>—</strong><small>Awaiting clinical alert integration</small></article>
       </div>
@@ -52,7 +52,7 @@
       <div class="handover-section-heading">
         <div><h2>Prepare Handover</h2><p>Outgoing nurse prepares patient-wise SBAR and common ward information.</p></div>
       </div>
-      <div class="handover-notice" role="status"><strong>Patient assignment integration pending.</strong> Assigned patients will be loaded from the existing NurSync patient and duty assignment records. Patient details will not be entered manually here.</div>
+      <div class="handover-notice" id="handover-assignment-notice" role="status"><strong>Loading your authorized duty assignment…</strong></div>
       <section class="handover-panel">
         <h3>Patient Selection</h3>
         <div class="handover-empty-inline">No patient list loaded yet. This section will use the logged-in nurse's authorized ward and patient assignments.</div>
