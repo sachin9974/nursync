@@ -827,16 +827,29 @@ function setupAlertCreation() {
   });
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    if (!currentHandover?.id) throw new Error("Pehle patient handover ka draft save karein.");
+    let alertHandover = currentHandover;
+    if (!alertHandover?.id && staffContext && dutyContext?.ward_id) {
+      let lookup = supabase.from("nursing_handovers").select("id,status")
+        .eq("hospital_id",profileContext.hospital_id)
+        .eq("ward_id",dutyContext.ward_id)
+        .eq("handover_date",today)
+        .eq("outgoing_staff_id",staffContext.id)
+        .neq("status","cancelled");
+      lookup = dutyContext.shift_id ? lookup.eq("shift_id",dutyContext.shift_id) : lookup.is("shift_id",null);
+      const { data: existing, error: lookupError } = await lookup.limit(1).maybeSingle();
+      if (lookupError) throw lookupError;
+      alertHandover = existing || await ensureDraftHandover();
+    }
+    if (!alertHandover?.id) throw new Error("Aaj ki scheduled duty ka handover record nahi mila.");
     let childId = null;
     if (selectedAdmission) {
       const { data, error } = await supabase.from("nursing_handover_patients")
-        .select("id").eq("handover_id", currentHandover.id).eq("admission_id", selectedAdmission.id).maybeSingle();
+        .select("id").eq("handover_id", alertHandover.id).eq("admission_id", selectedAdmission.id).maybeSingle();
       if (error) throw error;
       childId = data?.id || null;
     }
     const { data, error } = await supabase.from("nursing_handover_alerts").insert({
-      handover_id: currentHandover.id,
+      handover_id: alertHandover.id,
       hospital_id: profileContext.hospital_id,
       handover_patient_id: childId,
       title: title.value.trim(),
@@ -846,7 +859,7 @@ function setupAlertCreation() {
       created_by: profileContext.id
     }).select("id").single();
     if (error) throw error;
-    const eventResult = await appendEvent(currentHandover.id, "clinical_alert_created", "alert", data.id, { severity: severity.value });
+    const eventResult = await appendEvent(alertHandover.id, "clinical_alert_created", "alert", data.id, { severity: severity.value });
     if (eventResult.error) console.error("Alert audit event could not be saved:", eventResult.error);
     form.reset();
     await loadDashboardSummary();
