@@ -280,6 +280,8 @@ Deno.serve(async (req) => {
 
     // 12. Trigger email worker only for real invitations
     let emailWorkerTriggered = false;
+    let emailSent = false;
+    let emailFailed = false;
 
     try {
       const workerResponse = await fetch(
@@ -290,12 +292,16 @@ Deno.serve(async (req) => {
             "Content-Type": "application/json",
             "x-worker-secret": workerSecret,
           },
-          body: JSON.stringify({}),
+          body: JSON.stringify({ hospital_id: invitation.hospital_id, invitation_id: invitation.invitation_id }),
         },
       );
 
+      const workerResult = await workerResponse.json().catch(() => ({}));
       emailWorkerTriggered = workerResponse.ok;
+      emailSent = workerResponse.ok && Number(workerResult.sent || 0) > 0 && Number(workerResult.failed || 0) === 0;
+      emailFailed = !workerResponse.ok || Number(workerResult.failed || 0) > 0;
     } catch (error) {
+      emailFailed = true;
       console.error(
         "Email worker trigger failed:",
         error,
@@ -311,7 +317,9 @@ Deno.serve(async (req) => {
       role: invitation.invited_role,
       invitation_type: invitation.invitation_type,
       email_worker_triggered: emailWorkerTriggered,
-      message: "Invitation created successfully",
+      email_sent: emailSent,
+      email_delivery_status: emailSent ? "sent" : emailFailed ? "failed" : "pending",
+      message: emailSent ? "Invitation created and email sent." : emailFailed ? "Invitation created, but email delivery failed. Verify the sender domain and retry." : "Invitation created; email remains queued.",
     });
 
   } catch (error) {
