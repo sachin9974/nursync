@@ -40,15 +40,6 @@ const clinicalSuggestions = {
   nutrition_diet_route: ["Oral — regular diet","Oral — modified texture","NPO","Nasogastric (NG) tube","PEG / gastrostomy","Jejunostomy tube","Parenteral nutrition","Other — document route"],
   mobility_assistance: ["Independent","Supervision required","One-person assistance","Two-person assistance","Transfer aid required","Bed-bound","On bed rest as prescribed","Other — document"],
   patient_isolation_precautions: ["Standard precautions","Contact precautions","Droplet precautions","Airborne precautions","Protective isolation","Combined precautions — specify","No additional isolation documented","Other — verify current order"],
-  transfusion_status: ["Not started","Running","Completed","Stopped","Reaction suspected","Reaction reported"],
-  blood_component: ["Packed Red Blood Cells (PRBC)","Whole Blood","Platelets","Fresh Frozen Plasma (FFP)","Cryoprecipitate","Other component — enter details"],
-  device_type: ["Peripheral IV cannula","Central venous catheter (CVC)","PICC line","Arterial line","Urinary catheter (Foley)","Ryle's / NG tube","PEG tube","Tracheostomy tube","Chest drain","Surgical drain","Other device — enter details"],
-  patency_condition: ["Patent","Not patent / blocked","Leaking","Redness / inflammation","Clean, dry and intact","Dislodged","Needs review"],
-  fall_risk: ["Low","Moderate","High","Not assessed — document reason"],
-  pressure_injury_risk: ["Low","Moderate","High","Not assessed — document reason"],
-  pending_investigations: ["CBC","RFT","LFT","Serum electrolytes","Blood glucose","Blood culture","Urine culture","ECG","Chest X-ray","Ultrasound","CT scan","MRI","Other — enter test name"],
-  priority: ["Critical","High","Medium","Low"],
-  completion_status_reason_pending: ["Pending","In progress","Completed","Partially completed","Deferred","Not done — document reason"]
 };
 
 function localDateString(date = new Date()) {
