@@ -151,12 +151,12 @@ hospitalAdminForm.addEventListener("submit", async (event) => {
       document.getElementById("ha-verification").value.trim();
 
     const result = await invokeFunction("provision-hospital-role", {
-      full_name: fullName,
-      email,
-      target_role: "hospital_admin",
-      verification_reference: verificationReference
-    });
-
+  full_name: fullName,
+  email,
+  target_role: "hospital_admin",
+  verification_reference: verificationReference,
+  dry_run: true
+});
     showMessage(
       accountMessage,
       result.message || "Hospital Admin invitation created successfully.",
