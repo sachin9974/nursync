@@ -189,7 +189,7 @@ Deno.serve(async (req: Request) => {
         emergency_contact_number: emergencyNumber,
         emergency_contact_relationship:
           emergencyRelationship || null,
-        onboarding_status: "profile_submitted",
+        onboarding_status: "submitted",
         profile_submitted_at: new Date().toISOString(),
       })
       .eq("id", staff.id)
@@ -207,7 +207,7 @@ Deno.serve(async (req: Request) => {
     return response({
       success: true,
       message: "Your profile has been submitted for HR verification.",
-      onboarding_status: "profile_submitted",
+      onboarding_status: "submitted",
     });
   } catch (error) {
     console.error("Staff onboarding submission error:", error);
