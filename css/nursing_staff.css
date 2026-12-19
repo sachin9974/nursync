@@ -690,3 +690,9 @@
     align-items: center;
   }
 }
+
+
+/* Keep role-filtered links hidden even when sidebar link styles set display. */
+.sidebar-nav a[hidden] {
+    display: none !important;
+}
