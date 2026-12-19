@@ -155,6 +155,7 @@ async function protectDashboard() {
       });
     }
     configureRoleDashboard(profile.role);
+    if (profile.role === "super_admin") setupSuperAdminNavigation();
     if (profile.role === "hr_manager") {
       createHrDashboardOverview();
       loadHrDashboardOverview();
@@ -271,6 +272,147 @@ async function loadHrDashboardOverview() {
     message.textContent = error.message || "Unable to load staff overview. Please refresh the dashboard.";
     message.className = "form-message error";
   }
+}
+
+// SUPER ADMIN: READ-ONLY VIEW OF THE SINGLE ASSIGNED HOSPITAL
+async function loadSuperAdminHospitalOverview() {
+  if (currentProfile?.role !== "super_admin" || !currentProfile.hospital_id) return;
+  const hospitalCard = document.getElementById("super-admin-hospital-card");
+  const cards = document.getElementById("super-admin-overview-cards");
+  const message = document.getElementById("super-admin-overview-message");
+  const breakdown = document.getElementById("super-admin-department-breakdown");
+  if (!hospitalCard || !cards || !message || !breakdown) return;
+
+  hospitalCard.textContent = "Loading assigned hospital...";
+  message.textContent = "Loading live records...";
+  cards.replaceChildren();
+  breakdown.replaceChildren();
+
+  try {
+    const hospitalId = currentProfile.hospital_id;
+    const [hospitalResult, patientResult, staffResult, departmentResult] = await Promise.all([
+      supabase.from("hospitals").select("*").eq("id", hospitalId).maybeSingle(),
+      supabase.from("patients").select("id, department_id", { count: "exact" }).eq("hospital_id", hospitalId).limit(10000),
+      supabase.from("nursing_staff").select("id", { count: "exact", head: true }).eq("hospital_id", hospitalId),
+      supabase.from("departments").select("id, name").eq("hospital_id", hospitalId).order("name")
+    ]);
+
+    if (hospitalResult.error) throw hospitalResult.error;
+    if (staffResult.error) throw staffResult.error;
+    if (departmentResult.error) throw departmentResult.error;
+
+    const hospital = hospitalResult.data;
+    const possibleNames = ["hospital_name", "name", "institution_name", "title"];
+    const hospitalName = hospital && possibleNames.map(key => hospital[key]).find(value => typeof value === "string" && value.trim())
+      || "Assigned Hospital";
+    const detail = document.createElement("p");
+    detail.textContent = hospitalName;
+    detail.style.fontWeight = "700";
+    detail.style.color = "#18385F";
+    hospitalCard.replaceChildren(detail);
+
+    const patientError = patientResult.error;
+    const metrics = [
+      ["Patient Records", patientError ? "Unavailable" : (patientResult.count ?? patientResult.data?.length ?? 0), "Records in the assigned hospital"],
+      ["Nursing Staff", staffResult.count ?? 0, "Registered nursing staff records"],
+      ["Departments", departmentResult.data?.length ?? 0, "Registered departments"]
+    ];
+    metrics.forEach(([label, value, note]) => {
+      const card = document.createElement("article");
+      card.className = "dashboard-card";
+      const title = document.createElement("span");
+      title.textContent = label;
+      const number = document.createElement("h3");
+      number.textContent = String(value);
+      const description = document.createElement("p");
+      description.textContent = note;
+      card.append(title, number, description);
+      cards.appendChild(card);
+    });
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Department-wise Patient Records";
+    heading.style.margin = "22px 0 12px";
+    breakdown.appendChild(heading);
+
+    if (patientError) {
+      const note = document.createElement("p");
+      note.textContent = "Patient counts cannot be displayed until read-only access is configured for this role.";
+      breakdown.appendChild(note);
+      message.textContent = "Hospital and staff data loaded. Patient data access is currently restricted.";
+      message.className = "form-message info";
+    } else {
+      const patientRows = patientResult.data || [];
+      const departments = departmentResult.data || [];
+      const list = document.createElement("div");
+      departments.forEach(department => {
+        const count = patientRows.filter(patient => patient.department_id === department.id).length;
+        const row = document.createElement("p");
+        row.textContent = (department.name || "Unnamed Department") + ": " + count;
+        list.appendChild(row);
+      });
+      if (!departments.length) {
+        const note = document.createElement("p");
+        note.textContent = "No departments are registered for this hospital.";
+        list.appendChild(note);
+      }
+      breakdown.appendChild(list);
+      message.textContent = "Overview loaded from assigned-hospital records.";
+      message.className = "form-message success";
+    }
+  } catch (error) {
+    console.error("Super Admin hospital overview failed:", error);
+    hospitalCard.textContent = "Unable to load assigned hospital details.";
+    message.textContent = error.message || "Unable to load the hospital overview.";
+    message.className = "form-message error";
+  }
+}
+
+function setupSuperAdminNavigation() {
+  if (currentProfile?.role !== "super_admin") return;
+  const nav = document.getElementById("main-sidebar-nav");
+  const welcome = document.querySelector(".welcome-section");
+  const mainSections = [
+    welcome,
+    document.querySelector(".dashboard-cards"),
+    ...document.querySelectorAll(".dashboard-content"),
+    document.getElementById("hospitals"),
+    document.getElementById("hospital-overview")
+  ].filter(Boolean);
+  const showSection = (target) => {
+    mainSections.forEach(section => { section.hidden = true; });
+    const selected = target === "dashboard" ? null : document.getElementById(target);
+    if (selected) selected.hidden = false;
+    if (target === "dashboard" && welcome) {
+      welcome.hidden = false;
+      const summary = document.querySelector(".dashboard-cards");
+      if (summary) summary.hidden = false;
+    }
+    nav?.querySelectorAll("a").forEach(link => {
+      const hash = link.getAttribute("href")?.split("#")[1] || "";
+      link.classList.toggle("active", target === "dashboard" ? (!hash && link.textContent.trim() === "Dashboard") : hash === target);
+    });
+    if (target === "hospitals" || target === "hospital-overview") loadSuperAdminHospitalOverview();
+  };
+  nav?.querySelectorAll("a").forEach(link => {
+    const href = link.getAttribute("href") || "";
+    if (href.startsWith("dashboard.html#")) {
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        const target = href.split("#")[1];
+        history.replaceState(null, "", "#" + target);
+        showSection(target);
+      });
+    } else if (href === "dashboard.html") {
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        history.replaceState(null, "", "dashboard.html");
+        showSection("dashboard");
+      });
+    }
+  });
+  const initial = window.location.hash.slice(1);
+  showSection(["hospitals","hospital-overview","reports","settings","account-management"].includes(initial) ? initial : "dashboard");
 }
 
 // ROLE-SPECIFIC DASHBOARD MENU AND HOME VIEW
