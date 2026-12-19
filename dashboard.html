@@ -415,6 +415,21 @@
             </a>
         </section>
 
+        <!-- SUPER ADMIN: ASSIGNED HOSPITAL ONLY -->
+        <section class="dashboard-content super-admin-section" id="hospitals" hidden>
+            <h2>Assigned Hospital</h2>
+            <p class="section-description">Only the hospital linked to your Super Admin account is shown here.</p>
+            <div id="super-admin-hospital-card"><p>Loading assigned hospital...</p></div>
+        </section>
+
+        <section class="dashboard-content super-admin-section" id="hospital-overview" hidden>
+            <h2>Hospital Overview</h2>
+            <p class="section-description">Live, read-only summary from the assigned hospital's records.</p>
+            <div class="dashboard-cards super-admin-overview-cards" id="super-admin-overview-cards"></div>
+            <p id="super-admin-overview-message" class="form-message" role="status" aria-live="polite"></p>
+            <div id="super-admin-department-breakdown"></div>
+        </section>
+
         <section class="dashboard-content" id="reports">
             <h2>Reports</h2>
             <p>
