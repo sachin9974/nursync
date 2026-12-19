@@ -454,17 +454,19 @@ async function loadIncomingHandover(handoverId) {
     .select("id,hospital_id,ward_id,handover_date,status,outgoing_staff_id")
     .eq("id", handoverId).single();
   if (error) throw error;
-  const [patients, ward, acknowledgements] = await Promise.all([
+  const [patients, ward, acknowledgements, events] = await Promise.all([
     supabase.from("nursing_handover_patients").select("id,admission_id,patient_snapshot,clinical_data,status").eq("handover_id", handoverId),
     supabase.from("nursing_handover_ward").select("id,ward_data,status").eq("handover_id", handoverId).maybeSingle(),
-    supabase.from("nursing_handover_acknowledgements").select("id,scope_type,handover_patient_id").eq("handover_id", handoverId)
+    supabase.from("nursing_handover_acknowledgements").select("id,scope_type,handover_patient_id").eq("handover_id", handoverId),
+    supabase.from("nursing_handover_events").select("id,target_id,event_type,event_data,created_at,actor_id").eq("handover_id", handoverId).order("created_at", { ascending: true })
   ]);
   if (patients.error) throw patients.error;
   if (ward.error) throw ward.error;
   if (acknowledgements.error) throw acknowledgements.error;
+  if (events.error) throw events.error;
   selectedIncomingHandover = handover;
   incomingPatients = patients.data || [];
-  renderIncomingReview(ward.data, acknowledgements.data || []);
+  renderIncomingReview(ward.data, acknowledgements.data || [], events.data || []);
 }
 
 function renderClinicalData(target, data) {
@@ -503,7 +505,7 @@ function renderClinicalData(target, data) {
   });
 }
 
-function renderIncomingReview(wardRecord, acknowledgements) {
+function renderIncomingReview(wardRecord, acknowledgements, events = []) {
   let panel = document.getElementById("handover-live-incoming-review");
   if (!panel) {
     panel = document.createElement("section");
@@ -522,6 +524,18 @@ function renderIncomingReview(wardRecord, acknowledgements) {
     addText(info, "strong", "", snapshot.patient_name || "Patient");
     addText(info, "small", "", `Patient ID: ${snapshot.patient_number || "—"} · Bed: ${snapshot.bed_number || "—"}`);
     renderClinicalData(info, record.clinical_data);
+    card.appendChild(info);
+    const patientEvents = events.filter(item => item.target_id === record.id);
+    const clarificationRequests = patientEvents.filter(item => item.event_type === "clarification_requested");
+    const clarificationReplies = patientEvents.filter(item => item.event_type === "clarification_response");
+    const pendingClarifications = clarificationRequests.filter(request =>
+      !clarificationReplies.some(reply => reply.event_data?.reply_to === request.id)
+    );
+    clarificationRequests.forEach(request => {
+      addText(card, "p", "handover-clarification-note", `Clarification requested: ${request.event_data?.message || "Details requested"}`);
+      const reply = clarificationReplies.find(item => item.event_data?.reply_to === request.id);
+      if (reply) addText(card, "p", "handover-clarification-reply", `Outgoing nurse reply: ${reply.event_data?.message || "Reply recorded"}`);
+    });
     card.appendChild(info);
     if (acknowledgedIds.has(record.id)) {
       addText(card, "span", "handover-status-label status-pending", "Acknowledged");
@@ -556,6 +570,7 @@ function renderIncomingReview(wardRecord, acknowledgements) {
         }
         const result = await appendEvent(selectedIncomingHandover.id, "clarification_requested", "patient", record.id, { message: clarification.value.trim() });
         if (result.error) throw result.error;
+        await loadIncomingHandover(selectedIncomingHandover.id);
         alert("Clarification request recorded.");
       });
       const readBack = document.createElement("textarea");
@@ -567,6 +582,10 @@ function renderIncomingReview(wardRecord, acknowledgements) {
       ack.className = "handover-primary-button";
       ack.textContent = "Acknowledge This Patient";
       ack.addEventListener("click", async () => {
+        if (pendingClarifications.length) {
+          alert("Pehle outgoing nurse se pending clarification ka reply lein.");
+          return;
+        }
         if (Array.from(checklist.querySelectorAll("input")).some(input => !input.checked) || !readBack.value.trim()) {
           alert("Sabhi review checks complete karein aur read-back likhein.");
           return;
@@ -574,6 +593,10 @@ function renderIncomingReview(wardRecord, acknowledgements) {
         await createAcknowledgement("patient", record.id, readBack.value.trim());
         await loadIncomingHandover(selectedIncomingHandover.id);
       });
+      if (pendingClarifications.length) {
+        addText(card, "span", "handover-status-label status-pending", "Clarification reply pending — acknowledgement locked");
+      }
+      ack.disabled = pendingClarifications.length > 0;
       card.append(checklist, clarification, requestClarification, readBack, ack);
     }
     panel.appendChild(card);
@@ -674,6 +697,9 @@ function renderHandoverHistory() {
   });
   const visibleIds = new Set(visible.map(item => item.id));
   const visibleEvents = historyEvents.filter(event => visibleIds.has(event.handover_id));
+  const answeredClarifications = new Set(visibleEvents
+    .filter(event => event.event_type === "clarification_response")
+    .map(event => event.event_data?.reply_to).filter(Boolean));
   audit.replaceChildren();
   if (!visibleEvents.length) emptyMessage(audit, "No audit events match these handover records.");
   visibleEvents.forEach(event => {
@@ -681,10 +707,10 @@ function renderHandoverHistory() {
     row.className = "handover-audit-event";
     const body = document.createElement("div");
     addText(body, "strong", "", event.event_type.replaceAll("_", " "));
-    addText(body, "p", "", `${new Date(event.created_at).toLocaleString()} · Actor: ${event.actor_id}`);
+    addText(body, "p", "", `${new Date(event.created_at).toLocaleString()} · Actor: ${event.actor_id} · Scope: ${event.scope_type || "handover"}${event.target_id ? ` · Target: ${event.target_id}` : ""}`);
     if (event.event_data?.message) addText(body, "p", "", event.event_data.message);
     const parentHandover = historyHandovers.find(item => item.id === event.handover_id);
-    if (event.event_type === "clarification_requested" && parentHandover?.outgoing_staff_id === staffContext.id) {
+    if (event.event_type === "clarification_requested" && !answeredClarifications.has(event.id) && parentHandover?.outgoing_staff_id === staffContext.id) {
       const reply = document.createElement("textarea");
       reply.rows = 2;
       reply.placeholder = "Reply to this clarification request";
