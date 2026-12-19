@@ -87,6 +87,12 @@ function getSection(title) {
     .find(section => section.querySelector("h3")?.textContent.trim() === title);
 }
 
+function updateMedicationRiskColor(control) {
+  if (!control || control.dataset.handoverField !== "risk_category") return;
+  control.classList.remove("risk-value-high","risk-value-medium","risk-value-low");
+  if (["high","medium","low"].includes(control.value)) control.classList.add(`risk-value-${control.value}`);
+}
+
 function prepareClinicalFields() {
   const titles = [
     "SBAR Handover", "Medication Handover", "IV Fluids & Infusions",
@@ -106,6 +112,10 @@ function prepareClinicalFields() {
         .find(Boolean) || label.textContent.trim();
       control.dataset.handoverField = slugify(labelText);
       control.disabled = false;
+      if (control.dataset.handoverField === "risk_category") {
+        control.addEventListener("change",() => updateMedicationRiskColor(control));
+        updateMedicationRiskColor(control);
+      }
     });
   });
 
@@ -160,6 +170,7 @@ function fillSectionData(title, values = {}) {
     if (!(key in values)) return;
     if (control.type === "checkbox") control.checked = Boolean(values[key]);
     else control.value = values[key] ?? "";
+    updateMedicationRiskColor(control);
   });
 }
 
