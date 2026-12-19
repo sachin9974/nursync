@@ -922,22 +922,28 @@ async function initialize() {
             ...(profile.role === "staff_nurse" ? [] : [loadDepartments(), loadWards()])
         ]);
 
-        if (profile.role === "staff_nurse" && staffList[0]?.ward_id) {
-            const { data, error } = await supabase
-                .from("wards")
-                .select("id, ward_name, department_id")
-                .eq("hospital_id", profile.hospital_id)
-                .eq("id", staffList[0].ward_id)
-                .maybeSingle();
-            if (error) throw error;
-            wards = data ? [data] : [];
-        }
-
         if (profile.role !== "staff_nurse") populateFilters();
 
         visibleDates = getVisibleDates();
 
         await loadRosterRecords();
+
+        if (profile.role === "staff_nurse") {
+            const wardIds = [...new Set([
+                staffList[0]?.ward_id,
+                ...rosterRecords.map(record => record.ward_id)
+            ].filter(Boolean))];
+
+            if (wardIds.length) {
+                const { data, error } = await supabase
+                    .from("wards")
+                    .select("id, ward_name, department_id")
+                    .eq("hospital_id", profile.hospital_id)
+                    .in("id", wardIds);
+                if (error) throw error;
+                wards = data || [];
+            }
+        }
 
         renderRoster();
 
