@@ -325,7 +325,7 @@ function attachAutoTimestamp(control) {
 
 function prepareClinicalFields() {
   const titles = [
-    "SBAR Handover", "Medication Handover", "IV Fluids & Infusions",
+    "Vitals & Nursing Assessment", "SBAR Handover", "Medication Handover", "IV Fluids & Infusions",
     "Blood Transfusion", "Lines, Tubes & Drains",
     "Patient Safety, Investigations & Events", "Pending Nursing Tasks",
     "Common Ward Handover"
@@ -660,6 +660,7 @@ async function savePatientHandover() {
     verification_required: "Verify medicine name, strength and formulation against current prescription/MAR."
   } : null;
   const clinicalData = {
+    vitals_assessment: collectSectionData("Vitals & Nursing Assessment"),
     sbar: sbarData,
     medication: medicationData,
     iv_fluids: collectSectionData("IV Fluids & Infusions"),
@@ -825,6 +826,7 @@ async function loadIncomingHandover(handoverId) {
 
 function renderClinicalData(target, data) {
   const sectionLabels = {
+    vitals_assessment: "Vitals & Nursing Assessment",
     sbar: "SBAR",
     medication: "Medication Handover",
     iv_fluids: "IV Fluids & Infusions",
@@ -1502,6 +1504,7 @@ async function loadPatientDraft() {
     .maybeSingle();
   if (error) throw error;
   const values = data?.clinical_data || {};
+  fillSectionData("Vitals & Nursing Assessment", values.vitals_assessment || {});
   fillSectionData("SBAR Handover", values.sbar || {});
   fillSectionData("Medication Handover", values.medication || {});
   updateMedicineCatalogInfo();
