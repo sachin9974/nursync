@@ -19,6 +19,20 @@ const requestsList = document.getElementById("supervisor-requests-list");
 const requestsMessage = document.getElementById("requests-message");
 const refreshRequestsButton = document.getElementById("refresh-requests");
 
+// STAFF NURSE ONBOARDING ELEMENTS
+const staffOnboardingPanel = document.getElementById("staff-onboarding");
+const onboardingLoading = document.getElementById("onboarding-loading");
+const onboardingError = document.getElementById("onboarding-error");
+const onboardingDetails = document.getElementById("onboarding-details");
+const onboardingTempId = document.getElementById("onboarding-temp-id");
+const onboardingPermanentId = document.getElementById("onboarding-permanent-id");
+const onboardingStatus = document.getElementById("onboarding-status");
+const onboardingProfileStatus = document.getElementById("onboarding-profile-status");
+const onboardingDocumentCount = document.getElementById("onboarding-document-count");
+const onboardingDocumentList = document.getElementById("onboarding-document-list");
+const onboardingHrStatus = document.getElementById("onboarding-hr-status");
+const onboardingRejectionReason = document.getElementById("onboarding-rejection-reason");
+
 let currentProfile = null;
 let nsInvitationPanel = null;
 let nsInvitationList = null;
@@ -106,6 +120,11 @@ async function protectDashboard() {
     adminRole.textContent = roleNames[profile.role];
 
     configureAccountManagement(profile.role);
+
+    // STAFF NURSE: LOAD OWN ONBOARDING DETAILS ONLY
+    if (profile.role === "staff_nurse") {
+      await loadStaffOnboarding();
+    }
 
   } catch (error) {
     console.error("Dashboard verification error:", error);
@@ -199,7 +218,6 @@ async function loadNsInvitations() {
   if (!nsInvitationList) return;
 
   nsInvitationList.replaceChildren();
-
   showMessage(nsInvitationMessage, "Loading invitations...");
 
   try {
@@ -256,9 +274,7 @@ async function loadNsInvitations() {
         try {
           const result = await invokeFunction(
             "retry-invitation-email",
-            {
-              invitation_id: invitation.id
-            }
+            { invitation_id: invitation.id }
           );
 
           const delivery = result.result || {};
@@ -298,14 +314,7 @@ async function loadNsInvitations() {
         }
       });
 
-      card.append(
-        heading,
-        email,
-        expiry,
-        status,
-        retryButton
-      );
-
+      card.append(heading, email, expiry, status, retryButton);
       nsInvitationList.appendChild(card);
     });
 
@@ -319,6 +328,211 @@ async function loadNsInvitations() {
     );
   }
 }
+
+// ------------------------------
+// STAFF NURSE ONBOARDING
+// ------------------------------
+
+function formatOnboardingLabel(value) {
+  if (!value) return "Not available";
+
+  return String(value)
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function addDocumentText(parent, label, value) {
+  const paragraph = document.createElement("p");
+  paragraph.textContent = `${label}: ${value || "—"}`;
+  parent.appendChild(paragraph);
+}
+
+function renderStaffDocuments(documents) {
+  onboardingDocumentList.replaceChildren();
+
+  if (!documents || documents.length === 0) {
+    onboardingDocumentCount.textContent = "0 documents uploaded.";
+    
+    const emptyMessage = document.createElement("p");
+    emptyMessage.textContent = "No documents submitted yet.";
+    onboardingDocumentList.appendChild(emptyMessage);
+    return;
+  }
+
+  onboardingDocumentCount.textContent =
+    `${documents.length} document(s) uploaded.`;
+
+  documents.forEach((documentRecord) => {
+    const card = document.createElement("article");
+    card.className = "onboarding-document-item";
+
+    const heading = document.createElement("h4");
+    heading.textContent = formatOnboardingLabel(
+      documentRecord.document_type
+    );
+
+    const fileName = document.createElement("p");
+    fileName.textContent = `File: ${documentRecord.file_name || "Not available"}`;
+
+    const status = document.createElement("p");
+    status.textContent =
+      `Verification: ${formatOnboardingLabel(documentRecord.verification_status)}`;
+
+    card.append(heading, fileName, status);
+
+    if (documentRecord.uploaded_at) {
+      addDocumentText(
+        card,
+        "Uploaded",
+        new Date(documentRecord.uploaded_at).toLocaleString()
+      );
+    }
+
+    if (documentRecord.reviewed_at) {
+      addDocumentText(
+        card,
+        "Reviewed",
+        new Date(documentRecord.reviewed_at).toLocaleString()
+      );
+    }
+
+    if (documentRecord.review_remarks) {
+      addDocumentText(
+        card,
+        "HR Remarks",
+        documentRecord.review_remarks
+      );
+    }
+
+    onboardingDocumentList.appendChild(card);
+  });
+}
+
+function renderStaffApproval(staff) {
+  onboardingRejectionReason.hidden = true;
+  onboardingRejectionReason.textContent = "";
+
+  if (staff.approved_at) {
+    onboardingHrStatus.textContent =
+      `Your profile has been approved. Approval date: ${new Date(staff.approved_at).toLocaleString()}`;
+  } else if (staff.profile_submitted_at) {
+    onboardingHrStatus.textContent =
+      "Your profile has been submitted and is awaiting HR review.";
+  } else {
+    onboardingHrStatus.textContent =
+      "Your profile has not yet been submitted for HR approval.";
+  }
+
+  if (staff.rejection_reason) {
+    onboardingRejectionReason.hidden = false;
+    onboardingRejectionReason.textContent =
+      `HR Feedback: ${staff.rejection_reason}`;
+  }
+}
+
+async function loadStaffOnboarding() {
+  if (currentProfile?.role !== "staff_nurse") return;
+
+  staffOnboardingPanel.hidden = false;
+  onboardingLoading.hidden = false;
+  onboardingDetails.hidden = true;
+  onboardingError.hidden = true;
+
+  showMessage(
+    onboardingLoading,
+    "Loading your onboarding details...",
+    "info"
+  );
+
+  try {
+    if (!currentProfile.id || !currentProfile.hospital_id) {
+      throw new Error(
+        "Your account profile is missing required information. Please contact your hospital administrator."
+      );
+    }
+
+    // Fetch only the logged-in Staff Nurse's linked record.
+    const { data: staff, error: staffError } = await supabase
+      .from("nursing_staff")
+      .select(`
+        id,
+        employee_id,
+        temp_employee_id,
+        permanent_employee_id,
+        onboarding_status,
+        profile_submitted_at,
+        approved_at,
+        rejection_reason
+      `)
+      .eq("user_id", currentProfile.id)
+      .eq("hospital_id", currentProfile.hospital_id)
+      .maybeSingle();
+
+    if (staffError) throw staffError;
+
+    if (!staff) {
+      throw new Error(
+        "Your nursing staff record is not linked to this account yet. Please contact HR."
+      );
+    }
+
+    // Fetch documents linked to this staff record only.
+    const { data: documents, error: documentError } = await supabase
+      .from("staff_documents")
+      .select(`
+        id,
+        document_type,
+        file_name,
+        verification_status,
+        uploaded_at,
+        reviewed_at,
+        review_remarks
+      `)
+      .eq("staff_id", staff.id)
+      .eq("hospital_id", currentProfile.hospital_id)
+      .order("uploaded_at", { ascending: false });
+
+    if (documentError) throw documentError;
+
+    onboardingTempId.textContent =
+      staff.temp_employee_id || staff.employee_id || "Not Assigned";
+
+    onboardingPermanentId.textContent =
+      staff.permanent_employee_id || "Not Assigned";
+
+    onboardingStatus.textContent =
+      formatOnboardingLabel(staff.onboarding_status);
+
+    onboardingProfileStatus.textContent =
+      staff.profile_submitted_at
+        ? `Submitted on ${new Date(staff.profile_submitted_at).toLocaleDateString()}`
+        : "Not Submitted";
+
+    renderStaffDocuments(documents || []);
+    renderStaffApproval(staff);
+
+    onboardingLoading.hidden = true;
+    onboardingError.hidden = true;
+    onboardingDetails.hidden = false;
+
+  } catch (error) {
+    console.error("Staff onboarding load failed:", error);
+
+    onboardingLoading.hidden = true;
+    onboardingDetails.hidden = true;
+    onboardingError.hidden = false;
+
+    showMessage(
+      onboardingError,
+      error.message || "Unable to load onboarding details.",
+      "error"
+    );
+  }
+}
+
+// ------------------------------
+// EXISTING ACCOUNT WORKFLOWS
+// ------------------------------
 
 // SUPER ADMIN: DIRECT CREATE HOSPITAL ADMIN
 hospitalAdminForm.addEventListener("submit", async (event) => {
@@ -387,7 +601,6 @@ superintendentForm.addEventListener("submit", async (event) => {
     );
 
     superintendentForm.reset();
-
     await loadNsInvitations();
 
   } catch (error) {
