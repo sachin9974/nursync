@@ -14,7 +14,34 @@ function showHandoverView(viewName) {
     panel.classList.toggle("is-visible", active);
   });
 
-  tabs.forEach(tab => {
+  document.addEventListener("click", event => {
+  const button = event.target.closest("[data-select-admission]");
+  if (!button) return;
+  const admissionId = button.dataset.selectAdmission;
+  const patientCard = button.closest(".handover-patient-card");
+  const patientName = patientCard?.querySelector("strong")?.textContent || "Selected patient";
+  const patientDetails = patientCard?.querySelector("p")?.textContent || "";
+  const patientStatus = patientCard?.querySelector(".handover-patient-status")?.textContent || "";
+  selectedAdmission = {
+    id: admissionId,
+    patient: { full_name: patientName },
+    bed_number: patientDetails,
+    status: patientStatus
+  };
+  document.querySelectorAll("[data-select-admission]").forEach(item => {
+    const selected = item.dataset.selectAdmission === admissionId;
+    item.textContent = selected ? "Selected" : "Select patient";
+    item.setAttribute("aria-pressed", String(selected));
+    item.closest(".handover-patient-card")?.classList.toggle("is-selected", selected);
+  });
+  const target = document.getElementById("handover-selected-patient");
+  if (target) {
+    target.className = "handover-selected-patient-details";
+    target.textContent = [patientName, patientDetails, patientStatus].filter(Boolean).join(" · ");
+  }
+});
+
+tabs.forEach(tab => {
     const active = tab.dataset.view === viewName;
     tab.classList.toggle("is-active", active);
     if (active) tab.setAttribute("aria-current", "page");
@@ -47,6 +74,28 @@ function showLoadError(message) {
     errorText.textContent = "Patient list could not be loaded. Please refresh or contact your nursing administrator.";
     container.replaceChildren(errorText);
   });
+}
+
+let selectedAdmission = null;
+
+function renderSelectedPatient() {
+  const target = document.getElementById("handover-selected-patient");
+  if (!target) return;
+  if (!selectedAdmission) {
+    target.className = "handover-empty-inline";
+    target.textContent = "Select a patient above to view their handover context.";
+    return;
+  }
+  const patient = Array.isArray(selectedAdmission.patient)
+    ? selectedAdmission.patient[0]
+    : selectedAdmission.patient;
+  const details = [
+    patient?.patient_number ? `Patient ID: ${patient.patient_number}` : "",
+    selectedAdmission.bed_number ? `Bed: ${selectedAdmission.bed_number}` : "",
+    patient?.gender || ""
+  ].filter(Boolean);
+  target.className = "handover-selected-patient-details";
+  target.textContent = [patient?.full_name || "Patient name unavailable", ...details].join(" · ");
 }
 
 function renderAdmissions(admissions) {
@@ -89,10 +138,19 @@ function renderAdmissions(admissions) {
       admissionStatus.className = "handover-patient-status";
       admissionStatus.textContent = admission.status || "Admitted";
 
-      card.append(heading, details, admissionStatus);
+      const selectButton = document.createElement("button");
+      selectButton.type = "button";
+      selectButton.className = "handover-select-patient";
+      selectButton.dataset.selectAdmission = admission.id;
+      selectButton.textContent = selectedAdmission?.id === admission.id ? "Selected" : "Select patient";
+      selectButton.setAttribute("aria-pressed", String(selectedAdmission?.id === admission.id));
+
+      card.classList.toggle("is-selected", selectedAdmission?.id === admission.id);
+      card.append(heading, details, admissionStatus, selectButton);
       container.appendChild(card);
     });
   });
+  renderSelectedPatient();
 }
 
 async function loadAssignedWardAdmissions(hospitalId, wardId, duty) {
