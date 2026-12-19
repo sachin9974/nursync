@@ -234,7 +234,7 @@ async function loadStaffProfile() {
   populateForm(data);
   form.hidden = false;
   if (status === "correction_required") {
-    showMessage(data.rejection_reason ? "HR Correction Remarks: " + data.rejection_reason + " — Aapki purani details neeche auto-filled hain. Pura form review karke required changes karein." : "HR ne correction request ki hai. Puri purani details auto-filled hain; review karke changes karein.", "info");
+    showMessage(data.rejection_reason ? "HR Correction Remarks: " + data.rejection_reason + " — Aapki purani details neeche auto-filled hain. Pura form review karke required changes karein." : "HR ne correction request ki hai. Puri purani details auto-filled hain; review karke changes karein.", "correction-remarks");
     submitButton.textContent = "Resubmit Corrected Profile for HR Verification";
   } else {
     showMessage("Pehle poora form review karein aur required documents upload karein.", "info");
