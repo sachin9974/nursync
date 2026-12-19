@@ -101,8 +101,8 @@
           <label>Dose<input type="text" placeholder="Dose" disabled></label>
           <label>Route<input type="text" placeholder="Route" disabled></label>
           <label>Frequency<input type="text" placeholder="Frequency" disabled></label>
-          <label>Last administered<input type="text" placeholder="Date and time" disabled></label>
-          <label>Next dose due<input type="text" placeholder="Date and time" disabled></label>
+          <label>Last administered<input type="datetime-local" step="60" data-auto-now="true" disabled></label>
+          <label>Next dose due<input type="datetime-local" step="60" disabled></label>
           <label>Medication status<input type="text" placeholder="Current / held / discontinued / pending" disabled></label>
           <label>Risk category<select disabled><option value="">Select risk category</option><option value="high">High Risk</option><option value="medium">Medium Risk</option><option value="low">Low Risk</option></select></label>
           <label class="medication-wide">Allergy / adverse drug reaction<textarea rows="2" placeholder="Document known allergy or adverse reaction" disabled></textarea></label>
@@ -127,7 +127,7 @@
         <div class="handover-clinical-grid">
           <label>Transfusion status<input type="text" placeholder="Not started / running / completed / stopped" disabled></label>
           <label>Blood component<input type="text" placeholder="Component and unit reference" disabled></label>
-          <label>Start / completion time<input type="text" placeholder="Date and time" disabled></label>
+          <label>Start / completion time<input type="datetime-local" step="60" data-auto-now="true" disabled></label>
           <label>Next blood monitoring due<input type="datetime-local" step="60" placeholder="Select date and time" disabled></label>
           <label class="clinical-wide">Observations, reaction or pending checks<textarea rows="2" placeholder="Record monitoring, reaction and escalation details" disabled></textarea></label>
         </div>
@@ -137,7 +137,7 @@
         <div class="handover-clinical-grid">
           <label>Device / type<input type="text" placeholder="IV cannula / catheter / drain / feeding tube" disabled></label>
           <label>Site / location<input type="text" placeholder="Insertion site or location" disabled></label>
-          <label>Insertion / last changed<input type="datetime-local" step="60" placeholder="Select date and time" disabled></label>
+          <label>Insertion / last changed<input type="datetime-local" step="60" data-auto-now="true" disabled></label>
           <label>Next line / device change or review due<input type="datetime-local" step="60" placeholder="Select date and time" disabled></label>
           <label>Patency / condition<input type="text" placeholder="Current condition" disabled></label>
           <label class="clinical-wide">Output, care due and concerns<textarea rows="2" placeholder="Output, next care and escalation needs" disabled></textarea></label>
@@ -149,7 +149,7 @@
           <label>Fall risk<input type="text" placeholder="Risk level and precautions" disabled></label>
           <label>Pressure injury risk<input type="text" placeholder="Risk level, skin status and prevention" disabled></label>
           <label>Pending investigations<input type="text" placeholder="Test / investigation" disabled></label>
-          <label>Due time / follow-up<input type="text" placeholder="Date and time" disabled></label>
+          <label>Due time / follow-up<input type="datetime-local" step="60" disabled></label>
           <label class="clinical-wide">Emergency event, intervention and patient response<textarea rows="3" placeholder="Event, actions taken, escalation and response" disabled></textarea></label>
           <label class="clinical-wide">Special nursing instructions<textarea rows="2" placeholder="Monitoring and patient-specific precautions" disabled></textarea></label>
         </div>
@@ -160,7 +160,7 @@
           <label>Task / action<input type="text" placeholder="Pending nursing task" disabled></label>
           <label>Priority<input type="text" placeholder="Critical / High / Medium / Low" disabled></label>
           <label>Responsible nurse<input type="text" placeholder="Assigned nurse" disabled></label>
-          <label>Due time<input type="text" placeholder="Date and time" disabled></label>
+          <label>Due time<input type="datetime-local" step="60" disabled></label>
           <label class="clinical-wide">Completion status / reason pending<textarea rows="2" placeholder="Pending / completed and relevant details" disabled></textarea></label>
         </div>
         <p class="handover-helper-text">Critical or overdue tasks will require explicit escalation and must remain visible until resolved and acknowledged.</p>
