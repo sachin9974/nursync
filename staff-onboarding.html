@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2456A6">
+  <title>My Profile | NurSync</title>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/staff-onboarding.css">
+</head>
+<body>
+
+<div class="dashboard-layout">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <h2>NurSync</h2>
+      <span>Nursing Management</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="staff-onboarding.html" class="active">My Profile</a>
+      <a href="attendance.html">Attendance</a>
+    </nav>
+
+    <button id="logout-button" class="logout-button">
+      Sign Out
+    </button>
+  </aside>
+
+  <main class="dashboard-main">
+
+    <header class="dashboard-header">
+      <div>
+        <h1>My Staff Profile</h1>
+        <p>Complete your nursing employee information.</p>
+      </div>
+
+      <div class="admin-info">
+        <span id="staff-name">Loading...</span>
+        <small>Staff Nurse</small>
+      </div>
+    </header>
+
+    <section class="onboarding-intro">
+      <h2>Profile Submission</h2>
+      <p>
+        Complete your details accurately. Your information will be
+        submitted to HR for verification.
+      </p>
+
+      <div class="employee-id-display">
+        <div>
+          <span>Temporary Employee ID</span>
+          <strong id="temp-employee-id">Loading...</strong>
+        </div>
+
+        <div>
+          <span>Permanent Employee ID</span>
+          <strong id="permanent-employee-id">Not Assigned</strong>
+        </div>
+      </div>
+    </section>
+
+    <div id="page-message" class="onboarding-message" role="status"
+         aria-live="polite">
+      Loading your profile...
+    </div>
+
+    <form id="staff-profile-form" class="onboarding-form" hidden>
+
+      <section class="onboarding-section">
+        <h2>1. Personal Information</h2>
+
+        <div class="onboarding-grid">
+
+          <div class="form-group">
+            <label for="full-name">Full Name *</label>
+            <input id="full-name" type="text" maxlength="150" required>
+          </div>
+
+          <div class="form-group">
+            <label for="date-of-birth">Date of Birth *</label>
+            <input id="date-of-birth" type="date" required>
+          </div>
+
+          <div class="form-group">
+            <label for="gender">Gender *</label>
+            <select id="gender" required>
+              <option value="">Select Gender</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="mobile-number">Mobile Number *</label>
+            <input id="mobile-number" type="tel"
+                   maxlength="10" pattern="[0-9]{10}" required>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="address">Residential Address *</label>
+            <textarea id="address" rows="3" maxlength="1000"
+                      required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="blood-group">Blood Group</label>
+            <select id="blood-group">
+              <option value="">Select Blood Group</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+            </select>
+          </div>
+
+        </div>
+      </section>
+
+      <section class="onboarding-section">
+        <h2>2. Nursing Qualification & Registration</h2>
+
+        <div class="onboarding-grid">
+
+          <div class="form-group">
+            <label for="qualification">Highest Nursing Qualification *</label>
+            <select id="qualification" required>
+              <option value="">Select Qualification</option>
+              <option value="ANM">ANM</option>
+              <option value="GNM">GNM</option>
+              <option value="B.Sc Nursing">B.Sc Nursing</option>
+              <option value="Post Basic B.Sc Nursing">Post Basic B.Sc Nursing</option>
+              <option value="M.Sc Nursing">M.Sc Nursing</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="registration-number">Nursing Registration Number *</label>
+            <input id="registration-number" type="text"
+                   maxlength="100" required>
+          </div>
+
+          <div class="form-group">
+            <label for="registration-authority">Registration Authority *</label>
+            <input id="registration-authority" type="text"
+                   maxlength="150"
+                   placeholder="e.g. Gujarat Nursing Council" required>
+          </div>
+
+          <div class="form-group">
+            <label for="registration-expiry">Registration Expiry Date</label>
+            <input id="registration-expiry" type="date">
+          </div>
+
+          <div class="form-group">
+            <label for="experience-years">Experience (Years)</label>
+            <input id="experience-years" type="number"
+                   min="0" max="60" step="0.5">
+          </div>
+
+        </div>
+      </section>
+
+      <section class="onboarding-section">
+        <h2>3. Emergency Contact</h2>
+
+        <div class="onboarding-grid">
+
+          <div class="form-group">
+            <label for="emergency-name">Contact Person Name *</label>
+            <input id="emergency-name" type="text"
+                   maxlength="150" required>
+          </div>
+
+          <div class="form-group">
+            <label for="emergency-number">Emergency Mobile Number *</label>
+            <input id="emergency-number" type="tel"
+                   maxlength="10" pattern="[0-9]{10}" required>
+          </div>
+
+          <div class="form-group">
+            <label for="emergency-relationship">Relationship</label>
+            <input id="emergency-relationship" type="text"
+                   maxlength="50" placeholder="e.g. Father, Mother, Spouse">
+          </div>
+
+        </div>
+      </section>
+
+      <div class="onboarding-notice">
+        <strong>Important:</strong>
+        Employee ID, department, ward assignment and HR verification
+        status cannot be changed from this form.
+      </div>
+
+      <div class="onboarding-actions">
+        <button type="submit" id="submit-profile-button">
+          Submit Profile for HR Verification
+        </button>
+      </div>
+
+    </form>
+
+    <section id="submitted-panel" class="submitted-panel" hidden>
+      <h2>Profile Submitted</h2>
+      <p id="submitted-message">
+        Your profile has been submitted for HR verification.
+      </p>
+      <a href="dashboard.html">Return to Dashboard</a>
+    </section>
+
+    <footer class="page-footer">
+      NurSync Hospital Nursing Management System
+    </footer>
+
+  </main>
+</div>
+
+<script type="module" src="js/staff-onboarding.js"></script>
+
+</body>
+</html>
