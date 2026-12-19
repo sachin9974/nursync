@@ -199,7 +199,10 @@ function getFormData() {
 }
 async function loadStaffProfile() {
   currentProfile = await getProfile();
-  if (currentProfile.role !== "staff_nurse") return window.location.replace("dashboard.html");
+  if (!currentProfile || currentProfile.role !== "staff_nurse") return;
+  if (!currentProfile.id || !currentProfile.hospital_id) {
+    throw new Error("Your account is missing required hospital information. Please contact your administrator.");
+  }
   $("staff-name").textContent = currentProfile.full_name || "Staff Nurse";
   const { data, error } = await supabase.from("nursing_staff").select(`
     id, employee_id, temp_employee_id, permanent_employee_id, full_name, date_of_birth,
