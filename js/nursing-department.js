@@ -9,6 +9,7 @@ const departmentList = $("department-list");
 const wardList = $("ward-list");
 const wardDepartment = $("ward-department");
 const MANAGE_ROLES = ["hospital_admin", "nursing_superintendent", "deputy_superintendent", "nursing_supervisor"];
+let canManage = false;
 let profile = null;
 let departments = [];
 let wards = [];
@@ -174,6 +175,7 @@ async function initialize() {
     $("admin-role").textContent = profile.role.replaceAll("_", " ");
     const canManage = MANAGE_ROLES.includes(profile.role);
     if (!canManage) {
+      document.body.classList.add("view-only");
       departmentForm.hidden = true;
       wardForm.hidden = true;
       document.querySelectorAll(".department-row-actions").forEach(node => node.remove());
