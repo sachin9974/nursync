@@ -1364,7 +1364,7 @@ async function loadStaffDashboardOverview() {
 
     if (assignmentError) throw assignmentError;
 
-    const todayKey = new Date().toLocaleDateString("en-CA");
+    const todayKey = dateKey;
     const permanentAssignment = (assignmentRows || []).find(item =>
       (!item.effective_from || item.effective_from <= todayKey) &&
       (!item.effective_to || item.effective_to >= todayKey)
