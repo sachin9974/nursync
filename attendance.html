@@ -252,6 +252,7 @@
 
                     <thead>
                         <tr>
+                            <th>Staff</th>
                             <th>Date</th>
                             <th>Duty Type</th>
                             <th>Check In</th>
@@ -262,7 +263,7 @@
 
                     <tbody id="attendance-history-body">
                         <tr>
-                            <td colspan="5">Loading attendance records...</td>
+                            <td colspan="6">Loading attendance records...</td>
                         </tr>
                     </tbody>
 
@@ -270,6 +271,28 @@
 
             </div>
 
+        </section>
+
+        <!-- HR read-only leave status -->
+        <section class="attendance-card" id="hr-on-leave-section" hidden>
+            <div class="section-heading">
+                <h2>Staff Marked On Leave</h2>
+                <p>Based on the current nursing staff employment status recorded by the hospital.</p>
+            </div>
+            <div class="table-container">
+                <table class="attendance-table">
+                    <thead>
+                        <tr>
+                            <th>Staff</th>
+                            <th>Employee ID</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hr-on-leave-body">
+                        <tr><td colspan="3">Loading staff status...</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
 
         <!-- Manager Approval -->
