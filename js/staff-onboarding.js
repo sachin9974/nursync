@@ -270,7 +270,9 @@ async function loadStaffProfile() {
 
   const status = data.onboarding_status || "id_assigned";
 
-  if (["profile_submitted", "pending_hr_verification", "approved"].includes(status)) {
+  await loadStaffDocuments();
+
+  if (["submitted", "under_review", "profile_submitted", "pending_hr_verification", "approved"].includes(status)) {
     form.hidden = true;
     $("submitted-panel").hidden = false;
 
@@ -283,7 +285,7 @@ async function loadStaffProfile() {
     return;
   }
 
-  if (!["id_assigned", "correction_required", "rejected"].includes(status)) {
+  if (!["id_assigned", "profile_in_progress", "correction_required"].includes(status)) {
     form.hidden = true;
     showMessage(
       `Your profile cannot be edited at this stage. Current status: ${formatStatus(status)}. Please contact HR.`,
