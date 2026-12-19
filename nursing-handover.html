@@ -55,7 +55,7 @@
       <div class="handover-notice" id="handover-assignment-notice" role="status"><strong>Loading your authorized duty assignment…</strong></div>
       <section class="handover-panel">
         <h3>Patient Selection</h3>
-        <div class="handover-empty-inline">No patient list loaded yet. This section will use the logged-in nurse's authorized ward and patient assignments.</div>
+        <div class="handover-patient-list" id="handover-prepare-patient-list"><p class="handover-empty-inline">Loading patients from your assigned ward…</p></div>
       </section>
       <section class="handover-panel">
         <h3>SBAR Handover</h3>
@@ -91,10 +91,7 @@
 
     <section class="handover-view" id="handover-view-patients" data-panel="patients" hidden>
       <div class="handover-section-heading"><div><h2>Patient &amp; Ward</h2><p>View patient-wise handover progress and the separate common ward handover.</p></div></div>
-      <div class="handover-empty-state compact">
-        <h3>Patient and ward status will appear here</h3>
-        <p>Only patients and wards authorized for the logged-in nurse will be displayed.</p>
-      </div>
+      <div class="handover-panel"><h3>Patients in My Assigned Ward</h3><div class="handover-patient-list" id="handover-ward-patient-list"><p class="handover-empty-inline">Loading authorized patient admissions…</p></div></div>
     </section>
 
     <section class="handover-view" id="handover-view-history" data-panel="history" hidden>
