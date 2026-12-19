@@ -19,6 +19,22 @@ const patientProgressByAdmission = new Map();
 let wardHandoverProgress = null;
 let medicineCatalog = [];
 
+const clinicalSuggestions = {
+  route: ["Oral","IV","IM","SC","ID","Topical","Inhalation","Sublingual","Buccal","Rectal","Vaginal","Ophthalmic","Otic","Nasal","Enteral / NG tube","Intrathecal","Intra-articular"],
+  frequency: ["Once","STAT","OD","BD","TDS","QID","Every 4 hours","Every 6 hours","Every 8 hours","Every 12 hours","At bedtime (HS)","Before meals (AC)","After meals (PC)","PRN","SOS","As prescribed"],
+  medication_status: ["Current","Held","Discontinued","Pending","Completed"],
+  fluid_infusion_name: ["0.9% Sodium Chloride (Normal Saline)","Ringer's Lactate","5% Dextrose (D5W)","10% Dextrose (D10W)","DNS (Dextrose Normal Saline)","Half Normal Saline (0.45% NaCl)","Plasma-Lyte","As prescribed"],
+  transfusion_status: ["Not started","Running","Completed","Stopped","Reaction suspected","Reaction reported"],
+  blood_component: ["Packed Red Blood Cells (PRBC)","Whole Blood","Platelets","Fresh Frozen Plasma (FFP)","Cryoprecipitate","Other component — enter details"],
+  device_type: ["Peripheral IV cannula","Central venous catheter (CVC)","PICC line","Arterial line","Urinary catheter (Foley)","Ryle's / NG tube","PEG tube","Tracheostomy tube","Chest drain","Surgical drain","Other device — enter details"],
+  patency_condition: ["Patent","Not patent / blocked","Leaking","Redness / inflammation","Clean, dry and intact","Dislodged","Needs review"],
+  fall_risk: ["Low","Moderate","High","Not assessed"],
+  pressure_injury_risk: ["Low","Moderate","High","Not assessed"],
+  pending_investigations: ["CBC","RFT","LFT","Serum electrolytes","Blood glucose","Blood culture","Urine culture","ECG","Chest X-ray","Ultrasound","CT scan","MRI","Other — enter test name"],
+  priority: ["Critical","High","Medium","Low"],
+  completion_status_reason_pending: ["Pending","In progress","Completed","Partially completed","Deferred","Not done — document reason"]
+};
+
 function localDateString(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -148,6 +164,27 @@ function updateMedicationRiskColor(control) {
   if (["high","medium","low"].includes(control.value)) control.classList.add(`risk-value-${control.value}`);
 }
 
+function attachClinicalSuggestions(control, section, fieldKey) {
+  const options = clinicalSuggestions[fieldKey];
+  if (!options || control.tagName !== "INPUT") return;
+  const listId = `handover-options-${fieldKey}`;
+  let datalist = document.getElementById(listId);
+  if (!datalist) {
+    datalist = document.createElement("datalist");
+    datalist.id = listId;
+    options.forEach(value => {
+      const option = document.createElement("option");
+      option.value = value;
+      datalist.appendChild(option);
+    });
+    section.appendChild(datalist);
+  }
+  control.type = "search";
+  control.setAttribute("list", listId);
+  control.setAttribute("autocomplete", "off");
+  control.setAttribute("aria-label", `${fieldKey.replaceAll("_"," ")} — search suggestions or enter another value`);
+}
+
 function prepareClinicalFields() {
   const titles = [
     "SBAR Handover", "Medication Handover", "IV Fluids & Infusions",
@@ -168,6 +205,7 @@ function prepareClinicalFields() {
         .find(Boolean) || label.textContent.trim();
       control.dataset.handoverField = control.dataset.handoverField || slugify(labelText);
       control.disabled = false;
+      attachClinicalSuggestions(control, section, control.dataset.handoverField);
       if (control.dataset.handoverField === "risk_category") {
         control.addEventListener("change",() => updateMedicationRiskColor(control));
         updateMedicationRiskColor(control);
