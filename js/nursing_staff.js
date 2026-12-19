@@ -208,7 +208,6 @@ employeeIdForm?.addEventListener("submit", async event => {
 
         employeeIdForm.reset();
 
-        // Refresh reservation list after successful creation.
         await loadReservations();
 
     } catch (error) {
@@ -241,12 +240,11 @@ async function loadReservations() {
     }
 
     panel.style.display = "";
-
     tbody.replaceChildren();
 
     const loadingRow = document.createElement("tr");
     const loadingCell = addCell(loadingRow, "Loading reservations...");
-    loadingCell.colSpan = 5;
+    loadingCell.colSpan = 6;
     tbody.appendChild(loadingRow);
 
     showReservationMessage("Loading reserved Employee IDs...", "info");
@@ -302,7 +300,7 @@ async function loadReservations() {
             "Unable to load reservations. Please refresh and try again."
         );
 
-        cell.colSpan = 5;
+        cell.colSpan = 6;
         tbody.appendChild(row);
 
         showReservationMessage(
@@ -329,7 +327,7 @@ function renderReservations() {
             "No Employee ID reservations found."
         );
 
-        cell.colSpan = 5;
+        cell.colSpan = 6;
         tbody.appendChild(row);
         return;
     }
@@ -352,8 +350,113 @@ function renderReservations() {
 
         addCell(row, formatDate(reservation.created_at));
 
+        const actionCell = document.createElement("td");
+
+        if (reservation.linked_staff_id) {
+            actionCell.textContent = "Linked to existing staff";
+            actionCell.classList.add("reservation-linked");
+
+        } else if (reservation.status === "reserved") {
+            const linkButton = createElement(
+                "button",
+                "link-reserved-id-button",
+                "Link to Existing Staff"
+            );
+
+            linkButton.type = "button";
+
+            linkButton.addEventListener("click", () =>
+                linkReservedEmployeeId(reservation, linkButton)
+            );
+
+            actionCell.appendChild(linkButton);
+
+        } else {
+            actionCell.textContent = "—";
+        }
+
+        row.appendChild(actionCell);
         tbody.appendChild(row);
     });
+}
+
+// =====================================
+// LINK RESERVED ID TO EXISTING STAFF
+// =====================================
+
+async function linkReservedEmployeeId(reservation, button) {
+    if (!documentRoles.includes(currentProfile?.role)) {
+        showReservationMessage(
+            "Only HR Manager or Hospital Admin can link reserved IDs.",
+            "error"
+        );
+        return;
+    }
+
+    const confirmed = window.confirm(
+        `Link ${reservation.temp_employee_id} to the existing active Staff Nurse record with email ${reservation.email}? No new account or staff record will be created.`
+    );
+
+    if (!confirmed) return;
+
+    button.disabled = true;
+    button.textContent = "Linking...";
+
+    showReservationMessage(
+        "Verifying the existing Staff Nurse account and linking the reserved ID...",
+        "info"
+    );
+
+    try {
+        const { data, error } = await supabase.functions.invoke(
+            "hr-link-reserved-employee-id",
+            {
+                body: {
+                    reservation_id: reservation.id
+                }
+            }
+        );
+
+        if (error) {
+            let errorMessage = error.message || "Unable to link reserved ID.";
+
+            try {
+                if (error.context instanceof Response) {
+                    const responseData = await error.context.json();
+                    errorMessage = responseData.error || errorMessage;
+                }
+            } catch {
+                // Keep original error.
+            }
+
+            throw new Error(errorMessage);
+        }
+
+        if (!data?.success) {
+            throw new Error(data?.error || "Unable to link reserved ID.");
+        }
+
+        showReservationMessage(
+            `${data.temp_employee_id} successfully linked to ${data.staff_name}. Existing Staff Nurse account retained; no duplicate created.`,
+            "success"
+        );
+
+        await Promise.all([
+            loadReservations(),
+            loadStaff()
+        ]);
+
+    } catch (error) {
+        console.error("Link reserved ID error:", error);
+
+        showReservationMessage(
+            error.message || "Unable to link reserved ID.",
+            "error"
+        );
+
+        button.disabled = false;
+        button.textContent = "Link to Existing Staff";
+    }
 }
 
 // =====================================
