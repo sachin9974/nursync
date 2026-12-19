@@ -260,6 +260,7 @@ async function loadStaffProfile() {
       emergency_contact_number,
       emergency_contact_relationship,
       onboarding_status,
+      rejection_reason,
       profile_submitted_at
     `)
     .eq("user_id", currentProfile.id)
@@ -312,10 +313,14 @@ async function loadStaffProfile() {
   form.hidden = false;
 
   if (status === "correction_required" || status === "rejected") {
+    const remarks = (data.rejection_reason || "").trim();
     showMessage(
-      "HR has requested changes. Please review your details and submit the corrected profile.",
+      remarks
+        ? `HR has requested corrections: ${remarks}. Your previous details have been restored below. Review the complete form, edit only what is needed, and resubmit.`
+        : "HR has requested corrections. Your previous details have been restored below. Review the complete form, edit only what is needed, and resubmit.",
       "info"
     );
+    submitButton.textContent = "Resubmit Corrected Profile for HR Verification";
   } else {
     showMessage("Please complete all required fields.", "info");
   }
@@ -376,14 +381,16 @@ form.addEventListener("submit", async event => {
     $("submitted-message").textContent =
       data.message || "Your profile has been submitted for HR verification.";
 
-    showMessage("Profile submitted successfully.", "success");
+    showMessage("Profile submitted successfully. Your corrected profile has been sent to HR for verification.", "success");
 
   } catch (error) {
     console.error("Profile submission error:", error);
     showMessage(error.message || "Unable to submit profile.", "error");
 
     submitButton.disabled = false;
-    submitButton.textContent = "Submit Profile for HR Verification";
+    submitButton.textContent = currentStaff?.onboarding_status === "correction_required"
+      ? "Resubmit Corrected Profile for HR Verification"
+      : "Submit Profile for HR Verification";
   }
 });
 
