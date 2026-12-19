@@ -37,9 +37,35 @@
       <div class="handover-stat-grid">
         <article class="handover-stat-card"><span>Today’s Ward</span><strong id="handover-today-ward">Loading…</strong><small>From your authorized duty assignment</small></article>
         <article class="handover-stat-card"><span>Today’s Duty</span><strong id="handover-current-duty">Loading…</strong><small>From your personal duty roster</small></article>
-        <article class="handover-stat-card is-warning"><span>Pending Acknowledgement</span><strong>—</strong><small>Awaiting acknowledgement workflow</small></article>
-        <article class="handover-stat-card is-critical"><span>Critical Alerts</span><strong>—</strong><small>Awaiting clinical alert integration</small></article>
+        <article class="handover-stat-card is-warning"><span>Pending Acknowledgement</span><strong id="handover-pending-count">—</strong><small>Awaiting acknowledgement workflow</small></article>
+        <article class="handover-stat-card is-critical"><span>Critical Alerts</span><strong id="handover-critical-count">—</strong><small>Awaiting clinical alert integration</small></article>
       </div>
+      <section class="handover-panel handover-alert-panel">
+        <div class="handover-panel-title-row"><h3>Critical Alerts &amp; Escalations</h3><span class="handover-priority-label">High Priority</span></div>
+        <p class="handover-muted">Patient safety alerts must remain visible until reviewed and resolved. The system will not generate clinical alerts from unverified or missing data.</p>
+        <div class="handover-alert-legend" aria-label="Alert severity">
+          <span class="alert-critical">Critical</span><span class="alert-high">High</span><span class="alert-medium">Medium</span><span class="alert-resolved">Resolved</span>
+        </div>
+        <div class="handover-alert-summary">
+          <div><span>Open</span><strong id="handover-alert-open-count">—</strong></div>
+          <div><span>Escalated</span><strong id="handover-alert-escalated-count">—</strong></div>
+          <div><span>Overdue</span><strong id="handover-alert-overdue-count">—</strong></div>
+        </div>
+        <div id="handover-alert-list" class="handover-alert-list">
+          <p class="handover-empty-inline">No alert records loaded. Alerts will appear after verified clinical sources and secure alert records are connected.</p>
+        </div>
+        <div class="handover-escalation-panel">
+          <h4>Escalation Route</h4>
+          <p>Staff Nurse → Nursing Supervisor → Nursing Superintendent, according to hospital escalation policy.</p>
+          <label>Escalation reason<textarea rows="2" placeholder="Describe the unresolved safety concern and action already taken" disabled></textarea></label>
+          <div class="handover-action-row">
+            <button type="button" class="handover-secondary-button" disabled>Escalate to Nursing Supervisor</button>
+            <button type="button" class="handover-secondary-button" disabled>Acknowledge Alert</button>
+            <button type="button" class="handover-primary-button" disabled>Mark Resolved</button>
+          </div>
+        </div>
+        <p class="handover-helper-text handover-alert-safety-note">For an immediate clinical emergency, follow the hospital emergency response protocol and notify the responsible clinician directly. Do not wait for this module.</p>
+      </section>
       <div class="handover-empty-state">
         <span class="handover-empty-icon" aria-hidden="true">↔</span>
         <h3>Handover workspace is ready for integration</h3>
