@@ -1025,9 +1025,15 @@ function setupStaffSidebar(profile) {
     const nav = sidebar?.querySelector(".sidebar-nav");
     if (!sidebar || !toggle || !nav) return;
 
-    // HR sees only the sections relevant to employee and attendance work.
-    if (profile.role === "hr_manager") {
-        const allowed = new Set(["Dashboard", "Staff Profile Verification", "Nursing Staff", "Attendance"]);
+    // Normalize the role before applying the HR-only navigation.
+    const role = String(profile?.role || "").trim().toLowerCase();
+    if (role === "hr_manager") {
+        const allowed = new Set([
+            "Dashboard",
+            "Staff Profile Verification",
+            "Nursing Staff",
+            "Attendance"
+        ]);
         nav.querySelectorAll("a").forEach(link => {
             link.hidden = !allowed.has(link.textContent.trim());
         });
