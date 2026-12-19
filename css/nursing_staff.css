@@ -1,11 +1,4 @@
 
-/* =========================================
-   NURSYNC - NURSING STAFF
-   Complete Responsive Styles
-========================================= */
-
-/* MAIN */
-
 .dashboard-main {
     min-width: 0;
     width: 100%;
@@ -639,4 +632,42 @@
         min-width: 650px;
     }
 
+}
+/* LINK RESERVED EMPLOYEE ID BUTTON */
+.link-reserved-id-button {
+    min-height: 36px;
+    padding: 8px 13px;
+    border: 1px solid #2456A6;
+    border-radius: 7px;
+    background: #2456A6;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.link-reserved-id-button:hover {
+    background: #18385F;
+    border-color: #18385F;
+    box-shadow: 0 2px 7px rgba(36, 86, 166, 0.18);
+}
+
+.link-reserved-id-button:focus-visible {
+    outline: 3px solid rgba(169, 212, 245, 0.9);
+    outline-offset: 2px;
+}
+
+.link-reserved-id-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.reservation-linked {
+    color: #18713A !important;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
 }
