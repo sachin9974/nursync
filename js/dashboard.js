@@ -138,7 +138,8 @@ async function protectDashboard() {
         const href = link.getAttribute("href") || "";
         const allowed = href === "dashboard.html" ||
           href === "staff-onboarding.html" ||
-          href === "attendance.html";
+          href === "attendance.html" ||
+          href === "duty_roster.html";
         link.hidden = !allowed;
       });
     } else {
