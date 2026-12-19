@@ -118,7 +118,7 @@
           <label>IV fluid status<input type="text" placeholder="Select IV fluid status" disabled></label>
           <label>Current rate<input type="text" placeholder="mL/hour" disabled></label>
           <label>Remaining volume<input type="text" placeholder="mL remaining" disabled></label>
-          <label>Next change due<input type="text" placeholder="Date and time" disabled></label>
+          <label>Next IV fluid change due<input type="datetime-local" step="60" placeholder="Select date and time" disabled></label>
           <label class="clinical-wide">Site condition / concerns<textarea rows="2" placeholder="Document site assessment and concerns" disabled></textarea></label>
         </div>
       </section>
@@ -128,7 +128,7 @@
           <label>Transfusion status<input type="text" placeholder="Not started / running / completed / stopped" disabled></label>
           <label>Blood component<input type="text" placeholder="Component and unit reference" disabled></label>
           <label>Start / completion time<input type="text" placeholder="Date and time" disabled></label>
-          <label>Next monitoring due<input type="text" placeholder="Date and time" disabled></label>
+          <label>Next blood monitoring due<input type="datetime-local" step="60" placeholder="Select date and time" disabled></label>
           <label class="clinical-wide">Observations, reaction or pending checks<textarea rows="2" placeholder="Record monitoring, reaction and escalation details" disabled></textarea></label>
         </div>
       </section>
@@ -137,7 +137,8 @@
         <div class="handover-clinical-grid">
           <label>Device / type<input type="text" placeholder="IV cannula / catheter / drain / feeding tube" disabled></label>
           <label>Site / location<input type="text" placeholder="Insertion site or location" disabled></label>
-          <label>Insertion / last changed<input type="text" placeholder="Date and time" disabled></label>
+          <label>Insertion / last changed<input type="datetime-local" step="60" placeholder="Select date and time" disabled></label>
+          <label>Next line / device change or review due<input type="datetime-local" step="60" placeholder="Select date and time" disabled></label>
           <label>Patency / condition<input type="text" placeholder="Current condition" disabled></label>
           <label class="clinical-wide">Output, care due and concerns<textarea rows="2" placeholder="Output, next care and escalation needs" disabled></textarea></label>
         </div>
