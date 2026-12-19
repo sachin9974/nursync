@@ -874,3 +874,30 @@
   color: #18385F;
   font: inherit;
 }
+
+
+/* HR DASHBOARD LIVE OVERVIEW */
+.hr-overview-section {
+  margin: 0 0 28px;
+}
+.hr-overview-section h2 {
+  margin: 0 0 6px;
+  color: var(--deep-navy);
+  font-size: 19px;
+}
+.hr-overview-section > p {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.hr-dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+@media (max-width: 900px) {
+  .hr-dashboard-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .hr-dashboard-cards { grid-template-columns: 1fr; gap: 12px; }
+}
