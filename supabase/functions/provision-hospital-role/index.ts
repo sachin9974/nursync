@@ -76,6 +76,16 @@ Deno.serve(async (req) => {
     ).trim();
 
     const dryRun = body.dry_run === true;
+    if (dryRun) {
+  return jsonResponse({
+    success: true,
+    dry_run: true,
+    invitation_created: false,
+    email_sent: false,
+    message: "Dry run successful. No invitation was created and no email was sent.",
+    role: targetRole,
+  });
+}
 
     // Validate full name
     if (!fullName || fullName.length < 2 || fullName.length > 120) {
