@@ -102,7 +102,7 @@
 .handover-review-field textarea { display:block; width:100%; margin-top:7px; padding:11px; border:1px solid #DCE9F7; border-radius:8px; background:#F5F8FC; color:#647A91; font-family:inherit; font-size:12px; resize:vertical; }
 .handover-review-field textarea:disabled { opacity:1; }
 .handover-action-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
-.handover-action-row button { min-height:39px; padding:9px 13px; border-radius:8px; font-family:inherit; font-size:12px; font-weight:700; }
+.handover-action-row button { min-height:39px; padding:9px 13px; border-radius:8px; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; }
 .handover-action-row button:disabled { border:1px solid #DCE4ED; background:#EEF2F6; color:#8795A5; cursor:not-allowed; }
 .handover-secondary-button { border:1px solid #2456A6; background:#FFFFFF; color:#2456A6; cursor:pointer; }
 @media(max-width:600px) { .handover-action-row { display:grid; grid-template-columns:1fr; } .handover-action-row button { width:100%; } }
@@ -122,8 +122,7 @@
 .handover-audit-event::before { content:""; width:8px; height:8px; margin-top:5px; border-radius:50%; background:#2456A6; box-shadow:0 0 0 4px #EAF3FF; }
 .handover-audit-event strong { display:block; color:#18385F; font-size:12px; }
 .handover-audit-event p { margin-top:4px; color:#647A91; font-size:11px; line-height:1.5; }
-.handover-history-filters :focus-visible,.handover-action-row button:focus-visible { outline:3px solid #A9D4F5; outline-offset:2px; }
-@media(max-width:850px) { .handover-history-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.handover-history-filters :focus-visible,@media(max-width:850px) { .handover-history-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .handover-history-filters { grid-template-columns:1fr; } .handover-history-record { grid-template-columns:1fr; } .handover-history-record .handover-status-label { justify-self:start; } }
 
 
@@ -157,7 +156,6 @@
 
 
 /* Live handover workflow controls */
-.handover-action-row button { cursor:pointer; }
 .handover-action-row .handover-primary-button { border:1px solid #2456A6; background:#2456A6; color:#FFFFFF; }
 .handover-action-row button:focus-visible,.handover-alert-record button:focus-visible { outline:3px solid #A9D4F5; outline-offset:2px; }
 #handover-create-alert-form input,#handover-create-alert-form textarea,#handover-create-alert-form select { box-sizing:border-box; background:#FFFFFF; color:#24364B; }
