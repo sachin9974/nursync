@@ -169,6 +169,7 @@ async function checkAccess() {
     if (profile.role === "staff_nurse") {
         document.querySelector(".roster-summary")?.setAttribute("hidden", "");
         document.querySelector(".roster-authority")?.setAttribute("hidden", "");
+        document.querySelector(".shift-settings-grid")?.closest(".roster-panel")?.setAttribute("hidden", "");
         document.getElementById("staff-personal-roster")?.removeAttribute("hidden");
         document.querySelectorAll(".roster-controls .roster-field").forEach(field => {
             field.setAttribute("hidden", "");
@@ -660,7 +661,6 @@ function renderStaffPersonalRoster() {
 
     const todayKey = localDateString(today);
     const ownRecord = rosterRecords.find(record => record.duty_date === todayKey);
-    const todayShift = ownRecord ? getShiftName(ownRecord.shift_id) : "";
     const todayWard = wards.find(ward => ward.id === ownRecord?.ward_id) ||
         wards.find(ward => ward.id === staffList[0]?.ward_id);
 
