@@ -666,16 +666,16 @@ function renderStaffPersonalRoster() {
 
     const todayStatus = $("staff-today-status");
     if (todayStatus) {
-        todayStatus.textContent = ownRecord ? "Duty Assigned" : "No Duty";
+        todayStatus.textContent = ownRecord ? "Duty Assigned" : "No duty assigned";
         todayStatus.classList.toggle("is-assigned", Boolean(ownRecord));
         todayStatus.classList.toggle("is-no-duty", !ownRecord);
     }
     $("staff-today-shift").textContent = ownRecord
         ? getShiftLabel(ownRecord.shift_id)
-        : "No duty assigned";
+        : "";
     $("staff-today-details").textContent = ownRecord
         ? `${todayWard?.ward_name || "Ward not specified"} · ${ownRecord.status || "Scheduled"}`
-        : "No duty is assigned for today.";
+        : "";
 
     const upcoming = rosterRecords
         .filter(record => record.duty_date > todayKey)
