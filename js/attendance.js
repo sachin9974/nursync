@@ -28,10 +28,20 @@ function setupAttendanceSidebar(profile) {
     const nav = sidebar?.querySelector(".sidebar-nav");
     if (!sidebar || !toggle || !nav) return;
 
-    if (profile.role === "hr_manager") {
-        const allowed = new Set(["Dashboard", "Staff Profile Verification", "Nursing Staff", "Attendance"]);
-        nav.querySelectorAll("a").forEach(link => {
-            link.hidden = !allowed.has(link.textContent.trim());
+    if (String(profile?.role || "").trim().toLowerCase() === "hr_manager") {
+        const menuItems = [
+            ["Dashboard", "dashboard.html"],
+            ["Staff Profile Verification", "dashboard.html#staff-profile-review"],
+            ["Nursing Staff", "nursing_staff.html"],
+            ["Attendance", "attendance.html"]
+        ];
+        nav.replaceChildren();
+        menuItems.forEach(([label, href]) => {
+            const link = document.createElement("a");
+            link.textContent = label;
+            link.href = href;
+            if (label === "Attendance") link.classList.add("active");
+            nav.appendChild(link);
         });
     }
 
