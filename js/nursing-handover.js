@@ -17,6 +17,7 @@ let historyPatientLabels = new Map();
 const admissionsById = new Map();
 const patientProgressByAdmission = new Map();
 let wardHandoverProgress = null;
+let medicineCatalog = [];
 
 function localDateString(date = new Date()) {
   const year = date.getFullYear();
@@ -94,6 +95,53 @@ function getSection(title) {
     .find(section => section.querySelector("h3")?.textContent.trim() === title);
 }
 
+async function loadMedicineCatalog() {
+  const input = document.getElementById("handover-medicine-name");
+  const datalist = document.getElementById("pmbjp-medicine-options");
+  const status = document.getElementById("handover-medicine-catalog-status");
+  if (!input || !datalist || !status) return;
+
+  try {
+    const response = await fetch(new URL("../data/pmbjp-medicines.json", import.meta.url));
+    if (!response.ok) throw new Error(`Catalogue request failed (${response.status}).`);
+    const catalogue = await response.json();
+    medicineCatalog = Array.isArray(catalogue.medicines) ? catalogue.medicines : [];
+    const uniqueNames = [...new Set(medicineCatalog.map(item => item.generic_name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    datalist.replaceChildren(...uniqueNames.map(name => {
+      const option = document.createElement("option");
+      option.value = name;
+      return option;
+    }));
+    status.textContent = `${uniqueNames.length.toLocaleString()} PM Jan Aushadhi generic medicine entries loaded. Catalogue list date: 22 Sep 2025; checked on 19 Dec 2026. Confirm current hospital formulary and stock before use.`;
+    input.addEventListener("input", updateMedicineCatalogInfo);
+    input.addEventListener("change", updateMedicineCatalogInfo);
+    updateMedicineCatalogInfo();
+  } catch (error) {
+    console.error("PM Jan Aushadhi medicine catalogue could not load:", error);
+    status.textContent = "PM Jan Aushadhi medicine list could not load. Refresh the page before selecting a medicine.";
+    status.classList.add("is-error");
+  }
+}
+
+function updateMedicineCatalogInfo() {
+  const input = document.getElementById("handover-medicine-name");
+  const details = document.getElementById("handover-medicine-catalog-details");
+  if (!input || !details) return;
+  const value = input.value.trim();
+  if (!value) {
+    details.textContent = "Search by generic medicine name and select an exact PM Jan Aushadhi entry.";
+    return;
+  }
+  const matches = medicineCatalog.filter(item => item.generic_name === value);
+  if (!matches.length) {
+    details.textContent = "Select an exact generic medicine name from the PM Jan Aushadhi suggestions. Unlisted free-text entries cannot be saved.";
+    return;
+  }
+  details.textContent = matches.map(item =>
+    `PMBI code: ${item.drug_code} · Pack: ${item.unit_size} · MRP: ₹${Number(item.mrp_inr).toFixed(2)}`
+  ).join(" | ");
+}
+
 function updateMedicationRiskColor(control) {
   if (!control || control.dataset.handoverField !== "risk_category") return;
   control.classList.remove("risk-value-high","risk-value-medium","risk-value-low");
@@ -107,6 +155,7 @@ function prepareClinicalFields() {
     "Patient Safety, Investigations & Events", "Pending Nursing Tasks",
     "Common Ward Handover"
   ];
+  loadMedicineCatalog().catch(showWorkflowError);
   titles.forEach(title => {
     const section = getSection(title);
     if (!section) return;
@@ -117,7 +166,7 @@ function prepareClinicalFields() {
         .filter(node => node.nodeType === Node.TEXT_NODE)
         .map(node => node.textContent.trim())
         .find(Boolean) || label.textContent.trim();
-      control.dataset.handoverField = slugify(labelText);
+      control.dataset.handoverField = control.dataset.handoverField || slugify(labelText);
       control.disabled = false;
       if (control.dataset.handoverField === "risk_category") {
         control.addEventListener("change",() => updateMedicationRiskColor(control));
@@ -401,9 +450,22 @@ async function savePatientHandover() {
   if (!sbarData.situation || !sbarData.assessment) {
     throw new Error("Situation aur Assessment required hain. Dono complete karke save karein.");
   }
+  const medicationData = collectSectionData("Medication Handover");
+  const selectedMedicine = medicationData.medicine_name || "";
+  const matchingMedicines = selectedMedicine ? medicineCatalog.filter(item => item.generic_name === selectedMedicine) : [];
+  if (selectedMedicine && !matchingMedicines.length) {
+    throw new Error("Medicine name PM Jan Aushadhi generic list se select karein. Unlisted free text save nahi hoga.");
+  }
+  medicationData.catalog_reference = matchingMedicines.length ? {
+    source: "PMBI",
+    drug_codes: [...new Set(matchingMedicines.map(item => item.drug_code))],
+    unit_sizes: [...new Set(matchingMedicines.map(item => item.unit_size))],
+    mrp_inr: [...new Set(matchingMedicines.map(item => item.mrp_inr))],
+    therapeutic_group: matchingMedicines[0].therapeutic_group
+  } : null;
   const clinicalData = {
     sbar: sbarData,
-    medication: collectSectionData("Medication Handover"),
+    medication: medicationData,
     iv_fluids: collectSectionData("IV Fluids & Infusions"),
     transfusion: collectSectionData("Blood Transfusion"),
     lines_tubes_drains: collectSectionData("Lines, Tubes & Drains"),
@@ -1239,6 +1301,7 @@ async function loadPatientDraft() {
   const values = data?.clinical_data || {};
   fillSectionData("SBAR Handover", values.sbar || {});
   fillSectionData("Medication Handover", values.medication || {});
+  updateMedicineCatalogInfo();
   fillSectionData("IV Fluids & Infusions", values.iv_fluids || {});
   fillSectionData("Blood Transfusion", values.transfusion || {});
   fillSectionData("Lines, Tubes & Drains", values.lines_tubes_drains || {});
