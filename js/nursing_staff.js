@@ -14,7 +14,6 @@ const managerRoles = [
 ];
 
 const documentRoles = [
-    "super_admin",
     "hospital_admin",
     "hr_manager"
 ];
