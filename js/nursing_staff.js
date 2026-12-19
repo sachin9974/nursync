@@ -23,6 +23,7 @@ let currentProfile = null;
 let allStaff = [];
 let allDepartments = [];
 let allWards = [];
+let allWardAssignments = [];
 let allDocuments = [];
 let allReservations = [];
 
@@ -560,6 +561,16 @@ async function loadStaff() {
 
     allStaff = data || [];
 
+    const { data: assignmentRows, error: assignmentError } = await supabase
+        .from("nursing_staff_ward_assignments")
+        .select("nursing_staff_id, ward_id, effective_from")
+        .eq("hospital_id", currentProfile.hospital_id)
+        .eq("is_active", true)
+        .lte("effective_from", new Date().toISOString().slice(0, 10));
+
+    if (assignmentError) throw assignmentError;
+    allWardAssignments = assignmentRows || [];
+
     await renderStaff();
 }
 
@@ -653,9 +664,13 @@ async function renderStaff() {
             allDepartments.find(d => d.id === staff.department_id)?.name
         );
 
+        const currentWardAssignment = allWardAssignments.find(
+            assignment => assignment.nursing_staff_id === staff.id
+        );
+        const currentWardId = currentWardAssignment?.ward_id || staff.ward_id;
         addCell(
             row,
-            allWards.find(w => w.id === staff.ward_id)?.ward_name
+            allWards.find(w => w.id === currentWardId)?.ward_name || "Not Assigned"
         );
 
         const status = addCell(
