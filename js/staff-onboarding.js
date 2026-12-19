@@ -9,7 +9,7 @@ const message = $("page-message");
 const submitButton = $("submit-profile-button");
 
 let currentProfile = null;
-let currentStaff = null;
+let currentStaff = null;\nlet uploadedDocuments = [];
 
 function showMessage(text, type = "info") {
   message.textContent = text;
@@ -50,6 +50,149 @@ function populateForm(staff) {
   setValue("emergency-number", staff.emergency_contact_number);
   setValue("emergency-relationship", staff.emergency_contact_relationship);
 }
+
+async function loadStaffDocuments() {
+  const list = $("staff-uploaded-documents");
+  if (!list || !currentStaff) return;
+
+  list.replaceChildren();
+  const { data, error } = await supabase
+    .from("staff_documents")
+    .select("id,document_type,file_name,file_path,verification_status,uploaded_at,review_remarks")
+    .eq("staff_id", currentStaff.id)
+    .eq("hospital_id", currentProfile.hospital_id)
+    .order("uploaded_at", { ascending: false });
+
+  if (error) throw error;
+  uploadedDocuments = data || [];
+
+  if (!uploadedDocuments.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "Abhi koi document upload nahi hua hai.";
+    list.appendChild(empty);
+    return;
+  }
+
+  for (const doc of uploadedDocuments) {
+    const card = document.createElement("article");
+    card.className = "onboarding-document-item";
+
+    const title = document.createElement("h4");
+    title.textContent = String(doc.document_type || "document")
+      .replaceAll("_", " ").replace(/\\b\\w/g, c => c.toUpperCase());
+
+    const filename = document.createElement("p");
+    filename.textContent = "File: " + (doc.file_name || "Document");
+
+    const status = document.createElement("p");
+    status.textContent = "Verification: " + String(doc.verification_status || "pending")
+      .replaceAll("_", " ").replace(/\\b\\w/g, c => c.toUpperCase());
+
+    const link = document.createElement("a");
+    link.textContent = "View uploaded document";
+    link.href = "#";
+    link.addEventListener("click", async event => {
+      event.preventDefault();
+      const { data: signed, error: urlError } = await supabase.storage
+        .from("staff-documents")
+        .createSignedUrl(doc.file_path, 300);
+      if (urlError || !signed?.signedUrl) {
+        showDocumentUploadMessage("Document open nahi ho paya. Please try again.", "error");
+        return;
+      }
+      window.open(signed.signedUrl, "_blank", "noopener,noreferrer");
+    });
+
+    card.append(title, filename, status, link);
+    if (doc.review_remarks) {
+      const remarks = document.createElement("p");
+      remarks.textContent = "HR Remarks: " + doc.review_remarks;
+      card.appendChild(remarks);
+    }
+    list.appendChild(card);
+  }
+}
+
+function showDocumentUploadMessage(text, type = "info") {
+  const box = $("document-upload-message");
+  if (!box) return;
+  box.textContent = text;
+  box.className = "onboarding-message " + type;
+  box.hidden = false;
+}
+
+async function uploadStaffDocument() {
+  if (!currentProfile || !currentStaff) {
+    showDocumentUploadMessage("Staff profile load nahi hua. Page refresh karein.", "error");
+    return;
+  }
+
+  const type = $("staff-document-type").value;
+  const file = $("staff-document-file").files?.[0];
+  if (!type || !file) {
+    showDocumentUploadMessage("Document type aur file dono select karein.", "error");
+    return;
+  }
+
+  const allowedTypes = ["application/pdf", "image/jpeg", "image/png"];
+  if (!allowedTypes.includes(file.type)) {
+    showDocumentUploadMessage("Sirf PDF, JPG ya PNG file upload karein.", "error");
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    showDocumentUploadMessage("File size 5 MB se kam honi chahiye.", "error");
+    return;
+  }
+
+  const button = $("upload-staff-document-button");
+  button.disabled = true;
+  button.textContent = "Uploading...";
+  showDocumentUploadMessage("Document upload ho raha hai...", "info");
+
+  const extension = file.name.split(".").pop().toLowerCase();
+  const safeName = Date.now() + "-" + crypto.randomUUID() + "." + extension;
+  const filePath = currentProfile.hospital_id + "/" + currentStaff.id + "/" + type + "/" + safeName;
+
+  try {
+    const { error: uploadError } = await supabase.storage
+      .from("staff-documents")
+      .upload(filePath, file, {
+        cacheControl: "3600",
+        contentType: file.type,
+        upsert: false
+      });
+    if (uploadError) throw uploadError;
+
+    const { error: insertError } = await supabase
+      .from("staff_documents")
+      .insert({
+        hospital_id: currentProfile.hospital_id,
+        staff_id: currentStaff.id,
+        document_type: type,
+        file_name: file.name,
+        file_path: filePath,
+        verification_status: "pending"
+      });
+
+    if (insertError) {
+      await supabase.storage.from("staff-documents").remove([filePath]);
+      throw insertError;
+    }
+
+    $("staff-document-type").value = "";
+    $("staff-document-file").value = "";
+    showDocumentUploadMessage("Document successfully upload ho gaya. HR verification ke liye pending hai.", "success");
+    await loadStaffDocuments();
+  } catch (error) {
+    console.error("Staff document upload error:", error);
+    showDocumentUploadMessage(error.message || "Document upload nahi ho paya.", "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Upload Document";
+  }
+}
+
+$("upload-staff-document-button")?.addEventListener("click", uploadStaffDocument);
 
 function getFormData() {
   return {
