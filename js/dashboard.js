@@ -132,16 +132,19 @@ async function protectDashboard() {
       staffProfileNav.hidden = profile.role !== "staff_nurse";
     }
 
-    // Keep every navigation module visible to authorized users, including Staff Nurses.
+    // Staff Nurse sees only the eight agreed sidebar destinations.
+    if (profile.role === "staff_nurse") {
+      const hiddenStaffLinks = ["Nursing Staff", "Nursing Department", "Staff Profile Verification", "User Account Management"];
+      document.querySelectorAll("#main-sidebar-nav a").forEach(link => {
+        if (hiddenStaffLinks.includes(link.textContent.trim())) link.hidden = true;
+      });
+    }
     setupMobileSidebar();
 
     configureAccountManagement(profile.role);
     configureStaffProfileReview(profile.role);
 
-    // STAFF NURSE: LOAD OWN ONBOARDING DETAILS ONLY
-    if (profile.role === "staff_nurse") {
-      await loadStaffOnboarding();
-    }
+    // Staff Nurse profile form is initialized by staff-onboarding.js inside this dashboard.
 
   } catch (error) {
     console.error("Dashboard verification error:", error);
