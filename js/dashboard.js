@@ -1351,6 +1351,21 @@ async function loadStaffDashboardOverview() {
     const dateKey = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
     const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
 
+    const { data: permanentAssignment, error: assignmentError } = await supabase
+      .from("nursing_staff_ward_assignments")
+      .select("ward_id, effective_from, effective_to")
+      .eq("hospital_id", currentProfile.hospital_id)
+      .eq("nursing_staff_id", staff.id)
+      .eq("assignment_type", "primary")
+      .eq("is_active", true)
+      .lte("effective_from", dateKey)
+      .or("effective_to.is.null,effective_to.gte." + dateKey)
+      .order("effective_from", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (assignmentError) throw assignmentError;
+
     const [attendanceResult, rosterResult] = await Promise.all([
       supabase.from("staff_attendance")
         .select("check_in_at, check_out_at")
@@ -1414,9 +1429,11 @@ async function loadStaffDashboardOverview() {
       );
     }
 
-    const wardId = rosterResult.data?.ward_id || staff.ward_id;
+    // Permanent ward assignment is authoritative; today's roster ward is only a fallback
+    // for legacy records that do not yet have a permanent assignment.
+    const wardId = permanentAssignment?.ward_id || staff.ward_id || rosterResult.data?.ward_id;
     if (!wardId) {
-      setCard("staff-overview-ward", "Not Assigned", "No ward or unit is linked to your profile.");
+      setCard("staff-overview-ward", "Not Assigned", "Ward / Unit assignment is pending from your Ward Incharge.");
     } else {
       const { data: ward, error: wardError } = await supabase.from("wards")
         .select("ward_name")
@@ -1426,7 +1443,7 @@ async function loadStaffDashboardOverview() {
       setCard(
         "staff-overview-ward",
         wardError ? "Unavailable" : ward?.ward_name || "Not Assigned",
-        "Your assigned ward / unit"
+        permanentAssignment ? "Your permanent ward / unit" : "Existing ward link"
       );
     }
   } catch (error) {
