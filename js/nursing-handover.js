@@ -39,6 +39,14 @@ function showLoadError(message) {
   if (!status) return;
   status.textContent = message;
   status.classList.add("is-error");
+  ["handover-prepare-patient-list", "handover-ward-patient-list"].forEach(id => {
+    const container = document.getElementById(id);
+    if (!container) return;
+    const errorText = document.createElement("p");
+    errorText.className = "handover-empty-inline handover-data-error";
+    errorText.textContent = "Patient list could not be loaded. Please refresh or contact your nursing administrator.";
+    container.replaceChildren(errorText);
+  });
 }
 
 function renderAdmissions(admissions) {
