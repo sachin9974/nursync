@@ -12,7 +12,6 @@
 </head>
 
 <body>
-
   <main class="invitation-container">
 
     <div class="brand">
@@ -25,25 +24,39 @@
 
     <p class="description">
       Welcome to NurSync! Create your password to activate
-      your Nursing Supervisor account.
+      your authorized nursing administration account.
     </p>
 
     <form id="invitation-form">
 
       <label for="email">Email Address</label>
-      <input type="email" id="email"
+      <input
+        type="email"
+        id="email"
         placeholder="Enter your email address"
-        required autocomplete="email">
+        required
+        autocomplete="email"
+      >
 
       <label for="password">Create Password</label>
-      <input type="password" id="password"
+      <input
+        type="password"
+        id="password"
         placeholder="Minimum 8 characters"
-        required minlength="8" autocomplete="new-password">
+        required
+        minlength="8"
+        autocomplete="new-password"
+      >
 
       <label for="confirm-password">Confirm Password</label>
-      <input type="password" id="confirm-password"
+      <input
+        type="password"
+        id="confirm-password"
         placeholder="Confirm your password"
-        required minlength="8" autocomplete="new-password">
+        required
+        minlength="8"
+        autocomplete="new-password"
+      >
 
       <button type="submit" id="submit-button">
         Create Account
@@ -59,7 +72,6 @@
 
   </main>
 
- <script type="module" src="js/accept-invitation.js?v=2"></script>
-
+  <script type="module" src="js/accept-invitation.js?v=2"></script>
 </body>
 </html>
