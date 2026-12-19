@@ -304,6 +304,12 @@ async function savePatientHandover() {
       handover_id: handover.id,
       hospital_id: profileContext.hospital_id,
       admission_id: selectedAdmission.id,
+      patient_snapshot: {
+        patient_name: (Array.isArray(selectedAdmission.patient) ? selectedAdmission.patient[0] : selectedAdmission.patient)?.full_name || "Patient name unavailable",
+        patient_number: (Array.isArray(selectedAdmission.patient) ? selectedAdmission.patient[0] : selectedAdmission.patient)?.patient_number || null,
+        gender: (Array.isArray(selectedAdmission.patient) ? selectedAdmission.patient[0] : selectedAdmission.patient)?.gender || null,
+        bed_number: selectedAdmission.bed_number || null
+      },
       clinical_data: clinicalData,
       status: "pending"
     }, { onConflict: "handover_id,admission_id" })
@@ -404,7 +410,7 @@ async function loadIncomingHandover(handoverId) {
     .eq("id", handoverId).single();
   if (error) throw error;
   const [patients, ward, acknowledgements] = await Promise.all([
-    supabase.from("nursing_handover_patients").select("id,admission_id,clinical_data,status,admission:admissions(bed_number,patient:patients(full_name,patient_number))").eq("handover_id", handoverId),
+    supabase.from("nursing_handover_patients").select("id,admission_id,patient_snapshot,clinical_data,status").eq("handover_id", handoverId),
     supabase.from("nursing_handover_ward").select("id,ward_data,status").eq("handover_id", handoverId).maybeSingle(),
     supabase.from("nursing_handover_acknowledgements").select("id,scope_type,handover_patient_id").eq("handover_id", handoverId)
   ]);
@@ -466,11 +472,10 @@ function renderIncomingReview(wardRecord, acknowledgements) {
   incomingPatients.forEach(record => {
     const card = document.createElement("article");
     card.className = "handover-history-record";
-    const admission = Array.isArray(record.admission) ? record.admission[0] : record.admission;
-    const patient = Array.isArray(admission?.patient) ? admission.patient[0] : admission?.patient;
+    const snapshot = record.patient_snapshot || {};
     const info = document.createElement("div");
-    addText(info, "strong", "", patient?.full_name || "Patient");
-    addText(info, "small", "", `Patient ID: ${patient?.patient_number || "—"} · Bed: ${admission?.bed_number || "—"}`);
+    addText(info, "strong", "", snapshot.patient_name || "Patient");
+    addText(info, "small", "", `Patient ID: ${snapshot.patient_number || "—"} · Bed: ${snapshot.bed_number || "—"}`);
     renderClinicalData(info, record.clinical_data);
     card.appendChild(info);
     if (acknowledgedIds.has(record.id)) {
@@ -651,13 +656,12 @@ async function loadHandoverHistory() {
   const ids = historyHandovers.map(item => item.id);
   if (ids.length) {
     const { data: patientRows, error: patientError } = await supabase.from("nursing_handover_patients")
-      .select("handover_id,admission:admissions(bed_number,patient:patients(full_name,patient_number))")
+      .select("handover_id,patient_snapshot")
       .in("handover_id", ids);
     if (patientError) throw patientError;
     (patientRows || []).forEach(row => {
-      const admission = Array.isArray(row.admission) ? row.admission[0] : row.admission;
-      const patient = Array.isArray(admission?.patient) ? admission.patient[0] : admission?.patient;
-      const label = [patient?.full_name,patient?.patient_number,admission?.bed_number].filter(Boolean).join(" · ");
+      const snapshot = row.patient_snapshot || {};
+      const label = [snapshot.patient_name,snapshot.patient_number,snapshot.bed_number].filter(Boolean).join(" · ");
       if (label) historyPatientLabels.set(row.handover_id,[historyPatientLabels.get(row.handover_id),label].filter(Boolean).join(" | "));
     });
     const { data: events, error: eventError } = await supabase.from("nursing_handover_events")
