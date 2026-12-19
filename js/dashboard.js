@@ -33,6 +33,9 @@ const onboardingDocumentList = document.getElementById("onboarding-document-list
 const onboardingHrStatus = document.getElementById("onboarding-hr-status");
 const onboardingRejectionReason = document.getElementById("onboarding-rejection-reason");
 
+// MY PROFILE NAVIGATION
+const staffProfileNav = document.getElementById("staff-profile-nav");
+
 let currentProfile = null;
 let nsInvitationPanel = null;
 let nsInvitationList = null;
@@ -118,6 +121,11 @@ async function protectDashboard() {
 
     adminName.textContent = profile.full_name || "User";
     adminRole.textContent = roleNames[profile.role];
+
+    // SHOW MY PROFILE ONLY TO STAFF NURSE
+    if (staffProfileNav) {
+      staffProfileNav.hidden = profile.role !== "staff_nurse";
+    }
 
     configureAccountManagement(profile.role);
 
@@ -352,7 +360,7 @@ function renderStaffDocuments(documents) {
 
   if (!documents || documents.length === 0) {
     onboardingDocumentCount.textContent = "0 documents uploaded.";
-    
+
     const emptyMessage = document.createElement("p");
     emptyMessage.textContent = "No documents submitted yet.";
     onboardingDocumentList.appendChild(emptyMessage);
@@ -451,7 +459,7 @@ async function loadStaffOnboarding() {
       );
     }
 
-    // Fetch only the logged-in Staff Nurse's linked record.
+    // FETCH ONLY THE LOGGED-IN STAFF NURSE'S LINKED RECORD
     const { data: staff, error: staffError } = await supabase
       .from("nursing_staff")
       .select(`
@@ -476,7 +484,7 @@ async function loadStaffOnboarding() {
       );
     }
 
-    // Fetch documents linked to this staff record only.
+    // FETCH DOCUMENTS LINKED TO THIS STAFF RECORD ONLY
     const { data: documents, error: documentError } = await supabase
       .from("staff_documents")
       .select(`
