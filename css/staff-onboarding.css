@@ -7,9 +7,10 @@
 .onboarding-intro {
   margin: 25px 0;
   padding: 24px;
+  border: 1px solid #DCE9F7;
   border-radius: 14px;
-  background: linear-gradient(110deg, #2456A6, #A9D4F5);
-  color: white;
+  background: #F5FAFF;
+  color: #18385F;
 }
 
 .onboarding-intro h2 {
@@ -31,16 +32,17 @@
 
 .employee-id-display > div {
   padding: 15px;
-  border: 1px solid rgba(255,255,255,0.35);
+  border: 1px solid #DCE9F7;
   border-radius: 10px;
-  background: rgba(255,255,255,0.15);
+  background: #FFFFFF;
   min-width: 0;
 }
 
 .employee-id-display span {
   display: block;
+  color: #52677F;
   font-size: 12px;
-  opacity: 0.9;
+  opacity: 1;
 }
 
 .employee-id-display strong {
