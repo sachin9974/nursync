@@ -32,6 +32,30 @@ function setupAttendanceSidebar(profile) {
     const nav = sidebar?.querySelector(".sidebar-nav");
     if (!sidebar || !toggle || !nav) return;
 
+    if (String(profile?.role || "").trim().toLowerCase() === "super_admin") {
+        const menuItems = [
+            ["Dashboard", "dashboard.html"],
+            ["Hospitals", "dashboard.html#hospitals"],
+            ["Hospital Overview", "dashboard.html#hospital-overview"],
+            ["Reports", "dashboard.html#reports"],
+            ["Settings", "dashboard.html#settings"],
+            ["User Account Management", "dashboard.html#account-management"],
+            ["Patients", "patients.html"],
+            ["Nursing Staff", "nursing_staff.html"],
+            ["Attendance", "attendance.html"]
+        ];
+        nav.replaceChildren();
+        menuItems.forEach(([label, href]) => {
+            const link = document.createElement("a");
+            link.textContent = label;
+            link.href = href;
+            if (label === "Attendance") link.classList.add("active");
+            nav.appendChild(link);
+        });
+        const subtitle = document.querySelector(".page-header p");
+        if (subtitle) subtitle.textContent = "View-only attendance records for your assigned hospital";
+    }
+
     if (String(profile?.role || "").trim().toLowerCase() === "hr_manager") {
         const menuItems = [
             ["Dashboard", "dashboard.html"],
