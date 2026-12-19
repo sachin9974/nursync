@@ -290,14 +290,19 @@ async function loadSuperAdminDashboardSummary() {
   const end = new Date(start);
   end.setDate(end.getDate() + 1);
 
-  const [patientResult, staffResult, attendanceResult] = await Promise.all([
+  const [patientResult, staffResult, attendanceResult, pendingResult] = await Promise.all([
     supabase.from("patients").select("id", { count: "exact", head: true }).eq("hospital_id", hospitalId),
     supabase.from("nursing_staff").select("id", { count: "exact", head: true }).eq("hospital_id", hospitalId),
     supabase.from("staff_attendance")
       .select("nursing_staff_id, check_in_at, check_out_at, approval_status")
       .eq("hospital_id", hospitalId)
       .gte("check_in_at", start.toISOString())
-      .lt("check_in_at", end.toISOString())
+      .lt("check_in_at", end.toISOString()),
+    supabase.from("staff_attendance")
+      .select("id", { count: "exact", head: true })
+      .eq("hospital_id", hospitalId)
+      .eq("approval_status", "pending")
+      .not("check_out_at", "is", null)
   ]);
 
   const attendanceRows = attendanceResult.error ? [] : (attendanceResult.data || []);
@@ -311,7 +316,7 @@ async function loadSuperAdminDashboardSummary() {
     ["Nursing Staff", staffResult.error ? "Unavailable" : (staffResult.count ?? 0), "Registered staff records"],
     ["Today's Present", attendanceResult.error ? "Unavailable" : present, "Unique staff with a check-in today"],
     ["Currently Working", attendanceResult.error ? "Unavailable" : working, "Today's open attendance records"],
-    ["Pending Approval", attendanceResult.error ? "Unavailable" : pending, "Today's pending attendance records"],
+    ["Pending Approval", pendingResult.error ? "Unavailable" : (pendingResult.count ?? 0), "Completed attendance requests awaiting review"],
     ["Completed Shifts", attendanceResult.error ? "Unavailable" : completed, "Today's checked-out records"]
   ];
 
