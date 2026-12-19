@@ -1,5 +1,5 @@
 import { supabase } from "./supabase.js";
-import { getProfile, logout } from "./auth.js";
+import { getProfile } from "./auth.js";
 
 const $ = id => document.getElementById(id);
 const form = $("staff-profile-form");
@@ -265,10 +265,6 @@ form.addEventListener("submit", async event => {
     submitButton.disabled = false;
     submitButton.textContent = currentStaff?.onboarding_status === "correction_required" ? "Resubmit Corrected Profile for HR Verification" : "Submit Profile for HR Verification";
   }
-});
-$("logout-button").addEventListener("click", async () => {
-  try { await logout(); window.location.replace("login.html"); }
-  catch (error) { alert("Logout Error: " + error.message); }
 });
 loadStaffProfile().catch(error => {
   console.error("Staff profile loading error:", error);
