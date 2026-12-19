@@ -1351,24 +1351,12 @@ async function loadStaffDashboardOverview() {
     const dateKey = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
     const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
 
-    // Fetch active primary assignments first, then evaluate date validity locally.
-    // This avoids PostgREST date-filter edge cases that can hide a valid assignment.
-    const { data: assignmentRows, error: assignmentError } = await supabase
-      .from("nursing_staff_ward_assignments")
-      .select("ward_id, effective_from, effective_to, is_active")
-      .eq("hospital_id", currentProfile.hospital_id)
-      .eq("nursing_staff_id", staff.id)
-      .eq("assignment_type", "primary")
-      .eq("is_active", true)
-      .order("effective_from", { ascending: false });
+    // Read the signed-in Staff Nurse's own ward through a narrowly scoped RPC.
+    const { data: myWardRows, error: myWardError } = await supabase
+      .rpc("nms_get_my_primary_ward");
 
-    if (assignmentError) throw assignmentError;
-
-    const todayKey = dateKey;
-    const permanentAssignment = (assignmentRows || []).find(item =>
-      (!item.effective_from || item.effective_from <= todayKey) &&
-      (!item.effective_to || item.effective_to >= todayKey)
-    ) || null;
+    if (myWardError) throw myWardError;
+    const myWard = Array.isArray(myWardRows) ? myWardRows[0] : myWardRows;
 
     const [attendanceResult, rosterResult] = await Promise.all([
       supabase.from("staff_attendance")
@@ -1435,19 +1423,16 @@ async function loadStaffDashboardOverview() {
 
     // Permanent ward assignment is authoritative; today's roster ward is only a fallback
     // for legacy records that do not yet have a permanent assignment.
-    const wardId = permanentAssignment?.ward_id || staff.ward_id || rosterResult.data?.ward_id;
+    const wardId = myWard?.ward_id || staff.ward_id || rosterResult.data?.ward_id;
     if (!wardId) {
       setCard("staff-overview-ward", "Not Assigned", "Ward / Unit assignment is pending from your Ward Incharge.");
     } else {
-      const { data: ward, error: wardError } = await supabase.from("wards")
-        .select("ward_name")
-        .eq("hospital_id", currentProfile.hospital_id)
-        .eq("id", wardId)
-        .maybeSingle();
       setCard(
         "staff-overview-ward",
-        wardError ? "Unavailable" : ward?.ward_name || "Not Assigned",
-        permanentAssignment ? "Your permanent ward / unit" : "Existing ward link"
+        myWard?.ward_name || "Ward linked",
+        myWard?.assignment_source === "permanent_assignment"
+          ? "Your permanent ward / unit"
+          : "Existing ward link"
       );
     }
   } catch (error) {
