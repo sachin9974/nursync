@@ -59,8 +59,8 @@
       </section>
       <div class="handover-empty-state">
         <span class="handover-empty-icon" aria-hidden="true">↔</span>
-        <h3>Handover workspace is ready for integration</h3>
-        <p>Patient assignments, shift details and handover records will be connected to the existing NurSync data. No sample patient data is displayed.</p>
+        <h3>Prepare your shift handover</h3>
+        <p>Select patients from your assigned ward, save each patient handover and submit the common ward handover for the incoming nurse.</p>
         <button type="button" class="handover-primary-button" data-open-view="prepare">Open Prepare Handover</button>
       </div>
     </section>
@@ -86,7 +86,7 @@
           <label>Assessment <textarea rows="3" placeholder="Current nursing assessment and observations" disabled></textarea></label>
           <label>Recommendation <textarea rows="3" placeholder="Required monitoring and follow-up" disabled></textarea></label>
         </div>
-        <p class="handover-helper-text">Form entry will be enabled after patient assignment, clinical field validation and secure save workflow are connected.</p>
+        <p class="handover-helper-text">Complete the required clinical details, then save this patient's handover before selecting the next patient.</p>
       </section>
       <section class="handover-panel handover-medication-panel">
         <div class="handover-panel-title-row"><h3>Medication Handover</h3><span class="handover-priority-label">High Priority</span></div>
@@ -188,7 +188,7 @@
       <div class="handover-section-heading">
         <div><h2>Receive Handover</h2><p>Review each patient handover, request clarification when needed, complete read-back and acknowledge separately.</p></div>
       </div>
-      <div class="handover-notice" role="status"><strong>Incoming handover records are not connected yet.</strong> No sample or unassigned patient handovers are displayed.</div>
+      <div class="handover-notice" role="status"><strong>Incoming handovers for your assigned ward will appear here when another nurse submits them.</strong> No sample or unassigned patient handovers are displayed.</div>
       <section class="handover-panel">
         <div class="handover-panel-title-row"><h3>Patient-wise Incoming Handovers</h3><span class="handover-status-label status-pending">Awaiting secure records</span></div>
         <div id="handover-incoming-patient-list" class="handover-incoming-list">
@@ -238,7 +238,7 @@
 
     <section class="handover-view" id="handover-view-history" data-panel="history" hidden>
       <div class="handover-section-heading"><div><h2>Handover History &amp; Audit Trail</h2><p>Review submitted, received, acknowledged and escalated handover activity.</p></div></div>
-      <div class="handover-notice" role="status"><strong>History is not connected to secure handover records yet.</strong> This screen will show only records the signed-in nurse is authorized to access. No sample clinical records are displayed.</div>
+      <div class="handover-notice" role="status"><strong>Only handovers and audit events for your assigned ward and authorized duty will appear here.</strong> This screen will show only records the signed-in nurse is authorized to access. No sample clinical records are displayed.</div>
       <section class="handover-panel">
         <h3>Find Handover Records</h3>
         <div class="handover-history-filters">
@@ -252,7 +252,7 @@
       <section class="handover-panel">
         <div class="handover-panel-title-row"><h3>Handover Records</h3><span class="handover-status-label status-pending">Awaiting secure records</span></div>
         <div id="handover-history-list" class="handover-history-list">
-          <p class="handover-empty-inline">No handover records are available. Records will appear here after secure handover storage is connected.</p>
+          <p class="handover-empty-inline">No handover records found for this ward yet.</p>
         </div>
       </section>
       <section class="handover-panel">
