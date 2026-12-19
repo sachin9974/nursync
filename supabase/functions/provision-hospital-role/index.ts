@@ -60,11 +60,13 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // 1. Authorize user
     const { user, profile, adminClient } = await authorizeUser(
       req,
       ["super_admin", "hospital_admin"],
     );
 
+    // 2. Parse request
     const body = await req.json();
 
     const fullName = String(body.full_name || "").trim();
@@ -76,40 +78,39 @@ Deno.serve(async (req) => {
     ).trim();
 
     const dryRun = body.dry_run === true;
-    if (dryRun) {
-  return jsonResponse({
-    success: true,
-    dry_run: true,
-    invitation_created: false,
-    email_sent: false,
-    message: "Dry run successful. No invitation was created and no email was sent.",
-    role: targetRole,
-  });
-}
 
-    // Validate full name
+    // 3. Validate full name
     if (!fullName || fullName.length < 2 || fullName.length > 120) {
-      return jsonResponse({ error: "Valid full name is required" }, 400);
+      return jsonResponse(
+        { error: "Valid full name is required" },
+        400,
+      );
     }
 
-    // Validate email
+    // 4. Validate email
     if (
       !email ||
       email.length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     ) {
-      return jsonResponse({ error: "Valid email is required" }, 400);
+      return jsonResponse(
+        { error: "Valid email is required" },
+        400,
+      );
     }
 
-    // Validate target role
+    // 5. Validate target role
     if (
       targetRole !== "hospital_admin" &&
       targetRole !== "nursing_superintendent"
     ) {
-      return jsonResponse({ error: "Invalid target role" }, 400);
+      return jsonResponse(
+        { error: "Invalid target role" },
+        400,
+      );
     }
 
-    // Role restrictions
+    // 6. Role restrictions
     if (
       profile.role === "super_admin" &&
       targetRole !== "hospital_admin"
@@ -125,12 +126,15 @@ Deno.serve(async (req) => {
       targetRole !== "nursing_superintendent"
     ) {
       return jsonResponse(
-        { error: "Hospital Admin can invite only Nursing Superintendent" },
+        {
+          error:
+            "Hospital Admin can invite only Nursing Superintendent",
+        },
         403,
       );
     }
 
-    // Verification reference
+    // 7. Verification reference validation
     if (
       targetRole === "hospital_admin" &&
       (
@@ -140,20 +144,28 @@ Deno.serve(async (req) => {
       )
     ) {
       return jsonResponse(
-        { error: "Valid hospital verification reference is required" },
+        {
+          error:
+            "Valid hospital verification reference is required",
+        },
         400,
       );
     }
 
-    if (targetRole === "nursing_superintendent" &&
-        verificationReference) {
+    if (
+      targetRole === "nursing_superintendent" &&
+      verificationReference
+    ) {
       return jsonResponse(
-        { error: "Verification reference is not allowed for this invitation" },
+        {
+          error:
+            "Verification reference is not allowed for this invitation",
+        },
         400,
       );
     }
 
-    // Check server configuration
+    // 8. Check server configuration
     const encryptionKey = Deno.env.get(
       "NURSYNC_INVITATION_ENCRYPTION_KEY",
     );
@@ -169,20 +181,24 @@ Deno.serve(async (req) => {
       );
     }
 
-    // SAFE DRY RUN
-    // No invitation record, no email queue, no email delivery.
+    // 9. SAFE DRY RUN
+    // No invitation record is created.
+    // No notification is queued.
+    // No email worker is called.
     if (dryRun) {
       return jsonResponse({
         success: true,
         dry_run: true,
         invitation_created: false,
         email_sent: false,
-        message: "Dry run successful. No invitation was created and no email was sent.",
+        email_worker_triggered: false,
+        message:
+          "Dry run successful. No invitation was created and no email was sent.",
         role: targetRole,
       });
     }
 
-    // Generate invitation token
+    // 10. Generate invitation token
     const rawToken = encodeBase64(
       crypto.getRandomValues(new Uint8Array(32)),
     )
@@ -223,7 +239,7 @@ Deno.serve(async (req) => {
       encryptionKey,
     );
 
-    // Create invitation in database
+    // 11. Create invitation in database
     const { data, error } = await adminClient.rpc(
       "nms_create_role_invitation",
       {
@@ -242,7 +258,10 @@ Deno.serve(async (req) => {
     );
 
     if (error) {
-      console.error("Invitation creation failed:", error.message);
+      console.error(
+        "Invitation creation failed:",
+        error.message,
+      );
 
       return jsonResponse(
         { error: error.message || "Could not create invitation" },
@@ -259,7 +278,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Trigger email worker only for real invitations
+    // 12. Trigger email worker only for real invitations
     let emailWorkerTriggered = false;
 
     try {
@@ -277,9 +296,13 @@ Deno.serve(async (req) => {
 
       emailWorkerTriggered = workerResponse.ok;
     } catch (error) {
-      console.error("Email worker trigger failed:", error);
+      console.error(
+        "Email worker trigger failed:",
+        error,
+      );
     }
 
+    // 13. Success response
     return jsonResponse({
       success: true,
       dry_run: false,
