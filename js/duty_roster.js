@@ -664,6 +664,12 @@ function renderStaffPersonalRoster() {
     const todayWard = wards.find(ward => ward.id === ownRecord?.ward_id) ||
         wards.find(ward => ward.id === staffList[0]?.ward_id);
 
+    const todayStatus = $("staff-today-status");
+    if (todayStatus) {
+        todayStatus.textContent = ownRecord ? "Duty Assigned" : "No Duty";
+        todayStatus.classList.toggle("is-assigned", Boolean(ownRecord));
+        todayStatus.classList.toggle("is-no-duty", !ownRecord);
+    }
     $("staff-today-shift").textContent = ownRecord
         ? getShiftLabel(ownRecord.shift_id)
         : "No duty assigned";
