@@ -156,8 +156,8 @@ Deno.serve(async (req: Request) => {
     const editableStatuses = [
       null,
       "id_assigned",
+      "profile_in_progress",
       "correction_required",
-      "rejected",
     ];
 
     if (!editableStatuses.includes(currentStatus)) {
