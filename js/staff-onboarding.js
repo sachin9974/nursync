@@ -79,14 +79,14 @@ async function loadStaffDocuments() {
 
     const title = document.createElement("h4");
     title.textContent = String(doc.document_type || "document")
-      .replaceAll("_", " ").replace(/\\b\\w/g, c => c.toUpperCase());
+      .replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase());
 
     const filename = document.createElement("p");
     filename.textContent = "File: " + (doc.file_name || "Document");
 
     const status = document.createElement("p");
     status.textContent = "Verification: " + String(doc.verification_status || "pending")
-      .replaceAll("_", " ").replace(/\\b\\w/g, c => c.toUpperCase());
+      .replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase());
 
     const link = document.createElement("a");
     link.textContent = "View uploaded document";
