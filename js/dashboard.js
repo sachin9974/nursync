@@ -131,6 +131,9 @@ async function protectDashboard() {
     if (staffProfileNav) {
       staffProfileNav.hidden = profile.role !== "staff_nurse";
     }
+    if (staffOnboardingPanel) {
+      staffOnboardingPanel.hidden = profile.role !== "staff_nurse";
+    }
 
     // Staff Nurse sees only the eight agreed sidebar destinations.
     if (profile.role === "staff_nurse") {
