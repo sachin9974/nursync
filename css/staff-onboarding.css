@@ -75,6 +75,10 @@
   border-color: #F3C3C0;
 }
 
+.onboarding-message.correction-remarks {
+  color: #B42318;
+}
+
 .onboarding-form {
   display: grid;
   gap: 22px;
