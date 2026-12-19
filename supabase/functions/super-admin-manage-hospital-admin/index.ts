@@ -45,12 +45,15 @@ Deno.serve(async (req) => {
 
     const { data: actor, error: actorError } = await adminClient
       .from("profiles")
-      .select("id, role, is_active")
+      .select("id, role, is_active, hospital_id")
       .eq("id", authData.user.id)
       .maybeSingle();
 
     if (actorError || !actor || actor.is_active !== true || actor.role !== "super_admin") {
       return reply({ error: "Only an active Super Admin can manage Hospital Admin accounts" }, 403);
+    }
+    if (!actor.hospital_id) {
+      return reply({ error: "Super Admin is not assigned to a hospital" }, 403);
     }
 
     const body = await req.json();
@@ -70,16 +73,15 @@ Deno.serve(async (req) => {
         return reply({ error: "Temporary password must be 10–128 characters" }, 400);
       }
 
-      const { data: hospitals, error: hospitalError } = await adminClient
+      const { data: hospital, error: hospitalError } = await adminClient
         .from("hospitals")
         .select("id, hospital_name")
-        .limit(2);
+        .eq("id", actor.hospital_id)
+        .maybeSingle();
 
-      if (hospitalError) return reply({ error: "Could not identify the hospital" }, 500);
-      if (!hospitals || hospitals.length !== 1) {
-        return reply({ error: "Exactly one hospital record is required for automatic assignment" }, 409);
+      if (hospitalError || !hospital) {
+        return reply({ error: "Could not identify the Super Admin's assigned hospital" }, 404);
       }
-      const hospital = hospitals[0];
 
       const { data: activeAdmins, error: adminLookupError } = await adminClient
         .from("profiles")
@@ -132,6 +134,7 @@ Deno.serve(async (req) => {
           .update({ is_active: false })
           .eq("id", targetUserId)
           .eq("role", "hospital_admin")
+          .eq("hospital_id", actor.hospital_id)
           .eq("is_active", true);
 
         if (deactivateError) {
@@ -145,7 +148,8 @@ Deno.serve(async (req) => {
           { ban_duration: "876000h" },
         );
         if (banError) {
-          await adminClient.from("profiles").update({ is_active: true }).eq("id", targetUserId);
+          await adminClient.from("profiles").update({ is_active: true }).eq("id", targetUserId)
+          .eq("hospital_id", actor.hospital_id);
           await adminClient.from("profiles").delete().eq("id", newUserId);
           await adminClient.auth.admin.deleteUser(newUserId);
           return reply({ error: "Replacement rolled back because the old account session block could not be applied" }, 500);
@@ -172,12 +176,13 @@ Deno.serve(async (req) => {
 
       const { data: target, error: targetError } = await adminClient
         .from("profiles")
-        .select("id, role, email, is_active")
+        .select("id, role, email, is_active, hospital_id")
         .eq("id", targetUserId)
+        .eq("hospital_id", actor.hospital_id)
         .maybeSingle();
 
       if (targetError || !target || target.role !== "hospital_admin") {
-        return reply({ error: "Hospital Admin account not found" }, 404);
+        return reply({ error: "Hospital Admin account not found in your assigned hospital" }, 404);
       }
 
       if (action !== "deactivate" && target.is_active !== true) {
@@ -197,7 +202,8 @@ Deno.serve(async (req) => {
         const { error: profileUpdateError } = await adminClient
           .from("profiles")
           .update({ email })
-          .eq("id", targetUserId);
+          .eq("id", targetUserId)
+          .eq("hospital_id", actor.hospital_id);
         if (profileUpdateError) {
           if (target.email) {
             await adminClient.auth.admin.updateUserById(targetUserId, {
@@ -226,7 +232,8 @@ Deno.serve(async (req) => {
         .from("profiles")
         .update({ is_active: false })
         .eq("id", targetUserId)
-        .eq("role", "hospital_admin");
+        .eq("role", "hospital_admin")
+        .eq("hospital_id", actor.hospital_id);
       if (deactivateError) return reply({ error: "Could not deactivate Hospital Admin profile" }, 500);
 
       const { error: banError } = await adminClient.auth.admin.updateUserById(
@@ -234,7 +241,8 @@ Deno.serve(async (req) => {
         { ban_duration: "876000h" },
       );
       if (banError) {
-        await adminClient.from("profiles").update({ is_active: true }).eq("id", targetUserId);
+        await adminClient.from("profiles").update({ is_active: true }).eq("id", targetUserId)
+          .eq("hospital_id", actor.hospital_id);
         return reply({ error: "Deactivation rolled back because account blocking failed" }, 500);
       }
       return reply({ success: true, action, user_id: targetUserId, message: "Hospital Admin deactivated." });
