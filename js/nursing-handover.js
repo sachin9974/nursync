@@ -368,6 +368,20 @@ async function ensureDraftHandover() {
     outgoing_staff_id: staffContext.id,
     status: "draft"
   }).select("id,status").single();
+  if (error?.code === "23505") {
+    let retry = supabase.from("nursing_handovers").select("id,status")
+      .eq("hospital_id", profileContext.hospital_id)
+      .eq("ward_id", dutyContext.ward_id)
+      .eq("handover_date", today)
+      .eq("outgoing_staff_id", staffContext.id);
+    retry = dutyContext.shift_id ? retry.eq("shift_id", dutyContext.shift_id) : retry.is("shift_id", null);
+    const { data: racedDraft, error: retryError } = await retry.limit(1).maybeSingle();
+    if (retryError) throw retryError;
+    if (racedDraft?.status === "draft") {
+      currentHandover = racedDraft;
+      return racedDraft;
+    }
+  }
   if (error) throw error;
   currentHandover = data;
   const eventResult = await appendEvent(data.id, "handover_created");
