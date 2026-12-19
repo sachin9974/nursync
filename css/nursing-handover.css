@@ -89,3 +89,20 @@
 .handover-clinical-grid input:disabled,.handover-clinical-grid textarea:disabled { opacity:1; }
 .handover-clinical-grid .clinical-wide { grid-column:1/-1; }
 @media(max-width:600px) { .handover-clinical-grid { grid-template-columns:1fr; } .handover-clinical-grid .clinical-wide { grid-column:auto; } }
+
+
+/* Incoming nurse review and acknowledgement */
+.handover-incoming-list { display:grid; gap:10px; }
+.handover-status-label { display:inline-flex; align-items:center; padding:6px 10px; border-radius:18px; font-size:11px; font-weight:800; white-space:nowrap; }
+.handover-status-label.status-pending { background:#FFF1DB; color:#9A5700; }
+.handover-review-checklist { display:grid; gap:11px; margin:14px 0 18px; }
+.handover-review-checklist label { display:flex; align-items:flex-start; gap:9px; color:#36516F; font-size:12px; line-height:1.55; }
+.handover-review-checklist input { margin:2px 0 0; accent-color:#2456A6; }
+.handover-review-field { display:block; margin-top:14px; color:#36516F; font-size:12px; font-weight:700; }
+.handover-review-field textarea { display:block; width:100%; margin-top:7px; padding:11px; border:1px solid #DCE9F7; border-radius:8px; background:#F5F8FC; color:#647A91; font-family:inherit; font-size:12px; resize:vertical; }
+.handover-review-field textarea:disabled { opacity:1; }
+.handover-action-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+.handover-action-row button { min-height:39px; padding:9px 13px; border-radius:8px; font-family:inherit; font-size:12px; font-weight:700; }
+.handover-action-row button:disabled { border:1px solid #DCE4ED; background:#EEF2F6; color:#8795A5; cursor:not-allowed; }
+.handover-secondary-button { border:1px solid #2456A6; background:#FFFFFF; color:#2456A6; cursor:pointer; }
+@media(max-width:600px) { .handover-action-row { display:grid; grid-template-columns:1fr; } .handover-action-row button { width:100%; } }
