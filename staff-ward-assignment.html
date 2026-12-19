@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2456A6">
+<title>Staff Ward Assignment | NurSync</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/staff-ward-assignment.css">
+</head>
+<body>
+<div class="dashboard-layout">
+<aside class="sidebar">
+  <div class="sidebar-brand"><h2>NurSync</h2><span>Nursing Management</span></div>
+  <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="ward-sidebar-nav">☰ Menu</button>
+  <nav class="sidebar-nav" id="ward-sidebar-nav" aria-label="Main navigation">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="attendance.html">Attendance</a>
+    <a href="duty_roster.html">Duty Roster</a>
+    <a href="nursing-handover.html">Nursing Handover</a>
+    <a href="staff-ward-assignment.html" class="active">Staff Ward Assignment</a>
+    <a href="nursing-department.html#wards">Wards / Units</a>
+  </nav>
+  <button id="logout-button" class="logout-button" type="button">Sign Out</button>
+</aside>
+<main class="dashboard-main">
+  <header class="dashboard-header">
+    <div><h1>Staff Ward Assignment</h1><p>Assign active Staff Nurses to your allotted ward / unit.</p></div>
+    <div class="admin-info"><span id="admin-name">Loading...</span><small id="admin-role">Verifying access...</small></div>
+  </header>
+  <section class="ward-assignment-content">
+    <div id="assignment-message" class="ward-message" role="status" aria-live="polite">Loading your assigned wards...</div>
+    <div class="ward-assignment-toolbar">
+      <div class="ward-field">
+        <label for="ward-select">Your Assigned Ward / Unit</label>
+        <select id="ward-select" disabled><option value="">Loading wards...</option></select>
+      </div>
+      <button id="refresh-assignment" class="secondary-button" type="button">Refresh</button>
+    </div>
+    <div class="ward-assignment-columns">
+      <section class="ward-list-section">
+        <div class="ward-section-heading"><div><h2>Available Staff Nurses</h2><p>Active nurses who do not have a current ward assignment.</p></div><span id="available-count">0</span></div>
+        <div class="ward-table-wrap"><table class="ward-table"><thead><tr><th>Employee ID</th><th>Staff Nurse</th><th>Qualification</th><th>Action</th></tr></thead><tbody id="available-staff"><tr><td colspan="4">Loading staff...</td></tr></tbody></table></div>
+      </section>
+      <section class="ward-list-section">
+        <div class="ward-section-heading"><div><h2>Staff Assigned to This Ward</h2><p>Current permanent ward assignments.</p></div><span id="assigned-count">0</span></div>
+        <div class="ward-table-wrap"><table class="ward-table"><thead><tr><th>Employee ID</th><th>Staff Nurse</th><th>Qualification</th><th>Since</th><th>Action</th></tr></thead><tbody id="assigned-staff"><tr><td colspan="5">Select a ward.</td></tr></tbody></table></div>
+      </section>
+    </div>
+    <p class="ward-assignment-note">This is a permanent ward assignment, not a daily duty roster. Assignment history is retained; records are never deleted from this screen.</p>
+  </section>
+</main>
+</div>
+<script type="module" src="js/staff-ward-assignment.js"></script>
+</body>
+</html>
