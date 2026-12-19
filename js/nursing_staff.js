@@ -1016,6 +1016,41 @@ $("logout-button")?.addEventListener("click", async () => {
 });
 
 // =====================================
+// SHARED RESPONSIVE SIDEBAR
+// =====================================
+
+function setupStaffSidebar(profile) {
+    const sidebar = document.querySelector(".sidebar");
+    const toggle = document.querySelector(".sidebar-toggle");
+    const nav = sidebar?.querySelector(".sidebar-nav");
+    if (!sidebar || !toggle || !nav) return;
+
+    // HR sees only the sections relevant to employee and attendance work.
+    if (profile.role === "hr_manager") {
+        const allowed = new Set(["Dashboard", "Nursing Staff", "Attendance"]);
+        nav.querySelectorAll("a").forEach(link => {
+            link.hidden = !allowed.has(link.textContent.trim());
+        });
+    }
+
+    toggle.addEventListener("click", () => {
+        const open = sidebar.classList.toggle("mobile-open");
+        toggle.setAttribute("aria-expanded", String(open));
+        toggle.textContent = open ? "✕ Close Menu" : "☰ Menu";
+    });
+
+    nav.querySelectorAll("a").forEach(link => {
+        link.addEventListener("click", () => {
+            if (window.matchMedia("(max-width: 650px)").matches) {
+                sidebar.classList.remove("mobile-open");
+                toggle.setAttribute("aria-expanded", "false");
+                toggle.textContent = "☰ Menu";
+            }
+        });
+    });
+}
+
+// =====================================
 // INITIALIZE PAGE
 // =====================================
 
@@ -1046,6 +1081,7 @@ async function initializeStaffPage() {
         }
 
         currentProfile = profile;
+        setupStaffSidebar(profile);
 
         $("admin-name").textContent =
             profile.full_name || "Admin";
