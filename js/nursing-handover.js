@@ -853,8 +853,11 @@ function setupAlertCreation() {
 }
 
 function setupLeaderAlertView() {
-  const allowedRoles = ["nursing_supervisor","deputy_superintendent","nursing_superintendent"];
-  tabs.forEach(tab => { tab.hidden = tab.dataset.view !== "overview"; });
+  tabs.forEach(tab => {
+    const visible = tab.dataset.view === "overview";
+    tab.hidden = !visible;
+    tab.style.display = visible ? "" : "none";
+  });
   panels.forEach(panel => { if (panel.dataset.panel !== "overview") panel.hidden = true; });
   const heading = document.querySelector("#handover-view-overview .handover-section-heading h2");
   if (heading) heading.textContent = "Clinical Alert Center";
