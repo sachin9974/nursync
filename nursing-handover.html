@@ -71,6 +71,27 @@
         </div>
         <p class="handover-helper-text">Form entry will be enabled after patient assignment, clinical field validation and secure save workflow are connected.</p>
       </section>
+      <section class="handover-panel handover-medication-panel">
+        <div class="handover-panel-title-row"><h3>Medication Handover</h3><span class="handover-priority-label">High Priority</span></div>
+        <p class="handover-muted">Medication information must be checked against the current prescription and MAR. Handover is not a medication order or administration record.</p>
+        <div class="handover-risk-legend" aria-label="Hospital-approved medication risk categories">
+          <span class="risk-high">High Risk</span><span class="risk-medium">Medium Risk</span><span class="risk-low">Low Risk</span>
+        </div>
+        <div class="handover-medication-grid">
+          <label>Medicine name<input type="text" placeholder="Medicine name" disabled></label>
+          <label>Dose<input type="text" placeholder="Dose" disabled></label>
+          <label>Route<input type="text" placeholder="Route" disabled></label>
+          <label>Frequency<input type="text" placeholder="Frequency" disabled></label>
+          <label>Last administered<input type="text" placeholder="Date and time" disabled></label>
+          <label>Next dose due<input type="text" placeholder="Date and time" disabled></label>
+          <label>Medication status<input type="text" placeholder="Current / held / discontinued / pending" disabled></label>
+          <label>Risk category<input type="text" placeholder="Hospital-approved classification" disabled></label>
+          <label class="medication-wide">Allergy / adverse drug reaction<textarea rows="2" placeholder="Document known allergy or adverse reaction" disabled></textarea></label>
+          <label class="medication-wide">Special instructions<textarea rows="2" placeholder="Relevant medication instructions" disabled></textarea></label>
+        </div>
+        <div class="handover-medication-flags"><label><input type="checkbox" disabled> High-alert medication</label><label><input type="checkbox" disabled> Time-critical medicine</label><label><input type="checkbox" disabled> Missed / overdue dose — reason and escalation required</label></div>
+        <p class="handover-helper-text">Risk colours will use the hospital-approved medication safety list: red for high risk, orange for medium risk and green for low risk. Green does not mean automatically safe to administer.</p>
+      </section>
       <section class="handover-panel">
         <h3>Patient Safety &amp; Follow-up Sections</h3>
         <div class="handover-feature-list">
