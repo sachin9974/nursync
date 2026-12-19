@@ -29,7 +29,7 @@
         <article class="handover-stat-card"><span>Today’s Ward</span><strong id="handover-today-ward">Loading…</strong><small>From your authorized duty assignment</small></article>
         <article class="handover-stat-card"><span>Today’s Duty</span><strong id="handover-current-duty">Loading…</strong><small>From your personal duty roster</small></article>
         <article class="handover-stat-card is-warning"><span>Pending Acknowledgement</span><strong id="handover-pending-count">—</strong><small>Awaiting acknowledgement workflow</small></article>
-        <article class="handover-stat-card is-critical"><span>Critical Alerts</span><strong id="handover-critical-count">—</strong><small>Awaiting clinical alert integration</small></article>
+        <article class="handover-stat-card is-critical"><span>Critical Alerts</span><strong id="handover-critical-count">—</strong><small>Unresolved critical alerts in your assigned ward</small></article>
       </div>
       <section class="handover-panel handover-alert-panel">
         <div class="handover-panel-title-row"><h3>Critical Alerts &amp; Escalations</h3><span class="handover-priority-label">High Priority</span></div>
@@ -43,7 +43,7 @@
           <div><span>Overdue</span><strong id="handover-alert-overdue-count">—</strong></div>
         </div>
         <div id="handover-alert-list" class="handover-alert-list">
-          <p class="handover-empty-inline">No alert records loaded. Alerts will appear after verified clinical sources and secure alert records are connected.</p>
+          <p class="handover-empty-inline">No unresolved alerts are currently recorded for your assigned ward.</p>
         </div>
         <div class="handover-escalation-panel">
           <h4>Escalation Route</h4>
@@ -102,7 +102,7 @@
           <label>Last administered<input type="text" placeholder="Date and time" disabled></label>
           <label>Next dose due<input type="text" placeholder="Date and time" disabled></label>
           <label>Medication status<input type="text" placeholder="Current / held / discontinued / pending" disabled></label>
-          <label>Risk category<input type="text" placeholder="Hospital-approved classification" disabled></label>
+          <label>Risk category<select disabled><option value="">Select risk category</option><option value="high">High Risk</option><option value="medium">Medium Risk</option><option value="low">Low Risk</option></select></label>
           <label class="medication-wide">Allergy / adverse drug reaction<textarea rows="2" placeholder="Document known allergy or adverse reaction" disabled></textarea></label>
           <label class="medication-wide">Special instructions<textarea rows="2" placeholder="Relevant medication instructions" disabled></textarea></label>
         </div>
