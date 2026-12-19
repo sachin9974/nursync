@@ -1,5 +1,5 @@
 
-import { authorizeUser } from "../_shared/authorize-user.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -8,7 +8,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-function jsonResponse(data: unknown, status = 200) {
+function response(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
@@ -53,14 +53,12 @@ async function sha256(value: string): Promise<string> {
 async function encryptPayload(payload: object): Promise<string> {
   const secret = Deno.env.get("NURSYNC_INVITATION_ENCRYPTION_KEY");
 
-  if (!secret) {
-    throw new Error("Invitation encryption is not configured");
-  }
+  if (!secret) throw new Error("Encryption not configured");
 
   const keyBytes = fromBase64(secret);
 
   if (keyBytes.length !== 32) {
-    throw new Error("Invalid invitation encryption key");
+    throw new Error("Invalid encryption key");
   }
 
   const key = await crypto.subtle.importKey(
@@ -88,14 +86,68 @@ Deno.serve(async (req) => {
   }
 
   if (req.method !== "POST") {
-    return jsonResponse({ error: "Method not allowed" }, 405);
+    return response({ error: "Method not allowed" }, 405);
   }
 
   try {
-    const { profile, adminClient } = await authorizeUser(
-      req,
-      ["hospital_admin"],
-    );
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const publishableKey = Deno.env.get("NURSYNC_PUBLISHABLE_KEY");
+    const secretKey = Deno.env.get("NURSYNC_SECRET_KEY");
+
+    if (!supabaseUrl || !publishableKey || !secretKey) {
+      return response({ error: "Server configuration error" }, 500);
+    }
+
+    const authHeader = req.headers.get("Authorization");
+
+    if (!authHeader?.startsWith("Bearer ")) {
+      return response({ error: "Authentication required" }, 401);
+    }
+
+    const token = authHeader.slice(7).trim();
+
+    if (!token) {
+      return response({ error: "Authentication required" }, 401);
+    }
+
+    const userClient = createClient(supabaseUrl, publishableKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
+
+    const adminClient = createClient(supabaseUrl, secretKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
+
+    const { data: authData, error: authError } =
+      await userClient.auth.getUser(token);
+
+    if (authError || !authData.user) {
+      return response({ error: "Invalid authentication" }, 401);
+    }
+
+    const { data: profile, error: profileError } = await adminClient
+      .from("profiles")
+      .select("id, hospital_id, role, is_active")
+      .eq("id", authData.user.id)
+      .maybeSingle();
+
+    if (profileError || !profile) {
+      return response({ error: "User profile not found" }, 403);
+    }
+
+    if (
+      !profile.is_active ||
+      !profile.hospital_id ||
+      profile.role !== "hospital_admin"
+    ) {
+      return response({ error: "Permission denied" }, 403);
+    }
 
     const body = await req.json();
 
@@ -107,18 +159,18 @@ Deno.serve(async (req) => {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
     if (!uuidPattern.test(requestId)) {
-      return jsonResponse({ error: "Invalid request ID" }, 400);
+      return response({ error: "Invalid request ID" }, 400);
     }
 
     if (!["approved", "rejected"].includes(decision)) {
-      return jsonResponse({ error: "Invalid decision" }, 400);
+      return response({ error: "Invalid decision" }, 400);
     }
 
     if (
       decision === "rejected" &&
       (reason.length < 3 || reason.length > 1000)
     ) {
-      return jsonResponse(
+      return response(
         { error: "Rejection reason must be 3–1000 characters" },
         400,
       );
@@ -129,7 +181,6 @@ Deno.serve(async (req) => {
     let encryptedPayload: string | null = null;
 
     if (decision === "approved") {
-      // Read invitation details from the database, not frontend input.
       const { data: request, error: requestError } = await adminClient
         .from("nursing_role_requests")
         .select("full_name, email")
@@ -143,10 +194,7 @@ Deno.serve(async (req) => {
       }
 
       if (!request) {
-        return jsonResponse(
-          { error: "Pending request not found" },
-          404,
-        );
+        return response({ error: "Pending request not found" }, 404);
       }
 
       const rawToken = base64Url(
@@ -155,27 +203,33 @@ Deno.serve(async (req) => {
 
       tokenHash = await sha256(rawToken);
 
-      const expiry = new Date(Date.now() + 72 * 60 * 60 * 1000);
-      expiresAt = expiry.toISOString();
+      expiresAt = new Date(
+        Date.now() + 72 * 60 * 60 * 1000,
+      ).toISOString();
 
       const appUrl = Deno.env.get("NURSYNC_APP_URL");
 
       if (!appUrl) {
-        throw new Error("Application URL is not configured");
+        throw new Error("Application URL not configured");
       }
 
       const baseUrl = appUrl.endsWith("/") ? appUrl : `${appUrl}/`;
-      const invitationUrl = new URL("accept-invitation.html", baseUrl);
+      const invitationUrl = new URL(
+        "accept-invitation.html",
+        baseUrl,
+      );
+
       invitationUrl.searchParams.set("token", rawToken);
 
       encryptedPayload = await encryptPayload({
         full_name: request.full_name,
         email: request.email,
         invitation_url: invitationUrl.toString(),
+        role: "nursing_supervisor",
+        invitation_type: "approved_request",
       });
     }
 
-    // Review request and create invitation atomically through RPC.
     const { data: invitationId, error: reviewError } =
       await adminClient.rpc("nms_review_supervisor_request", {
         p_request_id: requestId,
@@ -189,94 +243,77 @@ Deno.serve(async (req) => {
       });
 
     if (reviewError) {
-      console.error("Request review RPC failed:", reviewError.message);
+      console.error("Review RPC failed:", reviewError.message);
 
-      return jsonResponse(
-        { error: "Request review failed. Please refresh and try again." },
-        400,
-      );
+      return response({
+        error: "Request review failed. Please refresh and try again.",
+      }, 400);
     }
 
-    // Trigger email worker after successful approval.
-    // Email failure must not reverse the approved request.
-    let emailDeliveryTriggered = false;
+    let emailWorkerTriggered = false;
+    let emailSent = false;
+    let emailFailed = false;
 
     if (decision === "approved" && invitationId) {
       try {
-        const supabaseUrl = Deno.env.get("SUPABASE_URL");
-        const workerSecret = Deno.env.get("NURSYNC_SECRET_KEY");
-
-        if (!supabaseUrl || !workerSecret) {
-          throw new Error("Email worker configuration missing");
-        }
-
-        const emailResponse = await fetch(
-          `${supabaseUrl.replace(/\/$/, "")}/functions/v1/send-invitation-email`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-worker-secret": workerSecret,
-            },
-            body: JSON.stringify({}),
-          },
-        );
-
-        if (emailResponse.ok) {
-          const emailResult = await emailResponse.json();
-
-          emailDeliveryTriggered = emailResult.success === true;
-
-          if (!emailDeliveryTriggered) {
-            console.error("Email worker returned an unsuccessful result");
-          }
+        const workerSecret = secretKey;
+        if (!workerSecret) {
+          emailFailed = true;
         } else {
-          console.error(
-            "Email worker failed:",
-            emailResponse.status,
-            await emailResponse.text(),
+          const workerResponse = await fetch(
+            `${supabaseUrl}/functions/v1/send-invitation-email`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-worker-secret": workerSecret,
+              },
+              body: JSON.stringify({
+                hospital_id: profile.hospital_id,
+                invitation_id: invitationId,
+              }),
+            },
           );
+          const workerResult = await workerResponse.json().catch(() => ({}));
+          emailWorkerTriggered = workerResponse.ok;
+          emailSent = workerResponse.ok &&
+            Number(workerResult.sent || 0) > 0 &&
+            Number(workerResult.failed || 0) === 0;
+          emailFailed = !workerResponse.ok || Number(workerResult.failed || 0) > 0;
+          if (emailFailed) {
+            console.error("Supervisor invitation email delivery failed", {
+              invitation_id: invitationId,
+              worker_status: workerResponse.status,
+              failed: workerResult.failed || 0,
+            });
+          }
         }
-      } catch (emailError) {
-        console.error("Email delivery trigger error:", emailError);
+      } catch (error) {
+        emailFailed = true;
+        console.error("Supervisor invitation email trigger failed:", error);
       }
     }
 
-    return jsonResponse({
+    return response({
       success: true,
       status: decision,
       invitation_id: invitationId ?? null,
-      email_delivery_triggered: emailDeliveryTriggered,
-      message: decision === "approved"
-        ? emailDeliveryTriggered
-          ? "Request approved. Email delivery worker processed the queue."
-          : "Request approved. Invitation is queued; email delivery needs attention."
-        : "Supervisor request rejected.",
+      email_worker_triggered: emailWorkerTriggered,
+      email_sent: emailSent,
+      email_delivery_status: decision !== "approved" ? "not_required" : emailSent ? "sent" : emailFailed ? "failed" : "pending",
+      message: decision !== "approved"
+        ? "Supervisor request rejected."
+        : emailSent
+          ? "Request approved and invitation email sent."
+          : emailFailed
+            ? "Request approved, but invitation email delivery failed. Verify the sender domain and retry."
+            : "Request approved; invitation email remains queued.",
     });
   } catch (error) {
-    const message = error instanceof Error
-      ? error.message
-      : "Unexpected server error";
+    console.error("Function error:", error);
 
-    console.error("HA review function error:", message);
-
-    if (
-      message.includes("Authentication") ||
-      message.includes("Invalid authentication")
-    ) {
-      return jsonResponse({ error: "Authentication required" }, 401);
-    }
-
-    if (
-      message.includes("Permission denied") ||
-      message.includes("inactive")
-    ) {
-      return jsonResponse({ error: "Permission denied" }, 403);
-    }
-
-    return jsonResponse(
-      { error: "Server configuration or processing error" },
-      500,
-    );
+    return response({
+      error: "Server configuration or processing error",
+    }, 500);
   }
 });
