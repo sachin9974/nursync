@@ -70,14 +70,19 @@ Deno.serve(async (req) => {
     const fullName = String(body.full_name || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
     const targetRole = String(body.target_role || "").trim();
+
     const verificationReference = String(
       body.verification_reference || "",
     ).trim();
 
-    if (!fullName || fullName.length > 150) {
+    const dryRun = body.dry_run === true;
+
+    // Validate full name
+    if (!fullName || fullName.length < 2 || fullName.length > 120) {
       return jsonResponse({ error: "Valid full name is required" }, 400);
     }
 
+    // Validate email
     if (
       !email ||
       email.length > 254 ||
@@ -86,6 +91,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Valid email is required" }, 400);
     }
 
+    // Validate target role
     if (
       targetRole !== "hospital_admin" &&
       targetRole !== "nursing_superintendent"
@@ -93,6 +99,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Invalid target role" }, 400);
     }
 
+    // Role restrictions
     if (
       profile.role === "super_admin" &&
       targetRole !== "hospital_admin"
@@ -113,23 +120,30 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Verification reference
     if (
       targetRole === "hospital_admin" &&
-      !verificationReference
+      (
+        !verificationReference ||
+        verificationReference.length < 3 ||
+        verificationReference.length > 200
+      )
     ) {
       return jsonResponse(
-        { error: "Hospital verification reference is required" },
+        { error: "Valid hospital verification reference is required" },
         400,
       );
     }
 
-    if (verificationReference.length > 200) {
+    if (targetRole === "nursing_superintendent" &&
+        verificationReference) {
       return jsonResponse(
-        { error: "Verification reference is too long" },
+        { error: "Verification reference is not allowed for this invitation" },
         400,
       );
     }
 
+    // Check server configuration
     const encryptionKey = Deno.env.get(
       "NURSYNC_INVITATION_ENCRYPTION_KEY",
     );
@@ -145,9 +159,26 @@ Deno.serve(async (req) => {
       );
     }
 
+    // SAFE DRY RUN
+    // No invitation record, no email queue, no email delivery.
+    if (dryRun) {
+      return jsonResponse({
+        success: true,
+        dry_run: true,
+        invitation_created: false,
+        email_sent: false,
+        message: "Dry run successful. No invitation was created and no email was sent.",
+        role: targetRole,
+      });
+    }
+
+    // Generate invitation token
     const rawToken = encodeBase64(
       crypto.getRandomValues(new Uint8Array(32)),
-    ).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+    )
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=/g, "");
 
     const tokenHashBuffer = await crypto.subtle.digest(
       "SHA-256",
@@ -156,7 +187,9 @@ Deno.serve(async (req) => {
 
     const tokenHash = Array.from(
       new Uint8Array(tokenHashBuffer),
-    ).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    )
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
 
     const expiresAt = new Date(
       Date.now() + 72 * 60 * 60 * 1000,
@@ -180,6 +213,7 @@ Deno.serve(async (req) => {
       encryptionKey,
     );
 
+    // Create invitation in database
     const { data, error } = await adminClient.rpc(
       "nms_create_role_invitation",
       {
@@ -215,8 +249,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Trigger the existing email queue worker.
-    // The invitation remains queued if email delivery is temporarily unavailable.
+    // Trigger email worker only for real invitations
     let emailWorkerTriggered = false;
 
     try {
@@ -239,12 +272,15 @@ Deno.serve(async (req) => {
 
     return jsonResponse({
       success: true,
-      message: "Invitation created successfully",
+      dry_run: false,
+      invitation_created: true,
       invitation_id: invitation.invitation_id,
       role: invitation.invited_role,
       invitation_type: invitation.invitation_type,
       email_worker_triggered: emailWorkerTriggered,
+      message: "Invitation created successfully",
     });
+
   } catch (error) {
     console.error("Provisioning error:", error);
 
@@ -254,4 +290,3 @@ Deno.serve(async (req) => {
     );
   }
 });
-
