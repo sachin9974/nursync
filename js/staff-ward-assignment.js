@@ -88,13 +88,14 @@ function renderTables() {
   const wardId = currentWardId();
   const wardAssignments = assignments.filter(a => a.ward_id === wardId);
   const assignedIds = new Set(assignments.map(a => a.nursing_staff_id));
+  const legacyWardStaff = wardId ? staff.filter(s => s.ward_id === wardId && !assignedIds.has(s.id)) : [];
   const available = staff.filter(s => !assignedIds.has(s.id) && !s.ward_id);
   $("available-count").textContent = String(available.length);
-  $("assigned-count").textContent = String(wardAssignments.length);
+  $("assigned-count").textContent = String(wardAssignments.length + legacyWardStaff.length);
 
   if (!wardId) {
     emptyRow(assignedBody, 5, "Select a ward to view its assigned staff.");
-  } else if (!wardAssignments.length) {
+  } else if (!wardAssignments.length && !legacyWardStaff.length) {
     emptyRow(assignedBody, 5, "No Staff Nurses assigned to this ward yet.");
   } else {
     assignedBody.replaceChildren();
@@ -111,6 +112,15 @@ function renderTables() {
       btn.type = "button"; btn.className = "ward-action remove"; btn.textContent = "Unassign";
       btn.addEventListener("click", () => deactivateAssignment(a, btn));
       actionCell.appendChild(btn); tr.appendChild(actionCell); assignedBody.appendChild(tr);
+    });
+    legacyWardStaff.forEach(s => {
+      const tr = document.createElement("tr");
+      cell(tr, s.employee_id);
+      cell(tr, s.full_name);
+      cell(tr, s.qualification);
+      cell(tr, "Existing record");
+      cell(tr, "Managed by Superintendent");
+      assignedBody.appendChild(tr);
     });
     if (!assignedBody.children.length) emptyRow(assignedBody, 5, "No visible Staff Nurses in this ward.");
   }
