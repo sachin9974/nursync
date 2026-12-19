@@ -1,0 +1,192 @@
+import { supabase } from "./supabase.js";
+import { getSession, getProfile, logout } from "./auth.js";
+
+const $ = id => document.getElementById(id);
+const message = $("page-message");
+const departmentForm = $("department-form");
+const wardForm = $("ward-form");
+const departmentList = $("department-list");
+const wardList = $("ward-list");
+const wardDepartment = $("ward-department");
+const MANAGE_ROLES = ["hospital_admin", "nursing_superintendent", "deputy_superintendent", "nursing_supervisor"];
+let profile = null;
+let departments = [];
+let wards = [];
+
+function showMessage(text, type = "") {
+  message.textContent = text;
+  message.className = `department-message ${type}`.trim();
+}
+function escapeText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+function setFormMode(type, record = null) {
+  if (type === "department") {
+    $("department-id").value = record?.id || "";
+    $("department-name").value = record?.name || "";
+    $("department-description").value = record?.description || "";
+    $("save-department").textContent = record ? "Save Changes" : "Add Department";
+    $("cancel-department").hidden = !record;
+    if (record) $("department-name").focus();
+  } else {
+    $("ward-id").value = record?.id || "";
+    $("ward-department").value = record?.department_id || "";
+    $("ward-name").value = record?.ward_name || "";
+    $("ward-capacity").value = record?.bed_capacity ?? 0;
+    $("ward-description").value = record?.description || "";
+    $("save-ward").textContent = record ? "Save Changes" : "Add Ward / Unit";
+    $("cancel-ward").hidden = !record;
+    if (record) $("ward-name").focus();
+  }
+}
+function renderDepartments() {
+  departmentList.replaceChildren();
+  if (!departments.length) {
+    departmentList.innerHTML = '<tr><td colspan="3">No departments added yet.</td></tr>';
+  } else departments.forEach(item => {
+    const row = document.createElement("tr");
+    row.innerHTML = `<td>${escapeText(item.name)}</td><td><span class="department-status ${item.is_active ? "active" : "inactive"}">${item.is_active ? "Active" : "Inactive"}</span></td><td><div class="department-row-actions"><button type="button" data-action="edit-department" data-id="${item.id}">Edit</button><button type="button" data-action="toggle-department" data-id="${item.id}">${item.is_active ? "Deactivate" : "Activate"}</button></div></td>`;
+    departmentList.appendChild(row);
+  });
+  const previous = wardDepartment.value;
+  wardDepartment.replaceChildren(new Option("Select department", ""));
+  departments.filter(item => item.is_active).forEach(item => wardDepartment.add(new Option(item.name, item.id)));
+  if ([...wardDepartment.options].some(option => option.value === previous)) wardDepartment.value = previous;
+  $("save-ward").disabled = !MANAGE_ROLES.includes(profile.role) || !departments.some(item => item.is_active);
+}
+function renderWards() {
+  wardList.replaceChildren();
+  if (!wards.length) {
+    wardList.innerHTML = '<tr><td colspan="4">No wards / units added yet.</td></tr>';
+    return;
+  }
+  wards.forEach(item => {
+    const department = departments.find(entry => entry.id === item.department_id);
+    const row = document.createElement("tr");
+    row.innerHTML = `<td>${escapeText(item.ward_name)}</td><td>${escapeText(department?.name || "Unlinked")}</td><td><span class="department-status ${item.is_active ? "active" : "inactive"}">${item.is_active ? "Active" : "Inactive"}</span></td><td><div class="department-row-actions"><button type="button" data-action="edit-ward" data-id="${item.id}">Edit</button><button type="button" data-action="toggle-ward" data-id="${item.id}">${item.is_active ? "Deactivate" : "Activate"}</button></div></td>`;
+    wardList.appendChild(row);
+  });
+}
+async function loadRecords() {
+  showMessage("Loading departments and wards...");
+  const [departmentResult, wardResult] = await Promise.all([
+    supabase.from("departments").select("id,name,description,is_active").eq("hospital_id", profile.hospital_id).order("name"),
+    supabase.from("wards").select("id,department_id,ward_name,bed_capacity,description,is_active").eq("hospital_id", profile.hospital_id).order("ward_name")
+  ]);
+  if (departmentResult.error) throw departmentResult.error;
+  if (wardResult.error) throw wardResult.error;
+  departments = departmentResult.data || [];
+  wards = wardResult.data || [];
+  renderDepartments();
+  renderWards();
+  showMessage(`Loaded ${departments.length} departments and ${wards.length} wards / units.`, "success");
+}
+async function saveDepartment(event) {
+  event.preventDefault();
+  const id = $("department-id").value;
+  const name = $("department-name").value.trim();
+  if (!name) return;
+  const button = $("save-department");
+  button.disabled = true;
+  try {
+    const payload = { hospital_id: profile.hospital_id, name, description: $("department-description").value.trim() || null };
+    const result = id
+      ? await supabase.from("departments").update(payload).eq("id", id).eq("hospital_id", profile.hospital_id)
+      : await supabase.from("departments").insert(payload);
+    if (result.error) throw result.error;
+    setFormMode("department");
+    await loadRecords();
+    showMessage(id ? "Department updated." : "Department added.", "success");
+  } catch (error) {
+    console.error(error); showMessage(error.message || "Unable to save department.", "error");
+  } finally { button.disabled = false; }
+}
+async function saveWard(event) {
+  event.preventDefault();
+  const id = $("ward-id").value;
+  const name = $("ward-name").value.trim();
+  const departmentId = wardDepartment.value;
+  if (!name || !departmentId) return;
+  const button = $("save-ward");
+  button.disabled = true;
+  try {
+    const payload = {
+      hospital_id: profile.hospital_id, department_id: departmentId, ward_name: name,
+      bed_capacity: Number($("ward-capacity").value || 0),
+      description: $("ward-description").value.trim() || null
+    };
+    const result = id
+      ? await supabase.from("wards").update(payload).eq("id", id).eq("hospital_id", profile.hospital_id)
+      : await supabase.from("wards").insert(payload);
+    if (result.error) throw result.error;
+    setFormMode("ward");
+    await loadRecords();
+    showMessage(id ? "Ward / Unit updated." : "Ward / Unit added.", "success");
+  } catch (error) {
+    console.error(error); showMessage(error.message || "Unable to save ward.", "error");
+  } finally { button.disabled = false; }
+}
+async function toggleStatus(table, record) {
+  const label = table === "departments" ? "Department" : "Ward / Unit";
+  if (!confirm(`${record.is_active ? "Deactivate" : "Activate"} ${label}: ${table === "departments" ? record.name : record.ward_name}?`)) return;
+  try {
+    const { error } = await supabase.from(table).update({ is_active: !record.is_active }).eq("id", record.id).eq("hospital_id", profile.hospital_id);
+    if (error) throw error;
+    await loadRecords();
+    showMessage(`${label} status updated.`, "success");
+  } catch (error) { console.error(error); showMessage(error.message || "Unable to update status.", "error"); }
+}
+departmentList.addEventListener("click", event => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  const record = departments.find(item => item.id === button.dataset.id);
+  if (!record) return;
+  if (button.dataset.action === "edit-department") setFormMode("department", record);
+  if (button.dataset.action === "toggle-department") toggleStatus("departments", record);
+});
+wardList.addEventListener("click", event => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  const record = wards.find(item => item.id === button.dataset.id);
+  if (!record) return;
+  if (button.dataset.action === "edit-ward") setFormMode("ward", record);
+  if (button.dataset.action === "toggle-ward") toggleStatus("wards", record);
+});
+departmentForm.addEventListener("submit", saveDepartment);
+wardForm.addEventListener("submit", saveWard);
+$("cancel-department").addEventListener("click", () => setFormMode("department"));
+$("cancel-ward").addEventListener("click", () => setFormMode("ward"));
+$("logout-button").addEventListener("click", async () => { await logout(); window.location.replace("login.html"); });
+const sidebar = document.querySelector(".sidebar");
+const sidebarToggle = document.querySelector(".sidebar-toggle");
+sidebarToggle?.addEventListener("click", () => {
+  const open = sidebar.classList.toggle("mobile-open");
+  sidebarToggle.setAttribute("aria-expanded", String(open));
+  sidebarToggle.textContent = open ? "✕ Close Menu" : "☰ Menu";
+});
+async function initialize() {
+  try {
+    const session = await getSession();
+    if (!session) { window.location.replace("login.html"); return; }
+    profile = await getProfile();
+    if (!profile?.hospital_id) throw new Error("Your account is not assigned to a hospital.");
+    $("admin-name").textContent = profile.full_name || "User";
+    $("admin-role").textContent = profile.role.replaceAll("_", " ");
+    const canManage = MANAGE_ROLES.includes(profile.role);
+    if (!canManage) {
+      departmentForm.hidden = true;
+      wardForm.hidden = true;
+      document.querySelectorAll(".department-row-actions").forEach(node => node.remove());
+      showMessage("View-only access. Only Hospital Admin, Nursing Superintendent, Deputy Superintendent and Nursing Supervisor can manage departments and wards.", "info");
+    }
+    await loadRecords();
+    if (!canManage) showMessage(`View-only access · ${departments.length} departments · ${wards.length} wards / units.`);
+  } catch (error) {
+    console.error("Department module initialization failed:", error);
+    showMessage(error.message || "Unable to open Department & Ward module.", "error");
+  }
+}
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT" || !session) window.location.replace("login.html");
+});
+initialize();
