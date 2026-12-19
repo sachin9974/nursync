@@ -1168,7 +1168,11 @@ async function loadStaffDashboardOverview() {
           shiftTime = [shift.start_time, shift.end_time].filter(Boolean).join(" – ") || shiftTime;
         }
       }
-      setCard("staff-overview-duty", shiftName, shiftTime);
+      setCard(
+        "staff-overview-duty",
+        "Duty Assigned",
+        "Duty assigned for today · " + shiftName + " · " + shiftTime
+      );
     }
 
     const wardId = rosterResult.data?.ward_id || staff.ward_id;
