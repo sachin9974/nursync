@@ -21,10 +21,14 @@ Deno.serve(async (req: Request) => {
     const url = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("NURSYNC_PUBLISHABLE_KEY");
     const serviceKey = Deno.env.get("NURSYNC_SECRET_KEY");
-    if (!url || !anonKey || !serviceKey) return respond({ error: "Server configuration error" }, 500);
+    if (!url || !anonKey || !serviceKey) {
+      return respond({ error: "Server configuration error" }, 500);
+    }
 
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) return respond({ error: "Authentication required" }, 401);
+    if (!authHeader?.startsWith("Bearer ")) {
+      return respond({ error: "Authentication required" }, 401);
+    }
 
     const token = authHeader.slice(7).trim();
     const userClient = createClient(url, anonKey, {
@@ -45,7 +49,9 @@ Deno.serve(async (req: Request) => {
 
     if (profileError || !profile) return respond({ error: "User profile not found" }, 403);
     if (!profile.is_active) return respond({ error: "Account is inactive" }, 403);
-    if (!["hr_manager", "hospital_admin"].includes(profile.role)) return respond({ error: "Permission denied" }, 403);
+    if (!["hr_manager", "hospital_admin"].includes(profile.role)) {
+      return respond({ error: "Permission denied" }, 403);
+    }
     if (!profile.hospital_id) return respond({ error: "Hospital not assigned" }, 403);
 
     const body = await req.json();
@@ -63,14 +69,71 @@ Deno.serve(async (req: Request) => {
 
     const { data: staff, error: staffError } = await adminClient
       .from("nursing_staff")
-      .select("id, onboarding_status")
+      .select("id, onboarding_status, experience_years, previously_employed")
       .eq("id", staffId)
       .eq("hospital_id", profile.hospital_id)
       .maybeSingle();
 
     if (staffError || !staff) return respond({ error: "Staff profile not found" }, 404);
     if (!["submitted", "under_review"].includes(staff.onboarding_status)) {
-      return respond({ error: "This profile is not awaiting HR review", status: staff.onboarding_status }, 409);
+      return respond({
+        error: "This profile is not awaiting HR review",
+        status: staff.onboarding_status,
+      }, 409);
+    }
+
+
+    if (decision === "approved") {
+      const requiredDocuments = [
+        { type: "identity_document", label: "Identity Proof" },
+        { type: "passport_photo", label: "Passport Size Photo" },
+        { type: "class_10_certificate", label: "Class 10 Marksheet / Certificate" },
+        { type: "class_12_certificate", label: "Class 12 Marksheet / Certificate" },
+        { type: "qualification_certificate", label: "Nursing Qualification Certificate" },
+        { type: "nursing_marksheet", label: "Nursing Qualification Marksheet / Transcript" },
+        { type: "nursing_registration", label: "Nursing Registration Certificate" },
+      ];
+      if (Number(staff.experience_years || 0) > 0) {
+        requiredDocuments.push({ type: "experience_certificate", label: "Experience Certificate" });
+      }
+      if (staff.previously_employed === true) {
+        requiredDocuments.push({ type: "relieving_letter", label: "Relieving Letter" });
+      }
+
+      const { data: documents, error: documentsError } = await adminClient
+        .from("staff_documents")
+        .select("document_type, verification_status, uploaded_at")
+        .eq("staff_id", staff.id)
+        .eq("hospital_id", profile.hospital_id)
+        .order("uploaded_at", { ascending: false });
+
+      if (documentsError) {
+        console.error("HR approval document check failed:", documentsError);
+        return respond({ error: "Unable to verify staff documents. Please try again." }, 500);
+      }
+
+      const latestByType = new Map<string, { verification_status: string }>();
+      for (const document of documents || []) {
+        if (!latestByType.has(document.document_type)) {
+          latestByType.set(document.document_type, document);
+        }
+      }
+
+      const missingDocuments = requiredDocuments.filter(
+        (document) => !latestByType.has(document.type),
+      );
+      const unverifiedDocuments = requiredDocuments.filter((document) => {
+        const latest = latestByType.get(document.type);
+        return latest && latest.verification_status !== "verified";
+      });
+
+      if (missingDocuments.length || unverifiedDocuments.length) {
+        return respond({
+          error: "Profile approval is blocked until every required document is uploaded and HR-verified.",
+          missing_documents: missingDocuments.map((document) => document.type),
+          unverified_documents: unverifiedDocuments.map((document) => document.type),
+        }, 409);
+      }
     }
 
     const update = decision === "approved"
@@ -108,6 +171,8 @@ Deno.serve(async (req: Request) => {
     });
   } catch (error) {
     console.error("HR staff profile review error:", error);
-    return respond({ error: error instanceof Error ? error.message : "Internal server error" }, 400);
+    return respond({
+      error: error instanceof Error ? error.message : "Internal server error",
+    }, 400);
   }
 });
