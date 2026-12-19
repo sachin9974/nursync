@@ -132,19 +132,8 @@ async function protectDashboard() {
       staffProfileNav.hidden = profile.role !== "staff_nurse";
     }
 
-    const sidebarLinks = document.querySelectorAll(".sidebar-nav a");
-    if (profile.role === "staff_nurse") {
-      sidebarLinks.forEach(link => {
-        const href = link.getAttribute("href") || "";
-        const allowed = href === "dashboard.html" ||
-          href === "staff-onboarding.html" ||
-          href === "attendance.html" ||
-          href === "duty_roster.html";
-        link.hidden = !allowed;
-      });
-    } else {
-      sidebarLinks.forEach(link => { link.hidden = false; });
-    }
+    // Keep every navigation module visible to authorized users, including Staff Nurses.
+    setupMobileSidebar();
 
     configureAccountManagement(profile.role);
     configureStaffProfileReview(profile.role);
@@ -1056,3 +1045,24 @@ logoutButton.addEventListener("click", async () => {
 });
 
 protectDashboard();
+
+
+function setupMobileSidebar() {
+  const sidebar = document.querySelector(".sidebar");
+  const toggle = document.querySelector(".sidebar-toggle");
+  if (!sidebar || !toggle) return;
+  toggle.addEventListener("click", () => {
+    const isOpen = sidebar.classList.toggle("mobile-open");
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    toggle.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
+  });
+  sidebar.querySelectorAll(".sidebar-nav a").forEach(link => {
+    link.addEventListener("click", () => {
+      if (window.matchMedia("(max-width: 650px)").matches) {
+        sidebar.classList.remove("mobile-open");
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.textContent = "☰ Menu";
+      }
+    });
+  });
+}
