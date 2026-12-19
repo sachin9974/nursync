@@ -13,6 +13,9 @@ let currentLocation = null;
 let openAttendance = null;
 let attendanceRows = [];
 let isManager = false;
+let isHRViewer = false;
+let staffDirectory = [];
+let attendanceStaffMap = new Map();
 
 const managerRoles = [
     "super_admin",
@@ -166,7 +169,23 @@ async function initializePage() {
         }
 
         isManager = managerRoles.includes(currentProfile.role);
+        isHRViewer = currentProfile.role === "hr_manager";
         setupAttendanceSidebar(currentProfile);
+
+        if (isManager || isHRViewer) {
+            document.querySelector(".attendance-form")?.closest(".attendance-card")?.setAttribute("hidden", "");
+        }
+
+        if (isHRViewer) {
+            $("hr-on-leave-section").hidden = false;
+            const historySection = $("attendance-history-body")?.closest(".attendance-card");
+            const historyTitle = historySection?.querySelector(".section-heading h2");
+            const historyDescription = historySection?.querySelector(".section-heading p");
+            if (historyTitle) historyTitle.textContent = "Hospital Attendance History";
+            if (historyDescription) historyDescription.textContent = "Hospital-wide attendance records. Read-only access.";
+            const summaryLabel = $("pending-count")?.closest(".summary-card")?.querySelector("span");
+            if (summaryLabel) summaryLabel.textContent = "Staff On Leave";
+        }
 
         $("current-date").textContent = new Date().toLocaleDateString(
             "en-IN",
@@ -182,10 +201,10 @@ async function initializePage() {
             $("manager-approval-section").hidden = false;
         }
 
-        await loadLinkedStaff();
+        if (!isHRViewer) await loadLinkedStaff();
         await loadAttendance();
 
-        if (!currentStaff && !isManager) {
+        if (!currentStaff && !isManager && !isHRViewer) {
             showMessage(
                 "Your login is not linked to an active Nursing Staff record. Please contact your hospital administrator.",
                 "error"
@@ -215,7 +234,24 @@ async function loadLinkedStaff() {
     currentStaff = activeStaff.length === 1 ? activeStaff[0] : null;
 }
 
+async function loadAttendanceStaffDirectory() {
+    const { data, error } = await supabase
+        .from("nursing_staff")
+        .select("id, full_name, employee_id, employment_status")
+        .eq("hospital_id", currentProfile.hospital_id)
+        .order("full_name");
+
+    if (error) throw error;
+
+    staffDirectory = data || [];
+    attendanceStaffMap = new Map(
+        staffDirectory.map(staff => [staff.id, staff])
+    );
+}
+
 async function loadAttendance() {
+    const canViewHospitalAttendance = isManager || isHRViewer;
+
     let query = supabase
         .from("staff_attendance")
         .select("*")
@@ -223,7 +259,7 @@ async function loadAttendance() {
         .order("check_in_at", { ascending: false })
         .limit(500);
 
-    if (!isManager) {
+    if (!canViewHospitalAttendance) {
         if (!currentStaff) {
             attendanceRows = [];
             renderAttendance();
@@ -238,6 +274,13 @@ async function loadAttendance() {
     if (error) throw error;
 
     attendanceRows = data || [];
+
+    if (canViewHospitalAttendance) {
+        await loadAttendanceStaffDirectory();
+    } else if (currentStaff) {
+        staffDirectory = [currentStaff];
+        attendanceStaffMap = new Map([[currentStaff.id, currentStaff]]);
+    }
 
     openAttendance = currentStaff
         ? attendanceRows.find(row =>
@@ -270,17 +313,22 @@ function renderAttendance() {
 
     $("present-count").textContent = presentStaff.size;
     $("working-count").textContent = working.length;
-    $("pending-count").textContent = pending.length;
+    $("pending-count").textContent = isHRViewer
+        ? staffDirectory.filter(staff => staff.employment_status === "on_leave").length
+        : pending.length;
     $("completed-count").textContent = completed.length;
 
     const historyBody = $("attendance-history-body");
 
     if (!attendanceRows.length) {
         historyBody.innerHTML =
-            '<tr><td colspan="5">No attendance records found.</td></tr>';
+            '<tr><td colspan="6">No attendance records found.</td></tr>';
     } else {
-        historyBody.innerHTML = attendanceRows.map(row => `
+        historyBody.innerHTML = attendanceRows.map(row => {
+            const staff = attendanceStaffMap.get(row.nursing_staff_id) || currentStaff;
+            return `
             <tr>
+                <td>${escapeHTML(staff?.full_name || "Unknown Staff")}<br><small>${escapeHTML(staff?.employee_id || "")}</small></td>
                 <td>${formatDate(row.check_in_at)}</td>
                 <td>${escapeHTML(getDutyLabel(row.duty_type))}</td>
                 <td>${formatTime(row.check_in_at)}</td>
@@ -291,10 +339,36 @@ function renderAttendance() {
                     </span>
                 </td>
             </tr>
-        `).join("");
+        `;
+        }).join("");
     }
 
+    renderOnLeaveStaff();
     updateAttendanceButtons();
+}
+
+function renderOnLeaveStaff() {
+    if (!isHRViewer) return;
+
+    const body = $("hr-on-leave-body");
+    if (!body) return;
+
+    const onLeave = staffDirectory.filter(
+        staff => staff.employment_status === "on_leave"
+    );
+
+    if (!onLeave.length) {
+        body.innerHTML = '<tr><td colspan="3">No staff are currently marked on leave.</td></tr>';
+        return;
+    }
+
+    body.innerHTML = onLeave.map(staff => `
+        <tr>
+            <td>${escapeHTML(staff.full_name || "Unknown Staff")}</td>
+            <td>${escapeHTML(staff.employee_id || "--")}</td>
+            <td><span class="status-badge">On Leave</span></td>
+        </tr>
+    `).join("");
 }
 
 function updateAttendanceButtons() {
