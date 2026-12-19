@@ -25,7 +25,8 @@ const EDIT_ROLES = [
     "nursing_supervisor",
     "deputy_superintendent",
     "nursing_superintendent",
-    "hospital_admin"
+    "hospital_admin",
+    "ward_incharge"
 ];
 
 let profile = null;
@@ -37,6 +38,7 @@ let rosterRecords = [];
 let rosterData = [];
 let visibleDates = [];
 let canEdit = false;
+let assignedWardIds = [];
 let loading = false;
 let initialized = false;
 
@@ -161,6 +163,22 @@ async function checkAccess() {
 
     canEdit = EDIT_ROLES.includes(profile.role);
 
+    if (profile.role === "ward_incharge") {
+        const { data, error } = await supabase
+            .from("nursing_incharge_ward_assignments")
+            .select("ward_id")
+            .eq("hospital_id", profile.hospital_id)
+            .eq("nursing_incharge_id", profile.id)
+            .eq("is_active", true);
+
+        if (error) throw error;
+        assignedWardIds = [...new Set((data || []).map(item => item.ward_id).filter(Boolean))];
+
+        if (!assignedWardIds.length) {
+            showMessage("No Ward / Unit has been assigned to your account. Contact the Nursing Superintendent.", "info");
+        }
+    }
+
     // Keep all sidebar modules visible; Staff Nurse data remains limited to own schedule.
     setupMobileSidebar();
     const staffProfileNav = $("staff-profile-nav");
@@ -223,15 +241,29 @@ async function loadDepartments() {
     if (error) throw error;
 
     departments = data || [];
+
+    if (profile.role === "ward_incharge") {
+        const allowedDepartmentIds = new Set(wards.map(ward => ward.department_id).filter(Boolean));
+        departments = departments.filter(department => allowedDepartmentIds.has(department.id));
+    }
 }
 
 async function loadWards() {
-    const { data, error } = await supabase
+    let request = supabase
         .from("wards")
         .select("id, ward_name, department_id")
         .eq("hospital_id", profile.hospital_id)
-        .eq("is_active", true)
-        .order("ward_name");
+        .eq("is_active", true);
+
+    if (profile.role === "ward_incharge") {
+        if (!assignedWardIds.length) {
+            wards = [];
+            return;
+        }
+        request = request.in("id", assignedWardIds);
+    }
+
+    const { data, error } = await request.order("ward_name");
 
     if (error) throw error;
 
@@ -251,6 +283,11 @@ async function loadShifts() {
 }
 
 async function loadStaff() {
+    if (profile.role === "ward_incharge" && !assignedWardIds.length) {
+        staffList = [];
+        return;
+    }
+
     if (profile.role === "staff_nurse") {
         // Fetch only the signed-in nurse's own staff record.
         const { data, error } = await supabase
@@ -265,11 +302,16 @@ async function loadStaff() {
         return;
     }
 
-    const { data, error } = await supabase
+    let staffRequest = supabase
         .from("nursing_staff")
         .select("id, employee_id, full_name, department_id, ward_id, employment_status")
-        .eq("hospital_id", profile.hospital_id)
-        .order("full_name");
+        .eq("hospital_id", profile.hospital_id);
+
+    if (profile.role === "ward_incharge") {
+        staffRequest = staffRequest.in("ward_id", assignedWardIds);
+    }
+
+    const { data, error } = await staffRequest.order("full_name");
 
     if (error) throw error;
 
@@ -384,7 +426,11 @@ function getFilteredStaff() {
             wardId === "all" ||
             staff.ward_id === wardId;
 
-        return departmentMatch && wardMatch;
+        const assignedWardMatch =
+            profile?.role !== "ward_incharge" ||
+            assignedWardIds.includes(staff.ward_id);
+
+        return departmentMatch && wardMatch && assignedWardMatch;
     });
 }
 
@@ -929,6 +975,10 @@ async function initialize() {
         ]);
 
         if (profile.role !== "staff_nurse") populateFilters();
+
+        if (profile.role === "ward_incharge" && !assignedWardIds.length) {
+            showMessage("No assigned Ward / Unit found. Ask the Nursing Superintendent to assign at least one Ward.", "info");
+        }
 
         visibleDates = getVisibleDates();
 
