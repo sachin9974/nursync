@@ -165,6 +165,11 @@ async function protectPatientsPage() {
       if (registrationSection) registrationSection.hidden = true;
       const subtitle = document.querySelector(".dashboard-header p");
       if (subtitle) subtitle.textContent = "View and search hospital patient records";
+
+      document.getElementById("staff-profile-page-nav").hidden = false;
+      document.getElementById("nursing-staff-page-nav").hidden = true;
+      document.getElementById("departments-page-nav").hidden = true;
+      document.getElementById("wards-page-nav").textContent = "Wards / Units";
     }
 
     await loadPatients();
