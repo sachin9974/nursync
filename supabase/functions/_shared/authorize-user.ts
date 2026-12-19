@@ -4,8 +4,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 export type AllowedRole =
   | "super_admin"
   | "hospital_admin"
-  | "nursing_superintendent";
-
+  | "nursing_superintendent"
+  | "staff_nurse";
 export async function authorizeUser(
   req: Request,
   allowedRoles: AllowedRole[],
