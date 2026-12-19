@@ -424,7 +424,6 @@ async function savePatientHandover() {
         patient_snapshot: patientSnapshot,
         clinical_data: clinicalData,
         status: "pending",
-        updated_at: new Date().toISOString()
       })
       .eq("id", existingPatientHandover.id)
       .select("id").single();
@@ -459,7 +458,7 @@ async function saveWardHandover() {
   let saved;
   if (existingWardHandover) {
     const { data, error } = await supabase.from("nursing_handover_ward")
-      .update({ ward_data: wardData, status: "pending", updated_at: new Date().toISOString() })
+      .update({ ward_data: wardData, status: "pending" })
       .eq("id", existingWardHandover.id).select("id").single();
     if (error) throw error;
     saved = data;
@@ -486,7 +485,7 @@ async function submitHandover() {
   if (wardResult.error) throw wardResult.error;
   if (!patientsResult.count || !wardResult.count) throw new Error("Submit se pehle kam se kam ek patient handover aur Common Ward Handover save karein.");
   const { error } = await supabase.from("nursing_handovers")
-    .update({ status: "submitted", submitted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .update({ status: "submitted" })
     .eq("id", handover.id);
   if (error) throw error;
   currentHandover = { ...handover, status: "submitted" };
@@ -754,7 +753,7 @@ async function createAcknowledgement(scopeType, patientId, readBack) {
   const allPatientsAck = patientAckCount === patientResult.data.length;
   const newStatus = allPatientsAck && wardAck ? "completed" : "partially_acknowledged";
   const update = await supabase.from("nursing_handovers")
-    .update({ status: newStatus, completed_at: newStatus === "completed" ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
+    .update({ status: newStatus })
     .eq("id", selectedIncomingHandover.id);
   if (update.error) throw update.error;
   alert(scopeType === "patient" ? "Patient handover acknowledged." : "Ward handover acknowledged.");
@@ -931,7 +930,6 @@ function renderAlerts(alerts) {
           status: "escalated",
           escalation_reason: reason.value.trim(),
           escalated_by: profileContext.id,
-          escalated_at: new Date().toISOString()
         }).eq("id", alertRecord.id);
         if (error) throw error;
         const eventResult = await appendEvent(alertRecord.handover_id, "clinical_alert_escalated", "alert", alertRecord.id);
@@ -1130,18 +1128,14 @@ async function loadLeaderAlerts() {
 }
 
 async function updateLeaderAlert(record,nextStatus,reason = "") {
-  const now = new Date().toISOString();
   const changes = { status: nextStatus };
   if (nextStatus === "acknowledged") {
     changes.acknowledged_by = profileContext.id;
-    changes.acknowledged_at = now;
   } else if (nextStatus === "escalated") {
     changes.escalated_by = profileContext.id;
-    changes.escalated_at = now;
     changes.escalation_reason = reason;
   } else if (nextStatus === "resolved") {
     changes.resolved_by = profileContext.id;
-    changes.resolved_at = now;
   }
   const { error } = await supabase.from("nursing_handover_alerts").update(changes).eq("id",record.id);
   if (error) throw error;
