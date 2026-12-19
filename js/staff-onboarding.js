@@ -51,6 +51,7 @@ function populateForm(staff) {
   setValue("registration-authority", staff.registration_authority);
   setValue("registration-expiry", staff.registration_expiry_date);
   setValue("experience-years", staff.experience_years);
+  $("previously-employed").checked = staff.previously_employed === true;
   setValue("emergency-name", staff.emergency_contact_name);
   setValue("emergency-number", staff.emergency_contact_number);
   setValue("emergency-relationship", staff.emergency_contact_relationship);
@@ -192,6 +193,7 @@ function getFormData() {
     registration_authority: $("registration-authority").value.trim(),
     registration_expiry_date: $("registration-expiry").value || null,
     experience_years: $("experience-years").value,
+    previously_employed: $("previously-employed").checked,
     emergency_contact_name: $("emergency-name").value.trim(),
     emergency_contact_number: $("emergency-number").value.trim(),
     emergency_contact_relationship: $("emergency-relationship").value.trim()
@@ -207,7 +209,7 @@ async function loadStaffProfile() {
   const { data, error } = await supabase.from("nursing_staff").select(`
     id, employee_id, temp_employee_id, permanent_employee_id, full_name, date_of_birth,
     gender, mobile_number, address, blood_group, qualification, registration_number,
-    registration_authority, registration_expiry_date, experience_years,
+    registration_authority, registration_expiry_date, experience_years, previously_employed,
     emergency_contact_name, emergency_contact_number, emergency_contact_relationship,
     onboarding_status, rejection_reason, profile_submitted_at
   `).eq("user_id", currentProfile.id).eq("hospital_id", currentProfile.hospital_id).maybeSingle();
