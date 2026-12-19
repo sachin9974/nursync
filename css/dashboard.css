@@ -16,6 +16,8 @@
   flex-shrink: 0;
 }
 
+.sidebar-toggle { display: none; }
+
 .sidebar-brand {
   padding: 8px 12px 30px;
 }
@@ -526,10 +528,29 @@
     padding-bottom: 15px;
   }
 
-  .sidebar-nav {
+  .sidebar-toggle {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 0 0 10px;
+    padding: 10px 14px;
+    border: 1px solid #6C85A7;
+    border-radius: 8px;
+    background: var(--royal-blue);
+    color: #FFFFFF;
+    text-align: left;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .sidebar-nav { display: none; }
+  .sidebar.mobile-open .sidebar-nav {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
   }
+  .sidebar-nav a { min-height: 44px; display: flex; align-items: center; }
 
   .logout-button {
     margin-top: 15px;
