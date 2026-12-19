@@ -167,13 +167,20 @@ async function checkAccess() {
     if (staffProfileNav) staffProfileNav.hidden = profile.role !== "staff_nurse";
 
     if (profile.role === "staff_nurse") {
-
         document.querySelector(".roster-summary")?.setAttribute("hidden", "");
         document.querySelector(".roster-authority")?.setAttribute("hidden", "");
-        document.querySelector(".roster-panel .roster-controls #roster-department")?.closest(".roster-field")?.setAttribute("hidden", "");
-        document.querySelector(".roster-panel .roster-controls #roster-ward")?.closest(".roster-field")?.setAttribute("hidden", "");
+        document.getElementById("staff-personal-roster")?.removeAttribute("hidden");
+        document.querySelectorAll(".roster-controls .roster-field").forEach(field => {
+            field.setAttribute("hidden", "");
+        });
         $("generate-roster-button")?.setAttribute("hidden", "");
-        $("roster-table-title").textContent = "My Duty Schedule";
+        $("roster-table-title").textContent = "My Weekly Duty Roster";
+        const managementPanel = document.querySelector(".roster-panel");
+        const panelTitle = managementPanel?.querySelector(".roster-panel-header h2");
+        const panelDescription = managementPanel?.querySelector(".roster-panel-header p");
+        if (panelTitle) panelTitle.textContent = "My Duty Roster";
+        if (panelDescription) panelDescription.textContent = "Your personal duty schedule. View-only access.";
+        periodInput.value = "weekly";
     }
 
     // Super Admin is always view-only.
@@ -243,32 +250,25 @@ async function loadShifts() {
 }
 
 async function loadStaff() {
-    const { data, error } = await supabase
-        .from("nursing_staff")
-        .select(`
-            id,
-            employee_id,
-            full_name,
-            department_id,
-            ward_id,
-            employment_status
-        `)
-        .eq("hospital_id", profile.hospital_id)
-        .order("full_name");
-
     if (profile.role === "staff_nurse") {
-        // Never load another employee's roster into a Staff Nurse session.
-        const { data: ownStaff, error: ownStaffError } = await supabase
+        // Fetch only the signed-in nurse's own staff record.
+        const { data, error } = await supabase
             .from("nursing_staff")
             .select("id, employee_id, full_name, department_id, ward_id, employment_status")
             .eq("hospital_id", profile.hospital_id)
             .eq("user_id", profile.id)
             .maybeSingle();
 
-        if (ownStaffError) throw ownStaffError;
-        staffList = ownStaff ? [ownStaff] : [];
+        if (error) throw error;
+        staffList = data ? [data] : [];
         return;
     }
+
+    const { data, error } = await supabase
+        .from("nursing_staff")
+        .select("id, employee_id, full_name, department_id, ward_id, employment_status")
+        .eq("hospital_id", profile.hospital_id)
+        .order("full_name");
 
     if (error) throw error;
 
@@ -279,40 +279,43 @@ async function loadStaff() {
 }
 
 async function loadRosterRecords() {
+    const ownStaffId = profile.role === "staff_nurse" ? staffList[0]?.id : null;
+    if (profile.role === "staff_nurse" && !ownStaffId) {
+        rosterRecords = [];
+        return;
+    }
+
     if (!visibleDates.length) {
         rosterRecords = [];
         return;
     }
 
-    const firstDate = localDateString(visibleDates[0]);
-    const lastDate = localDateString(
-        visibleDates[visibleDates.length - 1]
-    );
+    let firstDate = localDateString(visibleDates[0]);
+    let lastDate = localDateString(visibleDates[visibleDates.length - 1]);
 
-    const { data, error } = await supabase
+    if (profile.role === "staff_nurse") {
+        const rangeStart = new Date(today);
+        const rangeEnd = new Date(today);
+        rangeStart.setDate(rangeStart.getDate() - 30);
+        rangeEnd.setDate(rangeEnd.getDate() + 30);
+        firstDate = localDateString(rangeStart);
+        lastDate = localDateString(rangeEnd);
+    }
+
+    let request = supabase
         .from("duty_rosters")
-        .select(`
-            id,
-            staff_id,
-            ward_id,
-            shift_id,
-            duty_date,
-            status
-        `)
-        .eq("hospital_id", profile.hospital_id)
+        .select("id, staff_id, ward_id, shift_id, duty_date, status")
+        .eq("hospital_id", profile.hospital_id);
+
+    // Apply the ownership filter in the database query, not only in the browser.
+    if (ownStaffId) request = request.eq("staff_id", ownStaffId);
+
+    const { data, error } = await request
         .gte("duty_date", firstDate)
         .lte("duty_date", lastDate);
 
     if (error) throw error;
-
     rosterRecords = data || [];
-
-    if (profile.role === "staff_nurse") {
-        const ownStaffId = staffList[0]?.id;
-        rosterRecords = ownStaffId
-            ? rosterRecords.filter(record => record.staff_id === ownStaffId)
-            : [];
-    }
 }
 
 /* =========================================
@@ -643,10 +646,71 @@ function createPrintHeading() {
    RENDER
 ========================================= */
 
+function renderStaffPersonalRoster() {
+    if (profile?.role !== "staff_nurse") return;
+
+    const todayKey = localDateString(today);
+    const ownRecord = rosterRecords.find(record => record.duty_date === todayKey);
+    const todayShift = ownRecord ? getShiftName(ownRecord.shift_id) : "";
+    const todayWard = wards.find(ward => ward.id === ownRecord?.ward_id) ||
+        wards.find(ward => ward.id === staffList[0]?.ward_id);
+
+    $("staff-today-shift").textContent = ownRecord
+        ? (todayShift || "Shift assigned")
+        : "No duty assigned";
+    $("staff-today-details").textContent = ownRecord
+        ? `${todayWard?.ward_name || "Ward not specified"} · ${ownRecord.status || "Scheduled"}`
+        : "No duty is assigned for today.";
+
+    const upcoming = rosterRecords
+        .filter(record => record.duty_date > todayKey)
+        .sort((a, b) => a.duty_date.localeCompare(b.duty_date))
+        .slice(0, 7);
+    const history = rosterRecords
+        .filter(record => record.duty_date < todayKey)
+        .sort((a, b) => b.duty_date.localeCompare(a.duty_date))
+        .slice(0, 7);
+
+    const renderList = (containerId, records, emptyText) => {
+        const container = $(containerId);
+        if (!container) return;
+        container.replaceChildren();
+
+        if (!records.length) {
+            const empty = document.createElement("p");
+            empty.className = "staff-duty-empty";
+            empty.textContent = emptyText;
+            container.appendChild(empty);
+            return;
+        }
+
+        records.forEach(record => {
+            const item = document.createElement("article");
+            item.className = "staff-duty-item";
+
+            const date = document.createElement("strong");
+            date.textContent = new Date(`${record.duty_date}T00:00:00`)
+                .toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+            const detail = document.createElement("span");
+            const ward = wards.find(entry => entry.id === record.ward_id) ||
+                wards.find(entry => entry.id === staffList[0]?.ward_id);
+            detail.textContent = `${getShiftName(record.shift_id) || "Shift not specified"} · ${ward?.ward_name || "Ward not specified"} · ${record.status || "Scheduled"}`;
+
+            item.append(date, detail);
+            container.appendChild(item);
+        });
+    };
+
+    renderList("staff-upcoming-duties", upcoming, "No upcoming duties assigned.");
+    renderList("staff-duty-history", history, "No previous duty records found.");
+}
+
 function renderRoster() {
     if (!profile) return;
 
     createRosterData();
+    renderStaffPersonalRoster();
     renderTableHeader();
     renderTableBody();
     updateDateLabel();
@@ -848,6 +912,17 @@ async function initialize() {
             loadStaff(),
             ...(profile.role === "staff_nurse" ? [] : [loadDepartments(), loadWards()])
         ]);
+
+        if (profile.role === "staff_nurse" && staffList[0]?.ward_id) {
+            const { data, error } = await supabase
+                .from("wards")
+                .select("id, ward_name, department_id")
+                .eq("hospital_id", profile.hospital_id)
+                .eq("id", staffList[0].ward_id)
+                .maybeSingle();
+            if (error) throw error;
+            wards = data ? [data] : [];
+        }
 
         if (profile.role !== "staff_nurse") populateFilters();
 
