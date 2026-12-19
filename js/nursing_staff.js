@@ -1027,7 +1027,7 @@ function setupStaffSidebar(profile) {
 
     // HR sees only the sections relevant to employee and attendance work.
     if (profile.role === "hr_manager") {
-        const allowed = new Set(["Dashboard", "Nursing Staff", "Attendance"]);
+        const allowed = new Set(["Dashboard", "Staff Profile Verification", "Nursing Staff", "Attendance"]);
         nav.querySelectorAll("a").forEach(link => {
             link.hidden = !allowed.has(link.textContent.trim());
         });
