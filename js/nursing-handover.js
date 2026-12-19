@@ -11,6 +11,9 @@ let selectedAdmission = null;
 let currentHandover = null;
 let selectedIncomingHandover = null;
 let incomingPatients = [];
+let historyHandovers = [];
+let historyEvents = [];
+let historyPatientLabels = new Map();
 const admissionsById = new Map();
 
 function localDateString(date = new Date()) {
@@ -555,38 +558,38 @@ async function createAcknowledgement(scopeType, patientId, readBack) {
   alert(scopeType === "patient" ? "Patient handover acknowledged." : "Ward handover acknowledged.");
 }
 
-async function loadHandoverHistory() {
+function renderHandoverHistory() {
   const list = document.getElementById("handover-history-list");
   const audit = document.getElementById("handover-audit-list");
-  if (!list || !audit || !staffContext) return;
-  const { data: handovers, error } = await supabase.from("nursing_handovers")
-    .select("id,handover_date,status,created_at,ward:wards(ward_name)")
-    .eq("hospital_id", profileContext.hospital_id)
-    .eq("ward_id", dutyContext?.ward_id || "00000000-0000-0000-0000-000000000000")
-    .order("created_at", { ascending: false }).limit(50);
-  if (error) throw error;
+  if (!list || !audit) return;
+  const filters = document.querySelector(".handover-history-filters");
+  const search = filters?.querySelector('input[type="search"]')?.value.trim().toLowerCase() || "";
+  const from = filters?.querySelector('input[type="date"]')?.value || "";
+  const to = filters?.querySelectorAll('input[type="date"]')[1]?.value || "";
+  const status = filters?.querySelector("select")?.value || "All statuses";
+  const visible = historyHandovers.filter(item => {
+    const ward = Array.isArray(item.ward) ? item.ward[0] : item.ward;
+    const haystack = [item.id,item.handover_date,ward?.ward_name,historyPatientLabels.get(item.id) || ""].join(" ").toLowerCase();
+    return (!search || haystack.includes(search))
+      && (!from || item.handover_date >= from)
+      && (!to || item.handover_date <= to)
+      && (status === "All statuses" || item.status === status.toLowerCase().replaceAll(" ","_"));
+  });
   list.replaceChildren();
-  if (!handovers?.length) emptyMessage(list, "No handover records found for this assigned ward.");
-  (handovers || []).forEach(item => {
+  if (!visible.length) emptyMessage(list, "No handover records match these filters.");
+  visible.forEach(item => {
     const row = document.createElement("article");
     row.className = "handover-history-record";
     const ward = Array.isArray(item.ward) ? item.ward[0] : item.ward;
     addText(row, "strong", "", `${ward?.ward_name || "Ward"} · ${item.handover_date}`);
-    addText(row, "small", "", `Record: ${item.id} · Status: ${item.status}`);
+    addText(row, "small", "", `Record: ${item.id} · Patients: ${historyPatientLabels.get(item.id) || "Not listed"} · Status: ${item.status}`);
     list.appendChild(row);
   });
-  const ids = (handovers || []).map(item => item.id);
+  const visibleIds = new Set(visible.map(item => item.id));
+  const visibleEvents = historyEvents.filter(event => visibleIds.has(event.handover_id));
   audit.replaceChildren();
-  if (!ids.length) {
-    emptyMessage(audit, "No audit events are available yet.");
-    return;
-  }
-  const { data: events, error: eventError } = await supabase.from("nursing_handover_events")
-    .select("id,handover_id,actor_id,event_type,scope_type,created_at,event_data")
-    .in("handover_id", ids).order("created_at", { ascending: false }).limit(100);
-  if (eventError) throw eventError;
-  if (!events?.length) emptyMessage(audit, "No audit events are available yet.");
-  (events || []).forEach(event => {
+  if (!visibleEvents.length) emptyMessage(audit, "No audit events match these handover records.");
+  visibleEvents.forEach(event => {
     const row = document.createElement("article");
     row.className = "handover-audit-event";
     const body = document.createElement("div");
@@ -595,6 +598,58 @@ async function loadHandoverHistory() {
     row.appendChild(body);
     audit.appendChild(row);
   });
+}
+
+async function loadHandoverHistory() {
+  const list = document.getElementById("handover-history-list");
+  const audit = document.getElementById("handover-audit-list");
+  if (!list || !audit || !staffContext) return;
+  const { data: handovers, error } = await supabase.from("nursing_handovers")
+    .select("id,handover_date,status,created_at,ward:wards(ward_name)")
+    .eq("hospital_id", profileContext.hospital_id)
+    .order("created_at", { ascending: false }).limit(100);
+  if (error) throw error;
+  historyHandovers = handovers || [];
+  historyPatientLabels = new Map();
+  const ids = historyHandovers.map(item => item.id);
+  if (ids.length) {
+    const { data: patientRows, error: patientError } = await supabase.from("nursing_handover_patients")
+      .select("handover_id,admission:admissions(bed_number,patient:patients(full_name,patient_number))")
+      .in("handover_id", ids);
+    if (patientError) throw patientError;
+    (patientRows || []).forEach(row => {
+      const admission = Array.isArray(row.admission) ? row.admission[0] : row.admission;
+      const patient = Array.isArray(admission?.patient) ? admission.patient[0] : admission?.patient;
+      const label = [patient?.full_name,patient?.patient_number,admission?.bed_number].filter(Boolean).join(" · ");
+      if (label) historyPatientLabels.set(row.handover_id,[historyPatientLabels.get(row.handover_id),label].filter(Boolean).join(" | "));
+    });
+    const { data: events, error: eventError } = await supabase.from("nursing_handover_events")
+      .select("id,handover_id,actor_id,event_type,scope_type,created_at,event_data")
+      .in("handover_id", ids).order("created_at", { ascending: false }).limit(500);
+    if (eventError) throw eventError;
+    historyEvents = events || [];
+  } else {
+    historyEvents = [];
+  }
+  const filters = document.querySelector(".handover-history-filters");
+  if (filters && !filters.dataset.bound) {
+    filters.dataset.bound = "true";
+    filters.querySelectorAll("input,select").forEach(control => { control.disabled = false; });
+    const buttons = Array.from(document.querySelectorAll("#handover-view-history .handover-action-row button"));
+    buttons.forEach((button,index) => {
+      button.disabled = false;
+      button.addEventListener("click", () => {
+        if (index === 0) renderHandoverHistory();
+        else {
+          filters.querySelectorAll("input").forEach(input => { input.value = ""; });
+          const select = filters.querySelector("select");
+          if (select) select.selectedIndex = 0;
+          renderHandoverHistory();
+        }
+      });
+    });
+  }
+  renderHandoverHistory();
 }
 
 async function loadDashboardSummary() {
