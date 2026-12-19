@@ -257,6 +257,55 @@ function attachClinicalSuggestions(control, section, fieldKey) {
   return select;
 }
 
+
+const dueCountdownFields = new Set(["next_iv_fluid_change_due","next_blood_monitoring_due","next_line_device_change_or_review_due"]);
+
+function updateDueCountdown(element) {
+  const raw = element.dataset.dueCountdown || "";
+  const dueAt = new Date(raw).getTime();
+  element.classList.remove("is-due-soon","is-overdue");
+  if (!raw || !Number.isFinite(dueAt)) {
+    element.textContent = "Set due date and time to start timer.";
+    return;
+  }
+  const remaining = dueAt - Date.now();
+  if (remaining <= 0) {
+    const elapsed = Math.floor(Math.abs(remaining) / 1000);
+    const hours = Math.floor(elapsed / 3600);
+    const minutes = Math.floor((elapsed % 3600) / 60);
+    const seconds = elapsed % 60;
+    element.classList.add("is-overdue");
+    element.textContent = `OVERDUE · ${String(hours).padStart(2,"0")}h ${String(minutes).padStart(2,"0")}m ${String(seconds).padStart(2,"0")}s`;
+    return;
+  }
+  const totalMinutes = Math.floor(remaining / 60000);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  if (remaining <= 30 * 60000) element.classList.add("is-due-soon");
+  element.textContent = `Time remaining · ${days ? `${days}d ` : ""}${hours}h ${minutes}m`;
+}
+
+function refreshDueCountdowns() {
+  document.querySelectorAll("[data-due-countdown]").forEach(updateDueCountdown);
+}
+
+function attachDueCountdown(control) {
+  if (control.dataset.dueTimerAttached === "true") return;
+  const timer = document.createElement("span");
+  timer.className = "handover-due-countdown";
+  timer.dataset.dueCountdown = control.value || "";
+  control.insertAdjacentElement("afterend", timer);
+  control.dataset.dueTimerAttached = "true";
+  const refresh = () => {
+    timer.dataset.dueCountdown = control.value || "";
+    updateDueCountdown(timer);
+  };
+  control.addEventListener("input", refresh);
+  control.addEventListener("change", refresh);
+  refresh();
+}
+
 function prepareClinicalFields() {
   const titles = [
     "SBAR Handover", "Medication Handover", "IV Fluids & Infusions",
@@ -278,6 +327,7 @@ function prepareClinicalFields() {
       control.dataset.handoverField = control.dataset.handoverField || slugify(labelText);
       control.disabled = false;
       control = attachClinicalSuggestions(control, section, control.dataset.handoverField);
+      if (dueCountdownFields.has(control.dataset.handoverField)) attachDueCountdown(control);
       if (control.dataset.handoverField === "risk_category") {
         control.addEventListener("change",() => updateMedicationRiskColor(control));
         updateMedicationRiskColor(control);
@@ -782,6 +832,13 @@ function renderClinicalData(target, data) {
         row.textContent = `${label}: ${typeof value === "boolean" ? "Yes" : String(value)}`;
       }
       group.appendChild(row);
+      if (dueCountdownFields.has(key)) {
+        const timer = document.createElement("span");
+        timer.className = "handover-due-countdown";
+        timer.dataset.dueCountdown = String(value);
+        group.appendChild(timer);
+        updateDueCountdown(timer);
+      }
     });
     target.appendChild(group);
   });
@@ -1449,3 +1506,8 @@ document.querySelectorAll("[data-open-view]").forEach(button => button.addEventL
 
 showHandoverView("overview");
 loadNurseWardContext().catch(showWorkflowError);
+
+
+// Refresh patient-specific due timers while this page is open.
+setInterval(refreshDueCountdowns, 1000);
+refreshDueCountdowns();
