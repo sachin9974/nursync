@@ -113,30 +113,78 @@ function getSection(title) {
 
 async function loadMedicineCatalog() {
   const input = document.getElementById("handover-medicine-name");
-  const datalist = document.getElementById("pmbjp-medicine-options");
   const status = document.getElementById("handover-medicine-catalog-status");
-  if (!input || !datalist || !status) return;
+  if (!input || !status) return;
 
   try {
     const response = await fetch(new URL("../data/pmbjp-medicines.json", import.meta.url));
     if (!response.ok) throw new Error(`Catalogue request failed (${response.status}).`);
     const catalogue = await response.json();
     medicineCatalog = Array.isArray(catalogue.medicines) ? catalogue.medicines : [];
-    const uniqueNames = [...new Set(medicineCatalog.map(item => item.generic_name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-    datalist.replaceChildren(...uniqueNames.map(name => {
-      const option = document.createElement("option");
-      option.value = name;
-      return option;
-    }));
-    status.textContent = `${uniqueNames.length.toLocaleString()} PM Jan Aushadhi generic medicine entries loaded. Catalogue list date: 22 Sep 2025; checked on 19 Dec 2026. Confirm current hospital formulary and stock before use.`;
-    input.addEventListener("input", updateMedicineCatalogInfo);
+    status.textContent = `${medicineCatalog.length.toLocaleString()} PM Jan Aushadhi catalogue entries loaded. Search by generic medicine name or PMBI drug code. Custom medicine entry is also allowed when no match is found. Catalogue list date: 22 Sep 2025; checked on 19 Dec 2026. Confirm hospital formulary and stock before use.`;
+    input.addEventListener("input", () => {
+      if (input.dataset.selectedDrugCode && input.value !== input.dataset.selectedGenericName) {
+        delete input.dataset.selectedDrugCode;
+        delete input.dataset.selectedGenericName;
+      }
+      renderMedicineSearchResults();
+      updateMedicineCatalogInfo();
+    });
+    input.addEventListener("focus", renderMedicineSearchResults);
     input.addEventListener("change", updateMedicineCatalogInfo);
+    document.addEventListener("click", event => {
+      const results = document.getElementById("pmbjp-medicine-results");
+      if (results && !results.contains(event.target) && event.target !== input) results.hidden = true;
+    });
     updateMedicineCatalogInfo();
   } catch (error) {
     console.error("PM Jan Aushadhi medicine catalogue could not load:", error);
-    status.textContent = "PM Jan Aushadhi medicine list could not load. Refresh the page before selecting a medicine.";
+    status.textContent = "PM Jan Aushadhi list could not load. You can still type a custom medicine name; verify it against the prescription/MAR.";
     status.classList.add("is-error");
   }
+}
+
+function renderMedicineSearchResults() {
+  const input = document.getElementById("handover-medicine-name");
+  const results = document.getElementById("pmbjp-medicine-results");
+  if (!input || !results) return;
+  const query = input.value.trim().toLocaleLowerCase();
+  if (!query) {
+    results.replaceChildren();
+    results.hidden = true;
+    return;
+  }
+  const matches = medicineCatalog.filter(item =>
+    String(item.generic_name || "").toLocaleLowerCase().includes(query) ||
+    String(item.drug_code || "").toLocaleLowerCase().includes(query)
+  ).slice(0, 15);
+  results.replaceChildren();
+  matches.forEach(item => {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "medicine-search-option";
+    option.setAttribute("role", "option");
+    const name = document.createElement("strong");
+    name.textContent = item.generic_name;
+    const meta = document.createElement("small");
+    meta.textContent = `PMBI code: ${item.drug_code} · Pack: ${item.unit_size} · MRP: ₹${Number(item.mrp_inr).toFixed(2)}`;
+    option.append(name, meta);
+    option.addEventListener("click", () => {
+      input.value = item.generic_name;
+      input.dataset.selectedDrugCode = String(item.drug_code);
+      input.dataset.selectedGenericName = item.generic_name;
+      results.hidden = true;
+      updateMedicineCatalogInfo();
+    });
+    results.appendChild(option);
+  });
+  if (!matches.length) {
+    const empty = document.createElement("p");
+    empty.className = "medicine-search-empty";
+    empty.textContent = "No PM Jan Aushadhi match. You can enter this medicine as a custom name.";
+    results.appendChild(empty);
+  }
+  results.hidden = false;
 }
 
 function updateMedicineCatalogInfo() {
@@ -145,12 +193,15 @@ function updateMedicineCatalogInfo() {
   if (!input || !details) return;
   const value = input.value.trim();
   if (!value) {
-    details.textContent = "Search by generic medicine name and select an exact PM Jan Aushadhi entry.";
+    details.textContent = "Search by generic medicine name or PMBI drug code. If not listed, type a custom medicine name.";
     return;
   }
-  const matches = medicineCatalog.filter(item => item.generic_name === value);
+  const code = input.dataset.selectedDrugCode;
+  const matches = code
+    ? medicineCatalog.filter(item => String(item.drug_code) === code && item.generic_name === value)
+    : medicineCatalog.filter(item => item.generic_name === value);
   if (!matches.length) {
-    details.textContent = "Select an exact generic medicine name from the PM Jan Aushadhi suggestions. Unlisted free-text entries cannot be saved.";
+    details.textContent = "Custom medicine entry — verify exact generic name, strength and formulation against the current prescription/MAR.";
     return;
   }
   details.textContent = matches.map(item =>
@@ -490,16 +541,21 @@ async function savePatientHandover() {
   }
   const medicationData = collectSectionData("Medication Handover");
   const selectedMedicine = medicationData.medicine_name || "";
-  const matchingMedicines = selectedMedicine ? medicineCatalog.filter(item => item.generic_name === selectedMedicine) : [];
-  if (selectedMedicine && !matchingMedicines.length) {
-    throw new Error("Medicine name PM Jan Aushadhi generic list se select karein. Unlisted free text save nahi hoga.");
-  }
+  const medicineInput = document.getElementById("handover-medicine-name");
+  const selectedDrugCode = medicineInput?.dataset.selectedDrugCode || "";
+  const matchingMedicines = selectedMedicine ? medicineCatalog.filter(item =>
+    item.generic_name === selectedMedicine && (!selectedDrugCode || String(item.drug_code) === selectedDrugCode)
+  ) : [];
   medicationData.catalog_reference = matchingMedicines.length ? {
     source: "PMBI",
     drug_codes: [...new Set(matchingMedicines.map(item => item.drug_code))],
     unit_sizes: [...new Set(matchingMedicines.map(item => item.unit_size))],
     mrp_inr: [...new Set(matchingMedicines.map(item => item.mrp_inr))],
     therapeutic_group: matchingMedicines[0].therapeutic_group
+  } : selectedMedicine ? {
+    source: "CUSTOM",
+    custom_entry: true,
+    verification_required: "Verify medicine name, strength and formulation against current prescription/MAR."
   } : null;
   const clinicalData = {
     sbar: sbarData,
