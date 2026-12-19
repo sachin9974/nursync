@@ -231,3 +231,14 @@
     width: 100%;
   }
 }
+
+
+/* STAFF DOCUMENT UPLOAD */
+.document-upload-section { margin: 22px 0; }
+.document-upload-help { margin: -10px 0 20px; color: #52677f; font-size: 13px; }
+.document-upload-actions { margin-top: 18px; }
+.uploaded-document-list { display: grid; gap: 12px; margin-top: 18px; }
+.uploaded-document-list .onboarding-document-item { padding: 14px; border: 1px solid #DCE7F3; border-radius: 9px; background: #F8FBFF; }
+.uploaded-document-list .onboarding-document-item h4 { margin-bottom: 8px; color: #18385F; }
+.uploaded-document-list .onboarding-document-item p { margin: 5px 0; color: #52677f; font-size: 13px; overflow-wrap: anywhere; }
+.uploaded-document-list .onboarding-document-item a { display: inline-block; margin-top: 8px; color: #2456A6; font-size: 13px; font-weight: 700; }
