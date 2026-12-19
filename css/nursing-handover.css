@@ -183,3 +183,8 @@
 .handover-clarification-note { margin-top:10px; padding:9px 11px; border-left:3px solid #D97706; border-radius:6px; background:#FFF7E8; color:#92400E; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
 .handover-clarification-reply { margin-top:8px; padding:9px 11px; border-left:3px solid #167647; border-radius:6px; background:#EAF7EF; color:#17613C; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
 #handover-live-incoming-review .handover-primary-button:disabled { border-color:#DCE4ED; background:#EEF2F6; color:#8795A5; cursor:not-allowed; }
+
+
+.handover-patient-status.is-acknowledged { background:#E8F7EE; color:#167647; }
+.handover-patient-status.is-pending { background:#FFF1DB; color:#9A5700; }
+.handover-ward-progress { padding:12px 14px; border:1px solid #E2EBF5; border-radius:9px; background:#F8FBFF; color:#36516F; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
