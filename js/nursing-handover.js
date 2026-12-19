@@ -358,6 +358,9 @@ function addText(parent, tag, className, value) {
 async function loadIncomingHandovers() {
   const container = document.getElementById("handover-incoming-patient-list");
   if (!container || !staffContext || !dutyContext?.ward_id) return;
+  document.querySelectorAll("#handover-view-receive .handover-panel").forEach(section => {
+    if (!section.contains(container)) section.hidden = true;
+  });
   const { data, error } = await supabase.from("nursing_handovers")
     .select("id,handover_date,status,created_at,outgoing_staff_id,ward_id,shift_id")
     .eq("hospital_id", profileContext.hospital_id)
@@ -446,6 +449,22 @@ function renderIncomingReview(wardRecord, acknowledgements) {
         row.append(input, document.createTextNode(label));
         checklist.appendChild(row);
       });
+      const clarification = document.createElement("textarea");
+      clarification.rows = 2;
+      clarification.placeholder = "Request clarification from outgoing nurse (optional)";
+      const requestClarification = document.createElement("button");
+      requestClarification.type = "button";
+      requestClarification.className = "handover-secondary-button";
+      requestClarification.textContent = "Request Clarification";
+      requestClarification.addEventListener("click", async () => {
+        if (!clarification.value.trim()) {
+          alert("Clarification request likhein.");
+          return;
+        }
+        const result = await appendEvent(selectedIncomingHandover.id, "clarification_requested", "patient", record.id, { message: clarification.value.trim() });
+        if (result.error) throw result.error;
+        alert("Clarification request recorded.");
+      });
       const readBack = document.createElement("textarea");
       readBack.rows = 2;
       readBack.placeholder = "Required read-back confirmation";
@@ -462,7 +481,7 @@ function renderIncomingReview(wardRecord, acknowledgements) {
         await createAcknowledgement("patient", record.id, readBack.value.trim());
         await loadIncomingHandover(selectedIncomingHandover.id);
       });
-      card.append(checklist, readBack, ack);
+      card.append(checklist, clarification, requestClarification, readBack, ack);
     }
     panel.appendChild(card);
   });
@@ -582,7 +601,7 @@ async function loadDashboardSummary() {
   if (error) throw error;
   const ids = (handovers || []).map(item => item.id);
   const alertsResult = ids.length
-    ? await supabase.from("nursing_handover_alerts").select("id,severity,status,created_at").in("handover_id", ids)
+    ? await supabase.from("nursing_handover_alerts").select("id,title,description,severity,status,created_at,created_by").in("handover_id", ids)
     : { data: [], error: null };
   if (alertsResult.error) throw alertsResult.error;
   const alerts = alertsResult.data || [];
@@ -605,8 +624,34 @@ function renderAlerts(alerts) {
   alerts.forEach(alertRecord => {
     const row = document.createElement("article");
     row.className = `handover-alert-record ${alertRecord.severity === "high" ? "is-high" : alertRecord.severity === "medium" ? "is-medium" : ""}`;
-    addText(row, "strong", "", `${alertRecord.severity.toUpperCase()} · ${alertRecord.status.toUpperCase()}`);
-    addText(row, "p", "", `Alert ID: ${alertRecord.id}`);
+    addText(row, "strong", "", `${alertRecord.severity.toUpperCase()} · ${alertRecord.status.toUpperCase()} · ${alertRecord.title}`);
+    addText(row, "p", "", alertRecord.description || `Alert ID: ${alertRecord.id}`);
+    if (alertRecord.created_by === profileContext.id && alertRecord.status === "open") {
+      const reason = document.createElement("textarea");
+      reason.rows = 2;
+      reason.placeholder = "Escalation reason for Nursing Supervisor";
+      const escalate = document.createElement("button");
+      escalate.type = "button";
+      escalate.className = "handover-secondary-button";
+      escalate.textContent = "Escalate to Nursing Supervisor";
+      escalate.addEventListener("click", async () => {
+        if (!reason.value.trim()) {
+          alert("Escalation reason likhna zaroori hai.");
+          return;
+        }
+        const { error } = await supabase.from("nursing_handover_alerts").update({
+          status: "escalated",
+          escalation_reason: reason.value.trim(),
+          escalated_by: profileContext.id,
+          escalated_at: new Date().toISOString()
+        }).eq("id", alertRecord.id);
+        if (error) throw error;
+        const eventResult = await appendEvent(ids[0], "clinical_alert_escalated", "alert", alertRecord.id);
+        if (eventResult.error) console.error("Alert escalation audit event failed:", eventResult.error);
+        await loadDashboardSummary();
+      });
+      row.append(reason, escalate);
+    }
     container.appendChild(row);
   });
 }
@@ -614,6 +659,8 @@ function renderAlerts(alerts) {
 function setupAlertCreation() {
   const panel = document.querySelector(".handover-alert-panel");
   if (!panel || document.getElementById("handover-create-alert-form")) return;
+  const legacyEscalation = panel.querySelector(".handover-escalation-panel");
+  if (legacyEscalation) legacyEscalation.hidden = true;
   const form = document.createElement("form");
   form.id = "handover-create-alert-form";
   form.className = "handover-escalation-panel";
@@ -637,6 +684,15 @@ function setupAlertCreation() {
   submit.className = "handover-primary-button";
   submit.textContent = "Create Alert";
   form.append(title, description, severity, submit);
+  [title, description, severity].forEach(control => {
+    control.style.display = "block";
+    control.style.width = "100%";
+    control.style.marginTop = "8px";
+    control.style.padding = "10px";
+    control.style.border = "1px solid #DCE9F7";
+    control.style.borderRadius = "7px";
+    control.style.font = "inherit";
+  });
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (!currentHandover?.id) throw new Error("Pehle patient handover ka draft save karein.");
@@ -723,6 +779,24 @@ async function loadNurseWardContext() {
   await loadDashboardSummary();
 }
 
+async function loadPatientDraft() {
+  if (!currentHandover?.id || !selectedAdmission) return;
+  const { data, error } = await supabase.from("nursing_handover_patients")
+    .select("clinical_data")
+    .eq("handover_id", currentHandover.id)
+    .eq("admission_id", selectedAdmission.id)
+    .maybeSingle();
+  if (error) throw error;
+  const values = data?.clinical_data || {};
+  fillSectionData("SBAR Handover", values.sbar || {});
+  fillSectionData("Medication Handover", values.medication || {});
+  fillSectionData("IV Fluids & Infusions", values.iv_fluids || {});
+  fillSectionData("Blood Transfusion", values.transfusion || {});
+  fillSectionData("Lines, Tubes & Drains", values.lines_tubes_drains || {});
+  fillSectionData("Patient Safety, Investigations & Events", values.patient_safety || {});
+  fillSectionData("Pending Nursing Tasks", values.pending_tasks || {});
+}
+
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-select-admission]");
   if (!button) return;
@@ -731,6 +805,7 @@ document.addEventListener("click", event => {
   selectedAdmission = admission;
   clearPatientFields();
   renderAdmissions(Array.from(admissionsById.values()));
+  loadPatientDraft().catch(showWorkflowError);
 });
 
 tabs.forEach(tab => tab.addEventListener("click", () => showHandoverView(tab.dataset.view)));
