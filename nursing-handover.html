@@ -168,11 +168,50 @@
     </section>
 
     <section class="handover-view" id="handover-view-receive" data-panel="receive" hidden>
-      <div class="handover-section-heading"><div><h2>Receive Handover</h2><p>Review assigned incoming handovers and acknowledge each patient and ward separately.</p></div></div>
-      <div class="handover-empty-state compact">
-        <h3>No received handovers loaded</h3>
-        <p>Incoming handovers will appear here after the secure handover records and designated incoming nurse workflow are connected.</p>
+      <div class="handover-section-heading">
+        <div><h2>Receive Handover</h2><p>Review each patient handover, request clarification when needed, complete read-back and acknowledge separately.</p></div>
       </div>
+      <div class="handover-notice" role="status"><strong>Incoming handover records are not connected yet.</strong> No sample or unassigned patient handovers are displayed.</div>
+      <section class="handover-panel">
+        <div class="handover-panel-title-row"><h3>Patient-wise Incoming Handovers</h3><span class="handover-status-label status-pending">Awaiting secure records</span></div>
+        <div id="handover-incoming-patient-list" class="handover-incoming-list">
+          <p class="handover-empty-inline">No incoming patient handovers are available to review.</p>
+        </div>
+      </section>
+      <section class="handover-panel">
+        <h3>Patient Handover Review</h3>
+        <p class="handover-muted">Review the clinical details and outstanding tasks for one patient at a time. Acknowledging one patient will not acknowledge other patients or the ward handover.</p>
+        <div class="handover-review-checklist">
+          <label><input type="checkbox" disabled> SBAR and current patient condition reviewed</label>
+          <label><input type="checkbox" disabled> Medication status, allergies and due doses reviewed against MAR</label>
+          <label><input type="checkbox" disabled> IV fluids, transfusion, lines and tubes reviewed</label>
+          <label><input type="checkbox" disabled> Critical alerts, investigations and pending tasks reviewed</label>
+          <label><input type="checkbox" disabled> Safety precautions and special instructions reviewed</label>
+        </div>
+        <label class="handover-review-field">Clarification request<textarea rows="3" placeholder="Ask the outgoing nurse for missing or unclear information" disabled></textarea></label>
+        <p class="handover-helper-text">Clarification request must be answered and recorded before final acknowledgement where required.</p>
+        <label class="handover-review-field">Read-back confirmation<textarea rows="3" placeholder="Record the critical instruction read-back and confirmation" disabled></textarea></label>
+        <p class="handover-helper-text">Read-back is separate from acknowledgement. Critical instructions must be repeated and confirmed by the receiving nurse.</p>
+        <div class="handover-action-row">
+          <button type="button" class="handover-secondary-button" disabled>Request Clarification</button>
+          <button type="button" class="handover-secondary-button" disabled>Save Read-back</button>
+          <button type="button" class="handover-primary-button" disabled>Acknowledge This Patient</button>
+        </div>
+      </section>
+      <section class="handover-panel">
+        <div class="handover-panel-title-row"><h3>Common Ward Handover</h3><span class="handover-status-label status-pending">Separate acknowledgement</span></div>
+        <p class="handover-muted">Review ward staffing, bed status, equipment, supplies, infection prevention and general ward instructions independently of patient handovers.</p>
+        <div class="handover-review-checklist">
+          <label><input type="checkbox" disabled> Staffing and patient allocation reviewed</label>
+          <label><input type="checkbox" disabled> Bed status and expected transfers reviewed</label>
+          <label><input type="checkbox" disabled> Equipment, supplies and emergency readiness reviewed</label>
+          <label><input type="checkbox" disabled> Infection prevention and ward instructions reviewed</label>
+        </div>
+        <div class="handover-action-row">
+          <button type="button" class="handover-primary-button" disabled>Acknowledge Ward Handover</button>
+        </div>
+      </section>
+      <p class="handover-helper-text">Acknowledgement records the receiving nurse and timestamp. It does not replace clinical judgement, required assessment or verification against current clinical records.</p>
     </section>
 
     <section class="handover-view" id="handover-view-patients" data-panel="patients" hidden>
