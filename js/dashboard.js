@@ -133,6 +133,8 @@ async function protectDashboard() {
     if (staffProfileNav) {
       staffProfileNav.hidden = profile.role !== "staff_nurse";
     }
+    const nursingHandoverNav = document.getElementById("nursing-handover-nav");
+    if (nursingHandoverNav) nursingHandoverNav.hidden = profile.role !== "staff_nurse";
     if (staffOnboardingPanel) {
       staffOnboardingPanel.hidden = true;
     }
@@ -1292,7 +1294,8 @@ function setupStaffNurseModuleNavigation() {
   const modules = {
     "attendance.html": { title: "Attendance", subtitle: "Staff attendance and shift records." },
     "duty_roster.html": { title: "Duty Roster", subtitle: "Your nursing duty schedule." },
-    "patients.html": { title: "Patients", subtitle: "View and search hospital patient records." }
+    "patients.html": { title: "Patients", subtitle: "View and search hospital patient records." },
+    "nursing-handover.html": { title: "Nursing Handover", subtitle: "Patient-wise and ward-wise shift handover." }
   };
 
   function applyEmbeddedLayout() {
