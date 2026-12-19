@@ -1054,7 +1054,12 @@ async function initialize() {
 
         initialized = true;
 
-        if (!canEdit) {
+        if (profile.role === "ward_incharge" && !assignedWardIds.length) {
+            showMessage(
+                "No Ward / Unit has been assigned. Contact the Nursing Superintendent.",
+                "info"
+            );
+        } else if (!canEdit) {
             showMessage(
                 "Roster connected. Your account has view-only access.",
                 "info"
