@@ -1,9 +1,25 @@
 
 import { getSession, getProfile, logout } from "./auth.js";
+import { supabase } from "./supabase.js";
 
 const adminName = document.getElementById("admin-name");
 const adminRole = document.getElementById("admin-role");
 const logoutButton = document.getElementById("logout-button");
+
+const accountSection = document.getElementById("account-management");
+const accountNav = document.getElementById("account-nav");
+const accountMessage = document.getElementById("account-message");
+
+const hospitalAdminForm = document.getElementById("hospital-admin-form");
+const superintendentForm = document.getElementById("superintendent-form");
+const supervisorRequestForm = document.getElementById("supervisor-request-form");
+const supervisorRequestsPanel = document.getElementById("supervisor-requests-panel");
+
+const requestsList = document.getElementById("supervisor-requests-list");
+const requestsMessage = document.getElementById("requests-message");
+const refreshRequestsButton = document.getElementById("refresh-requests");
+
+let currentProfile = null;
 
 const roleNames = {
   super_admin: "Super Administrator",
@@ -14,29 +30,77 @@ const roleNames = {
   nursing_supervisor: "Nursing Supervisor"
 };
 
+function showMessage(element, message, type = "info") {
+  element.textContent = message;
+  element.className = `form-message ${type}`;
+}
+
+function setFormLoading(form, loading, loadingText = "Processing...") {
+  const button = form.querySelector('button[type="submit"]');
+
+  if (!button) return;
+
+  if (loading) {
+    button.dataset.originalText = button.textContent;
+    button.textContent = loadingText;
+    button.disabled = true;
+  } else {
+    button.textContent = button.dataset.originalText || "Submit";
+    button.disabled = false;
+  }
+}
+
+async function invokeFunction(functionName, body) {
+  const { data, error } = await supabase.functions.invoke(functionName, {
+    body
+  });
+
+  if (error) {
+    let message = error.message || "Request failed";
+
+    if (error.context && typeof error.context.json === "function") {
+      try {
+        const details = await error.context.json();
+        message = details.error || details.message || message;
+      } catch {
+        // Keep the original error message.
+      }
+    }
+
+    throw new Error(message);
+  }
+
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+
+  return data;
+}
+
 async function protectDashboard() {
   try {
     const session = await getSession();
 
     if (!session) {
-      alert("ERROR: No active session found.");
+      window.location.replace("login.html");
       return;
     }
 
     const profile = await getProfile();
 
-    if (!profile) {
-      alert("ERROR: Profile not found.");
+    if (!profile || !roleNames[profile.role]) {
+      alert("Unauthorized dashboard access.");
+      await logout();
+      window.location.replace("login.html");
       return;
     }
 
-    if (!roleNames[profile.role]) {
-      alert("ERROR: Unauthorized role: " + profile.role);
-      return;
-    }
+    currentProfile = profile;
 
     adminName.textContent = profile.full_name || "User";
     adminRole.textContent = roleNames[profile.role];
+
+    configureAccountManagement(profile.role);
 
     console.log("Dashboard access verified:", profile);
 
@@ -46,6 +110,260 @@ async function protectDashboard() {
   }
 }
 
+function configureAccountManagement(role) {
+  const allowedRoles = [
+    "super_admin",
+    "hospital_admin",
+    "nursing_superintendent"
+  ];
+
+  if (!allowedRoles.includes(role)) return;
+
+  accountSection.hidden = false;
+  accountNav.hidden = false;
+
+  if (role === "super_admin") {
+    hospitalAdminForm.hidden = false;
+  }
+
+  if (role === "hospital_admin") {
+    superintendentForm.hidden = false;
+    supervisorRequestsPanel.hidden = false;
+    loadSupervisorRequests();
+  }
+
+  if (role === "nursing_superintendent") {
+    supervisorRequestForm.hidden = false;
+  }
+}
+
+// SUPER ADMIN: INVITE HOSPITAL ADMIN
+hospitalAdminForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  showMessage(accountMessage, "");
+  setFormLoading(hospitalAdminForm, true, "Sending invitation...");
+
+  try {
+    const fullName = document.getElementById("ha-full-name").value.trim();
+    const email = document.getElementById("ha-email").value.trim();
+    const verificationReference =
+      document.getElementById("ha-verification").value.trim();
+
+    const result = await invokeFunction("provision-hospital-role", {
+      full_name: fullName,
+      email,
+      target_role: "hospital_admin",
+      verification_reference: verificationReference
+    });
+
+    showMessage(
+      accountMessage,
+      result.message || "Hospital Admin invitation created successfully.",
+      "success"
+    );
+
+    hospitalAdminForm.reset();
+
+  } catch (error) {
+    console.error("Hospital Admin invitation error:", error);
+    showMessage(accountMessage, error.message, "error");
+  } finally {
+    setFormLoading(hospitalAdminForm, false);
+  }
+});
+
+// HOSPITAL ADMIN: INVITE NURSING SUPERINTENDENT
+superintendentForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  showMessage(accountMessage, "");
+  setFormLoading(superintendentForm, true, "Sending invitation...");
+
+  try {
+    const fullName = document.getElementById("ns-full-name").value.trim();
+    const email = document.getElementById("ns-email").value.trim();
+
+    const result = await invokeFunction("provision-hospital-role", {
+      full_name: fullName,
+      email,
+      target_role: "nursing_superintendent",
+      verification_reference: ""
+    });
+
+    showMessage(
+      accountMessage,
+      result.message || "Nursing Superintendent invitation created successfully.",
+      "success"
+    );
+
+    superintendentForm.reset();
+
+  } catch (error) {
+    console.error("Nursing Superintendent invitation error:", error);
+    showMessage(accountMessage, error.message, "error");
+  } finally {
+    setFormLoading(superintendentForm, false);
+  }
+});
+
+// NURSING SUPERINTENDENT: REQUEST SUPERVISOR ACCOUNT
+supervisorRequestForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  showMessage(accountMessage, "");
+  setFormLoading(supervisorRequestForm, true, "Submitting request...");
+
+  try {
+    const body = {
+      full_name: document.getElementById("sr-full-name").value.trim(),
+      email: document.getElementById("sr-email").value.trim(),
+      mobile: document.getElementById("sr-mobile").value.trim(),
+      department_id: document.getElementById("sr-department").value.trim(),
+      request_reason: document.getElementById("sr-reason").value.trim()
+    };
+
+    const result = await invokeFunction("ns-request-supervisor", body);
+
+    showMessage(
+      accountMessage,
+      result.message || "Supervisor account request submitted successfully.",
+      "success"
+    );
+
+    supervisorRequestForm.reset();
+
+  } catch (error) {
+    console.error("Supervisor request error:", error);
+    showMessage(accountMessage, error.message, "error");
+  } finally {
+    setFormLoading(supervisorRequestForm, false);
+  }
+});
+
+// HOSPITAL ADMIN: LOAD PENDING SUPERVISOR REQUESTS
+async function loadSupervisorRequests() {
+  if (currentProfile?.role !== "hospital_admin") return;
+
+  requestsList.replaceChildren();
+  showMessage(requestsMessage, "Loading pending requests...");
+
+  try {
+    const { data, error } = await supabase
+      .from("nursing_role_requests")
+      .select("id, full_name, email, mobile, department_id, request_reason, status, created_at")
+      .eq("hospital_id", currentProfile.hospital_id)
+      .eq("status", "pending")
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      showMessage(requestsMessage, "No pending supervisor requests.");
+      return;
+    }
+
+    showMessage(requestsMessage, `${data.length} pending request(s).`, "success");
+
+    data.forEach((request) => {
+      const card = document.createElement("article");
+      card.className = "supervisor-request-card";
+
+      const heading = document.createElement("h4");
+      heading.textContent = request.full_name || "Unnamed applicant";
+
+      const details = document.createElement("p");
+      details.textContent =
+        `Email: ${request.email || "—"} | Mobile: ${request.mobile || "—"}`;
+
+      const department = document.createElement("p");
+      department.textContent = `Department ID: ${request.department_id || "—"}`;
+
+      const reason = document.createElement("p");
+      reason.textContent = `Reason: ${request.request_reason || "—"}`;
+
+      const date = document.createElement("small");
+      date.textContent = request.created_at
+        ? `Submitted: ${new Date(request.created_at).toLocaleString()}`
+        : "";
+
+      const actions = document.createElement("div");
+      actions.className = "request-actions";
+
+      const approveButton = document.createElement("button");
+      approveButton.type = "button";
+      approveButton.textContent = "Approve";
+
+      const rejectButton = document.createElement("button");
+      rejectButton.type = "button";
+      rejectButton.textContent = "Reject";
+      rejectButton.className = "reject-button";
+
+      approveButton.addEventListener("click", () => {
+        reviewSupervisorRequest(request.id, "approved", actions);
+      });
+
+      rejectButton.addEventListener("click", () => {
+        const reasonText = prompt("Enter rejection reason:");
+
+        if (reasonText === null) return;
+
+        if (reasonText.trim().length < 3) {
+          alert("Rejection reason must contain at least 3 characters.");
+          return;
+        }
+
+        reviewSupervisorRequest(
+          request.id,
+          "rejected",
+          actions,
+          reasonText.trim()
+        );
+      });
+
+      actions.append(approveButton, rejectButton);
+      card.append(heading, details, department, reason, date, actions);
+      requestsList.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error("Loading supervisor requests failed:", error);
+    showMessage(requestsMessage, error.message, "error");
+  }
+}
+
+// HOSPITAL ADMIN: APPROVE OR REJECT REQUEST
+async function reviewSupervisorRequest(requestId, decision, actions, reason = "") {
+  if (currentProfile?.role !== "hospital_admin") return;
+
+  const buttons = actions.querySelectorAll("button");
+  buttons.forEach((button) => button.disabled = true);
+
+  try {
+    const result = await invokeFunction("ha-review-supervisor-request", {
+      request_id: requestId,
+      decision,
+      decision_reason: reason
+    });
+
+    showMessage(
+      requestsMessage,
+      result.message || `Request ${decision} successfully.`,
+      "success"
+    );
+
+    await loadSupervisorRequests();
+
+  } catch (error) {
+    console.error("Supervisor request review failed:", error);
+    showMessage(requestsMessage, error.message, "error");
+    buttons.forEach((button) => button.disabled = false);
+  }
+}
+
+refreshRequestsButton.addEventListener("click", loadSupervisorRequests);
+
+// LOGOUT
 logoutButton.addEventListener("click", async () => {
   try {
     await logout();
