@@ -191,3 +191,12 @@
 .handover-patient-status.is-acknowledged { background:#E8F7EE; color:#167647; }
 .handover-patient-status.is-pending { background:#FFF1DB; color:#9A5700; }
 .handover-ward-progress { padding:12px 14px; border:1px solid #E2EBF5; border-radius:9px; background:#F8FBFF; color:#36516F; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
+
+
+.medicine-search-results { display:grid; gap:5px; max-height:260px; overflow-y:auto; padding:7px; border:1px solid #DCE9F7; border-radius:8px; background:#FFFFFF; }
+.medicine-search-results[hidden] { display:none; }
+.medicine-search-option { display:grid; gap:4px; width:100%; padding:9px 10px; border:1px solid transparent; border-radius:6px; background:#F5FAFF; color:#18385F; text-align:left; cursor:pointer; }
+.medicine-search-option:hover,.medicine-search-option:focus-visible { border-color:#2456A6; background:#EAF3FF; outline:none; }
+.medicine-search-option strong { font-size:12px; }
+.medicine-search-option small,.medicine-search-empty { color:#647A91; font-size:11px; line-height:1.5; }
+.medicine-search-empty { margin:0; padding:10px; }
