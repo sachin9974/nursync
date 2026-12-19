@@ -670,3 +670,23 @@
     font-weight: 700;
     white-space: nowrap;
 }
+
+
+/* Keep Nursing Staff navigation visible on mobile. */
+@media (max-width: 650px) {
+  body.nursing-staff-page .sidebar-toggle {
+    display: none !important;
+  }
+
+  body.nursing-staff-page .sidebar-nav {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  body.nursing-staff-page .sidebar-nav a {
+    display: flex !important;
+    min-height: 44px;
+    align-items: center;
+  }
+}
