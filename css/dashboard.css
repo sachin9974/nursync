@@ -588,3 +588,145 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* HR STAFF PROFILE VERIFICATION */
+
+.staff-profile-review {
+  border: 1px solid #DCE9F7;
+  background: #FFFFFF;
+}
+
+.profile-review-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.profile-review-heading h2 {
+  color: #18385F;
+  font-size: 20px;
+}
+
+.profile-review-heading p {
+  margin-top: 7px;
+  color: #718096;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.staff-profile-review-card {
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px solid #DCE9F7;
+  border-radius: 10px;
+  background: #F8FBFF;
+}
+
+.staff-profile-review-card h3 {
+  margin-bottom: 12px;
+  color: #18385F;
+  font-size: 17px;
+}
+
+.staff-profile-review-card h4 {
+  margin-top: 18px;
+  color: #2456A6;
+  font-size: 14px;
+}
+
+.staff-profile-review-card p {
+  margin-top: 8px;
+  color: #596B80;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.staff-profile-review-card p strong {
+  color: #18385F;
+}
+
+.staff-profile-review-card ul {
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+
+.staff-profile-review-card li {
+  margin-top: 8px;
+  color: #2456A6;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.staff-profile-review-card a {
+  color: #2456A6;
+  text-decoration: underline;
+}
+
+.staff-profile-review-remarks {
+  width: 100%;
+  min-height: 76px;
+  margin-top: 18px;
+  padding: 12px;
+  border: 1px solid #D4E1F0;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #18385F;
+  font: inherit;
+  resize: vertical;
+}
+
+.staff-profile-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.staff-profile-review-actions button {
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 7px;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-approve-button {
+  background: #16804A;
+}
+
+.profile-approve-button:hover {
+  background: #11663B;
+}
+
+.profile-correction-button {
+  background: #B7791F;
+}
+
+.profile-correction-button:hover {
+  background: #946116;
+}
+
+.staff-profile-review-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 650px) {
+  .staff-profile-review-card {
+    padding: 15px;
+  }
+
+  .staff-profile-review-actions {
+    flex-direction: column;
+  }
+
+  .staff-profile-review-actions button {
+    width: 100%;
+  }
+}
