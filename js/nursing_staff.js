@@ -736,7 +736,7 @@ function renderDocumentCard(doc) {
     details.appendChild(createElement(
         "p",
         "",
-        `Employee ID: ${staff?.employee_id || "—"}`
+        `Employee ID: ${staff?.permanent_employee_id || staff?.employee_id || staff?.temp_employee_id || "—"}`
     ));
 
     details.appendChild(createElement(
@@ -981,7 +981,7 @@ async function reviewDocument(documentId, status, remarksInput, actions) {
             "success"
         );
 
-        await loadDocuments();
+        await Promise.all([loadDocuments(), loadStaff()]);
 
     } catch (error) {
         console.error("Document review error:", error);
