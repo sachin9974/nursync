@@ -65,8 +65,7 @@ Deno.serve(async (req) => {
         .from("profiles")
         .select("id, full_name, email, is_active")
         .eq("role", "hospital_admin")
-        .eq("hospital_id", actor.hospital_id)
-        .order("created_at", { ascending: false });
+        .eq("hospital_id", actor.hospital_id);
       if (listError) return reply({ error: "Could not load Hospital Admin accounts" }, 500);
       return reply({ success: true, accounts: accounts || [] });
     }
