@@ -105,7 +105,8 @@ Deno.serve(async (req: Request) => {
         .select("document_type, verification_status, uploaded_at")
         .eq("staff_id", staff.id)
         .eq("hospital_id", profile.hospital_id)
-        .order("uploaded_at", { ascending: false });
+        .order("uploaded_at", { ascending: false })
+        .order("id", { ascending: false });
 
       if (documentsError) {
         console.error("HR approval document check failed:", documentsError);
