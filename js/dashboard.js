@@ -278,6 +278,41 @@ function configureRoleDashboard(role) {
   const nav = document.getElementById("main-sidebar-nav");
   if (!nav) return;
 
+  if (String(role || "").trim().toLowerCase() === "super_admin") {
+    const menuItems = [
+      ["Dashboard", "dashboard.html", "dashboard"],
+      ["Hospitals", "dashboard.html#hospitals", "hospitals"],
+      ["Hospital Overview", "dashboard.html#hospital-overview", "hospital-overview"],
+      ["Reports", "dashboard.html#reports", "reports"],
+      ["Settings", "dashboard.html#settings", "settings"],
+      ["User Account Management", "dashboard.html#account-management", "account-management"],
+      ["Patients", "patients.html", "patients"],
+      ["Nursing Staff", "nursing_staff.html", "nursing_staff"],
+      ["Attendance", "attendance.html", "attendance"]
+    ];
+    nav.replaceChildren();
+    const current = window.location.pathname.split("/").pop() || "dashboard.html";
+    menuItems.forEach(([label, href, key]) => {
+      const link = document.createElement("a");
+      link.textContent = label;
+      link.href = href;
+      const active = (key === "dashboard" && current === "dashboard.html" && !window.location.hash) ||
+        (key === "account-management" && window.location.hash === "#account-management") ||
+        (key === "reports" && window.location.hash === "#reports") ||
+        (key === "settings" && window.location.hash === "#settings") ||
+        current === key + ".html";
+      if (active) link.classList.add("active");
+      nav.appendChild(link);
+    });
+    const welcome = document.querySelector(".welcome-section");
+    if (welcome) {
+      const heading = welcome.querySelector("h2");
+      const description = welcome.querySelector("p");
+      if (heading) heading.textContent = "Super Admin Dashboard";
+      if (description) description.textContent = "View operations for the hospital assigned to your account.";
+    }
+  }
+
   if (String(role || "").trim().toLowerCase() === "hr_manager") {
     const menuItems = [
       ["Dashboard", "dashboard.html", "dashboard"],
