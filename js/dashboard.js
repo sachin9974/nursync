@@ -151,6 +151,7 @@ async function protectDashboard() {
 
     if (profile.role === "staff_nurse") {
       hideStaffNurseDashboardCards();
+      loadStaffDashboardOverview();
       setupStaffProfileNavigation();
       setupStaffNurseModuleNavigation();
     }
@@ -1060,6 +1061,131 @@ logoutButton.addEventListener("click", async () => {
 
 protectDashboard();
 
+
+ 
+async function loadStaffDashboardOverview() {
+  const overview = document.getElementById("staff-dashboard-overview");
+  if (!overview || !currentProfile?.id || !currentProfile?.hospital_id) return;
+
+  overview.hidden = false;
+  const setCard = (id, value, note) => {
+    const valueNode = document.getElementById(id);
+    if (valueNode) valueNode.textContent = value;
+    const noteNode = document.getElementById(id + "-note");
+    if (noteNode) noteNode.textContent = note;
+  };
+
+  try {
+    const { data: staff, error: staffError } = await supabase
+      .from("nursing_staff")
+      .select("id, onboarding_status, profile_submitted_at, approved_at, ward_id")
+      .eq("user_id", currentProfile.id)
+      .eq("hospital_id", currentProfile.hospital_id)
+      .maybeSingle();
+
+    if (staffError) throw staffError;
+    if (!staff) {
+      setCard("staff-overview-profile", "Not Linked", "Please contact your hospital HR team.");
+      setCard("staff-overview-duty", "Not Available", "Staff record is not linked.");
+      setCard("staff-overview-ward", "Not Assigned", "Staff record is not linked.");
+      setCard("staff-overview-attendance", "Not Available", "Staff record is not linked.");
+      return;
+    }
+
+    const profileStatus = {
+      approved: "Verified",
+      verified: "Verified",
+      submitted: "Pending HR",
+      under_review: "Under Review",
+      correction_required: "Correction Required",
+      rejected: "Correction Required",
+      draft: "Not Submitted"
+    };
+    const rawStatus = (staff.onboarding_status || "").toLowerCase();
+    setCard(
+      "staff-overview-profile",
+      profileStatus[rawStatus] || (staff.approved_at ? "Verified" : "Pending"),
+      staff.profile_submitted_at ? "Profile submitted for HR verification" : "Complete and submit your profile"
+    );
+
+    const now = new Date();
+    const dateKey = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+    const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+
+    const [attendanceResult, rosterResult] = await Promise.all([
+      supabase.from("staff_attendance")
+        .select("check_in_at, check_out_at")
+        .eq("hospital_id", currentProfile.hospital_id)
+        .eq("nursing_staff_id", staff.id)
+        .order("check_in_at", { ascending: false })
+        .limit(1),
+      supabase.from("duty_rosters")
+        .select("shift_id, ward_id, status")
+        .eq("hospital_id", currentProfile.hospital_id)
+        .eq("staff_id", staff.id)
+        .eq("duty_date", dateKey)
+        .limit(1)
+        .maybeSingle()
+    ]);
+
+    if (attendanceResult.error) {
+      setCard("staff-overview-attendance", "Unavailable", "Attendance details could not be loaded.");
+    } else {
+      const latest = attendanceResult.data?.[0];
+      const openShift = latest && !latest.check_out_at;
+      const latestIsToday = latest && new Date(latest.check_in_at) >= new Date(dayStart);
+      const attendanceLabel = openShift ? "Checked In" : latestIsToday ? "Checked Out" : "Not Checked In";
+      const attendanceNote = latest?.check_in_at
+        ? "Last check-in: " + new Date(latest.check_in_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+        : "No attendance entry found yet today";
+      setCard("staff-overview-attendance", attendanceLabel, attendanceNote);
+    }
+
+    if (rosterResult.error) {
+      setCard("staff-overview-duty", "Unavailable", "Today's roster could not be loaded.");
+    } else if (!rosterResult.data) {
+      setCard("staff-overview-duty", "Not Published", "No duty assigned for today.");
+    } else {
+      const roster = rosterResult.data;
+      let shiftName = roster.status === "off" ? "Weekly Off" : "Duty Assigned";
+      let shiftTime = "Today's schedule";
+      if (roster.shift_id) {
+        const { data: shift } = await supabase.from("shifts")
+          .select("shift_name, start_time, end_time")
+          .eq("hospital_id", currentProfile.hospital_id)
+          .eq("id", roster.shift_id)
+          .maybeSingle();
+        if (shift) {
+          shiftName = shift.shift_name || shiftName;
+          shiftTime = [shift.start_time, shift.end_time].filter(Boolean).join(" – ") || shiftTime;
+        }
+      }
+      setCard("staff-overview-duty", shiftName, shiftTime);
+    }
+
+    const wardId = rosterResult.data?.ward_id || staff.ward_id;
+    if (!wardId) {
+      setCard("staff-overview-ward", "Not Assigned", "No ward or unit is linked to your profile.");
+    } else {
+      const { data: ward, error: wardError } = await supabase.from("wards")
+        .select("ward_name")
+        .eq("hospital_id", currentProfile.hospital_id)
+        .eq("id", wardId)
+        .maybeSingle();
+      setCard(
+        "staff-overview-ward",
+        wardError ? "Unavailable" : ward?.ward_name || "Not Assigned",
+        "Your assigned ward / unit"
+      );
+    }
+  } catch (error) {
+    console.error("Staff Nurse dashboard overview failed:", error);
+    setCard("staff-overview-profile", "Unavailable", "Unable to load your profile status.");
+    setCard("staff-overview-attendance", "Unavailable", "Unable to load attendance status.");
+    setCard("staff-overview-duty", "Unavailable", "Unable to load today's duty.");
+    setCard("staff-overview-ward", "Unavailable", "Unable to load ward assignment.");
+  }
+}
 
 function hideStaffNurseDashboardCards() {
   const main = document.querySelector(".dashboard-main");
