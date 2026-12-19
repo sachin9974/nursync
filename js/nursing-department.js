@@ -14,6 +14,48 @@ let profile = null;
 let departments = [];
 let wards = [];
 
+// Standard nursing departments seeded once for a hospital with no departments.
+const DEFAULT_DEPARTMENTS = [
+  "General Medicine",
+  "General Surgery",
+  "Obstetrics & Gynaecology",
+  "Paediatrics",
+  "Orthopaedics",
+  "Emergency Department",
+  "Intensive Care Unit (ICU)",
+  "Neonatal Intensive Care Unit (NICU)",
+  "Paediatric Intensive Care Unit (PICU)",
+  "Operation Theatre",
+  "Labour Room",
+  "Cardiology",
+  "Neurology",
+  "Dialysis",
+  "Oncology",
+  "ENT",
+  "Ophthalmology",
+  "Dermatology",
+  "Psychiatry",
+  "Dental"
+];
+
+async function seedDefaultDepartments() {
+  if (!canManage) return;
+  const { count, error } = await supabase
+    .from("departments")
+    .select("id", { count: "exact", head: true })
+    .eq("hospital_id", profile.hospital_id);
+  if (error) throw error;
+  if (count > 0) return;
+
+  const rows = DEFAULT_DEPARTMENTS.map(name => ({
+    hospital_id: profile.hospital_id,
+    name,
+    description: "Standard hospital nursing department"
+  }));
+  const result = await supabase.from("departments").insert(rows);
+  if (result.error) throw result.error;
+}
+
 function showMessage(text, type = "") {
   message.textContent = text;
   message.className = `department-message ${type}`.trim();
@@ -181,6 +223,7 @@ async function initialize() {
       document.querySelectorAll(".department-row-actions").forEach(node => node.remove());
       showMessage("View-only access. Only Hospital Admin, Nursing Superintendent, Deputy Superintendent and Nursing Supervisor can manage departments and wards.", "info");
     }
+    await seedDefaultDepartments();
     await loadRecords();
     if (!canManage) showMessage(`View-only access · ${departments.length} departments · ${wards.length} wards / units.`);
   } catch (error) {
