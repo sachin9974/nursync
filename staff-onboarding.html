@@ -71,6 +71,40 @@
       Loading your profile...
     </div>
 
+    <section class="onboarding-section document-upload-section" id="staff-document-upload">
+      <h2>4. Upload Required Documents</h2>
+      <p class="document-upload-help">PDF, JPG ya PNG upload karein. Maximum file size 5 MB per document.</p>
+      <div class="onboarding-grid">
+        <div class="form-group">
+          <label for="staff-document-type">Document Type *</label>
+          <select id="staff-document-type" required>
+            <option value="">Select Document</option>
+            <option value="identity_document">Identity Proof</option>
+            <option value="nursing_registration">Nursing Registration Certificate</option>
+            <option value="qualification_certificate">Nursing Qualification Certificate</option>
+            <option value="class_10_certificate">Class 10 Certificate</option>
+            <option value="class_12_certificate">Class 12 Certificate</option>
+            <option value="passport_photo">Passport Size Photo</option>
+            <option value="experience_certificate">Experience Certificate</option>
+            <option value="course_certificate">Additional Course Certificate</option>
+            <option value="relieving_letter">Relieving Letter</option>
+            <option value="other">Other Document</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="staff-document-file">Choose File *</label>
+          <input id="staff-document-file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+        </div>
+      </div>
+      <div class="onboarding-actions document-upload-actions">
+        <button type="button" id="upload-staff-document-button">Upload Document</button>
+      </div>
+      <p id="document-upload-message" class="onboarding-message" role="status" aria-live="polite" hidden></p>
+      <div class="uploaded-document-list" id="staff-uploaded-documents">
+        <p>Loading uploaded documents...</p>
+      </div>
+    </section>
+
     <form id="staff-profile-form" class="onboarding-form" hidden>
 
       <section class="onboarding-section">
