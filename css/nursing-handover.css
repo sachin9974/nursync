@@ -1,0 +1,46 @@
+/* NurSync Nursing Handover module */
+.handover-app { width:100%; min-width:0; color:#18385F; }
+.handover-page-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin:4px 0 22px; }
+.handover-page-heading h1 { margin:4px 0 6px; color:#18385F; font-size:25px; }
+.handover-page-heading p { color:#647A91; font-size:13px; line-height:1.55; }
+.handover-eyebrow { color:#2456A6 !important; font-size:11px !important; font-weight:800; letter-spacing:1px; }
+.handover-phase-label { padding:7px 11px; border:1px solid #DCE9F7; border-radius:20px; background:#F5FAFF; color:#2456A6; font-size:11px; font-weight:700; white-space:nowrap; }
+.handover-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px; padding-bottom:12px; border-bottom:1px solid #DCE9F7; }
+.handover-tab { min-height:40px; padding:9px 13px; border:1px solid #DCE9F7; border-radius:8px; background:#FFFFFF; color:#36516F; font:600 12px inherit; cursor:pointer; }
+.handover-tab.is-active { border-color:#2456A6; background:#2456A6; color:#FFFFFF; }
+.handover-view { display:none; }
+.handover-view.is-visible { display:block; }
+.handover-section-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; }
+.handover-section-heading h2 { margin:0; color:#18385F; font-size:19px; }
+.handover-section-heading p { margin-top:7px; color:#647A91; font-size:13px; line-height:1.5; }
+.handover-stat-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.handover-stat-card { min-width:0; padding:18px; border:1px solid #DCE9F7; border-radius:12px; background:#FFFFFF; }
+.handover-stat-card span,.handover-stat-card small { display:block; color:#647A91; font-size:12px; line-height:1.5; }
+.handover-stat-card strong { display:block; margin:10px 0 5px; color:#18385F; font-size:25px; }
+.handover-stat-card.is-warning { border-left:4px solid #D97706; }
+.handover-stat-card.is-critical { border-left:4px solid #B42318; }
+.handover-empty-state { margin-top:20px; padding:30px 22px; border:1px dashed #B8CCE2; border-radius:12px; background:#FFFFFF; text-align:center; }
+.handover-empty-state h3 { color:#18385F; font-size:16px; }
+.handover-empty-state p { max-width:650px; margin:9px auto 0; color:#647A91; font-size:13px; line-height:1.6; }
+.handover-empty-state.compact { padding:25px 18px; }
+.handover-empty-icon { display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; margin-bottom:12px; border-radius:50%; background:#EDF5FF; color:#2456A6; font-size:24px; }
+.handover-primary-button { margin-top:17px; padding:11px 16px; border:0; border-radius:8px; background:#2456A6; color:#FFFFFF; font-weight:700; cursor:pointer; }
+.handover-notice { margin-bottom:16px; padding:13px 15px; border:1px solid #F2D29B; border-left:4px solid #D97706; border-radius:8px; background:#FFFAEB; color:#744210; font-size:13px; line-height:1.6; }
+.handover-panel { margin-top:15px; padding:19px; border:1px solid #DCE9F7; border-radius:11px; background:#FFFFFF; }
+.handover-panel h3 { margin:0 0 13px; color:#18385F; font-size:16px; }
+.handover-empty-inline { padding:14px; border-radius:8px; background:#F5FAFF; color:#647A91; font-size:13px; line-height:1.6; }
+.handover-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.handover-form-grid label { display:block; color:#36516F; font-size:13px; font-weight:700; }
+.handover-form-grid textarea { display:block; width:100%; margin-top:7px; padding:11px; border:1px solid #DCE9F7; border-radius:8px; background:#F8FBFF; color:#647A91; font:13px inherit; resize:vertical; }
+.handover-helper-text,.handover-muted { color:#647A91; font-size:12px; line-height:1.6; }
+.handover-helper-text { margin-top:12px; }
+.handover-feature-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.handover-feature-list span { padding:11px 12px; border:1px solid #E3EDF7; border-radius:8px; background:#F8FBFF; color:#36516F; font-size:12px; line-height:1.5; }
+@media(max-width:850px) { .handover-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) {
+ .handover-page-heading { flex-direction:column; }
+ .handover-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .handover-tab { width:100%; }
+ .handover-stat-grid,.handover-form-grid,.handover-feature-list { grid-template-columns:1fr; }
+ .handover-panel { padding:15px; }
+}
