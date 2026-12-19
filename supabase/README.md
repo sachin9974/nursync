@@ -7,7 +7,7 @@
 
 ## Migration history limitation
 
-The live project currently reports 41 applied database migrations. The repository previously had no migration SQL directory. The nine new repair migrations are now tracked, but the earlier 32 migration SQL files were not recoverable from the live migration metadata, which only exposes their version and name. A clean-room database bootstrap is therefore not fully reproducible until those earlier migration files are restored or a reviewed baseline snapshot is created.
+The live project currently reports 42 applied database migrations. The repository previously had no migration SQL directory. The nine new repair migrations are now tracked, but the earlier 33 migration SQL files were not recoverable from the live migration metadata, which only exposes their version and name. A clean-room database bootstrap is therefore not fully reproducible until those earlier migration files are restored or a reviewed baseline snapshot is created.
 
 ## Function notes
 
