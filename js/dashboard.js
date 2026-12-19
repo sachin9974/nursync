@@ -21,13 +21,17 @@ const refreshRequestsButton = document.getElementById("refresh-requests");
 
 let currentProfile = null;
 
+// Supported role names
 const roleNames = {
   super_admin: "Super Administrator",
   hospital_admin: "Hospital Administrator",
   hr_manager: "HR Manager",
   nursing_superintendent: "Nursing Superintendent",
   deputy_superintendent: "Deputy Nursing Superintendent",
-  nursing_supervisor: "Nursing Supervisor"
+  nursing_supervisor: "Nursing Supervisor",
+  ward_incharge: "Ward Incharge",
+  staff_nurse: "Staff Nurse",
+  quality_manager: "Quality Manager"
 };
 
 function showMessage(element, message, type = "info") {
@@ -63,7 +67,7 @@ async function invokeFunction(functionName, body) {
         const details = await error.context.json();
         message = details.error || details.message || message;
       } catch {
-        // Keep the original error message.
+        // Keep original error message.
       }
     }
 
@@ -77,6 +81,7 @@ async function invokeFunction(functionName, body) {
   return data;
 }
 
+// DASHBOARD ACCESS PROTECTION
 async function protectDashboard() {
   try {
     const session = await getSession();
@@ -110,6 +115,7 @@ async function protectDashboard() {
   }
 }
 
+// ROLE-BASED ACCOUNT MANAGEMENT
 function configureAccountManagement(role) {
   const allowedRoles = [
     "super_admin",
@@ -151,15 +157,16 @@ hospitalAdminForm.addEventListener("submit", async (event) => {
       document.getElementById("ha-verification").value.trim();
 
     const result = await invokeFunction("provision-hospital-role", {
-  full_name: fullName,
-  email,
-  target_role: "hospital_admin",
-  verification_reference: verificationReference,
-  dry_run: true
-});
+      full_name: fullName,
+      email,
+      target_role: "hospital_admin",
+      verification_reference: verificationReference,
+      dry_run: true
+    });
+
     showMessage(
       accountMessage,
-      result.message || "Hospital Admin invitation created successfully.",
+      result.message || "Hospital Admin invitation process completed.",
       "success"
     );
 
@@ -193,7 +200,7 @@ superintendentForm.addEventListener("submit", async (event) => {
 
     showMessage(
       accountMessage,
-      result.message || "Nursing Superintendent invitation created successfully.",
+      result.message || "Nursing Superintendent invitation process completed.",
       "success"
     );
 
@@ -263,7 +270,11 @@ async function loadSupervisorRequests() {
       return;
     }
 
-    showMessage(requestsMessage, `${data.length} pending request(s).`, "success");
+    showMessage(
+      requestsMessage,
+      `${data.length} pending request(s).`,
+      "success"
+    );
 
     data.forEach((request) => {
       const card = document.createElement("article");
@@ -277,10 +288,12 @@ async function loadSupervisorRequests() {
         `Email: ${request.email || "—"} | Mobile: ${request.mobile || "—"}`;
 
       const department = document.createElement("p");
-      department.textContent = `Department ID: ${request.department_id || "—"}`;
+      department.textContent =
+        `Department ID: ${request.department_id || "—"}`;
 
       const reason = document.createElement("p");
-      reason.textContent = `Reason: ${request.request_reason || "—"}`;
+      reason.textContent =
+        `Reason: ${request.request_reason || "—"}`;
 
       const date = document.createElement("small");
       date.textContent = request.created_at
@@ -333,11 +346,18 @@ async function loadSupervisorRequests() {
 }
 
 // HOSPITAL ADMIN: APPROVE OR REJECT REQUEST
-async function reviewSupervisorRequest(requestId, decision, actions, reason = "") {
+async function reviewSupervisorRequest(
+  requestId,
+  decision,
+  actions,
+  reason = ""
+) {
   if (currentProfile?.role !== "hospital_admin") return;
 
   const buttons = actions.querySelectorAll("button");
-  buttons.forEach((button) => button.disabled = true);
+  buttons.forEach((button) => {
+    button.disabled = true;
+  });
 
   try {
     const result = await invokeFunction("ha-review-supervisor-request", {
@@ -357,7 +377,10 @@ async function reviewSupervisorRequest(requestId, decision, actions, reason = ""
   } catch (error) {
     console.error("Supervisor request review failed:", error);
     showMessage(requestsMessage, error.message, "error");
-    buttons.forEach((button) => button.disabled = false);
+
+    buttons.forEach((button) => {
+      button.disabled = false;
+    });
   }
 }
 
