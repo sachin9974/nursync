@@ -344,7 +344,8 @@ function prepareClinicalFields() {
       control.dataset.handoverField = control.dataset.handoverField || slugify(labelText);
       control.disabled = false;
       control = attachClinicalSuggestions(control, section, control.dataset.handoverField);
-      if (dueCountdownFields.has(control.dataset.handoverField)) attachDueCountdown(control);\n      if (control.dataset.autoNow === "true") attachAutoTimestamp(control);
+      if (dueCountdownFields.has(control.dataset.handoverField)) attachDueCountdown(control);
+      if (control.dataset.autoNow === "true") attachAutoTimestamp(control);
       if (control.dataset.handoverField === "risk_category") {
         control.addEventListener("change",() => updateMedicationRiskColor(control));
         updateMedicationRiskColor(control);
