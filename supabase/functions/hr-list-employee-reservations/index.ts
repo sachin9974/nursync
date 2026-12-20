@@ -26,19 +26,27 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) return response({ error: "Authentication required." }, 401);
 
-    const userClient = createClient(url, publishableKey, {
-      global: { headers: { Authorization: authHeader } }
-    });
-    const token = authHeader.replace("Bearer ", "");
-    const { data: authData, error: authError } = await userClient.auth.getUser(token);
-    if (authError || !authData.user) return response({ error: "Invalid session." }, 401);
+    const userClient = createClient(url, publishableKey);
+    const token = authHeader.slice(7);
 
-    const adminClient = createClient(url, secretKey);
+    // The Edge gateway has already validated the bearer JWT (verify_jwt=true).
+    // Verify its signed claims here and use the subject to load the active profile.
+    const { data: claimsData, error: claimsError } = await userClient.auth.getClaims(token);
+    const userId = claimsData?.claims?.sub;
+
+    if (claimsError || typeof userId !== "string" || !userId) {
+      console.error("Reservation list token verification failed:", claimsError?.message || "Missing subject claim");
+      return response({ error: "Your login session could not be verified. Please sign in again." }, 401);
+    }
+
+    const adminClient = createClient(url, secretKey, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
     const { data: profile, error: profileError } = await adminClient
       .from("profiles")
       .select("id,hospital_id,role,is_active")
-      .eq("id", authData.user.id)
-      .single();
+      .eq("id", userId)
+      .maybeSingle();
 
     if (profileError || !profile || profile.is_active !== true) return response({ error: "Active profile not found." }, 403);
     if (!["hospital_admin", "hr_manager"].includes(profile.role)) return response({ error: "Access denied." }, 403);
