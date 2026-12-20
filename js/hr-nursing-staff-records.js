@@ -79,7 +79,6 @@ async function initialize() {
         const panel = $("nursing-staff-records-panel");
         if (panel) {
             panel.hidden = false;
-            panel.style.display = "";
         }
 
         $("admin-name").textContent = profile.full_name || "Admin";
