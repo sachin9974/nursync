@@ -1088,3 +1088,14 @@ body:has(#ns-dashboard-overview) #ns-pending-actions {
     padding: 16px;
   }
 }
+
+
+/* Super Admin hospital overview generated content */
+.super-admin-hospital-name {
+  color: #18385F;
+  font-weight: 700;
+}
+
+.super-admin-department-heading {
+  margin: 22px 0 12px;
+}
