@@ -911,7 +911,7 @@
 }
 
 
-/* HR STAFF MANAGEMENT — THREE WORKSPACE CARDS */
+/* HR STAFF MANAGEMENT — DEDICATED WORKSPACE CARDS */
 .hr-workspace-menu {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1167,7 +1167,7 @@ body.hr-staff-management-page .hr-intro-note strong span {
     color: #8aa9c9;
 }
 body.hr-staff-management-page .hr-workspace-menu {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     margin: 0 0 28px;
 }
