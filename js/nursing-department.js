@@ -1,5 +1,6 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
+import { applyRoleSidebar } from "./role-sidebar.js?v=ns-sidebar-shared-1";
 
 const $ = id => document.getElementById(id);
 const MANAGE_ROLES = ["hospital_admin","nursing_superintendent","deputy_superintendent","nursing_supervisor"];
@@ -167,7 +168,7 @@ document.querySelector(".sidebar-toggle")?.addEventListener("click",()=>{const o
 async function initialize(){
  try{
   const session=await getSession();if(!session){window.location.replace("login.html");return;}
-  profile=await getProfile();if(!profile?.hospital_id)throw new Error("Your account is not assigned to a hospital.");
+  profile=await getProfile(session);applyRoleSidebar(profile);if(!profile?.hospital_id)throw new Error("Your account is not assigned to a hospital.");
   $("admin-name").textContent=profile.full_name||"User";$("admin-role").textContent=profile.role.replaceAll("_"," ");
   canManage=MANAGE_ROLES.includes(profile.role);panelForms();if(!canManage)document.body.classList.add("view-only");
   await loadRecords();
