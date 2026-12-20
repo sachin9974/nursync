@@ -1524,6 +1524,105 @@ function setupAlertCreation() {
   panel.appendChild(form);
 }
 
+function setupSuperintendentHandoverView() {
+  const nav = document.querySelector(".handover-tabs");
+  if (!nav) return;
+  nav.replaceChildren();
+  const definitions = [
+    ["overview","Handover Overview"],
+    ["ns-patient-status","Patient-wise Handover Status"],
+    ["ns-ward-status","Ward Handover Status"],
+    ["ns-pending-acks","Pending Acknowledgements"],
+    ["history","Handover History"],
+    ["ns-alerts","Critical Alerts & Escalations"]
+  ];
+  definitions.forEach(([view,label],index) => {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "handover-tab" + (index === 0 ? " is-active" : "");
+    tab.dataset.view = view;
+    tab.textContent = label;
+    if (index === 0) tab.setAttribute("aria-current","page");
+    tab.addEventListener("click",() => showViewByName(view));
+    nav.appendChild(tab);
+    tabs.push(tab);
+    if (view === "overview" || view === "history") {
+      const existing = panels.find(panel => panel.dataset.panel === view);
+      if (existing) {
+        existing.dataset.panel = view;
+        existing.hidden = index !== 0;
+        existing.classList.toggle("is-visible",index === 0);
+        return;
+      }
+    }
+    const panel = document.createElement("section");
+    panel.className = "handover-view";
+    panel.id = "handover-view-" + view;
+    panel.dataset.panel = view;
+    panel.hidden = true;
+    const heading = document.createElement("div");
+    heading.className = "handover-section-heading";
+    const title = document.createElement("h2");
+    title.textContent = label;
+    heading.appendChild(title);
+    panel.appendChild(heading);
+    const body = document.createElement("section");
+    body.className = "handover-panel";
+    const container = document.createElement("div");
+    container.id = view === "ns-patient-status" ? "handover-ward-patient-list"
+      : view === "ns-ward-status" ? "handover-ward-progress"
+      : view === "ns-pending-acks" ? "handover-ns-pending-list" : "handover-ns-alert-list";
+    body.appendChild(container);
+    panel.appendChild(body);
+    document.querySelector(".handover-app").insertBefore(panel,document.querySelector("#handover-view-prepare"));
+    panels.push(panel);
+  });
+
+  const patientPanel = document.getElementById("handover-view-patients");
+  const patientContainer = document.getElementById("handover-ward-patient-list");
+  const wardContainer = document.getElementById("handover-ward-progress");
+  if (patientPanel) patientPanel.hidden = true;
+  document.getElementById("handover-view-overview")?.querySelector(".handover-alert-panel")?.remove();
+  const alertsPanel = document.createElement("section");
+  alertsPanel.className = "handover-panel handover-alert-panel";
+  const alertHeading = document.createElement("h3");
+  alertHeading.textContent = "Critical Alerts & Escalations";
+  alertsPanel.appendChild(alertHeading);
+  const alertSummary = document.createElement("div");
+  alertSummary.className = "handover-alert-summary";
+  alertSummary.innerHTML = '<div><span>Open</span><strong id="handover-alert-open-count">—</strong></div><div><span>Escalated</span><strong id="handover-alert-escalated-count">—</strong></div><div><span>Overdue</span><strong id="handover-alert-overdue-count">—</strong></div>';
+  alertsPanel.appendChild(alertSummary);
+  const alertList = document.createElement("div");
+  alertList.id = "handover-alert-list";
+  alertList.className = "handover-alert-list";
+  alertsPanel.appendChild(alertList);
+  document.getElementById("handover-view-ns-alerts")?.querySelector(".handover-panel")?.replaceWith(alertsPanel);
+  const statusIntro = document.createElement("p");
+  statusIntro.className = "handover-muted";
+  statusIntro.textContent = "Hospital-wide records. Read-only monitoring; acknowledgement is completed by the receiving nursing staff.";
+  document.querySelectorAll("#handover-view-ns-patient-status,#handover-view-ns-ward-status,#handover-view-ns-pending-acks").forEach(panel => panel.querySelector(".handover-section-heading")?.appendChild(statusIntro.cloneNode(true)));
+  const pending = document.getElementById("handover-ns-pending-list");
+  if (pending) pending.textContent = "Loading pending acknowledgements…";
+  if (patientContainer) patientContainer.closest(".handover-panel")?.replaceWith(patientContainer);
+  if (wardContainer) wardContainer.closest(".handover-panel")?.replaceWith(wardContainer);
+}
+
+function showViewByName(viewName) {
+  const target = panels.find(panel => panel.dataset.panel === viewName);
+  if (!target) return;
+  panels.forEach(panel => {
+    const active = panel === target;
+    panel.hidden = !active;
+    panel.classList.toggle("is-visible",active);
+  });
+  tabs.forEach(tab => {
+    const active = tab.dataset.view === viewName;
+    tab.classList.toggle("is-active",active);
+    if (active) tab.setAttribute("aria-current","page");
+    else tab.removeAttribute("aria-current");
+  });
+}
+
 function setupLeaderAlertView() {
   const allowedViews = new Set(["overview","patients","history"]);
   tabs.forEach(tab => {
