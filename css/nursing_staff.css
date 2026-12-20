@@ -1003,3 +1003,87 @@
     .hr-workspace-menu { grid-template-columns: 1fr; gap: 12px; }
     .hr-workspace-card { min-height: 150px; padding: 18px; }
 }
+
+
+/* NURSING PROFILE — WORKSPACE CARDS */
+.nursing-profile-menu {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin: 28px 0;
+}
+.nursing-profile-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    min-height: 185px;
+    padding: 22px;
+    border: 1px solid #d9e6f5;
+    border-radius: 14px;
+    background: #fff;
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+    box-shadow: 0 5px 18px rgba(24,56,95,.06);
+    cursor: pointer;
+    transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.nursing-profile-card:hover,
+.nursing-profile-card:focus-visible {
+    border-color: #2456a6;
+    box-shadow: 0 10px 24px rgba(36,86,166,.12);
+    transform: translateY(-2px);
+    outline: none;
+}
+.nursing-profile-card-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    margin-bottom: 16px;
+    border-radius: 11px;
+    background: #eaf3ff;
+    color: #2456a6;
+    font-size: 22px;
+    font-weight: 700;
+}
+.nursing-profile-card strong {
+    color: #18385f;
+    font-size: 16px;
+    line-height: 1.4;
+}
+.nursing-profile-card > span:not(.nursing-profile-card-icon) {
+    margin-top: 7px;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.55;
+}
+.nursing-profile-card small {
+    margin-top: auto;
+    padding-top: 16px;
+    color: #2456a6;
+    font-size: 12px;
+    font-weight: 700;
+}
+.nursing-profile-back {
+    min-height: 38px;
+    margin-bottom: 16px;
+    padding: 8px 13px;
+    border: 1px solid #cbdcf5;
+    border-radius: 8px;
+    background: #edf4ff;
+    color: #2456a6;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+@media (max-width: 900px) {
+    .nursing-profile-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+    .nursing-profile-menu { grid-template-columns: 1fr; gap: 12px; }
+    .nursing-profile-card { min-height: 145px; padding: 18px; }
+}
+.nursing-profile-menu[hidden],
+#nursing-staff-records-panel[hidden] { display: none !important; }
