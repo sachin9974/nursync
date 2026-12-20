@@ -14,6 +14,8 @@ let incomingPatients = [];
 let historyHandovers = [];
 let historyEvents = [];
 let historyPatientLabels = new Map();
+let historyStaffLabels = new Map();
+let historyStaffRows = [];
 const admissionsById = new Map();
 const patientProgressByAdmission = new Map();
 let wardHandoverProgress = null;
@@ -1225,11 +1227,17 @@ function renderHandoverHistory() {
   const search = filters?.querySelector('input[type="search"]')?.value.trim().toLowerCase() || "";
   const from = filters?.querySelector('input[type="date"]')?.value || "";
   const to = filters?.querySelectorAll('input[type="date"]')[1]?.value || "";
-  const status = filters?.querySelector("select")?.value || "All statuses";
+  const selects = filters?.querySelectorAll("select") || [];
+  const status = selects[0]?.value || "All statuses";
+  const selectedStaffId = selects[1]?.value || "";
   const visible = historyHandovers.filter(item => {
     const ward = Array.isArray(item.ward) ? item.ward[0] : item.ward;
-    const haystack = [item.id,item.handover_date,ward?.ward_name,historyPatientLabels.get(item.id) || ""].join(" ").toLowerCase();
+    const outgoing = historyStaffLabels.get(item.outgoing_staff_id) || "";
+    const incoming = historyStaffLabels.get(item.incoming_staff_id) || "";
+    const haystack = [item.id,item.handover_date,ward?.ward_name,historyPatientLabels.get(item.id) || "",outgoing,incoming].join(" ").toLowerCase();
+    const staffMatch = !selectedStaffId || item.outgoing_staff_id === selectedStaffId || item.incoming_staff_id === selectedStaffId;
     return (!search || haystack.includes(search))
+      && staffMatch
       && (!from || item.handover_date >= from)
       && (!to || item.handover_date <= to)
       && (status === "All statuses" || item.status === status.toLowerCase().replaceAll(" ","_"));
@@ -1288,12 +1296,23 @@ async function loadHandoverHistory() {
   const audit = document.getElementById("handover-audit-list");
   if (!list || !audit) return;
   const { data: handovers, error } = await supabase.from("nursing_handovers")
-    .select("id,handover_date,status,created_at,outgoing_staff_id,ward:wards(ward_name)")
+    .select("id,handover_date,status,created_at,outgoing_staff_id,incoming_staff_id,ward:wards(ward_name)")
     .eq("hospital_id", profileContext.hospital_id)
     .order("created_at", { ascending: false }).limit(100);
   if (error) throw error;
   historyHandovers = handovers || [];
   historyPatientLabels = new Map();
+  const { data: staffRows, error: staffError } = await supabase.from("nursing_staff")
+    .select("id,employee_id,temp_employee_id,permanent_employee_id,full_name,employment_status")
+    .eq("hospital_id",profileContext.hospital_id)
+    .order("full_name",{ascending:true}).limit(1000);
+  if (staffError) throw staffError;
+  historyStaffRows = staffRows || [];
+  historyStaffLabels = new Map(historyStaffRows.map(staff => [
+    staff.id,
+    [staff.full_name,staff.permanent_employee_id || staff.employee_id || staff.temp_employee_id,staff.employment_status]
+      .filter(Boolean).join(" · ")
+  ]));
   const ids = historyHandovers.map(item => item.id);
   if (ids.length) {
     const { data: patientRows, error: patientError } = await supabase.from("nursing_handover_patients")
@@ -1316,7 +1335,24 @@ async function loadHandoverHistory() {
   const filters = document.querySelector(".handover-history-filters");
   if (filters && !filters.dataset.bound) {
     filters.dataset.bound = "true";
+    const staffLabel = document.createElement("label");
+    staffLabel.textContent = "Filter by nursing staff";
+    const staffSelect = document.createElement("select");
+    staffSelect.innerHTML = '<option value="">All nursing staff</option>';
+    staffLabel.appendChild(staffSelect);
+    filters.appendChild(staffLabel);
     filters.querySelectorAll("input,select").forEach(control => { control.disabled = false; });
+    const searchInput = filters.querySelector('input[type="search"]');
+    if (searchInput) {
+      searchInput.placeholder = "Search patient, handover ID or Nursing ID";
+      searchInput.addEventListener("input",renderHandoverHistory);
+    }
+    staffSelect.addEventListener("change",renderHandoverHistory);
+    staffSelect.replaceChildren(new Option("All nursing staff",""));
+    historyStaffRows.forEach(staff => {
+      const nursingId = staff.permanent_employee_id || staff.employee_id || staff.temp_employee_id || "ID pending";
+      staffSelect.add(new Option(`${staff.full_name} · ${nursingId}`,staff.id));
+    });
     const buttons = Array.from(document.querySelectorAll("#handover-view-history .handover-action-row button"));
     buttons.forEach((button,index) => {
       button.disabled = false;
@@ -1324,8 +1360,7 @@ async function loadHandoverHistory() {
         if (index === 0) renderHandoverHistory();
         else {
           filters.querySelectorAll("input").forEach(input => { input.value = ""; });
-          const select = filters.querySelector("select");
-          if (select) select.selectedIndex = 0;
+          filters.querySelectorAll("select").forEach(select => { select.selectedIndex = 0; });
           renderHandoverHistory();
         }
       });
