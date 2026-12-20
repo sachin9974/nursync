@@ -1,7 +1,7 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js";
-import { renderNursingStaffRecordsTable } from "./components/nursing-staff-records-table.js?v=20261220-shared-2";
+import { renderNursingStaffRecordsTable } from "./components/nursing-staff-records-table.js?v=20261220-shared-3";
 import {
     fetchDepartments,
     fetchWards,
