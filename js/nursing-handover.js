@@ -1629,6 +1629,10 @@ function setupLeaderAlertView() {
     setText("handover-data-status","Hospital-wide handover monitoring · Read only.");
     setText("handover-today-ward","All wards");
     setText("handover-current-duty","Nursing Superintendent");
+    document.querySelector("#handover-view-overview .handover-section-heading h2")?.replaceChildren(document.createTextNode("Handover Overview"));
+    document.querySelectorAll("#handover-view-overview .handover-stat-card").forEach((card,index) => { card.hidden = index < 2; });
+    const staffPrompt = document.querySelector("#handover-view-overview .handover-empty-state");
+    if (staffPrompt) staffPrompt.hidden = true;
     loadLeaderMonitor().catch(showWorkflowError);
     loadLeaderAlerts().catch(showWorkflowError);
     loadHandoverHistory().catch(showWorkflowError);
