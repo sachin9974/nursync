@@ -9,7 +9,7 @@
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css">
-    <link rel="stylesheet" href="css/nursing_staff.css?v=20261220-hr-all-sections-restore-1">
+    <link rel="stylesheet" href="css/nursing_staff.css?v=20261220-hr-workspace-cards-1">
     <style>
       @media (max-width: 650px) {
         body.nursing-staff-page .sidebar-toggle { display: block !important; visibility: visible !important; opacity: 1 !important; position: relative !important; z-index: 1000 !important; }
@@ -65,8 +65,32 @@
             </div>
         </header>
 
+        <!-- HR STAFF MANAGEMENT WORKSPACES -->
+        <section class="hr-workspace-menu" id="hr-workspace-menu" hidden aria-label="Staff management tasks">
+            <button type="button" class="hr-workspace-card" data-hr-workspace="hr-id-creation">
+                <span class="hr-workspace-icon" aria-hidden="true">＋</span>
+                <span class="hr-workspace-card-title">Create Employee</span>
+                <span class="hr-workspace-card-description">Create an employee ID and begin onboarding.</span>
+                <span class="hr-workspace-card-action">Open workspace →</span>
+            </button>
+            <button type="button" class="hr-workspace-card" data-hr-workspace="reserved-employee-ids-panel">
+                <span class="hr-workspace-icon" aria-hidden="true">▣</span>
+                <span class="hr-workspace-card-title">Reserve Employee</span>
+                <span class="hr-workspace-card-description">View and manage reserved employee IDs.</span>
+                <span class="hr-workspace-card-action">Open workspace →</span>
+            </button>
+            <button type="button" class="hr-workspace-card" data-hr-workspace="document-verification">
+                <span class="hr-workspace-icon" aria-hidden="true">✓</span>
+                <span class="hr-workspace-card-title">Document Verification</span>
+                <span class="hr-workspace-card-description">Review submitted nursing staff documents.</span>
+                <span class="hr-workspace-card-action">Open workspace →</span>
+            </button>
+        </section>
+
         <!-- CREATE EMPLOYEE ID -->
-        <section class="staff-panel" id="hr-id-creation">
+        <section class="staff-panel hr-workspace-panel" id="hr-id-creation" hidden>
+
+            <button type="button" class="hr-workspace-back">← Back to Staff Management</button>
 
             <div class="staff-panel-header">
                 <div>
@@ -175,8 +199,10 @@
 
         <!-- RESERVED EMPLOYEE IDS -->
         <section
-            class="staff-panel"
-            id="reserved-employee-ids-panel">
+            class="staff-panel hr-workspace-panel"
+            id="reserved-employee-ids-panel" hidden>
+
+            <button type="button" class="hr-workspace-back">← Back to Staff Management</button>
 
             <div class="staff-panel-header">
                 <div>
@@ -230,8 +256,10 @@
 
         <!-- DOCUMENT VERIFICATION -->
         <section
-            class="staff-panel"
-            id="document-verification">
+            class="staff-panel hr-workspace-panel"
+            id="document-verification" hidden>
+
+            <button type="button" class="hr-workspace-back">← Back to Staff Management</button>
 
             <div class="staff-panel-header">
                 <div>
@@ -260,8 +288,7 @@
 
         </section>
 
-/script>
-        <!-- STAFF RECORDS -->
+<!-- STAFF RECORDS -->
         <section class="staff-panel" id="nursing-staff-records-panel">
 
             <div class="staff-panel-header">
@@ -331,7 +358,7 @@
 
     </main>
 </div>
-<script type="module" src="js/nursing_staff.js?v=20261220-hr-all-sections-restore-1"></script>
+<script type="module" src="js/nursing_staff.js?v=20261220-hr-workspace-cards-1"></script>
 <script type="module" src="js/role-sidebar.js?v=ns-label-restore-20261220-2"></script>
 </body>
 </html>
