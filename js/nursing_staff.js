@@ -314,41 +314,6 @@ async function loadReservations() {
 // RENDER RESERVED EMPLOYEE IDS
 // =====================================
 
-function openReservationDetails(reservation) {
-    const dialog = document.createElement("dialog");
-    dialog.className = "reservation-view-dialog";
-
-    const heading = createElement("h2", "", "Reserved Employee ID Details");
-    const close = createElement("button", "reservation-dialog-close", "Close");
-    close.type = "button";
-    close.addEventListener("click", () => dialog.close());
-
-    const details = createElement("div", "reservation-dialog-details");
-    [
-        ["Temporary Employee ID", reservation.temp_employee_id],
-        ["Email Address", reservation.email],
-        ["Mobile Number", reservation.mobile_number],
-        ["Status", formatReservationStatus(reservation.status)],
-        ["Reserved On", formatDate(reservation.created_at)],
-        ["Linked Staff Record", reservation.linked_staff_id ? "Yes" : "No"]
-    ].forEach(([label, value]) => {
-        const item = createElement("div", "reservation-dialog-item");
-        item.append(
-            createElement("span", "", label),
-            createElement("strong", "", value || "—")
-        );
-        details.appendChild(item);
-    });
-
-    dialog.append(heading, details, close);
-    dialog.addEventListener("click", event => {
-        if (event.target === dialog) dialog.close();
-    });
-    dialog.addEventListener("close", () => dialog.remove(), { once: true });
-    document.body.appendChild(dialog);
-    dialog.showModal();
-}
-
 // =====================================
 // RENDER RESERVED EMPLOYEE IDS
 // =====================================
@@ -380,7 +345,7 @@ function renderReservations() {
         const actionCell = document.createElement("td");
         const viewButton = createElement("button", "record-view-button", "View");
         viewButton.type = "button";
-        viewButton.addEventListener("click", () => openReservationDetails(reservation));
+        viewButton.setAttribute("aria-expanded", "false");
         actionCell.appendChild(viewButton);
 
         if (!reservation.linked_staff_id && reservation.status === "reserved") {
@@ -394,6 +359,35 @@ function renderReservations() {
 
         row.appendChild(actionCell);
         tbody.appendChild(row);
+
+        const detailRow = document.createElement("tr");
+        detailRow.className = "inline-view-row";
+        detailRow.hidden = true;
+        const detailCell = document.createElement("td");
+        detailCell.colSpan = 6;
+        const detailGrid = createElement("div", "inline-view-grid");
+        [
+            ["Temporary Employee ID", reservation.temp_employee_id],
+            ["Email Address", reservation.email],
+            ["Mobile Number", reservation.mobile_number],
+            ["Status", formatReservationStatus(reservation.status)],
+            ["Reserved On", formatDate(reservation.created_at)],
+            ["Linked Staff Record", reservation.linked_staff_id ? "Yes" : "No"]
+        ].forEach(([label, detail]) => {
+            const item = createElement("div", "inline-view-item");
+            item.append(createElement("span", "", label), createElement("strong", "", detail || "—"));
+            detailGrid.appendChild(item);
+        });
+        detailCell.appendChild(detailGrid);
+        detailRow.appendChild(detailCell);
+        tbody.appendChild(detailRow);
+
+        viewButton.addEventListener("click", () => {
+            const opening = detailRow.hidden;
+            detailRow.hidden = !opening;
+            viewButton.textContent = opening ? "Hide" : "View";
+            viewButton.setAttribute("aria-expanded", String(opening));
+        });
     });
 }
 
@@ -702,19 +696,53 @@ async function renderStaff() {
 
         const actionCell = document.createElement("td");
         if (currentProfile?.role === "hr_manager") {
-            const viewButton = createElement("button", "record-view-button view-staff-profile-button", "View");
+            const viewButton = createElement("button", "record-view-button", "View");
             viewButton.type = "button";
-            viewButton.addEventListener("click", () => {
-                const url = new URL("hr-staff-profile.html", window.location.href);
-                url.searchParams.set("staff_id", staff.id);
-                window.location.href = url.toString();
-            });
+            viewButton.setAttribute("aria-expanded", "false");
             actionCell.appendChild(viewButton);
+
+            const detailRow = document.createElement("tr");
+            detailRow.className = "inline-view-row";
+            detailRow.hidden = true;
+            const detailCell = document.createElement("td");
+            detailCell.colSpan = 9;
+            const detailGrid = createElement("div", "inline-view-grid");
+            const currentWardAssignment = allWardAssignments.find(
+                assignment => assignment.nursing_staff_id === staff.id
+            );
+            const detailWardId = currentWardAssignment?.ward_id || staff.ward_id;
+            [
+                ["Full Name", staff.full_name],
+                ["Employee ID", staff.permanent_employee_id || staff.employee_id || staff.temp_employee_id],
+                ["Qualification", staff.qualification],
+                ["Registration Number", staff.registration_number],
+                ["Department", allDepartments.find(d => d.id === staff.department_id)?.name],
+                ["Ward", allWards.find(w => w.id === detailWardId)?.ward_name || "Not Assigned"],
+                ["Employment Status", formatStatus(normalizeStatus(staff.employment_status))],
+                ["Registered On", formatDate(staff.created_at)]
+            ].forEach(([label, detail]) => {
+                const item = createElement("div", "inline-view-item");
+                item.append(createElement("span", "", label), createElement("strong", "", detail || "—"));
+                detailGrid.appendChild(item);
+            });
+            detailCell.appendChild(detailGrid);
+            detailRow.appendChild(detailCell);
+
+            viewButton.addEventListener("click", () => {
+                const opening = detailRow.hidden;
+                detailRow.hidden = !opening;
+                viewButton.textContent = opening ? "Hide" : "View";
+                viewButton.setAttribute("aria-expanded", String(opening));
+            });
+
+            row.appendChild(actionCell);
+            tbody.appendChild(row);
+            tbody.appendChild(detailRow);
+            continue;
         } else {
             actionCell.textContent = "—";
         }
         row.appendChild(actionCell);
-
         tbody.appendChild(row);
     }
 }
