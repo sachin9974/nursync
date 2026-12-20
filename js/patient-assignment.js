@@ -2,6 +2,20 @@ import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
 
 const $ = id => document.getElementById(id);
+const sidebarToggle = document.querySelector(".sidebar-toggle");
+sidebarToggle?.addEventListener("click", () => {
+  const sidebar = document.querySelector(".sidebar");
+  const isOpen = sidebar.classList.toggle("mobile-open");
+  sidebarToggle.setAttribute("aria-expanded", String(isOpen));
+  sidebarToggle.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
+});
+document.querySelectorAll(".sidebar-nav a").forEach(link => {
+  link.addEventListener("click", () => {
+    document.querySelector(".sidebar")?.classList.remove("mobile-open");
+    sidebarToggle?.setAttribute("aria-expanded", "false");
+    if (sidebarToggle) sidebarToggle.textContent = "☰ Menu";
+  });
+});
 let profile = null;
 let wards = [];
 let admissions = [];
