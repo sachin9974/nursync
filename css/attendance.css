@@ -27,6 +27,7 @@
         flex: none;
         width: 100%;
         min-height: auto;
+        padding: 16px;
     }
 
     .main-content {
@@ -424,15 +425,6 @@ button:disabled {
     display: none !important;
 }
 @media (max-width: 650px) {
-    .app-container {
-        flex-direction: column;
-    }
-    .app-container > .sidebar {
-        width: 100%;
-        min-height: auto;
-        flex: none;
-        padding: 16px;
-    }
     .sidebar-toggle {
         display: block !important;
         width: 100%;

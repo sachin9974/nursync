@@ -672,22 +672,24 @@
 }
 
 
-/* Keep Nursing Staff navigation visible on mobile. */
+/* Nursing Staff / HR sidebar mobile menu.
+   The menu remains collapsed until the shared sidebar script opens it. */
 @media (max-width: 650px) {
   body.nursing-staff-page .sidebar-toggle {
-    display: none !important;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    z-index: 1000 !important;
   }
 
   body.nursing-staff-page .sidebar-nav {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    display: none !important;
   }
 
-  body.nursing-staff-page .sidebar-nav a {
-    display: flex !important;
-    min-height: 44px;
-    align-items: center;
+  body.nursing-staff-page .sidebar.mobile-open .sidebar-nav {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -909,7 +911,7 @@
 }
 
 
-/* HR STAFF MANAGEMENT — THREE WORKSPACE CARDS */
+/* HR STAFF MANAGEMENT — DEDICATED WORKSPACE CARDS */
 .hr-workspace-menu {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1085,8 +1087,7 @@
     .nursing-profile-menu { grid-template-columns: 1fr; gap: 12px; }
     .nursing-profile-card { min-height: 145px; padding: 18px; }
 }
-.nursing-profile-menu[hidden],
-#nursing-staff-records-panel[hidden] { display: none !important; }
+.nursing-profile-menu[hidden] { display: none !important; }
 
 
 /* =====================================================
@@ -1166,7 +1167,7 @@ body.hr-staff-management-page .hr-intro-note strong span {
     color: #8aa9c9;
 }
 body.hr-staff-management-page .hr-workspace-menu {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     margin: 0 0 28px;
 }

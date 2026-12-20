@@ -1,23 +1,10 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
+import { getStaffDocumentLabel, createStaffDocumentSignedUrl } from "./data/staff-document-data.js";
 
 const $ = id => document.getElementById(id);
 const documentRoles = ["hospital_admin", "hr_manager"];
 let viewer = null;
-
-const labels = {
-  identity_document: "Identity Proof",
-  passport_photo: "Passport Size Photo",
-  class_10_certificate: "Class 10 Marksheet / Certificate",
-  class_12_certificate: "Class 12 Marksheet / Certificate",
-  qualification_certificate: "Nursing Qualification Certificate",
-  nursing_marksheet: "Nursing Marksheet / Transcript",
-  nursing_registration: "Nursing Registration Certificate",
-  experience_certificate: "Experience Certificate",
-  relieving_letter: "Relieving Letter",
-  course_certificate: "Additional Course Certificate",
-  other: "Other Document"
-};
 
 function showMessage(message, type = "info") {
   const box = $("page-message");
@@ -44,12 +31,8 @@ async function openDocument(doc, button, download = false) {
   const original = button.textContent;
   button.textContent = "Please wait...";
   try {
-    const options = download ? { download: doc.file_name || true } : {};
-    const { data, error } = await supabase.storage.from("staff-documents")
-      .createSignedUrl(doc.file_path, 300, options);
-    if (error) throw error;
-    if (!data?.signedUrl) throw new Error("Document link could not be created.");
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    const signedUrl = await createStaffDocumentSignedUrl(supabase, doc, { download });
+    window.open(signedUrl, "_blank", "noopener,noreferrer");
   } catch (error) {
     showMessage(error.message || "Unable to open document.", "error");
   } finally {
@@ -61,7 +44,7 @@ function renderDocument(doc) {
   const card = element("article", "staff-document-card");
   const info = element("div", "staff-document-info");
   info.append(
-    element("h3", "", labels[doc.document_type] || display(doc.document_type)),
+    element("h3", "", getStaffDocumentLabel(doc.document_type)),
     element("p", "", doc.file_name || "Uploaded file"),
     element("p", "document-meta", "Verification: " + display(doc.verification_status)),
     element("p", "document-meta", "Uploaded: " + formatDate(doc.uploaded_at))

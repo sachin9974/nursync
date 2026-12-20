@@ -1006,7 +1006,8 @@ body:has(#ns-dashboard-overview) .ns-overview-card {
   border: 1px solid var(--border);
   border-top: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: linear-gradient(145deg, #FFFFFF 0%, #EEF5FF 100%);
+  border-color: #D8E6F5;
   box-shadow: none;
 }
 body:has(#ns-dashboard-overview) .ns-overview-card span {
@@ -1073,7 +1074,7 @@ body:has(#ns-dashboard-overview) .ns-pending-unavailable {
 }
 
 
-/* NURSING SUPERINTENDENT: restore soft backgrounds for sections 1, 2 and overview cards */
+/* NURSING SUPERINTENDENT: restore soft backgrounds for sections 1 and 2 */
 body:has(#ns-dashboard-overview) #ns-dashboard-overview,
 body:has(#ns-dashboard-overview) #ns-pending-actions {
   padding: 22px;
@@ -1081,13 +1082,20 @@ body:has(#ns-dashboard-overview) #ns-pending-actions {
   border-radius: 12px;
   background: #F5FAFF;
 }
-body:has(#ns-dashboard-overview) .ns-overview-card {
-  background: linear-gradient(145deg, #FFFFFF 0%, #EEF5FF 100%);
-  border-color: #D8E6F5;
-}
 @media (max-width: 650px) {
   body:has(#ns-dashboard-overview) #ns-dashboard-overview,
   body:has(#ns-dashboard-overview) #ns-pending-actions {
     padding: 16px;
   }
+}
+
+
+/* Super Admin hospital overview generated content */
+.super-admin-hospital-name {
+  color: #18385F;
+  font-weight: 700;
+}
+
+.super-admin-department-heading {
+  margin: 22px 0 12px;
 }

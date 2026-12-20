@@ -1,5 +1,14 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
+import {
+  fetchDepartments,
+  fetchWards,
+  fetchActiveWardAssignments,
+  getStaffDepartmentName,
+  getStaffWardName,
+  getStaffPhotoUrl
+} from "./data/nursing-staff-data.js?v=20261220-shared-3";
+import { getStaffDocumentLabel, createStaffDocumentSignedUrl } from "./data/staff-document-data.js";
 
 const $ = id => document.getElementById(id);
 let viewer = null;
@@ -29,21 +38,7 @@ function formatDate(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("en-IN");
 }
-function documentLabel(type) {
-  return ({
-    identity_document: "Identity Proof",
-    passport_photo: "Passport Size Photo",
-    class_10_certificate: "Class 10 Marksheet / Certificate",
-    class_12_certificate: "Class 12 Marksheet / Certificate",
-    qualification_certificate: "Nursing Qualification Certificate",
-    nursing_marksheet: "Nursing Marksheet / Transcript",
-    nursing_registration: "Nursing Registration Certificate",
-    experience_certificate: "Experience Certificate",
-    relieving_letter: "Relieving Letter",
-    course_certificate: "Additional Course Certificate",
-    other: "Other Document"
-  })[type] || String(type || "Document").replaceAll("_", " ");
-}
+
 async function renderDocuments(staffId) {
   const list = $("staff-documents");
   const { data, error } = await supabase.from("staff_documents")
@@ -64,7 +59,7 @@ async function renderDocuments(staffId) {
     card.className = "profile-document";
     const info = document.createElement("div");
     const name = document.createElement("strong");
-    name.textContent = documentLabel(doc.document_type);
+    name.textContent = getStaffDocumentLabel(doc.document_type);
     const file = document.createElement("p");
     file.textContent = doc.file_name || "Uploaded file";
     const status = document.createElement("small");
@@ -81,11 +76,8 @@ async function renderDocuments(staffId) {
     open.addEventListener("click", async () => {
       open.disabled = true;
       try {
-        const { data: signed, error: signedError } = await supabase.storage
-          .from("staff-documents").createSignedUrl(doc.file_path, 300, { download: doc.file_name || true });
-        if (signedError) throw signedError;
-        if (!signed?.signedUrl) throw new Error("Document link could not be created.");
-        window.open(signed.signedUrl, "_blank", "noopener,noreferrer");
+        const signedUrl = await createStaffDocumentSignedUrl(supabase, doc, { download: true });
+        window.open(signedUrl, "_blank", "noopener,noreferrer");
       } catch (err) {
         showMessage(err.message || "Unable to open this document.", "error");
       } finally {
@@ -122,21 +114,26 @@ async function initialize() {
       registration_expiry_date, experience_years, previously_employed,
       emergency_contact_name, emergency_contact_number, emergency_contact_relationship,
       employment_status, onboarding_status, rejection_reason, profile_submitted_at,
-      created_at, profile_photo_url, department_id, ward_id
+      created_at, profile_photo_url, department_id, ward_id,
+      designation, joining_date, employment_type
     `).eq("id", staffId).eq("hospital_id", viewer.hospital_id).maybeSingle();
     if (error) throw error;
     if (!staff) throw new Error("Staff profile not found in your hospital.");
     $("staff-full-name").textContent = staff.full_name || "Staff Name";
     $("staff-employee-id").textContent = staff.permanent_employee_id || staff.employee_id || staff.temp_employee_id || "Employee ID not assigned";
     $("staff-status").textContent = displayValue(staff.employment_status);
-    const photoPath = staff.profile_photo_url;
-    if (photoPath) {
-      const { data: photo } = await supabase.storage.from("staff-documents").createSignedUrl(photoPath, 300);
-      if (photo?.signedUrl) {
-        $("staff-photo").src = photo.signedUrl;
-        $("staff-photo").hidden = false;
-      }
+    const photoUrl = await getStaffPhotoUrl(supabase, staff.profile_photo_url);
+    if (photoUrl) {
+      $("staff-photo").src = photoUrl;
+      $("staff-photo").hidden = false;
     }
+    const [departments, wards, wardAssignments] = await Promise.all([
+      fetchDepartments(supabase, viewer.hospital_id),
+      fetchWards(supabase, viewer.hospital_id),
+      fetchActiveWardAssignments(supabase, viewer.hospital_id, staff.id)
+    ]);
+    const departmentName = getStaffDepartmentName(staff, departments);
+    const wardName = getStaffWardName(staff, wards, wardAssignments);
     [
       ["Full Name", staff.full_name], ["Date of Birth", formatDate(staff.date_of_birth)],
       ["Gender", staff.gender], ["Mobile Number", staff.mobile_number],
@@ -154,6 +151,9 @@ async function initialize() {
     ].forEach(([label, value]) => addDetail("emergency-details", label, value));
     [
       ["Temporary Employee ID", staff.temp_employee_id], ["Permanent Employee ID", staff.permanent_employee_id],
+      ["Designation", staff.designation], ["Department", departmentName],
+      ["Ward", wardName], ["Joining Date", formatDate(staff.joining_date)],
+      ["Employment Type", staff.employment_type],
       ["Employment Status", staff.employment_status], ["Profile Status", staff.onboarding_status],
       ["Previously Employed", staff.previously_employed ? "Yes" : "No"],
       ["Profile Submitted", formatDate(staff.profile_submitted_at)],

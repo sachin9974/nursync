@@ -9,14 +9,8 @@
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css">
-    <link rel="stylesheet" href="css/nursing_staff.css?v=20261220-hr-redesign-1">
-    <style>
-      @media (max-width: 650px) {
-        body.nursing-staff-page .sidebar-toggle { display: block !important; visibility: visible !important; opacity: 1 !important; position: relative !important; z-index: 1000 !important; }
-        body.nursing-staff-page .sidebar-nav { display: none !important; }
-        body.nursing-staff-page .sidebar.mobile-open .sidebar-nav { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)); }
-      }
-    </style>
+    <link rel="stylesheet" href="css/nursing_staff.css?v=20261220-dedicated-workspaces-2">
+    
 </head>
 <body class="nursing-staff-page hr-staff-management-page">
 
@@ -80,228 +74,35 @@
 
         <!-- HR STAFF MANAGEMENT WORKSPACES -->
         <section class="hr-workspace-menu" id="hr-workspace-menu" hidden aria-label="Staff management tasks">
-            <button type="button" class="hr-workspace-card hr-card-create" data-hr-workspace="hr-id-creation">
+            <button type="button" class="hr-workspace-card hr-card-create" data-hr-url="hr-create-employee.html">
                 <span class="hr-workspace-card-top"><span>01</span><span>ACCOUNT SETUP</span></span>
                 <span class="hr-workspace-card-title">Create Employee</span>
                 <span class="hr-workspace-card-description">Start onboarding by creating an employee account and entering the required contact details.</span>
                 <span class="hr-workspace-card-action">Create employee account <span aria-hidden="true">→</span></span>
             </button>
-            <button type="button" class="hr-workspace-card hr-card-reserve" data-hr-workspace="reserved-employee-ids-panel">
+            <button type="button" class="hr-workspace-card hr-card-reserve" data-hr-url="hr-reserved-employee-ids.html">
                 <span class="hr-workspace-card-top"><span>02</span><span>ID MANAGEMENT</span></span>
                 <span class="hr-workspace-card-title">Reserve Employee</span>
                 <span class="hr-workspace-card-description">View reserved temporary employee IDs and continue the employee linking process.</span>
                 <span class="hr-workspace-card-action">Manage reserved IDs <span aria-hidden="true">→</span></span>
             </button>
-            <button type="button" class="hr-workspace-card hr-card-verify" data-hr-workspace="document-verification">
+            <button type="button" class="hr-workspace-card hr-card-verify" data-hr-url="hr-document-verification.html">
                 <span class="hr-workspace-card-top"><span>03</span><span>DOCUMENT REVIEW</span></span>
                 <span class="hr-workspace-card-title">Document Verification</span>
                 <span class="hr-workspace-card-description">Review submitted nursing credentials, verify documents and request corrections when needed.</span>
                 <span class="hr-workspace-card-action">Review submitted documents <span aria-hidden="true">→</span></span>
             </button>
+            <button type="button" class="hr-workspace-card hr-card-records" data-hr-url="hr-nursing-staff-records.html">
+                <span class="hr-workspace-card-top"><span>04</span><span>EMPLOYEE RECORDS</span></span>
+                <span class="hr-workspace-card-title">Nursing Staff Records</span>
+                <span class="hr-workspace-card-description">Search nursing employees and open their complete staff records.</span>
+                <span class="hr-workspace-card-action">View staff records <span aria-hidden="true">→</span></span>
+            </button>
         </section>
 
-        <!-- CREATE EMPLOYEE ID -->
-        <section class="staff-panel hr-workspace-panel" id="hr-id-creation" hidden>
+        <p id="staff-page-message" class="staff-message" role="status" aria-live="polite" hidden></p>
 
-            <button type="button" class="hr-workspace-back">← Back to Staff Management</button>
-
-            <div class="staff-panel-header">
-                <div>
-                    <h2>Create Employee ID</h2>
-                    <p>
-                        Reserve a temporary employee ID for nursing
-                        staff onboarding.
-                    </p>
-                </div>
-            </div>
-
-            <div
-                id="id-creation-message"
-                class="staff-message"
-                role="status"
-                aria-live="polite">
-            </div>
-
-            <form id="employee-id-form">
-
-                <div class="staff-form-grid">
-
-                    <div class="form-group">
-                        <label for="temp-employee-id">
-                            Temporary Employee ID *
-                        </label>
-
-                        <input
-                            type="text"
-                            id="temp-employee-id"
-                            placeholder="TEMP-NUR-AMD-26-0001"
-                            pattern="TEMP-NUR-[A-Z0-9]+-[0-9]{2}-[0-9]{4}"
-                            title="Format: TEMP-NUR-AMD-26-0001"
-                            autocomplete="off"
-                            required>
-
-                        <small>Assigned by authorized HR only.</small>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="staff-email">
-                            Staff Email Address *
-                        </label>
-
-                        <input
-                            type="email"
-                            id="staff-email"
-                            placeholder="employee@example.com"
-                            autocomplete="email"
-                            required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="staff-mobile">
-                            Mobile Number *
-                        </label>
-
-                        <input
-                            type="tel"
-                            id="staff-mobile"
-                            placeholder="10-digit mobile number"
-                            pattern="[0-9]{10}"
-                            maxlength="10"
-                            autocomplete="tel"
-                            required>
-                    </div>
-
-                </div>
-
-                <div class="staff-form-actions">
-                    <button
-                        type="submit"
-                        id="create-employee-id-button">
-                        Create Employee ID
-                    </button>
-                </div>
-
-            </form>
-
-            <!-- NOTIFICATION OPTIONS -->
-            <div class="notification-options">
-
-                <div class="notification-item">
-                    <div>
-                        <strong>Email Notification</strong>
-                        <p>Employee ID and secure account setup link.</p>
-                    </div>
-
-                    <span class="notification-status">Planned</span>
-                </div>
-
-                <div class="notification-item">
-                    <div>
-                        <strong>SMS Notification</strong>
-                        <p>Mobile notification service.</p>
-                    </div>
-
-                    <span class="notification-status disabled">
-                        Coming Soon
-                    </span>
-                </div>
-
-            </div>
-
-        </section>
-
-        <!-- RESERVED EMPLOYEE IDS -->
-        <section
-            class="staff-panel hr-workspace-panel"
-            id="reserved-employee-ids-panel" hidden>
-
-            <button type="button" class="hr-workspace-back">← Back to Staff Management</button>
-
-            <div class="staff-panel-header">
-                <div>
-                    <h2>Reserved Employee IDs</h2>
-                    <p>
-                        View temporary IDs reserved by HR for staff
-                        onboarding.
-                    </p>
-                </div>
-
-                <button
-                    type="button"
-                    id="refresh-reservations-button">
-                    Refresh
-                </button>
-            </div>
-
-            <div
-                id="reservation-message"
-                class="staff-message"
-                role="status"
-                aria-live="polite">
-            </div>
-
-            <div class="staff-table-wrapper">
-
-                <table class="staff-table">
-
-                    <thead>
-                        <tr>
-                            <th>Temporary Employee ID</th>
-                            <th>Email</th>
-                            <th>Mobile</th>
-                            <th>Status</th>
-                            <th>Reserved On</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-
-                    <tbody id="reservations-table-body">
-                        <tr>
-                            <td colspan="6">Loading reservations...</td>
-                        </tr>
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </section>
-
-        <!-- DOCUMENT VERIFICATION -->
-        <section
-            class="staff-panel hr-workspace-panel"
-            id="document-verification" hidden>
-
-            <button type="button" class="hr-workspace-back">← Back to Staff Management</button>
-
-            <div class="staff-panel-header">
-                <div>
-                    <h2>Document Verification</h2>
-                    <p>
-                        Review nursing staff documents and approve
-                        or request corrections. Permanent Employee ID is
-                        assigned automatically after profile approval and
-                        verification of all required documents.
-                    </p>
-                </div>
-
-                <span id="pending-document-count">0 Pending</span>
-            </div>
-
-            <div
-                id="document-review-message"
-                class="staff-message"
-                role="status"
-                aria-live="polite">
-            </div>
-
-            <div id="pending-documents-list">
-                <p>Loading documents...</p>
-            </div>
-
-        </section>
-
-<!-- STAFF RECORDS -->
+        <!-- STAFF RECORDS -->
         <section class="staff-panel" id="nursing-staff-records-panel">
 
             <div class="staff-panel-header">
@@ -371,7 +172,6 @@
 
     </main>
 </div>
-<script type="module" src="js/nursing_staff.js?v=20261220-hr-redesign-1"></script>
-<script type="module" src="js/role-sidebar.js?v=ns-label-restore-20261220-2"></script>
+<script type="module" src="js/nursing_staff.js?v=20261220-workspaces-5"></script>
 </body>
 </html>
