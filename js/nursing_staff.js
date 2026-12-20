@@ -1005,6 +1005,15 @@ function setupStaffSidebar(profile) {
     }
 
     if (String(profile?.role || "").trim().toLowerCase() === "hr_manager") {
+        const workspaceMenu = $("hr-workspace-menu");
+        const staffRecordsPanel = $("nursing-staff-records-panel");
+        if (workspaceMenu) workspaceMenu.hidden = false;
+        if (staffRecordsPanel) staffRecordsPanel.hidden = true;
+        ["hr-id-creation", "reserved-employee-ids-panel", "document-verification"].forEach(id => {
+            const panel = $(id);
+            if (panel) panel.hidden = true;
+        });
+
         const menuItems = [
             ["Dashboard", "dashboard.html"],
             ["Staff Profile Verification", "dashboard.html#staff-profile-review"],
@@ -1039,6 +1048,40 @@ function setupStaffSidebar(profile) {
         });
     });
 }
+
+// =====================================
+// HR STAFF MANAGEMENT WORKSPACE NAVIGATION
+// =====================================
+
+const hrWorkspaceMenu = $("hr-workspace-menu");
+
+hrWorkspaceMenu?.addEventListener("click", event => {
+    const card = event.target.closest("[data-hr-workspace]");
+    if (!card) return;
+
+    const targetId = card.dataset.hrWorkspace;
+    const targetPanel = $(targetId);
+    if (!targetPanel) return;
+
+    hrWorkspaceMenu.hidden = true;
+    ["hr-id-creation", "reserved-employee-ids-panel", "document-verification"].forEach(id => {
+        const panel = $(id);
+        if (panel) panel.hidden = id !== targetId;
+    });
+
+    targetPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+document.querySelectorAll(".hr-workspace-back").forEach(button => {
+    button.addEventListener("click", () => {
+        ["hr-id-creation", "reserved-employee-ids-panel", "document-verification"].forEach(id => {
+            const panel = $(id);
+            if (panel) panel.hidden = true;
+        });
+        if (hrWorkspaceMenu) hrWorkspaceMenu.hidden = false;
+        hrWorkspaceMenu?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+});
 
 // =====================================
 // INITIALIZE PAGE
