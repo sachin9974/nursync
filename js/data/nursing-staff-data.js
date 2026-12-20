@@ -1,5 +1,15 @@
 // Shared nursing staff data access.
-// Keeps hospital-scoped Supabase queries in one reusable module.
+// Keeps hospital-scoped Supabase queries and staff lookups in one reusable module.
+
+export function getStaffDepartmentName(staff, departments) {
+    return departments.find(department => department.id === staff.department_id)?.name || "Not Assigned";
+}
+
+export function getStaffWardName(staff, wards, wardAssignments) {
+    const assignment = wardAssignments.find(value => value.nursing_staff_id === staff.id);
+    const wardId = assignment?.ward_id || staff.ward_id;
+    return wards.find(ward => ward.id === wardId)?.ward_name || "Not Assigned";
+}
 
 export async function fetchDepartments(supabase, hospitalId) {
     const { data, error } = await supabase.from("departments").select("id,name").eq("hospital_id", hospitalId).order("name");
