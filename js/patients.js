@@ -144,7 +144,7 @@ function populateBedOptions() {
     bed.ward_id === wardId && !occupied.has(bed.bed_name.trim().toLowerCase())
   );
 
-  admissionBed.replaceChildren(new Option("No bed assigned", ""));
+  admissionBed.replaceChildren(new Option(allBeds.length ? "No bed assigned" : "No bed assigned (no active beds configured)", ""));
   availableBeds.forEach(bed => {
     const label = bed.bed_type ? `${bed.bed_name} (${bed.bed_type})` : bed.bed_name;
     admissionBed.add(new Option(label, bed.bed_name));
@@ -178,7 +178,7 @@ function renderAdmissions() {
     const patient = item.patients || {};
     const ward = item.wards || {};
     const date = item.admission_date ? new Date(item.admission_date).toLocaleString("en-IN") : "—";
-    [item.admission_number || "—", patient.patient_number || "—", patient.full_name || "—", ward.ward_name || "—", item.bed_number || "—", date, item.status || "Admitted"].forEach(value => {
+    [item.admission_number || "Legacy admission", patient.patient_number || "—", patient.full_name || "—", ward.ward_name || "—", item.bed_number || "—", date, item.status || "Admitted"].forEach(value => {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.appendChild(cell);
