@@ -1,5 +1,5 @@
 import { supabase } from "./supabase.js";
-import { getSession, getProfile } from "./auth.js";
+import { getSession, getProfile, logout } from "./auth.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -1780,6 +1780,76 @@ async function updateLeaderAlert(record,nextStatus,reason = "") {
   await loadLeaderAlerts();
 }
 
+function configureHandoverNavigation(profile) {
+  const name = document.getElementById("admin-name");
+  const role = document.getElementById("admin-role");
+  if (name) name.textContent = profile?.full_name || "User";
+  const roleLabels = {
+    staff_nurse: "Staff Nurse",
+    nursing_supervisor: "Nursing Supervisor",
+    deputy_superintendent: "Deputy Nursing Superintendent",
+    nursing_superintendent: "Nursing Superintendent"
+  };
+  if (role) role.textContent = roleLabels[profile?.role] || "Verifying access";
+
+  const nav = document.getElementById("handover-sidebar-nav");
+  if (!nav) return;
+  const roleKey = profile?.role;
+  if (roleKey === "staff_nurse") {
+    ["handover-staff-nav", "handover-departments-nav"].forEach(id => {
+      const link = document.getElementById(id);
+      if (link) link.hidden = true;
+    });
+    const profileLink = document.getElementById("handover-profile-nav");
+    if (profileLink) profileLink.hidden = false;
+    const roster = document.getElementById("handover-roster-nav");
+    if (roster) roster.textContent = "Duty Roster";
+  } else if (["nursing_supervisor", "deputy_superintendent", "nursing_superintendent"].includes(roleKey)) {
+    const profileLink = document.getElementById("handover-profile-nav");
+    if (profileLink) profileLink.hidden = true;
+    ["handover-staff-nav", "handover-departments-nav", "handover-roster-nav"].forEach(id => {
+      const link = document.getElementById(id);
+      if (link) link.hidden = true;
+    });
+  }
+}
+
+function setupHandoverShell() {
+  const sidebar = document.querySelector(".sidebar");
+  const toggle = document.querySelector(".sidebar-toggle");
+  const logoutButton = document.getElementById("logout-button");
+
+  if (sidebar && toggle) {
+    toggle.addEventListener("click", () => {
+      const isOpen = sidebar.classList.toggle("mobile-open");
+      toggle.setAttribute("aria-expanded", String(isOpen));
+      toggle.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
+    });
+    sidebar.querySelectorAll(".sidebar-nav a").forEach(link => {
+      link.addEventListener("click", () => {
+        if (window.matchMedia("(max-width: 650px)").matches) {
+          sidebar.classList.remove("mobile-open");
+          toggle.setAttribute("aria-expanded", "false");
+          toggle.textContent = "☰ Menu";
+        }
+      });
+    });
+  }
+
+  logoutButton?.addEventListener("click", async () => {
+    logoutButton.disabled = true;
+    logoutButton.textContent = "Signing out...";
+    try {
+      await logout();
+      window.location.replace("login.html");
+    } catch (error) {
+      console.error("Handover logout error:", error);
+      logoutButton.disabled = false;
+      logoutButton.textContent = "Sign Out";
+    }
+  });
+}
+
 async function loadNurseWardContext() {
   const session = await getSession();
   if (!session) {
@@ -1787,6 +1857,7 @@ async function loadNurseWardContext() {
     return;
   }
   profileContext = await getProfile();
+  configureHandoverNavigation(profileContext);
   if (!profileContext || !profileContext.hospital_id) {
     setText("handover-data-status", "Your authorized hospital profile could not be loaded.");
     return;
@@ -1892,6 +1963,7 @@ document.addEventListener("click", event => {
 tabs.forEach(tab => tab.addEventListener("click", () => showHandoverView(tab.dataset.view)));
 document.querySelectorAll("[data-open-view]").forEach(button => button.addEventListener("click", () => showHandoverView(button.dataset.openView)));
 
+setupHandoverShell();
 showHandoverView("overview");
 loadNurseWardContext().catch(showWorkflowError);
 
