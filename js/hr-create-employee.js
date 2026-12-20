@@ -19,30 +19,6 @@ function showMessage(message, type = "info") {
     box.className = `staff-message ${type}`;
 }
 
-function setupMobileSidebar() {
-    const sidebar = document.querySelector(".sidebar");
-    const toggle = sidebar?.querySelector(".sidebar-toggle");
-    const nav = sidebar?.querySelector(".sidebar-nav");
-
-    if (!sidebar || !toggle || !nav) return;
-
-    toggle.addEventListener("click", () => {
-        const open = sidebar.classList.toggle("mobile-open");
-        toggle.setAttribute("aria-expanded", String(open));
-        toggle.textContent = open ? "✕ Close Menu" : "☰ Menu";
-    });
-
-    nav.querySelectorAll("a").forEach(link => {
-        link.addEventListener("click", () => {
-            if (window.matchMedia("(max-width: 650px)").matches) {
-                sidebar.classList.remove("mobile-open");
-                toggle.setAttribute("aria-expanded", "false");
-                toggle.textContent = "☰ Menu";
-            }
-        });
-    });
-}
-
 employeeIdForm?.addEventListener("submit", async event => {
     event.preventDefault();
 
@@ -163,7 +139,6 @@ async function initializeEmployeeIdPage() {
         if (adminName) adminName.textContent = profile.full_name || "Admin";
         if (adminRole) adminRole.textContent = profile.role.replaceAll("_", " ");
 
-        setupMobileSidebar();
     } catch (error) {
         console.error("Employee ID page initialization error:", error);
         showMessage(
