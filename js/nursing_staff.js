@@ -610,11 +610,11 @@ async function loadDocuments() {
     if (!panel || !list) return;
 
     if (!documentRoles.includes(currentProfile.role)) {
-        panel.style.display = "none";
+        panel.hidden = true;
         return;
     }
 
-    panel.style.display = "";
+    panel.hidden = false;
     list.replaceChildren(createElement("p", "", "Loading staff documents..."));
 
     const { data, error } = await supabase
