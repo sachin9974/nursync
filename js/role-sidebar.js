@@ -1,5 +1,3 @@
-import { getProfile } from "./auth.js";
-
 const NS_MENU = [
   ["Dashboard", "dashboard.html"],
   ["Nursing Staff", "nursing_staff.html"],
@@ -37,8 +35,7 @@ function applyNursingSuperintendentSidebar() {
   }
 }
 
-try {
-  const profile = await getProfile();
+export function applyRoleSidebar(profile) {
   const role = String(profile?.role || "").trim().toLowerCase();
   if (role === "nursing_superintendent") {
     applyNursingSuperintendentSidebar();
@@ -46,6 +43,4 @@ try {
     const staffLink = document.querySelector('.sidebar-nav a[href="nursing_staff.html"]');
     if (staffLink) staffLink.textContent = "Staff Management";
   }
-} catch (error) {
-  console.warn("Role sidebar could not be applied:", error);
 }

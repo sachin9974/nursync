@@ -1,6 +1,7 @@
 
 import { supabase } from "./supabase.js";
 import { getProfile, logout } from "./auth.js";
+import { applyRoleSidebar } from "./role-sidebar.js?v=ns-sidebar-shared-1";
 
 const $ = (id) => document.getElementById(id);
 
@@ -156,6 +157,7 @@ function setupAuthentication() {
 
 async function checkAccess() {
     profile = await getProfile();
+    applyRoleSidebar(profile);
 
     if (!profile.hospital_id) {
         throw new Error("Your account has no hospital assigned.");
