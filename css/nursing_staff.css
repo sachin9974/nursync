@@ -799,3 +799,20 @@
     #reservations-table-body .record-view-button,
     #staff-table-body .record-view-button { margin: 0 6px 6px 0; }
 }
+
+
+/* Staff-wise document verification list */
+.document-staff-row {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:18px;
+}
+.document-staff-info h3 { margin:0 0 6px; color:#18385f; font-size:15px; }
+.document-staff-info p { margin:4px 0; color:#64748b; font-size:12px; }
+.document-staff-info .document-staff-count { color:#2456a6; font-weight:700; }
+.document-staff-open { flex-shrink:0; }
+@media(max-width:600px) {
+    .document-staff-row { align-items:flex-start; flex-direction:column; }
+    .document-staff-open { width:100%; }
+}
