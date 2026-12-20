@@ -140,8 +140,8 @@ async function initializeEmployeeIdPage() {
         setupStaffSidebar(profile);
         // The shared HR sidebar hides workspace panels by default.
         // This standalone page must keep its own ID creation panel visible.
-        $("hr-id-creation")?.removeAttribute("hidden");
-        if ($("hr-id-creation")) $("hr-id-creation").style.display = "";
+        const idPanel = $("hr-id-creation");
+        if (idPanel) idPanel.hidden = false;
 
         const adminName = $("admin-name");
         const adminRole = $("admin-role");
