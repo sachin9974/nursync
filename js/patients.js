@@ -25,6 +25,19 @@ const admissionPatient = document.getElementById("admission-patient");
 const admissionWard = document.getElementById("admission-ward");
 const admissionBed = document.getElementById("admission-bed");
 const admissionDate = document.getElementById("admission-date");
+const admissionType = document.getElementById("admission-type");
+const admissionDiagnosis = document.getElementById("admission-diagnosis");
+const admissionComplaints = document.getElementById("admission-complaints");
+const admissionReferredBy = document.getElementById("admission-referred-by");
+const admissionTreatingDoctor = document.getElementById("admission-treating-doctor");
+const admissionAttendantName = document.getElementById("admission-attendant-name");
+const admissionAttendantRelationship = document.getElementById("admission-attendant-relationship");
+const admissionAttendantMobile = document.getElementById("admission-attendant-mobile");
+const admissionPaymentCategory = document.getElementById("admission-payment-category");
+const admissionInsurerGroup = document.getElementById("admission-insurer-group");
+const admissionInsurer = document.getElementById("admission-insurer");
+const admissionConsent = document.getElementById("admission-consent");
+const admissionAttendantDeclaration = document.getElementById("admission-attendant-declaration");
 const saveAdmissionButton = document.getElementById("save-admission-button");
 const admissionFormMessage = document.getElementById("admission-form-message");
 const admissionTableBody = document.getElementById("admission-table-body");
@@ -391,6 +404,12 @@ patientForm.addEventListener("submit", async event => {
 
 admissionDate.value = localDateTimeValue();
 admissionWard?.addEventListener("change", populateBedOptions);
+admissionPaymentCategory?.addEventListener("change", () => {
+  const needsInsurer = ["insurance", "tpa"].includes(admissionPaymentCategory.value);
+  admissionInsurerGroup.hidden = !needsInsurer;
+  admissionInsurer.required = needsInsurer;
+  if (!needsInsurer) admissionInsurer.value = "";
+});
 
 admissionForm?.addEventListener("submit", async event => {
   event.preventDefault();
@@ -410,12 +429,37 @@ admissionForm?.addEventListener("submit", async event => {
   saveAdmissionButton.disabled = true;
   saveAdmissionButton.textContent = "Saving Admission...";
   try {
+    const attendantMobile = admissionAttendantMobile.value.trim();
+    if (attendantMobile && !/^[6-9][0-9]{9}$/.test(attendantMobile)) {
+      showAdmissionMessage("Enter a valid 10-digit Indian mobile number, or leave it blank.", "error");
+      admissionAttendantMobile.focus();
+      return;
+    }
+    const paymentCategory = admissionPaymentCategory.value || null;
+    const insurerName = admissionInsurer.value.trim();
+    if (["insurance", "tpa"].includes(paymentCategory) && !insurerName) {
+      showAdmissionMessage("Enter the insurer / TPA name for this payment category.", "error");
+      admissionInsurer.focus();
+      return;
+    }
     const { error } = await supabase.from("admissions").insert({
       hospital_id: currentProfile.hospital_id,
       patient_id: admissionPatient.value,
       ward_id: admissionWard.value,
       bed_number: admissionBed.value || null,
       admission_date: selectedDate.toISOString(),
+      admission_type: admissionType.value,
+      provisional_diagnosis: admissionDiagnosis.value.trim() || null,
+      presenting_complaints: admissionComplaints.value.trim() || null,
+      referred_by: admissionReferredBy.value.trim() || null,
+      treating_doctor: admissionTreatingDoctor.value.trim() || null,
+      attendant_name: admissionAttendantName.value.trim() || null,
+      attendant_relationship: admissionAttendantRelationship.value.trim() || null,
+      attendant_mobile: attendantMobile || null,
+      payment_category: paymentCategory,
+      insurer_or_tpa: insurerName || null,
+      consent_obtained: admissionConsent.checked,
+      attendant_declaration: admissionAttendantDeclaration.checked,
       status: "admitted"
     });
     if (error) throw error;
@@ -436,6 +480,8 @@ admissionForm?.addEventListener("submit", async event => {
 admissionForm?.addEventListener("reset", () => {
   admissionFormMessage.textContent = "";
   admissionFormMessage.className = "form-message";
+  admissionInsurerGroup.hidden = true;
+  admissionInsurer.required = false;
 });
 
 patientSearch.addEventListener("input", () => {
