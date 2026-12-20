@@ -855,3 +855,25 @@
     .inline-view-item { flex-direction: column; gap: 4px; }
     .inline-view-item strong { text-align: left; }
 }
+
+
+/* Keep long HR lists compact; scroll inside the table instead of extending the page. */
+#reserved-employee-ids-panel .staff-table-wrapper,
+#nursing-staff-records-panel .staff-table-wrapper {
+    max-height: 420px;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+#reserved-employee-ids-panel .staff-table thead th,
+#nursing-staff-records-panel .staff-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #eef5fd;
+}
+@media (max-width: 650px) {
+    #reserved-employee-ids-panel .staff-table-wrapper,
+    #nursing-staff-records-panel .staff-table-wrapper {
+        max-height: 360px;
+    }
+}
