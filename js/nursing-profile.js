@@ -1,12 +1,22 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile } from "./auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js";
-import { fetchNursingStaffRecords, getStaffPhotoUrl } from "./data/nursing-staff-data.js";
+import {
+    fetchDepartments,
+    fetchWards,
+    fetchNursingStaffRecords,
+    getStaffPhotoUrl,
+    getStaffDepartmentName,
+    getStaffWardName
+} from "./data/nursing-staff-data.js";
 
 const $ = id => document.getElementById(id);
 
 let currentProfile = null;
 let allStaff = [];
+let allDepartments = [];
+let allWards = [];
+let allWardAssignments = [];
 
 function createElement(tag, className, text) {
     const element = document.createElement(tag);
@@ -74,6 +84,8 @@ async function openNursingStaffProfile(staff) {
         ["Professional Details", [
             ["Employee ID", staff.permanent_employee_id || staff.employee_id || staff.temp_employee_id],
             ["Designation", getNursingDesignation(staff)],
+            ["Department", getStaffDepartmentName(staff, allDepartments)],
+            ["Ward", getStaffWardName(staff, allWards, allWardAssignments)],
             ["Qualification", staff.qualification],
             ["Registration Number", staff.registration_number],
             ["Registration Authority", staff.registration_authority],
@@ -175,6 +187,8 @@ function renderProfiles() {
 
         const details = createElement("div", "nursing-id-card-details");
         [
+            ["Department", getStaffDepartmentName(staff, allDepartments)],
+            ["Ward", getStaffWardName(staff, allWards, allWardAssignments)],
             ["Qualification", staff.qualification],
             ["Registration Number", staff.registration_number],
             ["Joining Date", formatJoiningDate(staff.joining_date)],
@@ -254,7 +268,14 @@ async function initializeNursingProfilePage() {
         const recordsPanel = $("nursing-staff-records-panel");
         if (recordsPanel) recordsPanel.hidden = false;
 
-        const records = await fetchNursingStaffRecords(supabase, currentProfile.hospital_id);
+        const [departments, wards, records] = await Promise.all([
+            fetchDepartments(supabase, currentProfile.hospital_id),
+            fetchWards(supabase, currentProfile.hospital_id),
+            fetchNursingStaffRecords(supabase, currentProfile.hospital_id)
+        ]);
+        allDepartments = departments;
+        allWards = wards;
+        allWardAssignments = records.wardAssignments;
         allStaff = records.staff;
         renderProfiles();
     } catch (error) {
