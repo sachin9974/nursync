@@ -32,6 +32,33 @@ function setupAttendanceSidebar(profile) {
     const nav = sidebar?.querySelector(".sidebar-nav");
     if (!sidebar || !toggle || !nav) return;
 
+    if (String(profile?.role || "").trim().toLowerCase() === "nursing_superintendent") {
+        const menuItems = [
+            ["Dashboard", "dashboard.html"],
+            ["Nursing Staff", "nursing_staff.html"],
+            ["Patients", "patients.html"],
+            ["Departments & Wards", "nursing-department.html"],
+            ["Attendance", "attendance.html"],
+            ["Duty Roster", "duty_roster.html"],
+            ["Leave & Other Work", "dashboard.html#leave-other-work"],
+            ["Nursing Handover", "nursing-handover.html"],
+            ["User Account Management", "dashboard.html#account-management"],
+            ["Reports", "dashboard.html#reports"],
+            ["Profile / Settings", "dashboard.html#settings"]
+        ];
+        nav.replaceChildren();
+        menuItems.forEach(([label, href]) => {
+            const link = document.createElement("a");
+            link.textContent = label;
+            link.href = href;
+            if (href === "attendance.html") {
+                link.classList.add("active");
+                link.setAttribute("aria-current", "page");
+            }
+            nav.appendChild(link);
+        });
+    }
+
     if (String(profile?.role || "").trim().toLowerCase() === "super_admin") {
         const menuItems = [
             ["Dashboard", "dashboard.html"],
