@@ -142,7 +142,7 @@ async function protectPatientsPage() {
 
     const profile = await getProfile();
 
-    if (!profile || !["hospital_admin", "staff_nurse", "super_admin"].includes(profile.role)) {
+    if (!profile || !["hospital_admin", "nursing_superintendent", "staff_nurse", "super_admin"].includes(profile.role)) {
       loadingMessage.hidden = true;
       errorMessage.textContent = "You are not authorized to view patient records.";
       errorMessage.hidden = false;
@@ -158,7 +158,7 @@ async function protectPatientsPage() {
 
     currentProfile = profile;
     adminName.textContent = profile.full_name || "User";
-    adminRole.textContent = ({ staff_nurse: "Staff Nurse", hospital_admin: "Hospital Administrator", super_admin: "Super Administrator" })[profile.role];
+    adminRole.textContent = ({ staff_nurse: "Staff Nurse", hospital_admin: "Hospital Administrator", nursing_superintendent: "Nursing Superintendent (Temporary Admission Setup)", super_admin: "Super Administrator" })[profile.role];
 
     if (profile.role === "super_admin") {
       const registrationSection = patientForm.closest(".patient-form-section");
@@ -214,8 +214,8 @@ async function protectPatientsPage() {
 patientForm.addEventListener("submit", async event => {
   event.preventDefault();
 
-  if (!currentProfile || currentProfile.role !== "hospital_admin") {
-    showFormMessage("Only Hospital Admin can register patients.", "error");
+  if (!currentProfile || !["hospital_admin", "nursing_superintendent"].includes(currentProfile.role)) {
+    showFormMessage("You are not authorized to register patients.", "error");
     return;
   }
 
