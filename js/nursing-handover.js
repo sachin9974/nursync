@@ -1343,10 +1343,10 @@ async function loadHandoverHistory() {
     filters.appendChild(staffLabel);
     filters.querySelectorAll("input,select").forEach(control => { control.disabled = false; });
     const searchInput = filters.querySelector('input[type="search"]');
-    if (searchInput) {
-      searchInput.placeholder = "Search patient, handover ID or Nursing ID";
-      searchInput.addEventListener("input",renderHandoverHistory);
-    }
+    if (searchInput) searchInput.placeholder = "Search patient, handover ID or Nursing ID";
+    filters.querySelectorAll("input,select").forEach(control => {
+      control.addEventListener(control.type === "search" ? "input" : "change",renderHandoverHistory);
+    });
     staffSelect.addEventListener("change",renderHandoverHistory);
     staffSelect.replaceChildren(new Option("All nursing staff",""));
     historyStaffRows.forEach(staff => {
@@ -1357,6 +1357,10 @@ async function loadHandoverHistory() {
     const buttons = Array.from(document.querySelectorAll("#handover-view-history .handover-action-row button"));
     buttons.forEach((button,index) => {
       button.disabled = false;
+      if (index === 0) {
+        button.hidden = true;
+        return;
+      }
       button.addEventListener("click", () => {
         if (index === 0) renderHandoverHistory();
         else {
