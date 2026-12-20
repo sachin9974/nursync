@@ -931,28 +931,6 @@ document.querySelectorAll(".hr-workspace-back").forEach(button => {
 });
 
 // =====================================
-// NURSING PROFILE WORKSPACE NAVIGATION
-// =====================================
-
-const nursingProfileMenu = $("nursing-profile-menu");
-const nursingProfileRecords = $("nursing-staff-records-panel");
-
-nursingProfileMenu?.addEventListener("click", event => {
-    const card = event.target.closest("[data-profile-workspace]");
-    if (!card || !nursingProfileRecords) return;
-
-    nursingProfileMenu.hidden = true;
-    nursingProfileRecords.hidden = false;
-    nursingProfileRecords.scrollIntoView({ behavior: "smooth", block: "start" });
-});
-
-$("nursing-profile-back")?.addEventListener("click", () => {
-    if (nursingProfileRecords) nursingProfileRecords.hidden = true;
-    if (nursingProfileMenu) nursingProfileMenu.hidden = false;
-    nursingProfileMenu?.scrollIntoView({ behavior: "smooth", block: "start" });
-});
-
-// =====================================
 // INITIALIZE PAGE
 // =====================================
 
