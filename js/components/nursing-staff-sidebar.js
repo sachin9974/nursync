@@ -64,6 +64,15 @@ function setupStaffSidebar(profile) {
         if (subtitle) subtitle.textContent = "View-only nursing staff records for your assigned hospital";
     }
 
+    if (String(profile?.role || "").trim().toLowerCase() === "hospital_admin") {
+        const workspaceMenu = $("hr-workspace-menu");
+        const staffRecordsPanel = $("nursing-staff-records-panel");
+        const hrIntro = $("hr-management-intro");
+        if (workspaceMenu) workspaceMenu.hidden = false;
+        if (hrIntro) hrIntro.hidden = false;
+        if (staffRecordsPanel) staffRecordsPanel.hidden = true;
+    }
+
     if (String(profile?.role || "").trim().toLowerCase() === "hr_manager") {
         const workspaceMenu = $("hr-workspace-menu");
         const staffRecordsPanel = $("nursing-staff-records-panel");
