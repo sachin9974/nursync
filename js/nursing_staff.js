@@ -745,7 +745,7 @@ async function renderStaff() {
         ).length;
     }
 
-    if (currentProfile?.role === "nursing_superintendent" || currentProfile?.role === "super_admin") {
+    if ($("nursing-profile-directory") && currentProfile?.role === "hr_manager") {
         const directory = $("nursing-profile-directory");
         const tableWrapper = $("nursing-profile-table-wrapper");
         if (directory) directory.hidden = false;
@@ -1113,7 +1113,6 @@ function setupStaffSidebar(profile) {
     if (String(profile?.role || "").trim().toLowerCase() === "nursing_superintendent") {
         const menuItems = [
             ["Dashboard", "dashboard.html"],
-            ["Nursing Profile", "nursing_profile.html"],
             ["Patients", "patients.html"],
             ["Departments & Wards", "nursing-department.html"],
             ["Attendance", "attendance.html"],
@@ -1149,7 +1148,6 @@ function setupStaffSidebar(profile) {
             ["Settings", "dashboard.html#settings"],
             ["User Account Management", "dashboard.html#account-management"],
             ["Patients", "patients.html"],
-            ["Nursing Profile", "nursing_profile.html"],
             ["Attendance", "attendance.html"]
         ];
         nav.replaceChildren();
@@ -1290,6 +1288,12 @@ async function initializeStaffPage() {
         if (!profile || profile.is_active === false) {
             await logout();
             window.location.replace("login.html");
+            return;
+        }
+
+        const currentPage = window.location.pathname.split("/").pop();
+        if (currentPage === "nursing_profile.html" && profile.role !== "hr_manager") {
+            window.location.replace("dashboard.html");
             return;
         }
 
