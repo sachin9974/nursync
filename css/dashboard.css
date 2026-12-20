@@ -1071,3 +1071,23 @@ body:has(#ns-dashboard-overview) .ns-pending-unavailable {
     padding: 18px;
   }
 }
+
+
+/* NURSING SUPERINTENDENT: restore soft backgrounds for sections 1, 2 and overview cards */
+body:has(#ns-dashboard-overview) #ns-dashboard-overview,
+body:has(#ns-dashboard-overview) #ns-pending-actions {
+  padding: 22px;
+  border: 1px solid #DCE9F7;
+  border-radius: 12px;
+  background: #F5FAFF;
+}
+body:has(#ns-dashboard-overview) .ns-overview-card {
+  background: linear-gradient(145deg, #FFFFFF 0%, #EEF5FF 100%);
+  border-color: #D8E6F5;
+}
+@media (max-width: 650px) {
+  body:has(#ns-dashboard-overview) #ns-dashboard-overview,
+  body:has(#ns-dashboard-overview) #ns-pending-actions {
+    padding: 16px;
+  }
+}
