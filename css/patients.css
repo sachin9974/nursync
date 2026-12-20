@@ -97,6 +97,7 @@
 
 .form-group input,
 .form-group select,
+.form-group textarea,
 #patient-search {
   width: 100%;
   min-height: 44px;
@@ -111,6 +112,7 @@
 
 .form-group input:focus,
 .form-group select:focus,
+.form-group textarea:focus,
 #patient-search:focus {
   border-color: var(--royal-blue);
   box-shadow: 0 0 0 3px rgba(36, 86, 166, 0.1);
@@ -260,4 +262,39 @@
 
 @media (max-width: 550px) {
   .admission-section .form-grid { grid-template-columns: 1fr; }
+}
+
+
+.form-group textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.admission-consent-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  margin-top: 20px;
+}
+
+.admission-consent-group label {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--deep-navy);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.admission-consent-group input {
+  margin-top: 2px;
+  accent-color: var(--royal-blue);
 }
