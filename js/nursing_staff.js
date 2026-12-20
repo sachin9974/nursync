@@ -1037,47 +1037,6 @@ function setupStaffSidebar(profile) {
     });
 }
 
-
-function setupStaffSectionButtons() {
-    const buttons = [...document.querySelectorAll(".staff-section-toggle[data-section-target]")];
-    const contents = buttons
-        .map(button => document.getElementById(button.dataset.sectionTarget))
-        .filter(Boolean);
-
-    buttons.forEach(button => {
-        button.addEventListener("click", () => {
-            const target = document.getElementById(button.dataset.sectionTarget);
-            if (!target) return;
-
-            const shouldOpen = target.hidden;
-
-            contents.forEach(content => {
-                content.hidden = true;
-            });
-            buttons.forEach(item => {
-                item.setAttribute("aria-expanded", "false");
-                item.textContent = "Open " + item.dataset.sectionTarget
-                    .replace("-content", "")
-                    .replace("hr-id-creation", "Create Employee")
-                    .replace("reserved-employee-ids-panel", "Reserve Employee IDs")
-                    .replace("document-verification", "Document Verification")
-                    .replace("nursing-staff-records", "Nursing Staff Records");
-            });
-
-            if (shouldOpen) {
-                target.hidden = false;
-                button.setAttribute("aria-expanded", "true");
-                button.textContent = "Close " + ({
-                    "hr-id-creation-content": "Create Employee",
-                    "reserved-employee-ids-panel-content": "Reserve Employee IDs",
-                    "document-verification-content": "Document Verification",
-                    "nursing-staff-records-content": "Nursing Staff Records"
-                }[button.dataset.sectionTarget] || "Section");
-            }
-        });
-    });
-}
-
 // =====================================
 // INITIALIZE PAGE
 // =====================================
