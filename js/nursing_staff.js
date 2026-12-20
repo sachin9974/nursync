@@ -2,8 +2,8 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js";
-import { fetchDepartments, fetchWards, fetchNursingStaffRecords, getStaffPhotoUrl as createStaffPhotoUrl } from "./data/nursing-staff-data.js";
-import { renderNursingStaffRecordsTable } from "./components/nursing-staff-records-table.js";
+import { fetchDepartments, fetchWards, fetchNursingStaffRecords, getStaffPhotoUrl as createStaffPhotoUrl } from "./data/nursing-staff-data.js?v=20261220-shared-2";
+import { renderNursingStaffRecordsTable } from "./components/nursing-staff-records-table.js?v=20261220-shared-2";
 
 const $ = id => document.getElementById(id);
 
