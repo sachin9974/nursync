@@ -240,7 +240,7 @@ roomList.addEventListener("click", event => { const b=event.target.closest("butt
 bedList.addEventListener("click", event => { const b=event.target.closest("button[data-action]"); if(!b)return; const r=beds.find(x=>x.id===b.dataset.id); if(!r)return; if(b.dataset.action==="edit-bed")resetBedForm(r); else toggleRoomBed("nursing_beds",r); });
 wardForm.addEventListener("submit", saveWard);
 $("cancel-ward").addEventListener("click", () => setFormMode("ward"));
-$("logout-button").addEventListener("click", async () => { await logout(); window.location.replace("login.html"); });
+$("logout-button").addEventListener("click", async () => { const button = $("logout-button"); button.disabled = true; button.textContent = "Signing out..."; try { await logout(); window.location.replace("login.html"); } catch (error) { console.error("Sign out failed:", error); showMessage(error.message || "Sign out failed. Please check your connection and try again.", "error"); button.disabled = false; button.textContent = "Sign Out"; } });
 const sidebar = document.querySelector(".sidebar");
 const sidebarToggle = document.querySelector(".sidebar-toggle");
 sidebarToggle?.addEventListener("click", () => {
