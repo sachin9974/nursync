@@ -368,7 +368,7 @@ admissionDate.value = localDateTimeValue();
 
 admissionForm?.addEventListener("submit", async event => {
   event.preventDefault();
-  if (!currentProfile || !["hospital_admin", "nursing_superintendent", "deputy_superintendent", "nursing_supervisor"].includes(currentProfile.role)) {
+  if (!currentProfile || !["hospital_admin", "nursing_superintendent"].includes(currentProfile.role)) {
     showAdmissionMessage("You are not authorized to admit patients.", "error");
     return;
   }
