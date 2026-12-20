@@ -71,6 +71,46 @@
             </p>
         </section>
 
+
+
+        <!-- NURSING SUPERINTENDENT DASHBOARD: SECTIONS 1-3 ONLY -->
+        <section class="ns-dashboard-section" id="ns-dashboard-overview" hidden aria-label="Nursing Superintendent dashboard overview">
+            <div class="ns-section-heading">
+                <h2>Dashboard Overview</h2>
+                <p>Live summary of nursing staff and hospital nursing units.</p>
+            </div>
+            <div class="dashboard-cards ns-overview-cards" id="ns-overview-cards"></div>
+            <p id="ns-overview-message" class="form-message" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="ns-dashboard-section" id="ns-nursing-operations" hidden>
+            <div class="ns-section-heading">
+                <h2>Nursing Operations</h2>
+                <p>Open and manage the main nursing operation modules.</p>
+            </div>
+            <div class="dashboard-module-grid ns-operations-grid">
+                <a href="nursing_staff.html" class="dashboard-module-card"><h3>Nursing Staff</h3><p>View and manage nursing staff records.</p><span>Open Module →</span></a>
+                <a href="patients.html" class="dashboard-module-card"><h3>Patients</h3><p>Access patient records and nursing information.</p><span>Open Module →</span></a>
+                <a href="nursing-department.html" class="dashboard-module-card"><h3>Departments &amp; Wards</h3><p>Manage nursing departments, wards and units.</p><span>Open Module →</span></a>
+                <a href="attendance.html" class="dashboard-module-card"><h3>Attendance</h3><p>Review nursing staff attendance and duty status.</p><span>Open Module →</span></a>
+                <a href="duty_roster.html" class="dashboard-module-card"><h3>Duty Roster</h3><p>Prepare and review nursing duty schedules.</p><span>Open Module →</span></a>
+                <a href="nursing-handover.html" class="dashboard-module-card"><h3>Nursing Handover</h3><p>Monitor patient-wise and ward-wise handover records.</p><span>Open Module →</span></a>
+            </div>
+        </section>
+
+        <section class="ns-dashboard-section" id="ns-pending-actions" hidden>
+            <div class="ns-section-heading">
+                <h2>Pending Actions</h2>
+                <p>Quick access to requests and records that may need your review.</p>
+            </div>
+            <div class="dashboard-module-grid ns-pending-grid">
+                <a href="dashboard.html#account-management" class="dashboard-module-card"><h3>Account Requests</h3><p>Request Nursing Supervisor accounts and manage Ward Incharge assignments.</p><span>Open Account Management →</span></a>
+                <a href="nursing-handover.html" class="dashboard-module-card"><h3>Handover Acknowledgements</h3><p>Review pending patient-wise and ward-wise acknowledgements.</p><span>Open Handover →</span></a>
+                <a href="attendance.html" class="dashboard-module-card"><h3>Attendance Review</h3><p>Open attendance records for nursing staff monitoring.</p><span>Open Attendance →</span></a>
+                <div class="dashboard-module-card ns-pending-unavailable"><h3>Leave &amp; Other Work</h3><p>This workflow will be added in a later phase. No request count is shown yet.</p><span>Coming in a later phase</span></div>
+            </div>
+        </section>
+
         <!-- STAFF NURSE DASHBOARD OVERVIEW -->
         <section class="staff-dashboard-overview" id="staff-dashboard-overview" hidden aria-label="Staff Nurse overview">
             <article class="staff-overview-card">
