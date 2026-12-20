@@ -31,6 +31,19 @@ function message(text, type = "") {
   el.className = `pa-message ${type ? "is-" + type : ""}`.trim();
 }
 
+function asUuid(value, label) {
+  // Some UI state helpers return a Set; unwrap only an unambiguous single value.
+  if (value instanceof Set) {
+    if (value.size !== 1) throw new Error(`Invalid ${label}: expected one UUID, received a Set with ${value.size} values.`);
+    value = value.values().next().value;
+  }
+  if (typeof value !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
+    console.error("Invalid UUID input:", label, value, Object.prototype.toString.call(value));
+    throw new Error(`Invalid ${label}. Please sign out and sign in again; if it continues, contact the administrator.`);
+  }
+  return value;
+}
+
 function patientOf(admission) {
   return Array.isArray(admission.patient) ? admission.patient[0] : admission.patient;
 }
@@ -48,11 +61,13 @@ function addCell(row, value) {
 
 async function loadData() {
   message("Loading your assigned wards and active admissions…");
+  const hospitalId = asUuid(profile?.hospital_id, "hospital ID");
+  const inchargeId = asUuid(profile?.id, "Ward Incharge profile ID");
   const { data: wardLinks, error: wardError } = await supabase
     .from("nursing_incharge_ward_assignments")
     .select("ward_id, ward:wards!nursing_incharge_ward_assignments_ward_fk(id,ward_name,is_active)")
-    .eq("hospital_id", profile.hospital_id)
-    .eq("nursing_incharge_id", profile.id)
+    .eq("hospital_id", hospitalId)
+    .eq("nursing_incharge_id", inchargeId)
     .eq("is_active", true);
   if (wardError) throw wardError;
 
@@ -60,7 +75,7 @@ async function loadData() {
     .map(item => Array.isArray(item.ward) ? item.ward[0] : item.ward)
     .filter(ward => ward && ward.is_active);
 
-  const wardIds = [...new Set(wards.map(ward => ward.id))];
+  const wardIds = [...new Set(wards.map(ward => asUuid(ward.id, "ward ID")))];
   if (!wardIds.length) {
     admissions = [];
     staffByWard.clear();
@@ -73,25 +88,25 @@ async function loadData() {
   const [admissionResult, staffResult, wardStaffResult, assignmentResult] = await Promise.all([
     supabase.from("admissions")
       .select("id,ward_id,bed_number,admission_date,status,patient:patients!admissions_patient_hospital_fkey(patient_number,full_name,gender)")
-      .eq("hospital_id", profile.hospital_id)
+      .eq("hospital_id", hospitalId)
       .in("ward_id", wardIds)
       .is("discharge_date", null)
       .order("bed_number"),
     supabase.from("nursing_staff")
       .select("id,full_name,employee_id,ward_id,employment_status")
-      .eq("hospital_id", profile.hospital_id)
+      .eq("hospital_id", hospitalId)
       .eq("employment_status", "active")
       .in("ward_id", wardIds),
     supabase.from("nursing_staff_ward_assignments")
       .select("nursing_staff_id,ward_id")
-      .eq("hospital_id", profile.hospital_id)
+      .eq("hospital_id", hospitalId)
       .in("ward_id", wardIds)
       .eq("is_active", true)
       .lte("effective_from", new Date().toISOString().slice(0,10))
       .or(`effective_to.is.null,effective_to.gte.${new Date().toISOString().slice(0,10)}`),
     supabase.from("nursing_patient_assignments")
       .select("id,admission_id,ward_id,nursing_staff_id,status,assigned_at,ended_at,notes,patient_name_snapshot,patient_number_snapshot,bed_number_snapshot,ward_name_snapshot,staff_name_snapshot,employee_id_snapshot")
-      .eq("hospital_id", profile.hospital_id)
+      .eq("hospital_id", hospitalId)
       .in("ward_id", wardIds)
       .order("assigned_at", { ascending: false })
       .limit(500)
@@ -116,7 +131,7 @@ async function loadData() {
   if (missingIds.length) {
     const { data, error } = await supabase.from("nursing_staff")
       .select("id,full_name,employee_id,ward_id,employment_status")
-      .eq("hospital_id", profile.hospital_id)
+      .eq("hospital_id", hospitalId)
       .eq("employment_status", "active")
       .in("id", missingIds);
     if (error) throw error;
