@@ -24,3 +24,8 @@ body.view-only .department-row-actions{display:none}
 .department-form[hidden]{display:none}
 #rooms,#beds{scroll-margin-top:18px}
 @media(max-width:650px){.department-table th,.department-table td{padding:9px 7px;font-size:11px}}
+
+.department-list-details{margin-top:4px}
+.department-list-details summary{display:inline-flex;align-items:center;min-height:40px;padding:9px 16px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--deep-navy);font-size:13px;font-weight:700;cursor:pointer;list-style:none}
+.department-list-details summary::-webkit-details-marker{display:none}
+.department-list-details[open] summary{margin-bottom:14px}
