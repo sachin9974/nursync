@@ -1087,8 +1087,7 @@
     .nursing-profile-menu { grid-template-columns: 1fr; gap: 12px; }
     .nursing-profile-card { min-height: 145px; padding: 18px; }
 }
-.nursing-profile-menu[hidden],
-#nursing-staff-records-panel[hidden] { display: none !important; }
+.nursing-profile-menu[hidden] { display: none !important; }
 
 
 /* =====================================================
