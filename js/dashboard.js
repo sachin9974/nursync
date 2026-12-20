@@ -170,6 +170,7 @@ async function protectDashboard() {
     setupMobileSidebar();
 
     configureAccountManagement(profile.role);
+    if (profile.role === "nursing_superintendent") setupNsDashboardVisibility();
     if (profile.role === "super_admin") setupSuperAdminNavigation();
     if (profile.role === "super_admin") loadSuperAdminDashboardSummary();
     configureStaffProfileReview(profile.role);
@@ -668,6 +669,67 @@ function configureRoleDashboard(role) {
         "Manage nursing staff records, review submitted profiles and verify required documents.";
     }
   }
+}
+
+// KEEP THE NURSING SUPERINTENDENT HOME DASHBOARD CLEAN.
+// Account Management remains available from its sidebar link, but is not appended to the home view.
+function setupNsDashboardVisibility() {
+  const overview = document.getElementById("ns-dashboard-overview");
+  const operations = document.getElementById("ns-nursing-operations");
+  const pending = document.getElementById("ns-pending-actions");
+  const account = document.getElementById("account-management");
+  const overviewGrid = document.getElementById("ns-overview-cards");
+
+  document.querySelectorAll(".dashboard-main .dashboard-cards").forEach(grid => {
+    if (grid !== overviewGrid) grid.hidden = true;
+  });
+  if (overviewGrid) overviewGrid.hidden = false;
+
+  const showHome = () => {
+    if (account) account.hidden = true;
+    [overview, operations, pending].forEach(section => {
+      if (section) section.hidden = false;
+    });
+    document.querySelectorAll(".dashboard-main > .dashboard-content").forEach(section => {
+      if (section.id !== "account-management") section.hidden = true;
+    });
+  };
+
+  const showAccounts = () => {
+    [overview, operations, pending].forEach(section => {
+      if (section) section.hidden = true;
+    });
+    if (account) account.hidden = false;
+    account?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const accountLink = document.querySelector('#main-sidebar-nav a[href="dashboard.html#account-management"]');
+  const dashboardLink = document.querySelector('#main-sidebar-nav a[href="dashboard.html"]');
+
+  if (accountLink && !accountLink.dataset.nsNavigationReady) {
+    accountLink.dataset.nsNavigationReady = "true";
+    accountLink.addEventListener("click", event => {
+      event.preventDefault();
+      history.replaceState(null, "", "dashboard.html#account-management");
+      showAccounts();
+      accountLink.classList.add("active");
+      dashboardLink?.classList.remove("active");
+    });
+  }
+
+  if (dashboardLink && !dashboardLink.dataset.nsNavigationReady) {
+    dashboardLink.dataset.nsNavigationReady = "true";
+    dashboardLink.addEventListener("click", event => {
+      event.preventDefault();
+      history.replaceState(null, "", "dashboard.html");
+      showHome();
+      dashboardLink.classList.add("active");
+      accountLink?.classList.remove("active");
+    });
+  }
+
+  if (window.location.hash === "#account-management") showAccounts();
+  else showHome();
 }
 
 // ROLE-BASED ACCOUNT MANAGEMENT
