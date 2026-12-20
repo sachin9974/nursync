@@ -1,5 +1,5 @@
 // Shared nursing staff records table renderer.
-import { getStaffDepartmentName, getStaffWardName } from "../data/nursing-staff-data.js";
+import { getStaffDepartmentName, getStaffWardName } from "../data/nursing-staff-data.js?v=20261220-shared-2";
 const createElement = (tag, className = "", text) => {
     const element = document.createElement(tag);
     if (className) element.className = className;
