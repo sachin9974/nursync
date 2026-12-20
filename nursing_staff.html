@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#2456A6">
-    <title>Nursing Staff | NurSync</title>
+    <title>Staff Management | NurSync</title>
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css">
@@ -36,7 +36,8 @@
             <a href="dashboard.html">Dashboard</a>
             <a href="dashboard.html#staff-profile-review">Staff Profile Verification</a>
             <a href="patients.html">Patients</a>
-            <a href="nursing_staff.html" class="active">Nursing Staff</a>
+            <a href="nursing_staff.html" class="active">Staff Management</a>
+            <a href="nursing_profile.html">Nursing Profile</a>
             <a href="attendance.html">Attendance</a>
             <a href="dashboard.html#departments">Departments</a>
             <a href="dashboard.html#wards">Wards</a>
@@ -54,8 +55,8 @@
 
         <header class="dashboard-header">
             <div>
-                <h1>Nursing Staff</h1>
-                <p>Complete Nursing Workforce Management</p>
+                <h1>Staff Management</h1>
+                <p>Nursing employee onboarding and document verification</p>
             </div>
 
             <div class="admin-info">
@@ -64,28 +65,16 @@
             </div>
         </header>
 
-        <!-- STAFF SUMMARY -->
-        <section class="staff-summary">
-
-            <article class="staff-summary-card">
-                <span>Total Nursing Staff</span>
-                <h2 id="total-staff">0</h2>
-            </article>
-
-            <article class="staff-summary-card">
-                <span>Active Staff</span>
-                <h2 id="active-staff">0</h2>
-            </article>
-
-            <article class="staff-summary-card">
-                <span>Inactive Staff</span>
-                <h2 id="inactive-staff">0</h2>
-            </article>
-
+        <section class="staff-panel" aria-label="Staff management menu">
+            <div class="staff-panel-header"><div><h2>Staff Management</h2><p>Choose an onboarding task to open its workspace.</p></div></div>
+            <div class="staff-management-actions">
+                <button type="button" data-workspace="hr-id-creation">Create Employee</button>
+                <button type="button" data-workspace="reserved-employee-ids-panel">Reserve Employee</button>
+                <button type="button" data-workspace="document-verification">Document Verification</button>
+            </div>
         </section>
-
         <!-- CREATE EMPLOYEE ID -->
-        <section class="staff-panel" id="hr-id-creation">
+        <section class="staff-panel" id="hr-id-creation" hidden>
 
             <div class="staff-panel-header">
                 <div>
@@ -195,7 +184,7 @@
         <!-- RESERVED EMPLOYEE IDS -->
         <section
             class="staff-panel"
-            id="reserved-employee-ids-panel">
+            id="reserved-employee-ids-panel" hidden>
 
             <div class="staff-panel-header">
                 <div>
@@ -250,7 +239,7 @@
         <!-- DOCUMENT VERIFICATION -->
         <section
             class="staff-panel"
-            id="document-verification">
+            id="document-verification" hidden>
 
             <div class="staff-panel-header">
                 <div>
@@ -346,11 +335,18 @@
 
         </section>
 
+        <script>
+        (() => {
+          const ids=["hr-id-creation","reserved-employee-ids-panel","document-verification"];
+          const buttons=document.querySelectorAll("[data-workspace]");
+          const show=id=>{ids.forEach(x=>{const p=document.getElementById(x);if(p)p.hidden=x!==id;});buttons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.workspace===id)));};
+          buttons.forEach(b=>b.addEventListener("click",()=>show(b.dataset.workspace)));
+          show("");
+        })();
+        </script>
     </main>
 </div>
-
-<script type="module" src="js/nursing_staff.js?v=20261220-expandable-hr-view-1"></script>
-
-    <script type="module" src="js/role-sidebar.js?v=ns-sidebar-20261220"></script>
+<script type="module" src="js/nursing_staff.js?v=20261220-staff-management-2"></script>
+<script type="module" src="js/role-sidebar.js?v=ns-sidebar-20261220"></script>
 </body>
 </html>
