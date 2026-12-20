@@ -589,10 +589,6 @@ async function renderStaff() {
 
     
 
-    const directory = $("nursing-profile-directory");
-    const tableWrapper = $("nursing-profile-table-wrapper");
-    if (directory) directory.hidden = true;
-    if (tableWrapper) tableWrapper.hidden = false;
 
     if (!filtered.length) {
         const row = document.createElement("tr");
