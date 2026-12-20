@@ -1,6 +1,10 @@
 -- NurSync: proposed inpatient-admission schema extension
 -- DRAFT ONLY. This file is NOT a Supabase migration and has NOT been executed.
 -- Apply only after owner approval and after checking existing rows / workflows.
+-- Read-only schema audit: public.nursing_beds and public.nursing_rooms exist,
+-- but nursing_beds currently has 0 rows. One active admission exists and no
+-- duplicate active patient admissions were found. Keep bed_number as legacy
+-- text for now; do not add bed_id until bed-table uniqueness and RLS are designed.
 -- Scope: nursing admission documentation only; excludes billing and full HMS workflows.
 
 ALTER TABLE public.admissions
