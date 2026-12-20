@@ -528,6 +528,7 @@ function configureRoleDashboard(role) {
       ["Duty Roster", "duty_roster.html", "duty_roster"],
       ["Leave & Other Work", "dashboard.html#leave-other-work", "leave-other-work"],
       ["Nursing Handover", "nursing-handover.html", "nursing-handover"],
+      ["User Account Management", "dashboard.html#account-management", "account-management"],
       ["Reports", "dashboard.html#reports", "reports"],
       ["Profile / Settings", "dashboard.html#settings", "settings"]
     ];
