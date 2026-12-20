@@ -1,11 +1,13 @@
 // Shared nursing staff records table renderer.
-import { getStaffDepartmentName, getStaffWardName } from "../data/nursing-staff-data.js?v=20261220-shared-3";
+import { getStaffDepartmentName, getStaffWardName } from "../data/nursing-staff-data.js?v=20261220-staff-perf-1";
 const createElement = (tag, className = "", text) => {
     const element = document.createElement(tag);
     if (className) element.className = className;
     if (text !== undefined) element.textContent = text;
     return element;
 };
+
+const photoObservers = [];
 
 const addCell = (row, text) => {
     const cell = createElement("td", "", text || "—");
@@ -40,6 +42,8 @@ export async function renderNursingStaffRecordsTable({
     role, search = "", filter = "", photoUrl, metrics = {}
 }) {
     if (!tbody) return;
+    photoObservers.forEach(observer => observer.disconnect());
+    photoObservers.length = 0;
     tbody.replaceChildren();
 
     const normalizedSearch = search.toLowerCase();
@@ -81,9 +85,34 @@ export async function renderNursingStaffRecordsTable({
         photo.alt = item.full_name || "Staff photo";
         photo.width = 36;
         photo.height = 36;
-        const url = await photoUrl(item.profile_photo_url);
-        if (url) photo.src = url;
-        else photo.alt = "No photo";
+        photo.loading = "lazy";
+        if (item.profile_photo_url) {
+            const loadPhoto = () => {
+                Promise.resolve(photoUrl(item.profile_photo_url))
+                    .then(url => {
+                        if (url) photo.src = url;
+                        else photo.alt = "No photo";
+                    })
+                    .catch(() => {
+                        photo.alt = "No photo";
+                    });
+            };
+
+            if ("IntersectionObserver" in window) {
+                const observer = new IntersectionObserver(entries => {
+                    if (entries.some(entry => entry.isIntersecting)) {
+                        observer.disconnect();
+                        loadPhoto();
+                    }
+                }, { rootMargin: "160px" });
+                photoObservers.push(observer);
+                observer.observe(photo);
+            } else {
+                loadPhoto();
+            }
+        } else {
+            photo.alt = "No photo";
+        }
         photoCell.appendChild(photo);
         row.appendChild(photoCell);
 
