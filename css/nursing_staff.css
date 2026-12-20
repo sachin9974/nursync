@@ -855,3 +855,26 @@
     .inline-view-item { flex-direction: column; gap: 4px; }
     .inline-view-item strong { text-align: left; }
 }
+
+
+/* Four separate compact sections on the Nursing Staff page */
+.staff-section-toggle {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 9px 16px;
+    border: 1px solid #2456A6;
+    border-radius: 8px;
+    background: #2456A6;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.staff-section-toggle:hover { background: #18385F; border-color: #18385F; }
+.staff-section-toggle:focus-visible { outline: 3px solid #A9D4F5; outline-offset: 2px; }
+.staff-section-content[hidden] { display: none !important; }
+.staff-section-content { margin-top: 18px; }
+.staff-panel-header { align-items: center; }
+@media (max-width: 600px) {
+    .staff-section-toggle { width: 100%; }
+}
