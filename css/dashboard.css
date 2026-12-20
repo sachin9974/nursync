@@ -913,7 +913,48 @@
 }
 .ns-section-heading h2 { margin: 0; color: #18385F; font-size: 19px; }
 .ns-section-heading p { margin: 7px 0 18px; color: #718096; font-size: 13px; line-height: 1.55; }
-.ns-overview-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ns-overview-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+.ns-overview-card {
+  position: relative;
+  min-width: 0;
+  min-height: 142px;
+  padding: 21px 22px 18px;
+  overflow: hidden;
+  border: 1px solid #D8E6F5;
+  border-top: 4px solid #2456A6;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #FFFFFF 0%, #F2F7FF 100%);
+  box-shadow: 0 4px 14px rgba(24, 56, 95, 0.07);
+}
+.ns-overview-card:nth-child(2) { border-top-color: #168B78; background: linear-gradient(145deg, #FFFFFF 0%, #EFFAF7 100%); }
+.ns-overview-card:nth-child(3) { border-top-color: #7C5CC4; background: linear-gradient(145deg, #FFFFFF 0%, #F6F2FF 100%); }
+.ns-overview-card:nth-child(4) { border-top-color: #D18A26; background: linear-gradient(145deg, #FFFFFF 0%, #FFF8ED 100%); }
+.ns-overview-card:nth-child(5) { border-top-color: #D05B68; background: linear-gradient(145deg, #FFFFFF 0%, #FFF3F4 100%); }
+.ns-overview-card span {
+  display: block;
+  color: #52677F;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.ns-overview-card h3 {
+  margin: 15px 0 7px;
+  color: #18385F;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 800;
+}
+.ns-overview-card p {
+  margin: 0;
+  color: #718096;
+  font-size: 12px;
+  line-height: 1.5;
+}
 .ns-operations-grid, .ns-pending-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ns-pending-unavailable { cursor: default; border-style: dashed; background: #F8FBFF; box-shadow: none; }
 .ns-pending-unavailable:hover { transform: none; border-color: #E2EBF5; box-shadow: none; }
@@ -924,4 +965,6 @@
 @media (max-width: 650px) {
   .ns-dashboard-section { margin-top: 18px; padding: 16px; }
   .ns-overview-cards, .ns-operations-grid, .ns-pending-grid { grid-template-columns: 1fr; }
+  .ns-overview-card { min-height: 126px; padding: 18px; }
+  .ns-overview-card h3 { margin-top: 12px; font-size: 27px; }
 }
