@@ -110,7 +110,7 @@ async function protectDashboard() {
       return;
     }
 
-    const profile = await getProfile();
+    const profile = await getProfile(session);
 
     if (!profile || !roleNames[profile.role]) {
       alert("Unauthorized dashboard access.");

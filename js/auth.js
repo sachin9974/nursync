@@ -43,8 +43,10 @@ export async function getSession() {
 }
 
 // GET AND VALIDATE USER PROFILE
-export async function getProfile() {
-  const session = await getSession();
+export async function getProfile(sessionOverride) {
+  const session = sessionOverride === undefined
+    ? await getSession()
+    : sessionOverride;
 
   if (!session) {
     throw new Error("NO_ACTIVE_SESSION");
