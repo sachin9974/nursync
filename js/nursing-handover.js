@@ -350,14 +350,14 @@ function autoFillSBAR() {
     ["Bed", selectedAdmission.bed_number],
     ["Admission status", selectedAdmission.status],
     ["Current reason / diagnosis", vitals.primary_diagnosis_admission_reason]
-  ]).join("\\n");
+  ]).join("\n");
 
   const background = lines([
     ["Relevant comorbidities", vitals.relevant_comorbidities],
     ["Responsible consultant / doctor", vitals.responsible_consultant],
     ["Isolation / infection precautions", vitals.patient_isolation_precautions],
     ["Documented care plan / limitations", vitals.documented_care_plan_limitations]
-  ]).join("\\n");
+  ]).join("\n");
 
   const assessment = lines([
     ["Observation date & time", vitals.vitals_recorded_at],
@@ -377,7 +377,7 @@ function autoFillSBAR() {
     ["Skin / wound assessment", vitals.skin_integrity_pressure_areas || vitals.wound_dressing_assessment],
     ["Other nursing concern", vitals.other_nursing_concern],
     ["Emergency event / response", safety.emergency_event_intervention_and_patient_response]
-  ]).join("\\n");
+  ]).join("\n");
 
   const recommendation = lines([
     ["Pending nursing task", pending.task_action],
@@ -388,7 +388,7 @@ function autoFillSBAR() {
     ["Follow-up due time", safety.due_time_follow_up],
     ["Special nursing instructions", safety.special_nursing_instructions],
     ["Doctor / clinical team plan", vitals.clinical_team_update]
-  ]).join("\\n");
+  ]).join("\n");
 
   const values = { situation, background, assessment, recommendation };
   const section = getSection("SBAR Handover");
