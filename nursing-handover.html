@@ -6,10 +6,45 @@
   <meta name="theme-color" content="#2456A6">
   <title>Nursing Handover | NurSync</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
   <link rel="stylesheet" href="css/nursing-handover.css">
 </head>
 <body>
-  <main class="handover-app">
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h2>NurSync</h2>
+        <span>Nursing Management</span>
+      </div>
+      <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="handover-sidebar-nav">☰ Menu</button>
+      <nav class="sidebar-nav" id="handover-sidebar-nav">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="dashboard.html#staff-onboarding" id="handover-profile-nav" hidden>My Profile</a>
+        <a href="patients.html" id="handover-patients-nav">Patients</a>
+        <a href="nursing_staff.html" id="handover-staff-nav">Nursing Staff</a>
+        <a href="attendance.html">Attendance</a>
+        <a href="dashboard.html#departments" id="handover-departments-nav">Departments</a>
+        <a href="dashboard.html#wards" id="handover-wards-nav">Wards / Units</a>
+        <a href="dashboard.html#roster" id="handover-roster-nav">Duty Roster</a>
+        <a href="nursing-handover.html" class="active" aria-current="page">Nursing Handover</a>
+        <a href="dashboard.html#reports" id="handover-reports-nav">Reports</a>
+        <a href="dashboard.html#settings" id="handover-settings-nav">Settings</a>
+      </nav>
+      <button id="logout-button" class="logout-button" type="button">Sign Out</button>
+    </aside>
+
+    <main class="dashboard-main handover-dashboard-main">
+      <header class="dashboard-header">
+        <div>
+          <h1>Nursing Handover</h1>
+          <p>Patient-wise and ward handover workflow</p>
+        </div>
+        <div class="admin-info">
+          <span id="admin-name">Loading...</span>
+          <small id="admin-role">Verifying access...</small>
+        </div>
+      </header>
+      <div class="handover-app">
     <nav class="handover-tabs" aria-label="Nursing handover navigation">
       <button type="button" class="handover-tab is-active" data-view="overview" aria-current="page">Dashboard</button>
       <button type="button" class="handover-tab" data-view="prepare">Prepare Handover</button>
@@ -308,7 +343,9 @@
       </section>
       <p class="handover-helper-text">Status changes and acknowledgement events will be traceable. A receiving nurse's acknowledgement is recorded separately for every patient and for the common ward handover.</p>
     </section>
-  </main>
+      </div>
+    </main>
+  </div>
   <script type="module" src="js/nursing-handover.js"></script>
 </body>
 </html>
