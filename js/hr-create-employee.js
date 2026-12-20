@@ -41,7 +41,7 @@ employeeIdForm?.addEventListener("submit", async event => {
         return;
     }
 
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         showMessage("Enter a valid email address.", "error");
         return;
     }
