@@ -1,7 +1,7 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js";
-import { fetchNursingStaffRecords } from "./data/nursing-staff-data.js";
+import { fetchNursingStaffRecords } from "./data/nursing-staff-data.js?v=20261220-shared-3";
 
 const $ = id => document.getElementById(id);
 const allowedRoles = ["hospital_admin", "hr_manager"];
