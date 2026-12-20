@@ -1,0 +1,115 @@
+import { supabase } from "./supabase.js";
+import { getSession, getProfile, logout } from "./auth.js";
+import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js";
+import { renderNursingStaffRecordsTable } from "./components/nursing-staff-records-table.js";
+import {
+    fetchDepartments,
+    fetchWards,
+    fetchNursingStaffRecords,
+    getStaffPhotoUrl
+} from "./data/nursing-staff-data.js";
+
+const $ = id => document.getElementById(id);
+const allowedRoles = [
+    "super_admin",
+    "hospital_admin",
+    "hr_manager",
+    "nursing_superintendent",
+    "deputy_superintendent",
+    "nursing_supervisor"
+];
+
+let profile = null;
+let staff = [];
+let departments = [];
+let wards = [];
+let wardAssignments = [];
+
+const showError = message => {
+    const tbody = $("staff-table-body");
+    if (!tbody) return;
+    tbody.replaceChildren();
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 9;
+    cell.textContent = message;
+    row.appendChild(cell);
+    tbody.appendChild(row);
+};
+
+async function renderRecords() {
+    await renderNursingStaffRecordsTable({
+        tbody: $("staff-table-body"),
+        staff,
+        departments,
+        wards,
+        wardAssignments,
+        role: profile?.role,
+        search: $("staff-search")?.value?.trim() || "",
+        filter: $("staff-filter")?.value || "",
+        photoUrl: path => getStaffPhotoUrl(supabase, path)
+    });
+}
+
+async function initialize() {
+    try {
+        const session = await getSession();
+        if (!session) {
+            window.location.replace("login.html");
+            return;
+        }
+
+        profile = await getProfile();
+        if (!profile || profile.is_active === false) {
+            await logout();
+            window.location.replace("login.html");
+            return;
+        }
+
+        if (!allowedRoles.includes(profile.role)) {
+            window.location.replace("dashboard.html");
+            return;
+        }
+
+        if (!profile.hospital_id) {
+            throw new Error("Hospital account is not configured.");
+        }
+
+        setupStaffSidebar(profile);
+        const panel = $("nursing-staff-records-panel");
+        if (panel) {
+            panel.hidden = false;
+            panel.style.display = "";
+        }
+
+        $("admin-name").textContent = profile.full_name || "Admin";
+        $("admin-role").textContent = profile.role.replaceAll("_", " ");
+
+        [departments, wards] = await Promise.all([
+            fetchDepartments(supabase, profile.hospital_id),
+            fetchWards(supabase, profile.hospital_id)
+        ]);
+
+        const records = await fetchNursingStaffRecords(supabase, profile.hospital_id);
+        staff = records.staff;
+        wardAssignments = records.wardAssignments;
+        await renderRecords();
+    } catch (error) {
+        console.error("Nursing staff records initialization error:", error);
+        showError(error.message || "Unable to load nursing staff records.");
+    }
+}
+
+$("staff-search")?.addEventListener("input", renderRecords);
+$("staff-filter")?.addEventListener("change", renderRecords);
+
+$("logout-button")?.addEventListener("click", async () => {
+    try {
+        await logout();
+        window.location.replace("login.html");
+    } catch (error) {
+        console.error("Logout error:", error);
+    }
+});
+
+initialize();
