@@ -20,9 +20,22 @@ const patientTableBody = document.getElementById("patient-table-body");
 const loadingMessage = document.getElementById("patient-loading");
 const emptyMessage = document.getElementById("patient-empty");
 const errorMessage = document.getElementById("patient-error");
+const admissionForm = document.getElementById("admission-form");
+const admissionPatient = document.getElementById("admission-patient");
+const admissionWard = document.getElementById("admission-ward");
+const admissionBed = document.getElementById("admission-bed");
+const admissionDate = document.getElementById("admission-date");
+const saveAdmissionButton = document.getElementById("save-admission-button");
+const admissionFormMessage = document.getElementById("admission-form-message");
+const admissionTableBody = document.getElementById("admission-table-body");
+const admissionLoading = document.getElementById("admission-loading");
+const admissionEmpty = document.getElementById("admission-empty");
+const admissionError = document.getElementById("admission-error");
 
 let currentProfile = null;
 let allPatients = [];
+let allWards = [];
+let activeAdmissions = [];
 
 function todayString() {
   const date = new Date();
@@ -62,6 +75,83 @@ function formatTimestamp(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   return date.toLocaleDateString("en-IN");
+}
+
+
+function showAdmissionMessage(message, type) {
+  admissionFormMessage.textContent = message;
+  admissionFormMessage.className = `form-message ${type}`;
+}
+
+function localDateTimeValue() {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 16);
+}
+
+function populateAdmissionOptions() {
+  const currentPatient = admissionPatient.value;
+  const admittedPatientIds = new Set(activeAdmissions.map(item => item.patient_id));
+  admissionPatient.replaceChildren(new Option("Select patient", ""));
+  allPatients
+    .filter(patient => !admittedPatientIds.has(patient.id))
+    .forEach(patient => admissionPatient.add(new Option(
+      `${patient.full_name} — ${patient.patient_number}`, patient.id
+    )));
+  if ([...admissionPatient.options].some(option => option.value === currentPatient)) {
+    admissionPatient.value = currentPatient;
+  }
+
+  const currentWard = admissionWard.value;
+  admissionWard.replaceChildren(new Option("Select ward", ""));
+  allWards.forEach(ward => admissionWard.add(new Option(ward.ward_name, ward.id)));
+  if ([...admissionWard.options].some(option => option.value === currentWard)) {
+    admissionWard.value = currentWard;
+  }
+}
+
+async function loadAdmissionOptions() {
+  const [{ data: wards, error: wardError }, { data: admissions, error: admissionErrorResult }] = await Promise.all([
+    supabase.from("wards").select("id, ward_name").eq("hospital_id", currentProfile.hospital_id).eq("is_active", true).order("ward_name"),
+    supabase.from("admissions").select("id, patient_id, ward_id, bed_number, admission_date, status, patients(patient_number, full_name), wards(ward_name)").eq("hospital_id", currentProfile.hospital_id).is("discharge_date", null).order("admission_date", { ascending: false })
+  ]);
+  if (wardError) throw wardError;
+  if (admissionErrorResult) throw admissionErrorResult;
+  allWards = wards || [];
+  activeAdmissions = admissions || [];
+  populateAdmissionOptions();
+  renderAdmissions();
+}
+
+function renderAdmissions() {
+  admissionTableBody.replaceChildren();
+  admissionEmpty.hidden = activeAdmissions.length !== 0;
+  activeAdmissions.forEach(item => {
+    const row = document.createElement("tr");
+    const patient = item.patients || {};
+    const ward = item.wards || {};
+    const date = item.admission_date ? new Date(item.admission_date).toLocaleString("en-IN") : "—";
+    [patient.patient_number || "—", patient.full_name || "—", ward.ward_name || "—", item.bed_number || "—", date, item.status || "Admitted"].forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.appendChild(cell);
+    });
+    admissionTableBody.appendChild(row);
+  });
+}
+
+async function loadAdmissions() {
+  admissionLoading.hidden = false;
+  admissionError.hidden = true;
+  try {
+    await loadAdmissionOptions();
+  } catch (error) {
+    console.error("Admission loading error:", error);
+    admissionError.textContent = "Unable to load wards or admissions. Check your hospital setup and access.";
+    admissionError.hidden = false;
+  } finally {
+    admissionLoading.hidden = true;
+  }
 }
 
 function renderPatients(searchTerm = "") {
@@ -121,6 +211,7 @@ async function loadPatients() {
 
     allPatients = data || [];
     renderPatients(patientSearch.value);
+    if (admissionForm) await loadAdmissions();
   } catch (error) {
     console.error("Patient loading error:", error);
     errorMessage.textContent =
@@ -159,6 +250,13 @@ async function protectPatientsPage() {
     currentProfile = profile;
     adminName.textContent = profile.full_name || "User";
     adminRole.textContent = ({ staff_nurse: "Staff Nurse", hospital_admin: "Hospital Administrator", nursing_superintendent: "Nursing Superintendent (Temporary Admission Setup)", super_admin: "Super Administrator" })[profile.role];
+
+    if (profile.role === "staff_nurse" || profile.role === "super_admin") {
+      const admissionSection = document.getElementById("admission-section");
+      const admissionListSection = document.getElementById("admission-list-section");
+      if (admissionSection) admissionSection.hidden = true;
+      if (admissionListSection && profile.role === "super_admin") admissionListSection.hidden = true;
+    }
 
     if (profile.role === "super_admin") {
       const registrationSection = patientForm.closest(".patient-form-section");
@@ -264,6 +362,53 @@ patientForm.addEventListener("submit", async event => {
     saveButton.disabled = false;
     saveButton.textContent = "Register Patient";
   }
+});
+
+admissionDate.value = localDateTimeValue();
+
+admissionForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentProfile || !["hospital_admin", "nursing_superintendent", "deputy_superintendent", "nursing_supervisor"].includes(currentProfile.role)) {
+    showAdmissionMessage("You are not authorized to admit patients.", "error");
+    return;
+  }
+  if (!admissionPatient.value || !admissionWard.value || !admissionDate.value) {
+    showAdmissionMessage("Please select patient, ward and admission date/time.", "error");
+    return;
+  }
+  const selectedDate = new Date(admissionDate.value);
+  if (Number.isNaN(selectedDate.getTime()) || selectedDate > new Date()) {
+    showAdmissionMessage("Admission date/time cannot be in the future.", "error");
+    return;
+  }
+  saveAdmissionButton.disabled = true;
+  saveAdmissionButton.textContent = "Saving Admission...";
+  try {
+    const { error } = await supabase.from("admissions").insert({
+      hospital_id: currentProfile.hospital_id,
+      patient_id: admissionPatient.value,
+      ward_id: admissionWard.value,
+      bed_number: admissionBed.value.trim() || null,
+      admission_date: selectedDate.toISOString(),
+      status: "admitted"
+    });
+    if (error) throw error;
+    admissionForm.reset();
+    admissionDate.value = localDateTimeValue();
+    showAdmissionMessage("Patient admitted successfully.", "success");
+    await loadAdmissionOptions();
+  } catch (error) {
+    console.error("Admission save error:", error);
+    showAdmissionMessage(error.message || "Admission could not be saved. Check ward and admission permissions.", "error");
+  } finally {
+    saveAdmissionButton.disabled = false;
+    saveAdmissionButton.textContent = "Confirm Admission";
+  }
+});
+
+admissionForm?.addEventListener("reset", () => {
+  admissionFormMessage.textContent = "";
+  admissionFormMessage.className = "form-message";
 });
 
 patientSearch.addEventListener("input", () => {
