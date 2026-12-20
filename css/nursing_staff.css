@@ -1295,3 +1295,5 @@ body.hr-staff-management-page .hr-workspace-back {
         margin-bottom: 20px;
     }
 }
+
+body.hr-staff-management-page .hr-management-intro[hidden] { display: none !important; }
