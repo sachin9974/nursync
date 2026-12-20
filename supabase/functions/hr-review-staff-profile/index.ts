@@ -102,7 +102,7 @@ Deno.serve(async (req: Request) => {
 
       const { data: documents, error: documentsError } = await adminClient
         .from("staff_documents")
-        .select("document_type, verification_status, uploaded_at")
+        .select("document_type, file_path, verification_status, uploaded_at")
         .eq("staff_id", staff.id)
         .eq("hospital_id", profile.hospital_id)
         .order("uploaded_at", { ascending: false })
@@ -113,7 +113,7 @@ Deno.serve(async (req: Request) => {
         return respond({ error: "Unable to verify staff documents. Please try again." }, 500);
       }
 
-      const latestByType = new Map<string, { verification_status: string }>();
+      const latestByType = new Map<string, { verification_status: string; file_path: string }>();
       for (const document of documents || []) {
         if (!latestByType.has(document.document_type)) {
           latestByType.set(document.document_type, document);
@@ -143,6 +143,7 @@ Deno.serve(async (req: Request) => {
           approved_by: authData.user.id,
           approved_at: new Date().toISOString(),
           rejection_reason: null,
+          profile_photo_url: latestByType.get("passport_photo")?.file_path || null,
         }
       : {
           onboarding_status: "correction_required",
