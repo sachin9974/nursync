@@ -251,3 +251,13 @@
     width: 100%;
   }
 }
+
+
+.admission-section .section-heading { margin-bottom: 20px; }
+.admission-section[hidden], #admission-list-section[hidden] { display: none !important; }
+.admission-section .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#admission-table-body td { white-space: nowrap; }
+
+@media (max-width: 550px) {
+  .admission-section .form-grid { grid-template-columns: 1fr; }
+}
