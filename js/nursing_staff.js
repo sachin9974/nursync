@@ -238,11 +238,11 @@ async function loadReservations() {
     if (!panel || !tbody) return;
 
     if (!documentRoles.includes(currentProfile?.role)) {
-        panel.style.display = "none";
+        panel.hidden = true;
         return;
     }
 
-    panel.style.display = "";
+    panel.hidden = false;
     tbody.replaceChildren();
 
     const loadingRow = document.createElement("tr");
@@ -824,9 +824,9 @@ async function initializeStaffPage() {
             const documentPanel = $("document-verification");
             const reservationPanel = $("reserved-employee-ids-panel");
 
-            if (idPanel) idPanel.style.display = "none";
-            if (documentPanel) documentPanel.style.display = "none";
-            if (reservationPanel) reservationPanel.style.display = "none";
+            if (idPanel) idPanel.hidden = true;
+            if (documentPanel) documentPanel.hidden = true;
+            if (reservationPanel) reservationPanel.hidden = true;
         }
 
         await Promise.all([
