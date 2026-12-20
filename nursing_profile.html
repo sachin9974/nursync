@@ -120,7 +120,9 @@
 
             </div>
 
-            <div class="staff-table-wrapper">
+            <div class="nursing-profile-directory" id="nursing-profile-directory" hidden aria-live="polite"></div>
+
+            <div class="staff-table-wrapper" id="nursing-profile-table-wrapper">
 
                 <table class="staff-table">
 
@@ -151,6 +153,14 @@
             </div>
 
         </section>
+
+        <div class="nursing-profile-modal" id="nursing-profile-modal" hidden>
+            <div class="nursing-profile-modal-backdrop" data-close-profile></div>
+            <section class="nursing-profile-modal-panel" role="dialog" aria-modal="true" aria-labelledby="nursing-profile-modal-title">
+                <button class="nursing-profile-modal-close" type="button" data-close-profile aria-label="Close profile">×</button>
+                <div id="nursing-profile-modal-content"></div>
+            </section>
+        </div>
 
     </main>
 </div>
