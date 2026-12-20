@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2456A6">
+  <title>My Assigned Patients | NurSync</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/my-assigned-patients.css">
+</head>
+<body class="my-assigned-patients-page">
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><h2>NurSync</h2><span>Nursing Management</span></div>
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="attendance.html">Attendance</a>
+        <a href="duty_roster.html">Duty Roster</a>
+        <a href="my-assigned-patients.html" class="active" aria-current="page">My Assigned Patients</a>
+        <a href="nursing-handover.html">Nursing Handover</a>
+      </nav>
+      <button id="logout-button" class="logout-button" type="button">Sign Out</button>
+    </aside>
+    <main class="dashboard-main map-main">
+      <header class="dashboard-header"><div><h1>My Assigned Patients</h1><p>Patients currently assigned to you by your Ward Incharge.</p></div><div class="admin-info"><span id="staff-name">Loading…</span><small>Staff Nurse</small></div></header>
+      <div id="page-message" class="map-message" role="status">Loading your assigned patients…</div>
+      <section class="map-summary"><article><span>Currently Assigned</span><strong id="assigned-count">—</strong></article></section>
+      <section class="map-panel"><div class="map-panel-heading"><div><h2>Current Patient List</h2><p>Only active patient assignments linked to your staff account appear here.</p></div><button id="refresh-button" type="button">Refresh</button></div><div id="patient-list" class="map-list"><p class="map-empty">Loading…</p></div></section>
+    </main>
+  </div>
+  <script type="module" src="js/my-assigned-patients.js"></script>
+</body>
+</html>
