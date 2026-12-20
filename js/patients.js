@@ -330,6 +330,36 @@ async function protectPatientsPage() {
       if (admissionListSection) admissionListSection.hidden = true;
     }
 
+    if (profile.role === "nursing_superintendent") {
+      const nav = document.getElementById("patients-sidebar-nav");
+      if (nav) {
+        const menuItems = [
+          ["Dashboard", "dashboard.html"],
+          ["Nursing Staff", "nursing_staff.html"],
+          ["Patients", "patients.html"],
+          ["Departments & Wards", "nursing-department.html"],
+          ["Attendance", "attendance.html"],
+          ["Duty Roster", "duty_roster.html"],
+          ["Leave & Other Work", "dashboard.html#leave-other-work"],
+          ["Nursing Handover", "nursing-handover.html"],
+          ["User Account Management", "dashboard.html#account-management"],
+          ["Reports", "dashboard.html#reports"],
+          ["Profile / Settings", "dashboard.html#settings"]
+        ];
+        nav.replaceChildren();
+        menuItems.forEach(([label, href]) => {
+          const link = document.createElement("a");
+          link.textContent = label;
+          link.href = href;
+          if (href === "patients.html") {
+            link.classList.add("active");
+            link.setAttribute("aria-current", "page");
+          }
+          nav.appendChild(link);
+        });
+      }
+    }
+
     if (profile.role === "super_admin") {
       const registrationSection = patientForm.closest(".patient-form-section");
       if (registrationSection) registrationSection.hidden = true;
