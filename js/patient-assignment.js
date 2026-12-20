@@ -135,7 +135,7 @@ async function loadData() {
     if (idsByWard.has(link.ward_id)) idsByWard.get(link.ward_id).add(link.nursing_staff_id);
   });
 
-  const missingIds = [...new Set([...idsByWard.values()].flat())].filter(id => !staffById.has(id));
+  const missingIds = [...new Set([...idsByWard.values()].flatMap(ids => [...ids]))].filter(id => !staffById.has(id));
   if (missingIds.length) {
     currentStage = "Fetching Staff Nurse records linked by ward assignment";
     const { data, error } = await supabase.from("nursing_staff")
