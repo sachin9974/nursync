@@ -2,8 +2,8 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js";
-import { fetchDepartments, fetchWards, fetchNursingStaffRecords, getStaffPhotoUrl as createStaffPhotoUrl } from "./data/nursing-staff-data.js?v=20261220-shared-3";
-import { renderNursingStaffRecordsTable } from "./components/nursing-staff-records-table.js?v=20261220-shared-3";
+import { fetchDepartments, fetchWards, fetchNursingStaffRecords, getStaffPhotoUrl as createStaffPhotoUrl } from "./data/nursing-staff-data.js?v=20261220-staff-perf-1";
+import { renderNursingStaffRecordsTable } from "./components/nursing-staff-records-table.js?v=20261220-staff-perf-1";
 
 const $ = id => document.getElementById(id);
 
@@ -21,6 +21,8 @@ let allStaff = [];
 let allDepartments = [];
 let allWards = [];
 let allWardAssignments = [];
+const staffPhotoUrlCache = new Map();
+const staffPhotoUrlPending = new Map();
 
 const value = id => $(id)?.value?.trim() || "";
 
@@ -52,7 +54,26 @@ async function loadWards() {
 // =====================================
 
 async function getStaffPhotoUrl(path) {
-    return createStaffPhotoUrl(supabase, path);
+    if (!path) return null;
+
+    const cached = staffPhotoUrlCache.get(path);
+    if (cached && cached.expiresAt > Date.now()) return cached.url;
+    if (cached) staffPhotoUrlCache.delete(path);
+
+    if (staffPhotoUrlPending.has(path)) return staffPhotoUrlPending.get(path);
+
+    const request = createStaffPhotoUrl(supabase, path)
+        .then(url => {
+            if (url) staffPhotoUrlCache.set(path, {
+                url,
+                expiresAt: Date.now() + 55 * 60 * 1000
+            });
+            return url;
+        })
+        .finally(() => staffPhotoUrlPending.delete(path));
+
+    staffPhotoUrlPending.set(path, request);
+    return request;
 }
 
 // =====================================
@@ -63,7 +84,6 @@ async function loadStaff() {
     const records = await fetchNursingStaffRecords(supabase, currentProfile.hospital_id);
     allStaff = records.staff;
     allWardAssignments = records.wardAssignments;
-    await renderStaff();
 }
 
 // =====================================
@@ -127,7 +147,7 @@ async function initializeStaffPage() {
             return;
         }
 
-        const profile = await getProfile();
+        const profile = await getProfile(session);
 
         if (!profile || profile.is_active === false) {
             await logout();
@@ -156,9 +176,10 @@ async function initializeStaffPage() {
         if (!["hr_manager", "hospital_admin"].includes(profile.role)) {
             await Promise.all([
                 loadDepartments(),
-                loadWards()
+                loadWards(),
+                loadStaff()
             ]);
-            await loadStaff();
+            await renderStaff();
         }
 
     } catch (error) {
