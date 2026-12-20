@@ -139,6 +139,11 @@ async function protectDashboard() {
     if (staffProfileNav) {
       staffProfileNav.hidden = profile.role !== "staff_nurse";
     }
+    const patientsNav = document.getElementById("patients-nav");
+    if (patientsNav && profile.role === "staff_nurse") {
+      patientsNav.href = "my-assigned-patients.html";
+      patientsNav.textContent = "My Assigned Patients";
+    }
     const staffWardAssignmentNav = document.getElementById("staff-ward-assignment-nav");
     if (staffWardAssignmentNav) staffWardAssignmentNav.hidden = profile.role !== "ward_incharge";
     const patientAssignmentNav = document.getElementById("patient-assignment-nav");
