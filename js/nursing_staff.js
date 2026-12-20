@@ -619,15 +619,21 @@ async function renderStaff() {
         return matchesSearch && matchesStatus;
     });
 
-    $("total-staff").textContent = allStaff.length;
+    const totalStaffMetric = $("total-staff");
+    const activeStaffMetric = $("active-staff");
+    const inactiveStaffMetric = $("inactive-staff");
 
-    $("active-staff").textContent = allStaff.filter(
-        staff => normalizeStatus(staff.employment_status) === "active"
-    ).length;
-
-    $("inactive-staff").textContent = allStaff.filter(
-        staff => normalizeStatus(staff.employment_status) === "inactive"
-    ).length;
+    if (totalStaffMetric) totalStaffMetric.textContent = allStaff.length;
+    if (activeStaffMetric) {
+        activeStaffMetric.textContent = allStaff.filter(
+            staff => normalizeStatus(staff.employment_status) === "active"
+        ).length;
+    }
+    if (inactiveStaffMetric) {
+        inactiveStaffMetric.textContent = allStaff.filter(
+            staff => normalizeStatus(staff.employment_status) === "inactive"
+        ).length;
+    }
 
     if (!filtered.length) {
         const row = document.createElement("tr");
