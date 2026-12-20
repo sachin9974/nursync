@@ -9,6 +9,7 @@ const NS_MENU = [
   ["Duty Roster", "duty_roster.html"],
   ["Leave & Other Work", "dashboard.html#leave-other-work"],
   ["Nursing Handover", "nursing-handover.html"],
+  ["User Account Management", "dashboard.html#account-management"],
   ["Reports", "dashboard.html#reports"],
   ["Profile / Settings", "dashboard.html#settings"]
 ];
