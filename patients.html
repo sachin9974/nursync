@@ -191,6 +191,64 @@
 
             </section>
 
+
+            <!-- Inpatient Admission -->
+            <section class="patient-form-section admission-section" id="admission-section">
+                <div class="section-heading">
+                    <div>
+                        <h2>Inpatient Admission</h2>
+                        <p>Admit a registered patient to a hospital ward.</p>
+                    </div>
+                </div>
+                <form id="admission-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="admission-patient">Registered Patient *</label>
+                            <select id="admission-patient" required>
+                                <option value="">Select patient</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="admission-ward">Ward / Unit *</label>
+                            <select id="admission-ward" required>
+                                <option value="">Select ward</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="admission-bed">Bed Number</label>
+                            <input type="text" id="admission-bed" maxlength="30" placeholder="Enter bed number">
+                        </div>
+                        <div class="form-group">
+                            <label for="admission-date">Admission Date &amp; Time *</label>
+                            <input type="datetime-local" id="admission-date" required>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="reset" class="secondary-button">Clear</button>
+                        <button type="submit" id="save-admission-button" class="primary-button">Confirm Admission</button>
+                    </div>
+                    <p id="admission-form-message" class="form-message" role="status" aria-live="polite"></p>
+                </form>
+            </section>
+
+            <section class="patient-list-section" id="admission-list-section">
+                <div class="patient-list-header">
+                    <div>
+                        <h2>Current Admissions</h2>
+                        <p>Patients currently admitted in hospital wards.</p>
+                    </div>
+                </div>
+                <div id="admission-loading" class="patient-state">Loading admissions...</div>
+                <div id="admission-empty" class="patient-state" hidden>No active admissions found.</div>
+                <div id="admission-error" class="patient-state error-message" hidden>Unable to load admissions.</div>
+                <div class="patient-table-wrapper">
+                    <table class="patient-table">
+                        <thead><tr><th>Patient ID</th><th>Patient Name</th><th>Ward</th><th>Bed</th><th>Admission Date</th><th>Status</th></tr></thead>
+                        <tbody id="admission-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
             <!-- Patient Records -->
             <section class="patient-list-section">
 
