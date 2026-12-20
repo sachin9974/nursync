@@ -125,6 +125,9 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+#message.success { color: #16803c; }
+#message.error { color: #c0392b; }
+
 .footer {
   margin-top: 25px;
   text-align: center;
