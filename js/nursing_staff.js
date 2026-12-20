@@ -1013,7 +1013,9 @@ function setupStaffSidebar(profile) {
     if (String(profile?.role || "").trim().toLowerCase() === "hr_manager") {
         const workspaceMenu = $("hr-workspace-menu");
         const staffRecordsPanel = $("nursing-staff-records-panel");
+        const hrIntro = $("hr-management-intro");
         if (workspaceMenu) workspaceMenu.hidden = false;
+        if (hrIntro) hrIntro.hidden = false;
         if (staffRecordsPanel) staffRecordsPanel.hidden = true;
         ["hr-id-creation", "reserved-employee-ids-panel", "document-verification"].forEach(id => {
             const panel = $(id);
