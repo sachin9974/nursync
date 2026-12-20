@@ -1,5 +1,6 @@
 import { supabase } from "./supabase.js";
-import { getProfile } from "./auth.js";
+import { getSession, getProfile, logout } from "./auth.js";
+import { getStaffDocumentLabel, createStaffDocumentSignedUrl } from "./data/staff-document-data.js";
 
 const $ = id => document.getElementById(id);
 const form = $("staff-profile-form");
@@ -79,7 +80,7 @@ function renderDocuments() {
     const card = document.createElement("article");
     card.className = "uploaded-document-item";
     const name = document.createElement("strong");
-    name.textContent = DOCUMENTS.find(x => x.type === doc.document_type)?.label || formatStatus(doc.document_type);
+    name.textContent = DOCUMENTS.find(x => x.type === doc.document_type)?.label || getStaffDocumentLabel(doc.document_type);
     const file = document.createElement("p");
     file.textContent = doc.file_name || "Uploaded file";
     const status = document.createElement("p");
@@ -89,9 +90,12 @@ function renderDocuments() {
     link.textContent = "View file";
     link.addEventListener("click", async event => {
       event.preventDefault();
-      const { data, error } = await supabase.storage.from("staff-documents").createSignedUrl(doc.file_path, 300);
-      if (error || !data?.signedUrl) return showDocumentMessage("Document open nahi hua. Please try again.", "error");
-      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+      try {
+        const signedUrl = await createStaffDocumentSignedUrl(supabase, doc);
+        window.open(signedUrl, "_blank", "noopener,noreferrer");
+      } catch (error) {
+        showDocumentMessage(error.message || "Document open nahi hua. Please try again.", "error");
+      }
     });
     card.append(name, file, status, link);
     if (doc.review_remarks) {
@@ -200,8 +204,20 @@ function getFormData() {
   };
 }
 async function loadStaffProfile() {
+  if (!(await getSession())) {
+    window.location.replace("login.html");
+    return;
+  }
   currentProfile = await getProfile();
-  if (!currentProfile || currentProfile.role !== "staff_nurse") return;
+  if (!currentProfile || currentProfile.is_active === false) {
+    await logout();
+    window.location.replace("login.html");
+    return;
+  }
+  if (currentProfile.role !== "staff_nurse") {
+    window.location.replace("dashboard.html");
+    return;
+  }
   if (!currentProfile.id || !currentProfile.hospital_id) {
     throw new Error("Your account is missing required hospital information. Please contact your administrator.");
   }
@@ -271,6 +287,11 @@ form.addEventListener("submit", async event => {
     submitButton.textContent = currentStaff?.onboarding_status === "correction_required" ? "Resubmit Corrected Profile for HR Verification" : "Submit Profile for HR Verification";
   }
 });
+$("logout-button")?.addEventListener("click", async () => {
+  await logout();
+  window.location.replace("login.html");
+});
+
 loadStaffProfile().catch(error => {
   console.error("Staff profile loading error:", error);
   form.hidden = true;
