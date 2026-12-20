@@ -17,6 +17,7 @@ document.querySelectorAll(".sidebar-nav a").forEach(link => {
   });
 });
 let profile = null;
+let currentStage = "Page initialization";
 let wards = [];
 let admissions = [];
 let staffByWard = new Map();
@@ -69,9 +70,11 @@ function addCell(row, value) {
 }
 
 async function loadData() {
+  currentStage = "Validating Ward Incharge profile UUIDs";
   message("Loading your assigned wards and active admissions…");
   const hospitalId = asUuid(profile?.hospital_id, "hospital ID");
   const inchargeId = asUuid(profile?.id, "Ward Incharge profile ID");
+  currentStage = "Fetching Ward Incharge ward assignments";
   const { data: wardLinks } = await labeledQuery("Ward assignments", supabase
     .from("nursing_incharge_ward_assignments")
     .select("ward_id, ward:wards!nursing_incharge_ward_assignments_ward_fk(id,ward_name,is_active)")
@@ -93,6 +96,7 @@ async function loadData() {
     return;
   }
 
+  currentStage = "Fetching admissions, Staff Nurses, ward links and assignment history";
   const [admissionResult, staffResult, wardStaffResult, assignmentResult] = await Promise.all([
     labeledQuery("Active admissions", supabase.from("admissions")
       .select("id,ward_id,bed_number,admission_date,status,patient:patients!admissions_patient_hospital_fkey(patient_number,full_name,gender)")
@@ -133,6 +137,7 @@ async function loadData() {
 
   const missingIds = [...new Set([...idsByWard.values()].flat())].filter(id => !staffById.has(id));
   if (missingIds.length) {
+    currentStage = "Fetching Staff Nurse records linked by ward assignment";
     const { data, error } = await supabase.from("nursing_staff")
       .select("id,full_name,employee_id,ward_id,employment_status")
       .eq("hospital_id", hospitalId)
@@ -313,22 +318,25 @@ $("logout-button").addEventListener("click", async () => {
 });
 
 function handleError(error) {
-  console.error("Patient assignment loading error:", error);
-  message(error.message || "Unable to load patient assignment data.", "error");
+  console.error("Patient assignment loading error at stage:", currentStage, error);
+  message(`${currentStage}: ${error.message || "Unable to load patient assignment data."}`, "error");
 }
 
 async function initialize() {
+  currentStage = "Checking login session";
   const session = await getSession();
   if (!session) {
     window.location.replace("login.html");
     return;
   }
+  currentStage = "Loading authenticated user profile";
   profile = await getProfile();
   if (!profile || !profile.hospital_id || profile.role !== "ward_incharge") {
     message("This page is available only to an authorized Ward Incharge.", "error");
     $("admin-role").textContent = "Access restricted";
     return;
   }
+  currentStage = "Preparing Ward Incharge dashboard";
   $("admin-name").textContent = profile.full_name || "Ward Incharge";
   $("admin-role").textContent = "Ward Incharge";
   await loadData();
