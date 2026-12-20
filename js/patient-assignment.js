@@ -44,6 +44,15 @@ function asUuid(value, label) {
   return value;
 }
 
+async function labeledQuery(label, queryPromise) {
+  const result = await queryPromise;
+  if (result.error) {
+    console.error(`Patient Assignment query failed [${label}]:`, result.error);
+    throw new Error(`${label}: ${result.error.message}`);
+  }
+  return result;
+}
+
 function patientOf(admission) {
   return Array.isArray(admission.patient) ? admission.patient[0] : admission.patient;
 }
@@ -63,13 +72,12 @@ async function loadData() {
   message("Loading your assigned wards and active admissions…");
   const hospitalId = asUuid(profile?.hospital_id, "hospital ID");
   const inchargeId = asUuid(profile?.id, "Ward Incharge profile ID");
-  const { data: wardLinks, error: wardError } = await supabase
+  const { data: wardLinks } = await labeledQuery("Ward assignments", supabase
     .from("nursing_incharge_ward_assignments")
     .select("ward_id, ward:wards!nursing_incharge_ward_assignments_ward_fk(id,ward_name,is_active)")
     .eq("hospital_id", hospitalId)
     .eq("nursing_incharge_id", inchargeId)
-    .eq("is_active", true);
-  if (wardError) throw wardError;
+    .eq("is_active", true));
 
   wards = (wardLinks || [])
     .map(item => Array.isArray(item.ward) ? item.ward[0] : item.ward)
@@ -86,35 +94,31 @@ async function loadData() {
   }
 
   const [admissionResult, staffResult, wardStaffResult, assignmentResult] = await Promise.all([
-    supabase.from("admissions")
+    labeledQuery("Active admissions", supabase.from("admissions")
       .select("id,ward_id,bed_number,admission_date,status,patient:patients!admissions_patient_hospital_fkey(patient_number,full_name,gender)")
       .eq("hospital_id", hospitalId)
       .in("ward_id", wardIds)
       .is("discharge_date", null)
-      .order("bed_number"),
-    supabase.from("nursing_staff")
+      .order("bed_number")),
+    labeledQuery("Active Staff Nurses", supabase.from("nursing_staff")
       .select("id,full_name,employee_id,ward_id,employment_status")
       .eq("hospital_id", hospitalId)
       .eq("employment_status", "active")
-      .in("ward_id", wardIds),
-    supabase.from("nursing_staff_ward_assignments")
+      .in("ward_id", wardIds)),
+    labeledQuery("Staff ward assignments", supabase.from("nursing_staff_ward_assignments")
       .select("nursing_staff_id,ward_id")
       .eq("hospital_id", hospitalId)
       .in("ward_id", wardIds)
       .eq("is_active", true)
       .lte("effective_from", new Date().toISOString().slice(0,10))
-      .or(`effective_to.is.null,effective_to.gte.${new Date().toISOString().slice(0,10)}`),
-    supabase.from("nursing_patient_assignments")
+      .or(`effective_to.is.null,effective_to.gte.${new Date().toISOString().slice(0,10)}`)),
+    labeledQuery("Patient assignment history", supabase.from("nursing_patient_assignments")
       .select("id,admission_id,ward_id,nursing_staff_id,status,assigned_at,ended_at,notes,patient_name_snapshot,patient_number_snapshot,bed_number_snapshot,ward_name_snapshot,staff_name_snapshot,employee_id_snapshot")
       .eq("hospital_id", hospitalId)
       .in("ward_id", wardIds)
       .order("assigned_at", { ascending: false })
-      .limit(500)
+      .limit(500))
   ]);
-
-  for (const result of [admissionResult, staffResult, wardStaffResult, assignmentResult]) {
-    if (result.error) throw result.error;
-  }
 
   admissions = admissionResult.data || [];
   staffById.clear();
