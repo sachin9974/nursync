@@ -1,4 +1,5 @@
 // Shared nursing staff records table renderer.
+import { getStaffDepartmentName, getStaffWardName } from "../data/nursing-staff-data.js";
 const createElement = (tag, className = "", text) => {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -90,11 +91,8 @@ export async function renderNursingStaffRecordsTable({
         addCell(row, item.full_name);
         addCell(row, item.qualification);
         addCell(row, item.registration_number);
-        addCell(row, departments.find(dept => dept.id === item.department_id)?.name);
-
-        const assignment = wardAssignments.find(value => value.nursing_staff_id === item.id);
-        const wardId = assignment?.ward_id || item.ward_id;
-        addCell(row, wards.find(ward => ward.id === wardId)?.ward_name || "Not Assigned");
+        addCell(row, getStaffDepartmentName(item, departments));
+        addCell(row, getStaffWardName(item, wards, wardAssignments));
 
         const status = addCell(row, formatStatus(normalizeStatus(item.employment_status)));
         status.classList.add(`status-${normalizeStatus(item.employment_status)}`);
@@ -125,8 +123,8 @@ export async function renderNursingStaffRecordsTable({
                 ["Employee ID", item.permanent_employee_id || item.employee_id || item.temp_employee_id],
                 ["Qualification", item.qualification],
                 ["Registration Number", item.registration_number],
-                ["Department", departments.find(dept => dept.id === item.department_id)?.name],
-                ["Ward", wards.find(ward => ward.id === wardId)?.ward_name || "Not Assigned"],
+                ["Department", getStaffDepartmentName(item, departments)],
+                ["Ward", getStaffWardName(item, wards, wardAssignments)],
                 ["Employment Status", formatStatus(normalizeStatus(item.employment_status))],
                 ["Registered On", formatDate(item.created_at)]
             ].forEach(([label, value]) => {
