@@ -1552,11 +1552,11 @@ async function loadLeaderMonitor() {
   const completedHandovers = todayRecords.filter(item => item.status === "completed").length;
   const patientPending = patientRows.filter(row => {
     const parent = records.find(item => item.id === row.handover_id);
-    return parent?.handover_date === today && !acknowledgements.some(a => a.handover_patient_id === row.id && a.acknowledged_at);
+    return parent?.handover_date === today && ["submitted","partially_acknowledged"].includes(parent.status) && !acknowledgements.some(a => a.handover_patient_id === row.id && a.acknowledged_at);
   }).length;
   const wardPending = wardRows.filter(row => {
     const parent = records.find(item => item.id === row.handover_id);
-    return parent?.handover_date === today && !acknowledgements.some(a => a.handover_id === row.handover_id && a.scope_type === "ward" && a.acknowledged_at);
+    return parent?.handover_date === today && ["submitted","partially_acknowledged"].includes(parent.status) && !acknowledgements.some(a => a.handover_id === row.handover_id && a.scope_type === "ward" && a.acknowledged_at);
   }).length;
   setText("handover-pending-count",pendingHandovers);
   const overview = document.getElementById("handover-view-overview");
@@ -1607,7 +1607,12 @@ async function loadLeaderMonitor() {
         summaryLine.textContent = `${patientName} · ${ack ? "Acknowledged" : "Pending acknowledgement"}`;
         const detailBody = document.createElement("div");
         addText(detailBody,"p","", `Patient handover status: ${patient.status || "Not specified"}`);
-        addText(detailBody,"pre","",JSON.stringify(patient.clinical_data || {},null,2));
+        const clinicalPre = document.createElement("pre");
+        clinicalPre.textContent = JSON.stringify(patient.clinical_data || {},null,2);
+        clinicalPre.style.whiteSpace = "pre-wrap";
+        clinicalPre.style.overflowWrap = "anywhere";
+        clinicalPre.style.maxWidth = "100%";
+        detailBody.appendChild(clinicalPre);
         detail.append(summaryLine,detailBody);
         card.appendChild(detail);
       });
@@ -1620,6 +1625,9 @@ async function loadLeaderMonitor() {
         wardSummary.textContent = "View common ward handover details";
         const wardBody = document.createElement("pre");
         wardBody.textContent = JSON.stringify(wardRow.ward_data || {},null,2);
+        wardBody.style.whiteSpace = "pre-wrap";
+        wardBody.style.overflowWrap = "anywhere";
+        wardBody.style.maxWidth = "100%";
         wardDetail.append(wardSummary,wardBody);
         card.appendChild(wardDetail);
       } else {
