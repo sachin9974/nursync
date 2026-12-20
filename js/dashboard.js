@@ -19,19 +19,8 @@ const requestsList = document.getElementById("supervisor-requests-list");
 const requestsMessage = document.getElementById("requests-message");
 const refreshRequestsButton = document.getElementById("refresh-requests");
 
-// STAFF NURSE ONBOARDING ELEMENTS
+// Staff Nurse profile workspace inside the dashboard shell.
 const staffOnboardingPanel = document.getElementById("staff-onboarding");
-const onboardingLoading = document.getElementById("onboarding-loading");
-const onboardingError = document.getElementById("onboarding-error");
-const onboardingDetails = document.getElementById("onboarding-details");
-const onboardingTempId = document.getElementById("onboarding-temp-id");
-const onboardingPermanentId = document.getElementById("onboarding-permanent-id");
-const onboardingStatus = document.getElementById("onboarding-status");
-const onboardingProfileStatus = document.getElementById("onboarding-profile-status");
-const onboardingDocumentCount = document.getElementById("onboarding-document-count");
-const onboardingDocumentList = document.getElementById("onboarding-document-list");
-const onboardingHrStatus = document.getElementById("onboarding-hr-status");
-const onboardingRejectionReason = document.getElementById("onboarding-rejection-reason");
 
 // MY PROFILE NAVIGATION
 const staffProfileNav = document.getElementById("staff-profile-nav");
@@ -182,7 +171,7 @@ async function protectDashboard() {
       setupStaffNurseModuleNavigation();
     }
 
-    // Staff Nurse profile form is initialized by staff-onboarding.js inside this dashboard.
+    // Staff Nurse profile navigation and summary are managed by this dashboard module.
 
   } catch (error) {
     console.error("Dashboard verification error:", error);
