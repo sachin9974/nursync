@@ -878,3 +878,17 @@
 @media (max-width: 600px) {
     .staff-section-toggle { width: 100%; }
 }
+
+
+/* Keep long employee lists inside their own scroll area */
+#reserved-employee-ids-panel .staff-table-wrapper,
+#nursing-staff-records-panel .staff-table-wrapper {
+    max-height: 420px;
+    overflow: auto;
+}
+#reserved-employee-ids-panel .staff-table thead th,
+#nursing-staff-records-panel .staff-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
