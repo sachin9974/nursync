@@ -1,6 +1,13 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
-import { fetchDepartments, fetchWards, getStaffPhotoUrl } from "./data/nursing-staff-data.js";
+import {
+  fetchDepartments,
+  fetchWards,
+  fetchActiveWardAssignments,
+  getStaffDepartmentName,
+  getStaffWardName,
+  getStaffPhotoUrl
+} from "./data/nursing-staff-data.js?v=20261220-shared-2";
 import { getStaffDocumentLabel, createStaffDocumentSignedUrl } from "./data/staff-document-data.js";
 
 const $ = id => document.getElementById(id);
@@ -120,12 +127,13 @@ async function initialize() {
       $("staff-photo").src = photoUrl;
       $("staff-photo").hidden = false;
     }
-    const [departments, wards] = await Promise.all([
+    const [departments, wards, wardAssignments] = await Promise.all([
       fetchDepartments(supabase, viewer.hospital_id),
-      fetchWards(supabase, viewer.hospital_id)
+      fetchWards(supabase, viewer.hospital_id),
+      fetchActiveWardAssignments(supabase, viewer.hospital_id, staff.id)
     ]);
-    const departmentName = departments.find(item => item.id === staff.department_id)?.name;
-    const wardName = wards.find(item => item.id === staff.ward_id)?.ward_name;
+    const departmentName = getStaffDepartmentName(staff, departments);
+    const wardName = getStaffWardName(staff, wards, wardAssignments);
     [
       ["Full Name", staff.full_name], ["Date of Birth", formatDate(staff.date_of_birth)],
       ["Gender", staff.gender], ["Mobile Number", staff.mobile_number],
