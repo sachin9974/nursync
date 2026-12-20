@@ -544,6 +544,100 @@ async function getStaffPhotoUrl(path) {
     return null;
 }
 
+function getNursingDesignation(staff) {
+    const gender = String(staff.gender || "").trim().toLowerCase();
+    if (gender === "male") return "Staff Brother";
+    if (gender === "female") return "Staff Sister";
+    return staff.designation || "—";
+}
+
+function formatJoiningDate(date) {
+    if (!date) return "—";
+    const parsed = new Date(date + "T00:00:00");
+    if (Number.isNaN(parsed.getTime())) return "—";
+    return parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+async function openNursingStaffProfile(staff) {
+    const modal = $("nursing-profile-modal");
+    const content = $("nursing-profile-modal-content");
+    if (!modal || !content) return;
+    content.replaceChildren();
+
+    const heading = createElement("h2", "nursing-profile-modal-title", staff.full_name || "Nursing Staff Profile");
+    heading.id = "nursing-profile-modal-title";
+    content.appendChild(heading);
+
+    const photoUrl = await getStaffPhotoUrl(staff.profile_photo_url);
+    if (photoUrl) {
+        const photo = createElement("img", "nursing-profile-modal-photo");
+        photo.src = photoUrl;
+        photo.alt = staff.full_name ? `${staff.full_name} profile photo` : "Staff profile photo";
+        content.appendChild(photo);
+    }
+
+    const sections = [
+        ["Professional Details", [
+            ["Employee ID", staff.permanent_employee_id || staff.employee_id || staff.temp_employee_id],
+            ["Designation", getNursingDesignation(staff)],
+            ["Qualification", staff.qualification],
+            ["Registration Number", staff.registration_number],
+            ["Registration Authority", staff.registration_authority],
+            ["Registration Expiry Date", formatJoiningDate(staff.registration_expiry_date)],
+            ["Joining Date", formatJoiningDate(staff.joining_date)],
+            ["Employment Type", staff.employment_type],
+            ["Employment Status", formatStatus(normalizeStatus(staff.employment_status))],
+            ["Experience (Years)", staff.experience_years]
+        ]],
+        ["Personal Details", [
+            ["Gender", staff.gender],
+            ["Date of Birth", formatJoiningDate(staff.date_of_birth)],
+            ["Mobile Number", staff.mobile_number],
+            ["Email", staff.email],
+            ["Address", staff.address],
+            ["Blood Group", staff.blood_group],
+            ["Previously Employed", staff.previously_employed === true ? "Yes" : staff.previously_employed === false ? "No" : "—"]
+        ]],
+        ["Emergency Contact", [
+            ["Contact Name", staff.emergency_contact_name],
+            ["Contact Number", staff.emergency_contact_number],
+            ["Relationship", staff.emergency_contact_relationship]
+        ]]
+    ];
+
+    sections.forEach(([sectionTitle, fields]) => {
+        const section = createElement("section", "nursing-profile-detail-section");
+        section.appendChild(createElement("h3", "", sectionTitle));
+        const grid = createElement("div", "nursing-profile-detail-grid");
+        fields.forEach(([label, raw]) => {
+            const item = createElement("div", "nursing-profile-detail-item");
+            item.append(createElement("span", "", label), createElement("strong", "", raw === null || raw === undefined || raw === "" ? "—" : String(raw)));
+            grid.appendChild(item);
+        });
+        section.appendChild(grid);
+        content.appendChild(section);
+    });
+
+    modal.hidden = false;
+    document.body.classList.add("nursing-profile-modal-open");
+}
+
+document.addEventListener("click", event => {
+    if (!event.target.closest("[data-close-profile]")) return;
+    const modal = $("nursing-profile-modal");
+    if (modal) modal.hidden = true;
+    document.body.classList.remove("nursing-profile-modal-open");
+});
+
+document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    const modal = $("nursing-profile-modal");
+    if (modal && !modal.hidden) {
+        modal.hidden = true;
+        document.body.classList.remove("nursing-profile-modal-open");
+    }
+});
+
 // =====================================
 // LOAD STAFF
 // =====================================
@@ -559,6 +653,22 @@ async function loadStaff() {
             full_name,
             qualification,
             registration_number,
+            gender,
+            designation,
+            joining_date,
+            date_of_birth,
+            mobile_number,
+            email,
+            address,
+            employment_type,
+            blood_group,
+            experience_years,
+            registration_authority,
+            registration_expiry_date,
+            emergency_contact_name,
+            emergency_contact_number,
+            emergency_contact_relationship,
+            previously_employed,
             department_id,
             ward_id,
             employment_status,
@@ -634,6 +744,55 @@ async function renderStaff() {
             staff => normalizeStatus(staff.employment_status) === "inactive"
         ).length;
     }
+
+    if (currentProfile?.role === "nursing_superintendent" || currentProfile?.role === "super_admin") {
+        const directory = $("nursing-profile-directory");
+        const tableWrapper = $("nursing-profile-table-wrapper");
+        if (directory) directory.hidden = false;
+        if (tableWrapper) tableWrapper.hidden = true;
+        if (!directory) return;
+        directory.replaceChildren();
+        if (!filtered.length) {
+            directory.appendChild(createElement("p", "nursing-profile-empty", "No nursing staff profiles found."));
+            return;
+        }
+        for (const staff of filtered) {
+            const card = createElement("button", "nursing-id-card");
+            card.type = "button";
+            card.setAttribute("aria-label", `Open complete profile for ${staff.full_name || "nursing staff"}`);
+            const photoUrl = await getStaffPhotoUrl(staff.profile_photo_url);
+            const photo = createElement("img", "nursing-id-card-photo");
+            photo.alt = staff.full_name ? `${staff.full_name} profile photo` : "Staff profile photo";
+            if (photoUrl) photo.src = photoUrl;
+            else photo.classList.add("is-empty");
+            const identity = createElement("div", "nursing-id-card-identity");
+            identity.append(
+                createElement("strong", "nursing-id-card-name", staff.full_name || "Name not available"),
+                createElement("span", "nursing-id-card-designation", getNursingDesignation(staff)),
+                createElement("span", "nursing-id-card-employee-id", staff.permanent_employee_id || staff.employee_id || staff.temp_employee_id || "ID not assigned")
+            );
+            const details = createElement("div", "nursing-id-card-details");
+            [
+                ["Qualification", staff.qualification],
+                ["Registration Number", staff.registration_number],
+                ["Joining Date", formatJoiningDate(staff.joining_date)],
+                ["Employment Status", formatStatus(normalizeStatus(staff.employment_status))]
+            ].forEach(([label, detail]) => {
+                const item = createElement("div", "nursing-id-card-field");
+                item.append(createElement("span", "", label), createElement("strong", "", detail || "—"));
+                details.appendChild(item);
+            });
+            card.append(photo, identity, details);
+            card.addEventListener("click", () => openNursingStaffProfile(staff));
+            directory.appendChild(card);
+        }
+        return;
+    }
+
+    const directory = $("nursing-profile-directory");
+    const tableWrapper = $("nursing-profile-table-wrapper");
+    if (directory) directory.hidden = true;
+    if (tableWrapper) tableWrapper.hidden = false;
 
     if (!filtered.length) {
         const row = document.createElement("tr");
