@@ -11,7 +11,7 @@
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css">
-    <link rel="stylesheet" href="css/patients.css?v=78f87f0">
+    <link rel="stylesheet" href="css/patients.css?v=admission-details-1">
 </head>
 
 <body>
@@ -209,6 +209,15 @@
                             </select>
                         </div>
                         <div class="form-group">
+                            <label for="admission-type">Admission Type *</label>
+                            <select id="admission-type" required>
+                                <option value="">Select type</option>
+                                <option value="emergency">Emergency</option>
+                                <option value="elective">Elective</option>
+                                <option value="transfer">Transfer</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
                             <label for="admission-ward">Ward / Unit *</label>
                             <select id="admission-ward" required>
                                 <option value="">Select ward</option>
@@ -222,6 +231,53 @@
                             <label for="admission-date">Admission Date &amp; Time *</label>
                             <input type="datetime-local" id="admission-date" required>
                         </div>
+                        <div class="form-group">
+                            <label for="admission-diagnosis">Provisional Diagnosis</label>
+                            <input type="text" id="admission-diagnosis" maxlength="500" placeholder="Enter provisional diagnosis">
+                        </div>
+                        <div class="form-group">
+                            <label for="admission-complaints">Presenting Complaints</label>
+                            <textarea id="admission-complaints" rows="3" maxlength="2000" placeholder="Main complaints and relevant duration"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="admission-referred-by">Referred By</label>
+                            <input type="text" id="admission-referred-by" maxlength="150" placeholder="Doctor / facility / self">
+                        </div>
+                        <div class="form-group">
+                            <label for="admission-treating-doctor">Treating Doctor</label>
+                            <input type="text" id="admission-treating-doctor" maxlength="150" placeholder="Treating doctor's name">
+                        </div>
+                        <div class="form-group">
+                            <label for="admission-attendant-name">Attendant Name</label>
+                            <input type="text" id="admission-attendant-name" maxlength="150" placeholder="Attendant / guardian name">
+                        </div>
+                        <div class="form-group">
+                            <label for="admission-attendant-relationship">Attendant Relationship</label>
+                            <input type="text" id="admission-attendant-relationship" maxlength="80" placeholder="e.g. Spouse, parent, sibling">
+                        </div>
+                        <div class="form-group">
+                            <label for="admission-attendant-mobile">Attendant Mobile</label>
+                            <input type="tel" id="admission-attendant-mobile" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number">
+                        </div>
+                        <div class="form-group">
+                            <label for="admission-payment-category">Payment Category</label>
+                            <select id="admission-payment-category">
+                                <option value="">Select category</option>
+                                <option value="general">General</option>
+                                <option value="private">Private</option>
+                                <option value="insurance">Insurance</option>
+                                <option value="tpa">TPA</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="admission-insurer-group" hidden>
+                            <label for="admission-insurer">Insurer / TPA Name</label>
+                            <input type="text" id="admission-insurer" maxlength="180" placeholder="Enter insurer or TPA name">
+                        </div>
+                    </div>
+                    <div class="admission-consent-group">
+                        <label><input type="checkbox" id="admission-consent"> Patient / authorised representative consent obtained</label>
+                        <label><input type="checkbox" id="admission-attendant-declaration"> Attendant declaration received</label>
                     </div>
                     <div class="form-actions">
                         <button type="reset" class="secondary-button">Clear</button>
@@ -311,7 +367,7 @@
     </div>
 
     <!-- JavaScript -->
-    <script type="module" src="js/patients.js?v=bed-select-1"></script>
+    <script type="module" src="js/patients.js?v=admission-details-1"></script>
 
 </body>
 </html>
