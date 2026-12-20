@@ -9,7 +9,7 @@
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css">
-    <link rel="stylesheet" href="css/nursing_staff.css?v=20261220-staff-management-style-2">
+    <link rel="stylesheet" href="css/nursing_staff.css?v=20261220-hr-all-sections-restore-1">
     <style>
       @media (max-width: 650px) {
         body.nursing-staff-page .sidebar-toggle { display: block !important; visibility: visible !important; opacity: 1 !important; position: relative !important; z-index: 1000 !important; }
@@ -65,16 +65,8 @@
             </div>
         </header>
 
-        <section class="staff-panel" aria-label="Staff management menu">
-            <div class="staff-panel-header"><div><h2>Staff Management</h2><p>Choose an onboarding task to open its workspace.</p></div></div>
-            <div class="staff-management-actions">
-                <button type="button" data-workspace="hr-id-creation">Create Employee</button>
-                <button type="button" data-workspace="reserved-employee-ids-panel">Reserve Employee</button>
-                <button type="button" data-workspace="document-verification">Document Verification</button>
-            </div>
-        </section>
         <!-- CREATE EMPLOYEE ID -->
-        <section class="staff-panel" id="hr-id-creation" hidden>
+        <section class="staff-panel" id="hr-id-creation">
 
             <div class="staff-panel-header">
                 <div>
@@ -184,7 +176,7 @@
         <!-- RESERVED EMPLOYEE IDS -->
         <section
             class="staff-panel"
-            id="reserved-employee-ids-panel" hidden>
+            id="reserved-employee-ids-panel">
 
             <div class="staff-panel-header">
                 <div>
@@ -239,7 +231,7 @@
         <!-- DOCUMENT VERIFICATION -->
         <section
             class="staff-panel"
-            id="document-verification" hidden>
+            id="document-verification">
 
             <div class="staff-panel-header">
                 <div>
@@ -268,18 +260,78 @@
 
         </section>
 
-        <script>
-        (() => {
-          const ids=["hr-id-creation","reserved-employee-ids-panel","document-verification"];
-          const buttons=document.querySelectorAll("[data-workspace]");
-          const show=id=>{ids.forEach(x=>{const p=document.getElementById(x);if(p)p.hidden=x!==id;});buttons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.workspace===id)));};
-          buttons.forEach(b=>b.addEventListener("click",()=>show(b.dataset.workspace)));
-          show("");
-        })();
-        </script>
+/script>
+        <!-- STAFF RECORDS -->
+        <section class="staff-panel" id="nursing-staff-records-panel">
+
+            <div class="staff-panel-header">
+                <div>
+                    <h2>Nursing Staff Records</h2>
+                    <p>
+                        Search and view registered nursing employees.
+                    </p>
+                </div>
+            </div>
+
+            <div class="staff-toolbar">
+
+                <input
+                    type="search"
+                    id="staff-search"
+                    placeholder="Search by name, ID or registration number..."
+                    aria-label="Search nursing staff">
+
+                <select
+                    id="staff-filter"
+                    aria-label="Filter nursing staff">
+
+                    <option value="">All Staff</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="on_leave">On Leave</option>
+                    <option value="left">Left Hospital</option>
+                    <option value="retired">Retired</option>
+
+                </select>
+
+            </div>
+
+            <div class="staff-table-wrapper">
+
+                <table class="staff-table">
+
+                    <thead>
+                        <tr>
+                            <th>Photo</th>
+                            <th>Employee ID</th>
+                            <th>Full Name</th>
+                            <th>Qualification</th>
+                            <th>Registration No.</th>
+                            <th>Department</th>
+                            <th>Ward</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="staff-table-body">
+                        <tr>
+                            <td colspan="9">
+                                Loading nursing staff records...
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
     </main>
 </div>
-<script type="module" src="js/nursing_staff.js?v=20261220-staff-management-2"></script>
+<script type="module" src="js/nursing_staff.js?v=20261220-hr-all-sections-restore-1"></script>
 <script type="module" src="js/role-sidebar.js?v=ns-sidebar-20261220-hr-only"></script>
 </body>
 </html>
