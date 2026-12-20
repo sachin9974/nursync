@@ -18,6 +18,7 @@ let departments = [];
 let wards = [];
 let rooms = [];
 let beds = [];
+let occupiedBedIds = new Set();
 
 // Standard nursing departments seeded once for a hospital with no departments.
 const DEFAULT_DEPARTMENTS = [
@@ -121,11 +122,13 @@ async function loadRecords() {
     supabase.from("departments").select("id,name,description,is_active").eq("hospital_id", profile.hospital_id).order("name"),
     supabase.from("wards").select("id,department_id,ward_name,bed_capacity,description,is_active").eq("hospital_id", profile.hospital_id).order("ward_name"),
     supabase.from("nursing_rooms").select("id,ward_id,name,description,is_active").eq("hospital_id", profile.hospital_id).order("name"),
-    supabase.from("nursing_beds").select("id,room_id,bed_name,bed_type,is_active").eq("hospital_id", profile.hospital_id).order("bed_name")
+    supabase.from("nursing_beds").select("id,room_id,bed_name,bed_type,is_active").eq("hospital_id", profile.hospital_id).order("bed_name"),
+    supabase.from("admissions").select("bed_id").eq("hospital_id", profile.hospital_id).eq("status", "admitted").is("discharge_date", null).not("bed_id", "is", null)
   ]);
   for (const result of results) if (result.error) throw result.error;
   departments = results[0].data || []; wards = results[1].data || [];
   rooms = results[2].data || []; beds = results[3].data || [];
+  occupiedBedIds = new Set((results[4].data || []).map(item => item.bed_id).filter(Boolean));
   renderDepartments(); renderWards(); renderRoomsBeds();
   showMessage("Loaded " + departments.length + " departments · " + wards.length + " wards · " + rooms.length + " rooms · " + beds.length + " beds.", "success");
 }
@@ -143,7 +146,8 @@ function renderRoomsBeds() {
     const room = rooms.find(r => r.id === item.room_id);
     const ward = room ? wards.find(w => w.id === room.ward_id) : null;
     const row = document.createElement("tr");
-    row.innerHTML = '<td>' + escapeText(item.bed_name) + '</td><td>' + escapeText(room ? room.name : "Unlinked") + '</td><td>' + escapeText(ward ? ward.ward_name : "Unlinked") + '</td><td><span class="department-status ' + (item.is_active ? "active" : "inactive") + '">' + (item.is_active ? "Active" : "Inactive") + '</span></td><td><div class="department-row-actions"><button type="button" data-action="edit-bed" data-id="' + item.id + '">Edit</button><button type="button" data-action="toggle-bed" data-id="' + item.id + '">' + (item.is_active ? "Deactivate" : "Activate") + '</button></div></td>';
+    const occupied = occupiedBedIds.has(item.id);
+    row.innerHTML = '<td>' + escapeText(item.bed_name) + '</td><td>' + escapeText(room ? room.name : "Unlinked") + '</td><td>' + escapeText(ward ? ward.ward_name : "Unlinked") + '</td><td><span class="department-status ' + (item.is_active ? "active" : "inactive") + '">' + (item.is_active ? "Active" : "Inactive") + '</span></td><td><span class="department-status ' + (occupied ? "inactive" : "active") + '">' + (occupied ? "Occupied" : "Available") + '</span></td><td><div class="department-row-actions"><button type="button" data-action="edit-bed" data-id="' + item.id + '">Edit</button><button type="button" data-action="toggle-bed" data-id="' + item.id + '" ' + (occupied && item.is_active ? "disabled title=\\"Cannot deactivate a bed with an active admission\\"" : "") + '>' + (item.is_active ? "Deactivate" : "Activate") + '</button></div></td>';
     bedList.appendChild(row);
   });
   const oldWard = roomWard.value, oldRoom = bedRoom.value;
@@ -185,6 +189,10 @@ async function saveBed(event) {
   } catch(error) { console.error(error); showMessage(error.message || "Unable to save bed.","error"); } finally { $("save-bed").disabled = false; }
 }
 async function toggleRoomBed(table, record) {
+  if (table === "nursing_beds" && record.is_active && occupiedBedIds.has(record.id)) {
+    showMessage("This bed has an active admission. Discharge or reassign the patient before deactivating it.", "error");
+    return;
+  }
   const label = table === "nursing_rooms" ? "room" : "bed";
   if (!confirm((record.is_active ? "Deactivate " : "Activate ") + label + "?")) return;
   try { const result = await supabase.from(table).update({is_active:!record.is_active}).eq("id",record.id).eq("hospital_id",profile.hospital_id);
