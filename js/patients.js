@@ -283,7 +283,7 @@ async function loadPatients() {
 
     allPatients = data || [];
     renderPatients(patientSearch.value);
-    if (admissionForm) await loadAdmissions();
+
   } catch (error) {
     console.error("Patient loading error:", error);
     errorMessage.textContent =
@@ -303,7 +303,7 @@ async function protectPatientsPage() {
       return;
     }
 
-    const profile = await getProfile();
+    const profile = await getProfile(session);
 
     if (!profile || !["hospital_admin", "nursing_superintendent", "staff_nurse", "super_admin"].includes(profile.role)) {
       loadingMessage.hidden = true;
@@ -402,7 +402,13 @@ async function protectPatientsPage() {
       });
     }
 
-    await loadPatients();
+    const pageLoads = [loadPatients()];
+    // Admission data is needed only for roles that can see the admission panels.
+    // Load it alongside the patient list instead of waiting for the patient query first.
+    if (admissionForm && ["hospital_admin", "nursing_superintendent"].includes(profile.role)) {
+      pageLoads.push(loadAdmissions());
+    }
+    await Promise.all(pageLoads);
   } catch (error) {
     console.error("Patient page authorization error:", error);
     loadingMessage.hidden = true;
