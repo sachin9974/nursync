@@ -23,6 +23,18 @@ export async function fetchWards(supabase, hospitalId) {
     return data || [];
 }
 
+export async function fetchActiveWardAssignments(supabase, hospitalId, staffId) {
+    const { data, error } = await supabase
+        .from("nursing_staff_ward_assignments")
+        .select("nursing_staff_id, ward_id, effective_from")
+        .eq("hospital_id", hospitalId)
+        .eq("nursing_staff_id", staffId)
+        .eq("is_active", true)
+        .lte("effective_from", new Date().toISOString().slice(0, 10));
+    if (error) throw error;
+    return data || [];
+}
+
 export async function fetchNursingStaffRecords(supabase, hospitalId) {
     const { data, error } = await supabase
         .from("nursing_staff")
