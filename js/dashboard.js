@@ -376,9 +376,8 @@ async function loadSuperAdminHospitalOverview() {
 
     const hospital = hospitalResult.data;
     const name = document.createElement("p");
+    name.className = "super-admin-hospital-name";
     name.textContent = hospital?.hospital_name || "Assigned Hospital";
-    name.style.fontWeight = "700";
-    name.style.color = "#18385F";
     hospitalCard.replaceChildren(name);
     if (hospital?.address) {
       const address = document.createElement("p");
@@ -410,8 +409,8 @@ async function loadSuperAdminHospitalOverview() {
     });
 
     const heading = document.createElement("h3");
+    heading.className = "super-admin-department-heading";
     heading.textContent = "Department-wise Patient Records";
-    heading.style.margin = "22px 0 12px";
     breakdown.appendChild(heading);
 
     const note = document.createElement("p");
