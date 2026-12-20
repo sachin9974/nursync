@@ -90,11 +90,12 @@ async function renderDocuments(staffId) {
 }
 async function initialize() {
   try {
-    if (!(await getSession())) {
+    const session = await getSession();
+    if (!session) {
       window.location.replace("login.html");
       return;
     }
-    viewer = await getProfile();
+    viewer = await getProfile(session);
     if (!viewer || viewer.is_active === false) {
       await logout();
       window.location.replace("login.html");

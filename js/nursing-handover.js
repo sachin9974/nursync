@@ -2001,7 +2001,7 @@ async function loadNurseWardContext() {
     window.location.replace("login.html");
     return;
   }
-  profileContext = await getProfile();
+  profileContext = await getProfile(session);
   configureHandoverNavigation(profileContext);
   if (!profileContext || !profileContext.hospital_id) {
     setText("handover-data-status", "Your authorized hospital profile could not be loaded.");
