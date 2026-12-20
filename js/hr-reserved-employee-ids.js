@@ -343,6 +343,11 @@ async function initializeReservationsPage() {
 
         currentProfile = profile;
         setupStaffSidebar(profile);
+        // The shared HR sidebar hides workspace panels by default.
+        // This standalone page must show its own reservations panel.
+        const reservationsPanel = $("reserved-employee-ids-panel");
+        reservationsPanel?.removeAttribute("hidden");
+        if (reservationsPanel) reservationsPanel.style.display = "";
 
         const adminName = $("admin-name");
         const adminRole = $("admin-role");
