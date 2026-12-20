@@ -23,6 +23,7 @@ const errorMessage = document.getElementById("patient-error");
 const admissionForm = document.getElementById("admission-form");
 const admissionPatient = document.getElementById("admission-patient");
 const admissionWard = document.getElementById("admission-ward");
+const admissionDepartmentDisplay = document.getElementById("admission-department-display");
 const admissionBed = document.getElementById("admission-bed");
 const admissionDate = document.getElementById("admission-date");
 const admissionType = document.getElementById("admission-type");
@@ -131,7 +132,14 @@ function populateAdmissionOptions() {
   if ([...admissionWard.options].some(option => option.value === currentWard)) {
     admissionWard.value = currentWard;
   }
+  updateAdmissionDepartment();
   populateBedOptions();
+}
+
+function updateAdmissionDepartment() {
+  const ward = allWards.find(item => item.id === admissionWard.value);
+  const departmentName = ward?.departments?.name || "Department not assigned";
+  if (admissionDepartmentDisplay) admissionDepartmentDisplay.textContent = ward ? departmentName : "Select a ward to view its department";
 }
 
 function bedOptionValue(bed) {
@@ -167,8 +175,8 @@ function populateBedOptions() {
 
 async function loadAdmissionOptions() {
   const [{ data: wards, error: wardError }, { data: admissions, error: admissionErrorResult }, { data: beds, error: bedError }] = await Promise.all([
-    supabase.from("wards").select("id, ward_name").eq("hospital_id", currentProfile.hospital_id).eq("is_active", true).order("ward_name"),
-    supabase.from("admissions").select("id, admission_number, patient_id, ward_id, bed_id, bed_number, admission_date, status, patients(patient_number, full_name), wards(ward_name)").eq("hospital_id", currentProfile.hospital_id).is("discharge_date", null).order("admission_date", { ascending: false }),
+    supabase.from("wards").select("id, ward_name, department_id, departments(name)").eq("hospital_id", currentProfile.hospital_id).eq("is_active", true).order("ward_name"),
+    supabase.from("admissions").select("id, admission_number, patient_id, ward_id, bed_id, bed_number, admission_date, status, patients(patient_number, full_name), wards(ward_name, department_id, departments(name))").eq("hospital_id", currentProfile.hospital_id).is("discharge_date", null).order("admission_date", { ascending: false }),
     supabase.from("nursing_beds").select("id, bed_name, bed_type, nursing_rooms!inner(id, name, ward_id, is_active)").eq("hospital_id", currentProfile.hospital_id).eq("is_active", true).eq("nursing_rooms.is_active", true)
   ]);
   if (wardError) throw wardError;
@@ -193,8 +201,9 @@ function renderAdmissions() {
     const row = document.createElement("tr");
     const patient = item.patients || {};
     const ward = item.wards || {};
+    const department = ward.departments?.name || "—";
     const date = item.admission_date ? new Date(item.admission_date).toLocaleString("en-IN") : "—";
-    [item.admission_number || "Legacy admission", patient.patient_number || "—", patient.full_name || "—", ward.ward_name || "—", item.bed_number || "—", date, item.status || "Admitted"].forEach(value => {
+    [item.admission_number || "Legacy admission", patient.patient_number || "—", patient.full_name || "—", department, ward.ward_name || "—", item.bed_number || "—", date, item.status || "Admitted"].forEach(value => {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.appendChild(cell);
@@ -428,7 +437,7 @@ patientForm.addEventListener("submit", async event => {
 });
 
 admissionDate.value = localDateTimeValue();
-admissionWard?.addEventListener("change", populateBedOptions);
+admissionWard?.addEventListener("change", () => { updateAdmissionDepartment(); populateBedOptions(); });
 admissionPaymentCategory?.addEventListener("change", () => {
   const needsInsurer = ["insurance", "tpa"].includes(admissionPaymentCategory.value);
   admissionInsurerGroup.hidden = !needsInsurer;
@@ -442,8 +451,9 @@ admissionForm?.addEventListener("submit", async event => {
     showAdmissionMessage("You are not authorized to admit patients.", "error");
     return;
   }
-  if (!admissionPatient.value || !admissionWard.value || !admissionDate.value) {
-    showAdmissionMessage("Please select patient, ward and admission date/time.", "error");
+  const selectedWard = allWards.find(ward => ward.id === admissionWard.value);
+  if (!admissionPatient.value || !admissionWard.value || !selectedWard?.department_id || !admissionDate.value) {
+    showAdmissionMessage("Please select a patient, a ward linked to a department, and admission date/time.", "error");
     return;
   }
   const selectedDate = new Date(admissionDate.value);
