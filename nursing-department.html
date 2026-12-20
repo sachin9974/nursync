@@ -34,16 +34,8 @@
 
     <section class="department-grid">
       <article class="department-panel">
-        <div class="department-panel-heading"><div><h2>Department</h2><p>Add and maintain hospital departments.</p></div></div>
-        <form id="department-form" class="department-form">
-          <input type="hidden" id="department-id">
-          <label for="department-name">Department Name *</label>
-          <input id="department-name" type="text" maxlength="120" placeholder="e.g. Medical / Surgical / Critical Care" required>
-          <label for="department-description">Description</label>
-          <textarea id="department-description" rows="2" maxlength="500" placeholder="Optional details"></textarea>
-          <div class="department-actions"><button class="primary-button" id="save-department" type="submit">Add Department</button><button class="secondary-button" id="cancel-department" type="button" hidden>Cancel Edit</button></div>
-        </form>
-        <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Department</th><th>Status</th><th>Action</th></tr></thead><tbody id="department-list"><tr><td colspan="3">Loading departments...</td></tr></tbody></table></div>
+        <div class="department-panel-heading"><div><h2>Departments</h2><p>Only departments with currently admitted patients are shown.</p></div></div>
+        <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Department</th><th>Currently Admitted Patients</th></tr></thead><tbody id="department-list"><tr><td colspan="2">Loading admission departments...</td></tr></tbody></table></div>
       </article>
 
       <article class="department-panel" id="wards">
