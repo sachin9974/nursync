@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#2456A6">
-  <title>Departments & Wards | NurSync</title>
+  <title>Floor & Department Structure | NurSync</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/dashboard.css">
   <link rel="stylesheet" href="css/nursing-department.css">
@@ -15,105 +15,74 @@
     <div class="sidebar-brand"><h2>NurSync</h2><span>Nursing Management</span></div>
     <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="department-sidebar-nav">☰ Menu</button>
     <nav class="sidebar-nav" id="department-sidebar-nav" aria-label="Main navigation">
-      <a href="dashboard.html">Dashboard</a>
-      <a href="attendance.html">Attendance</a>
-      <a href="duty_roster.html">Duty Roster</a>
-      <a href="patients.html">Patients</a>
-      <a href="nursing_staff.html">Nursing Staff</a>
+      <a href="dashboard.html">Dashboard</a><a href="attendance.html">Attendance</a><a href="duty_roster.html">Duty Roster</a>
+      <a href="patients.html">Patients</a><a href="nursing_staff.html">Nursing Staff</a>
       <a href="nursing-department.html" class="active">Departments & Wards</a>
     </nav>
     <button id="logout-button" class="logout-button" type="button">Sign Out</button>
   </aside>
   <main class="dashboard-main department-main">
     <header class="dashboard-header">
-      <div><h1>Departments & Wards</h1><p>Manage hospital nursing departments and their wards / units.</p></div>
+      <div><h1>Floor & Department Structure</h1><p>Manage the hospital's floor-wise nursing structure.</p></div>
       <div class="admin-info"><span id="admin-name">Loading...</span><small id="admin-role">Verifying access...</small></div>
     </header>
-
     <div id="page-message" class="department-message" role="status" aria-live="polite">Connecting...</div>
-
     <section class="department-grid">
       <article class="department-panel">
-        <div class="department-panel-heading"><div><h2>Departments</h2><p>Only departments with currently admitted patients are shown.</p></div></div>
-        <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Department</th><th>Currently Admitted Patients</th></tr></thead><tbody id="department-list"><tr><td colspan="2">Loading admission departments...</td></tr></tbody></table></div>
+        <div class="department-panel-heading"><div><h2>1. Floors</h2><p>Create hospital floors. Buildings are not used.</p></div></div>
+        <form id="floor-form" class="department-form">
+          <input type="hidden" id="floor-id"><label for="floor-name">Floor Name *</label>
+          <input id="floor-name" maxlength="100" placeholder="e.g. Ground Floor" required>
+          <label for="floor-description">Description</label><textarea id="floor-description" rows="2" maxlength="500"></textarea>
+          <div class="department-actions"><button class="primary-button" id="save-floor" type="submit">Add Floor</button><button class="secondary-button" id="cancel-floor" type="button" hidden>Cancel Edit</button></div>
+        </form>
+        <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Floor</th><th>Description</th><th>Status</th><th>Action</th></tr></thead><tbody id="floor-list"><tr><td colspan="4">Loading floors...</td></tr></tbody></table></div>
       </article>
-
-      <article class="department-panel" id="wards">
-        <div class="department-panel-heading"><div><h2>Ward / Unit</h2><p>Add wards under an existing department.</p></div></div>
+      <article class="department-panel">
+        <div class="department-panel-heading"><div><h2>2. Departments</h2><p>Add a department under its floor. Same department name can exist on different floors.</p></div></div>
+        <form id="department-form" class="department-form">
+          <input type="hidden" id="department-id"><label for="department-floor">Floor *</label>
+          <select id="department-floor" required><option value="">Select floor</option></select>
+          <label for="department-name">Department Name *</label><input id="department-name" maxlength="120" placeholder="e.g. Medical Department" required>
+          <label for="department-description">Description</label><textarea id="department-description" rows="2" maxlength="500"></textarea>
+          <div class="department-actions"><button class="primary-button" id="save-department" type="submit">Add Department</button><button class="secondary-button" id="cancel-department" type="button" hidden>Cancel Edit</button></div>
+        </form>
+        <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Department</th><th>Floor</th><th>Description</th><th>Status</th><th>Action</th></tr></thead><tbody id="department-list"><tr><td colspan="5">Loading departments...</td></tr></tbody></table></div>
+      </article>
+      <article class="department-panel">
+        <div class="department-panel-heading"><div><h2>3. Rooms</h2><p>Create rooms under a department. Floor is linked automatically.</p></div></div>
+        <form id="room-form" class="department-form">
+          <input type="hidden" id="room-id"><label for="room-department">Department *</label><select id="room-department" required><option value="">Select department</option></select>
+          <label for="room-name">Room Name / Number *</label><input id="room-name" maxlength="100" placeholder="e.g. Room 101" required>
+          <label for="room-description">Description</label><textarea id="room-description" rows="2" maxlength="500"></textarea>
+          <div class="department-actions"><button class="primary-button" id="save-room" type="submit">Add Room</button><button class="secondary-button" id="cancel-room" type="button" hidden>Cancel Edit</button></div>
+        </form>
+        <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Room</th><th>Department</th><th>Description</th><th>Status</th><th>Action</th></tr></thead><tbody id="room-list"><tr><td colspan="5">Loading rooms...</td></tr></tbody></table></div>
+      </article>
+      <article class="department-panel">
+        <div class="department-panel-heading"><div><h2>4. Wards / Units</h2><p>Create a ward under a room.</p></div></div>
         <form id="ward-form" class="department-form">
-          <input type="hidden" id="ward-id">
-          <label for="ward-department">Department *</label>
-          <select id="ward-department" required><option value="">Add a department first</option></select>
-          <label for="ward-name">Ward / Unit Name *</label>
-          <input id="ward-name" type="text" maxlength="120" placeholder="e.g. Medical Ward A / ICU" required>
-          <label for="ward-capacity">Bed Capacity</label>
-          <input id="ward-capacity" type="number" min="0" max="10000" value="0">
-          <label for="ward-description">Description</label>
-          <textarea id="ward-description" rows="2" maxlength="500" placeholder="Optional details"></textarea>
+          <input type="hidden" id="ward-id"><label for="ward-room">Room *</label><select id="ward-room" required><option value="">Select room</option></select>
+          <label for="ward-name">Ward / Unit Name *</label><input id="ward-name" maxlength="120" placeholder="e.g. ICU" required>
+          <label for="ward-capacity">Bed Capacity</label><input id="ward-capacity" type="number" min="0" max="10000" value="0">
+          <label for="ward-description">Description</label><textarea id="ward-description" rows="2" maxlength="500"></textarea>
           <div class="department-actions"><button class="primary-button" id="save-ward" type="submit">Add Ward / Unit</button><button class="secondary-button" id="cancel-ward" type="button" hidden>Cancel Edit</button></div>
         </form>
-        <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Ward / Unit</th><th>Department</th><th>Status</th><th>Action</th></tr></thead><tbody id="ward-list"><tr><td colspan="4">Loading wards...</td></tr></tbody></table></div>
+        <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Ward / Unit</th><th>Room</th><th>Bed Capacity</th><th>Status</th><th>Action</th></tr></thead><tbody id="ward-list"><tr><td colspan="5">Loading wards...</td></tr></tbody></table></div>
       </article>
-      <article class="department-panel" id="rooms"><div class="department-panel-heading"><div><h2>Room Management</h2><p>Create rooms under an active ward / unit.</p></div></div><form id="room-form" class="department-form"><input type="hidden" id="room-id"><label for="room-ward">Ward / Unit *</label><select id="room-ward" required><option value="">Select ward / unit</option></select><label for="room-name">Room Name / Number *</label><input id="room-name" maxlength="100" placeholder="e.g. Room 101" required><label for="room-description">Description</label><textarea id="room-description" rows="2" maxlength="500"></textarea><div class="department-actions"><button class="primary-button" id="save-room" type="submit">Add Room</button><button class="secondary-button" id="cancel-room" type="button" hidden>Cancel Edit</button></div></form><div class="department-table-wrap"><table class="department-table"><thead><tr><th>Room</th><th>Ward / Unit</th><th>Status</th><th>Action</th></tr></thead><tbody id="room-list"><tr><td colspan="4">Loading rooms...</td></tr></tbody></table></div></article><article class="department-panel" id="beds"><div class="department-panel-heading"><div><h2>Bed Management</h2><p>Add individual beds inside each room.</p></div></div><form id="bed-form" class="department-form"><input type="hidden" id="bed-id"><label for="bed-room">Room *</label><select id="bed-room" required><option value="">Select room</option></select><label for="bed-name">Bed Number / Name *</label><input id="bed-name" maxlength="80" placeholder="e.g. Bed 01" required><label for="bed-type">Bed Type</label><select id="bed-type"><option value="">Not specified</option><option value="general">General</option><option value="private">Private</option><option value="icu">ICU</option><option value="semi_private">Semi-private</option><option value="isolation">Isolation</option><option value="other">Other</option></select><div class="department-actions"><button class="primary-button" id="save-bed" type="submit">Add Bed</button><button class="secondary-button" id="cancel-bed" type="button" hidden>Cancel Edit</button></div></form><div class="department-table-wrap"><table class="department-table"><thead><tr><th>Bed</th><th>Room</th><th>Ward / Unit</th><th>Status</th><th>Occupancy</th><th>Action</th></tr></thead><tbody id="bed-list"><tr><td colspan="6">Loading beds...</td></tr></tbody></table></div></article>
+      <article class="department-panel">
+        <div class="department-panel-heading"><div><h2>5. Beds</h2><p>Add individual beds inside a ward.</p></div></div>
+        <form id="bed-form" class="department-form">
+          <input type="hidden" id="bed-id"><label for="bed-ward">Ward / Unit *</label><select id="bed-ward" required><option value="">Select ward</option></select>
+          <label for="bed-name">Bed Number / Name *</label><input id="bed-name" maxlength="80" placeholder="e.g. Bed 01" required>
+          <label for="bed-type">Bed Type</label><select id="bed-type"><option value="">Not specified</option><option value="general">General</option><option value="private">Private</option><option value="icu">ICU</option><option value="semi_private">Semi-private</option><option value="isolation">Isolation</option><option value="other">Other</option></select>
+          <div class="department-actions"><button class="primary-button" id="save-bed" type="submit">Add Bed</button><button class="secondary-button" id="cancel-bed" type="button" hidden>Cancel Edit</button></div>
+        </form>
+        <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Bed</th><th>Ward / Unit</th><th>Bed Type</th><th>Occupancy</th><th>Status</th><th>Action</th></tr></thead><tbody id="bed-list"><tr><td colspan="6">Loading beds...</td></tr></tbody></table></div>
+      </article>
     </section>
   </main>
 </div>
-<script>
-(() => {
-  const sidebar = document.querySelector(".sidebar");
-  const menuButton = document.querySelector(".sidebar-toggle");
-  menuButton?.addEventListener("click", () => {
-    const open = sidebar.classList.toggle("mobile-open");
-    menuButton.setAttribute("aria-expanded", String(open));
-    menuButton.textContent = open ? "✕ Close Menu" : "☰ Menu";
-  });
-
-  const logoutButton = document.getElementById("logout-button");
-  logoutButton?.addEventListener("click", async (event) => {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    logoutButton.disabled = true;
-    logoutButton.textContent = "Signing out...";
-    const storageKey = "sb-vqjvgdexhoikocbpqxpq-auth-token";
-    try {
-      const raw = localStorage.getItem(storageKey);
-      const session = raw ? JSON.parse(raw) : null;
-      const accessToken = session?.access_token;
-      if (accessToken) {
-        await fetch("https://vqjvgdexhoikocbpqxpq.supabase.co/auth/v1/logout", {
-          method: "POST",
-          headers: {
-            "apikey": "sb_publishable_kul7TykTWH0JtgYZx4WKuQ_A2mlbH-Z",
-            "Authorization": "Bearer " + accessToken
-          }
-        });
-      }
-    } catch (error) {
-      console.error("Remote sign out failed; clearing this browser session.", error);
-    } finally {
-      localStorage.removeItem(storageKey);
-      window.location.replace("login.html");
-    }
-  });
-})();
-</script>
-<script>
-(() => {
-  const moduleScript = document.querySelector('script[type="module"][src="js/nursing-department.js"]');
-  moduleScript?.addEventListener("error", (event) => {
-    console.error("Nursing Department module failed to load:", event);
-    const message = document.getElementById("page-message");
-    if (message) {
-      message.textContent = "JavaScript module load failed. Check internet/CDN connection and reload. Details are available in browser console.";
-      message.className = "department-message error";
-    }
-    const name = document.getElementById("admin-name");
-    const role = document.getElementById("admin-role");
-    if (name) name.textContent = "Module error";
-    if (role) role.textContent = "JavaScript did not start";
-  });
-})();
-</script>
 <script type="module" src="js/nursing-department.js"></script>
 </body>
 </html>
