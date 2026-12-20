@@ -47,8 +47,12 @@ function renderAll(){
  tableRows("room-list",rooms,["name",x=>nameOf(departments,x.department_id),"description",x=>status(x)],"room");
  tableRows("ward-list",wards,["ward_name",x=>nameOf(rooms,x.room_id),"bed_capacity",x=>status(x)],"ward");
  tableRows("bed-list",beds,["bed_name",x=>nameOf(wards,x.ward_id),"bed_type",x=>occupiedBedIds.has(x.id)?"Occupied":"Available",x=>status(x)],"bed");
- const deptToggle=$("toggle-departments-list");
- deptToggle.textContent=(deptToggle.parentElement.open?"Hide Departments (":"View Departments (")+departments.length+")";
+ const listCounts={floor:floors.length,departments:departments.length,room:rooms.length,ward:wards.length,bed:beds.length};
+ Object.entries(listCounts).forEach(([key,count])=>{
+  const summary=$(key==="departments"?"toggle-departments-list":"toggle-"+key+"-list");
+  const label={floor:"Floors",departments:"Departments",room:"Rooms",ward:"Wards / Units",bed:"Beds"}[key];
+  summary.textContent=(summary.parentElement.open?"Hide ":"View ")+label+" ("+count+")";
+ });
  options($("department-floor"),"Select floor",floors,x=>x.name);
  options($("room-department"),"Select department",departments,x=>x.name);
  options($("ward-room"),"Select room",rooms,x=>x.name);
@@ -146,8 +150,17 @@ async function toggleEntity(entity,id){
   else toggleEntity(entity,b.dataset.id);
  });
 });
-$("toggle-departments-list").parentElement.addEventListener("toggle",e=>{
- $("toggle-departments-list").textContent=(e.currentTarget.open?"Hide Departments (":"View Departments (")+departments.length+")";
+[
+ ["floor","Floors",()=>floors.length],
+ ["departments","Departments",()=>departments.length],
+ ["room","Rooms",()=>rooms.length],
+ ["ward","Wards / Units",()=>wards.length],
+ ["bed","Beds",()=>beds.length]
+].forEach(([key,label,count])=>{
+ const summary=$(key==="departments"?"toggle-departments-list":"toggle-"+key+"-list");
+ summary.parentElement.addEventListener("toggle",e=>{
+  summary.textContent=(e.currentTarget.open?"Hide ":"View ")+label+" ("+count()+")";
+ });
 });
 $("logout-button").addEventListener("click",async()=>{try{await logout();window.location.replace("login.html");}catch(e){msg(e.message||"Sign out failed.","error");}});
 document.querySelector(".sidebar-toggle")?.addEventListener("click",()=>{const open=document.querySelector(".sidebar").classList.toggle("mobile-open");const b=document.querySelector(".sidebar-toggle");b.setAttribute("aria-expanded",String(open));b.textContent=open?"✕ Close Menu":"☰ Menu";});
