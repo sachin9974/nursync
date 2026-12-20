@@ -29,3 +29,23 @@ body.view-only .department-row-actions{display:none}
 .department-list-details summary{display:inline-flex;align-items:center;min-height:40px;padding:9px 16px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--deep-navy);font-size:13px;font-weight:700;cursor:pointer;list-style:none}
 .department-list-details summary::-webkit-details-marker{display:none}
 .department-list-details[open] summary{margin-bottom:14px}
+
+
+/* Keep long Floors, Departments, Rooms, Wards and Beds lists inside compact scroll areas. */
+.department-list-details[open] .department-table-wrap {
+  max-height: 320px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.department-list-details .department-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f3f8fe;
+}
+@media (max-width: 650px) {
+  .department-list-details[open] .department-table-wrap {
+    max-height: 280px;
+  }
+}
