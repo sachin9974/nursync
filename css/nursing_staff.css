@@ -816,3 +816,42 @@
     .document-staff-row { align-items:flex-start; flex-direction:column; }
     .document-staff-open { width:100%; }
 }
+
+
+/* Department/Ward-style expandable View rows for HR lists */
+.inline-view-row[hidden] { display: none !important; }
+.inline-view-row > td {
+    padding: 14px 16px !important;
+    background: #f5f9ff;
+    border-bottom: 1px solid #dce8f5;
+}
+.inline-view-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 18px;
+}
+.inline-view-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 10px 12px;
+    border: 1px solid #e2ebf6;
+    border-radius: 8px;
+    background: #ffffff;
+}
+.inline-view-item span {
+    color: #64748b;
+    font-size: 12px;
+}
+.inline-view-item strong {
+    color: #18385f;
+    font-size: 12px;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+    .inline-view-grid { grid-template-columns: 1fr; }
+    .inline-view-item { flex-direction: column; gap: 4px; }
+    .inline-view-item strong { text-align: left; }
+}
