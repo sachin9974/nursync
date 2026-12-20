@@ -1473,13 +1473,7 @@ function setupAlertCreation() {
   submit.textContent = "Create Alert";
   form.append(title, description, severity, dueAt, submit);
   [title, description, severity, dueAt].forEach(control => {
-    control.style.display = "block";
-    control.style.width = "100%";
-    control.style.marginTop = "8px";
-    control.style.padding = "10px";
-    control.style.border = "1px solid #DCE9F7";
-    control.style.borderRadius = "7px";
-    control.style.font = "inherit";
+    control.classList.add("handover-alert-form-control");
   });
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -1643,7 +1637,6 @@ function setupLeaderAlertView() {
   tabs.forEach(tab => {
     const visible = allowedViews.has(tab.dataset.view);
     tab.hidden = !visible;
-    tab.style.display = visible ? "" : "none";
   });
   panels.forEach(panel => {
     const visible = allowedViews.has(panel.dataset.panel);
@@ -1762,10 +1755,8 @@ async function loadLeaderMonitor() {
         const detailBody = document.createElement("div");
         addText(detailBody,"p","", `Patient handover status: ${patient.status || "Not specified"}`);
         const clinicalPre = document.createElement("pre");
+        clinicalPre.className = "handover-preformatted";
         clinicalPre.textContent = JSON.stringify(patient.clinical_data || {},null,2);
-        clinicalPre.style.whiteSpace = "pre-wrap";
-        clinicalPre.style.overflowWrap = "anywhere";
-        clinicalPre.style.maxWidth = "100%";
         detailBody.appendChild(clinicalPre);
         detail.append(summaryLine,detailBody);
         card.appendChild(detail);
@@ -1778,10 +1769,8 @@ async function loadLeaderMonitor() {
         const wardSummary = document.createElement("summary");
         wardSummary.textContent = "View common ward handover details";
         const wardBody = document.createElement("pre");
+        wardBody.className = "handover-preformatted";
         wardBody.textContent = JSON.stringify(wardRow.ward_data || {},null,2);
-        wardBody.style.whiteSpace = "pre-wrap";
-        wardBody.style.overflowWrap = "anywhere";
-        wardBody.style.maxWidth = "100%";
         wardDetail.append(wardSummary,wardBody);
         card.appendChild(wardDetail);
       } else {
