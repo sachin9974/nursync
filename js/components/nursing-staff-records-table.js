@@ -107,6 +107,13 @@ export async function renderNursingStaffRecordsTable({
             viewButton.setAttribute("aria-expanded", "false");
             actionCell.appendChild(viewButton);
 
+            const profileButton = createElement("button", "record-view-button", "Full Profile");
+            profileButton.type = "button";
+            profileButton.addEventListener("click", () => {
+                window.location.href = "hr-staff-profile.html?staff_id=" + encodeURIComponent(item.id);
+            });
+            actionCell.appendChild(profileButton);
+
             detailRow = document.createElement("tr");
             detailRow.className = "inline-view-row";
             detailRow.hidden = true;
