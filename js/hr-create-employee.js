@@ -19,6 +19,16 @@ function showMessage(message, type = "info") {
     box.className = `staff-message ${type}`;
 }
 
+$("logout-button")?.addEventListener("click", async () => {
+    try {
+        await logout();
+        window.location.replace("login.html");
+    } catch (error) {
+        console.error("Logout error:", error);
+        showMessage("Unable to sign out. Please try again.", "error");
+    }
+});
+
 employeeIdForm?.addEventListener("submit", async event => {
     event.preventDefault();
 
