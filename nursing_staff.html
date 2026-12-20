@@ -9,7 +9,7 @@
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css">
-    <link rel="stylesheet" href="css/nursing_staff.css?v=20261220-hr-workspace-cards-1">
+    <link rel="stylesheet" href="css/nursing_staff.css?v=20261220-hr-redesign-1">
     <style>
       @media (max-width: 650px) {
         body.nursing-staff-page .sidebar-toggle { display: block !important; visibility: visible !important; opacity: 1 !important; position: relative !important; z-index: 1000 !important; }
@@ -18,7 +18,7 @@
       }
     </style>
 </head>
-<body class="nursing-staff-page">
+<body class="nursing-staff-page hr-staff-management-page">
 
 <div class="dashboard-layout">
 
@@ -53,10 +53,11 @@
 
     <main class="dashboard-main">
 
-        <header class="dashboard-header">
+        <header class="dashboard-header hr-page-header">
             <div>
+                <span class="hr-page-eyebrow">HUMAN RESOURCES</span>
                 <h1>Staff Management</h1>
-                <p>Nursing employee onboarding and document verification</p>
+                <p>Manage nursing employee onboarding and document verification.</p>
             </div>
 
             <div class="admin-info">
@@ -65,25 +66,37 @@
             </div>
         </header>
 
+        <section class="hr-management-intro" aria-label="Staff management overview">
+            <div>
+                <span class="hr-intro-kicker">HR WORKSPACE</span>
+                <h2>Employee onboarding</h2>
+                <p>Choose a task to continue. Each step has its own dedicated workspace.</p>
+            </div>
+            <div class="hr-intro-note">
+                <span class="hr-intro-note-label">ONBOARDING FLOW</span>
+                <strong>Create ID <span>→</span> Reserve ID <span>→</span> Verify Documents</strong>
+            </div>
+        </section>
+
         <!-- HR STAFF MANAGEMENT WORKSPACES -->
         <section class="hr-workspace-menu" id="hr-workspace-menu" hidden aria-label="Staff management tasks">
-            <button type="button" class="hr-workspace-card" data-hr-workspace="hr-id-creation">
-                <span class="hr-workspace-icon" aria-hidden="true">＋</span>
+            <button type="button" class="hr-workspace-card hr-card-create" data-hr-workspace="hr-id-creation">
+                <span class="hr-workspace-card-top"><span>01</span><span>ACCOUNT SETUP</span></span>
                 <span class="hr-workspace-card-title">Create Employee</span>
-                <span class="hr-workspace-card-description">Create an employee ID and begin onboarding.</span>
-                <span class="hr-workspace-card-action">Open workspace →</span>
+                <span class="hr-workspace-card-description">Start onboarding by creating an employee account and entering the required contact details.</span>
+                <span class="hr-workspace-card-action">Create employee account <span aria-hidden="true">→</span></span>
             </button>
-            <button type="button" class="hr-workspace-card" data-hr-workspace="reserved-employee-ids-panel">
-                <span class="hr-workspace-icon" aria-hidden="true">▣</span>
+            <button type="button" class="hr-workspace-card hr-card-reserve" data-hr-workspace="reserved-employee-ids-panel">
+                <span class="hr-workspace-card-top"><span>02</span><span>ID MANAGEMENT</span></span>
                 <span class="hr-workspace-card-title">Reserve Employee</span>
-                <span class="hr-workspace-card-description">View and manage reserved employee IDs.</span>
-                <span class="hr-workspace-card-action">Open workspace →</span>
+                <span class="hr-workspace-card-description">View reserved temporary employee IDs and continue the employee linking process.</span>
+                <span class="hr-workspace-card-action">Manage reserved IDs <span aria-hidden="true">→</span></span>
             </button>
-            <button type="button" class="hr-workspace-card" data-hr-workspace="document-verification">
-                <span class="hr-workspace-icon" aria-hidden="true">✓</span>
+            <button type="button" class="hr-workspace-card hr-card-verify" data-hr-workspace="document-verification">
+                <span class="hr-workspace-card-top"><span>03</span><span>DOCUMENT REVIEW</span></span>
                 <span class="hr-workspace-card-title">Document Verification</span>
-                <span class="hr-workspace-card-description">Review submitted nursing staff documents.</span>
-                <span class="hr-workspace-card-action">Open workspace →</span>
+                <span class="hr-workspace-card-description">Review submitted nursing credentials, verify documents and request corrections when needed.</span>
+                <span class="hr-workspace-card-action">Review submitted documents <span aria-hidden="true">→</span></span>
             </button>
         </section>
 
