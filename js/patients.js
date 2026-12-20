@@ -255,7 +255,7 @@ async function protectPatientsPage() {
       const admissionSection = document.getElementById("admission-section");
       const admissionListSection = document.getElementById("admission-list-section");
       if (admissionSection) admissionSection.hidden = true;
-      if (admissionListSection && profile.role === "super_admin") admissionListSection.hidden = true;
+      if (admissionListSection) admissionListSection.hidden = true;
     }
 
     if (profile.role === "super_admin") {
