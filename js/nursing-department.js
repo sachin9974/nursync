@@ -2,277 +2,142 @@ import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
 
 const $ = id => document.getElementById(id);
-const message = $("page-message");
-const wardForm = $("ward-form");
-const departmentList = $("department-list");
-const wardList = $("ward-list");
-const roomForm = $("room-form"), bedForm = $("bed-form");
-const roomList = $("room-list"), bedList = $("bed-list");
-const roomWard = $("room-ward"), bedRoom = $("bed-room");
-const wardDepartment = $("ward-department");
-const MANAGE_ROLES = ["hospital_admin", "nursing_superintendent", "deputy_superintendent", "nursing_supervisor"];
-let canManage = false;
-let profile = null;
-let departments = [];
-let wards = [];
-let rooms = [];
-let beds = [];
+const MANAGE_ROLES = ["hospital_admin","nursing_superintendent","deputy_superintendent","nursing_supervisor"];
+let profile, canManage = false, floors=[], departments=[], rooms=[], wards=[], beds=[];
 let occupiedBedIds = new Set();
-let activeAdmissionDepartmentCounts = new Map();
-
-function showMessage(text, type = "") {
-  message.textContent = text;
-  message.className = `department-message ${type}`.trim();
+const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function msg(t,type=""){ $("page-message").textContent=t; $("page-message").className=("department-message "+type).trim(); }
+function options(el, placeholder, rows, label, selected=""){
+ el.replaceChildren(new Option(placeholder,""));
+ rows.filter(x=>x.is_active).forEach(x=>el.add(new Option(label(x),x.id)));
+ if(selected && [...el.options].some(o=>o.value===selected)) el.value=selected;
 }
-function escapeText(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+function panelForms(){
+ ["floor-form","department-form","room-form","ward-form","bed-form"].forEach(id=>$(id).hidden=!canManage);
 }
-function setFormMode(type, record = null) {
-  if (type === "department") {
-    $("department-id").value = record?.id || "";
-    $("department-name").value = record?.name || "";
-    $("department-description").value = record?.description || "";
-    $("save-department").textContent = record ? "Save Changes" : "Add Department";
-    $("cancel-department").hidden = !record;
-    if (record) $("department-name").focus();
-  } else {
-    $("ward-id").value = record?.id || "";
-    $("ward-department").value = record?.department_id || "";
-    $("ward-name").value = record?.ward_name || "";
-    $("ward-capacity").value = record?.bed_capacity ?? 0;
-    $("ward-description").value = record?.description || "";
-    $("save-ward").textContent = record ? "Save Changes" : "Add Ward / Unit";
-    $("cancel-ward").hidden = !record;
-    if (record) $("ward-name").focus();
-  }
+async function loadRecords(){
+ msg("Loading floor, department, room, ward and bed records...");
+ const q=[
+  supabase.from("nursing_floors").select("id,name,description,is_active").eq("hospital_id",profile.hospital_id).order("name"),
+  supabase.from("departments").select("id,floor_id,name,description,is_active").eq("hospital_id",profile.hospital_id).order("name"),
+  supabase.from("nursing_rooms").select("id,floor_id,department_id,name,description,is_active").eq("hospital_id",profile.hospital_id).order("name"),
+  supabase.from("wards").select("id,room_id,department_id,ward_name,bed_capacity,description,is_active").eq("hospital_id",profile.hospital_id).order("ward_name"),
+  supabase.from("nursing_beds").select("id,ward_id,room_id,bed_name,bed_type,is_active").eq("hospital_id",profile.hospital_id).order("bed_name"),
+  supabase.from("admissions").select("bed_id").eq("hospital_id",profile.hospital_id).eq("status","admitted").is("discharge_date",null).not("bed_id","is",null)
+ ];
+ const rs=await Promise.all(q); for(const r of rs) if(r.error) throw r.error;
+ [floors,departments,rooms,wards,beds]=rs.slice(0,5).map(r=>r.data||[]);
+ occupiedBedIds=new Set((rs[5].data||[]).map(x=>x.bed_id).filter(Boolean));
+ renderAll();
+ msg("Loaded "+floors.length+" floors · "+departments.length+" departments · "+rooms.length+" rooms · "+wards.length+" wards · "+beds.length+" beds.","success");
 }
-function renderDepartments() {
-  departmentList.replaceChildren();
-  const visibleDepartments = departments
-    .map(item => ({ ...item, admittedCount: activeAdmissionDepartmentCounts.get(item.id) || 0 }))
-    .filter(item => item.admittedCount > 0)
-    .sort((a, b) => a.name.localeCompare(b.name));
-
-  if (!visibleDepartments.length) {
-    departmentList.innerHTML = '<tr><td colspan="2">No current admissions found.</td></tr>';
-  } else visibleDepartments.forEach(item => {
-    const row = document.createElement("tr");
-    row.innerHTML = `<td>${escapeText(item.name)}</td><td>${item.admittedCount}</td>`;
-    departmentList.appendChild(row);
-  });
-
-  const previous = wardDepartment.value;
-  wardDepartment.replaceChildren(new Option("Select department", ""));
-  departments.filter(item => item.is_active).forEach(item => wardDepartment.add(new Option(item.name, item.id)));
-  if ([...wardDepartment.options].some(option => option.value === previous)) wardDepartment.value = previous;
-  $("save-ward").disabled = !MANAGE_ROLES.includes(profile.role) || !departments.some(item => item.is_active);
+function tableRows(id, rows, cols, entity){
+ const body=$(id); body.replaceChildren();
+ if(!rows.length){body.innerHTML='<tr><td colspan="'+cols.length+'">No records added yet.</td></tr>';return;}
+ rows.forEach(x=>{
+  const tr=document.createElement("tr");
+  const cells=cols.map(c=>"<td>"+(typeof c==="function"?c(x):esc(x[c]))+"</td>").join("");
+  tr.innerHTML=cells+(canManage?'<td><div class="department-row-actions"><button type="button" data-action="edit" data-id="'+x.id+'" data-entity="'+entity+'">Edit</button><button type="button" data-action="toggle" data-id="'+x.id+'" data-entity="'+entity+'">'+(x.is_active?"Deactivate":"Activate")+'</button></div></td>':"");
+  body.appendChild(tr);
+ });
 }
-function renderWards() {
-  wardList.replaceChildren();
-  if (!wards.length) {
-    wardList.innerHTML = '<tr><td colspan="4">No wards / units added yet.</td></tr>';
-    return;
-  }
-  wards.forEach(item => {
-    const department = departments.find(entry => entry.id === item.department_id);
-    const row = document.createElement("tr");
-    row.innerHTML = `<td>${escapeText(item.ward_name)}</td><td>${escapeText(department?.name || "Unlinked")}</td><td><span class="department-status ${item.is_active ? "active" : "inactive"}">${item.is_active ? "Active" : "Inactive"}</span></td><td><div class="department-row-actions"><button type="button" data-action="edit-ward" data-id="${item.id}">Edit</button><button type="button" data-action="toggle-ward" data-id="${item.id}">${item.is_active ? "Deactivate" : "Activate"}</button></div></td>`;
-    wardList.appendChild(row);
-  });
+function renderAll(){
+ tableRows("floor-list",floors,["name","description",x=>status(x)],"floor");
+ tableRows("department-list",departments,["name",x=>nameOf(floors,x.floor_id),"description",x=>status(x)],"department");
+ tableRows("room-list",rooms,["name",x=>nameOf(departments,x.department_id),"description",x=>status(x)],"room");
+ tableRows("ward-list",wards,["ward_name",x=>nameOf(rooms,x.room_id),"bed_capacity",x=>status(x)],"ward");
+ tableRows("bed-list",beds,["bed_name",x=>nameOf(wards,x.ward_id),"bed_type",x=>occupiedBedIds.has(x.id)?"Occupied":"Available",x=>status(x)],"bed");
+ options($("department-floor"),"Select floor",floors,x=>x.name);
+ options($("room-department"),"Select department",departments,x=>x.name);
+ options($("ward-room"),"Select room",rooms,x=>x.name);
+ options($("bed-ward"),"Select ward",wards,x=>x.ward_name);
+ $("save-department").disabled=!floors.some(x=>x.is_active);
+ $("save-room").disabled=!departments.some(x=>x.is_active);
+ $("save-ward").disabled=!rooms.some(x=>x.is_active);
+ $("save-bed").disabled=!wards.some(x=>x.is_active);
 }
-async function loadRecords() {
-  showMessage("Loading departments, wards, rooms and beds...");
-  const results = await Promise.all([
-    supabase.from("departments").select("id,name,description,is_active").eq("hospital_id", profile.hospital_id).order("name"),
-    supabase.from("wards").select("id,department_id,ward_name,bed_capacity,description,is_active").eq("hospital_id", profile.hospital_id).order("ward_name"),
-    supabase.from("nursing_rooms").select("id,ward_id,name,description,is_active").eq("hospital_id", profile.hospital_id).order("name"),
-    supabase.from("nursing_beds").select("id,room_id,bed_name,bed_type,is_active").eq("hospital_id", profile.hospital_id).order("bed_name"),
-    supabase.from("admissions").select("bed_id").eq("hospital_id", profile.hospital_id).eq("status", "admitted").is("discharge_date", null).not("bed_id", "is", null),
-    supabase.from("admissions").select("id, wards!inner(department_id)").eq("hospital_id", profile.hospital_id).eq("status", "admitted").is("discharge_date", null)
-  ]);
-  for (const result of results) if (result.error) throw result.error;
-  departments = results[0].data || []; wards = results[1].data || [];
-  rooms = results[2].data || []; beds = results[3].data || [];
-  occupiedBedIds = new Set((results[4].data || []).map(item => item.bed_id).filter(Boolean));
-  activeAdmissionDepartmentCounts = new Map();
-  (results[5].data || []).forEach(admission => {
-    const departmentId = admission.wards?.department_id;
-    if (departmentId) activeAdmissionDepartmentCounts.set(departmentId, (activeAdmissionDepartmentCounts.get(departmentId) || 0) + 1);
-  });
-  renderDepartments(); renderWards(); renderRoomsBeds();
-  showMessage("Loaded " + departments.length + " departments · " + wards.length + " wards · " + rooms.length + " rooms · " + beds.length + " beds.", "success");
+function status(x){return '<span class="department-status '+(x.is_active?"active":"inactive")+'">'+(x.is_active?"Active":"Inactive")+'</span>';}
+function nameOf(rows,id){return esc(rows.find(x=>x.id===id)?.name || rows.find(x=>x.id===id)?.ward_name || "Unassigned");}
+function resetForm(entity){
+ const form=$(entity+"-form"); form.reset(); $(entity+"-id").value="";
+ const btn=$("save-"+entity); if(btn) btn.textContent="Add "+({floor:"Floor",department:"Department",room:"Room",ward:"Ward / Unit",bed:"Bed"}[entity]);
+ const cancel=$("cancel-"+entity); if(cancel) cancel.hidden=true;
 }
-function renderRoomsBeds() {
-  roomList.replaceChildren(); bedList.replaceChildren();
-  if (!rooms.length) roomList.innerHTML = '<tr><td colspan="4">No rooms added yet.</td></tr>';
-  rooms.forEach(item => {
-    const ward = wards.find(w => w.id === item.ward_id);
-    const row = document.createElement("tr");
-    row.innerHTML = '<td>' + escapeText(item.name) + '</td><td>' + escapeText(ward ? ward.ward_name : "Unlinked") + '</td><td><span class="department-status ' + (item.is_active ? "active" : "inactive") + '">' + (item.is_active ? "Active" : "Inactive") + '</span></td><td><div class="department-row-actions"><button type="button" data-action="edit-room" data-id="' + item.id + '">Edit</button><button type="button" data-action="toggle-room" data-id="' + item.id + '">' + (item.is_active ? "Deactivate" : "Activate") + '</button></div></td>';
-    roomList.appendChild(row);
-  });
-  if (!beds.length) bedList.innerHTML = '<tr><td colspan="5">No beds added yet.</td></tr>';
-  beds.forEach(item => {
-    const room = rooms.find(r => r.id === item.room_id);
-    const ward = room ? wards.find(w => w.id === room.ward_id) : null;
-    const row = document.createElement("tr");
-    const occupied = occupiedBedIds.has(item.id);
-    row.innerHTML = '<td>' + escapeText(item.bed_name) + '</td><td>' + escapeText(room ? room.name : "Unlinked") + '</td><td>' + escapeText(ward ? ward.ward_name : "Unlinked") + '</td><td><span class="department-status ' + (item.is_active ? "active" : "inactive") + '">' + (item.is_active ? "Active" : "Inactive") + '</span></td><td><span class="department-status ' + (occupied ? "inactive" : "active") + '">' + (occupied ? "Occupied" : "Available") + '</span></td><td><div class="department-row-actions"><button type="button" data-action="edit-bed" data-id="' + item.id + '">Edit</button><button type="button" data-action="toggle-bed" data-id="' + item.id + '" ' + (occupied && item.is_active ? "disabled" : "") + '>' + (item.is_active ? "Deactivate" : "Activate") + '</button></div></td>';
-    bedList.appendChild(row);
-  });
-  const oldWard = roomWard.value, oldRoom = bedRoom.value;
-  roomWard.replaceChildren(new Option("Select ward / unit", ""));
-  wards.filter(w => w.is_active).forEach(w => roomWard.add(new Option(w.ward_name, w.id)));
-  if (oldWard) roomWard.value = oldWard;
-  bedRoom.replaceChildren(new Option("Select room", ""));
-  rooms.filter(r => r.is_active && wards.some(w => w.id === r.ward_id && w.is_active)).forEach(r => bedRoom.add(new Option(r.name, r.id)));
-  if (oldRoom) bedRoom.value = oldRoom;
-  $("save-room").disabled = !canManage || !wards.some(w => w.is_active);
-  $("save-bed").disabled = !canManage || !rooms.some(r => r.is_active);
+function editRecord(entity,id){
+ const rows={floor:floors,department:departments,room:rooms,ward:wards,bed:beds}[entity],x=rows.find(r=>r.id===id); if(!x)return;
+ $(entity+"-id").value=x.id;
+ const values={
+  floor:{"floor-name":x.name,"floor-description":x.description},
+  department:{"department-floor":x.floor_id,"department-name":x.name,"department-description":x.description},
+  room:{"room-department":x.department_id,"room-name":x.name,"room-description":x.description},
+  ward:{"ward-room":x.room_id,"ward-name":x.ward_name,"ward-capacity":x.bed_capacity,"ward-description":x.description},
+  bed:{"bed-ward":x.ward_id,"bed-name":x.bed_name,"bed-type":x.bed_type}
+ }[entity];
+ Object.entries(values).forEach(([k,v])=>{if($(k)) $(k).value=v??"";});
+ $("save-"+entity).textContent="Save Changes"; $("cancel-"+entity).hidden=false;
+ $(entity+"-form").scrollIntoView({behavior:"smooth",block:"center"});
 }
-function resetRoomForm(record = null) {
-  $("room-id").value = record ? record.id : ""; roomWard.value = record ? record.ward_id : "";
-  $("room-name").value = record ? record.name : ""; $("room-description").value = record ? (record.description || "") : "";
-  $("save-room").textContent = record ? "Save Changes" : "Add Room"; $("cancel-room").hidden = !record;
+async function saveEntity(entity,event){
+ event.preventDefault(); const id=$(entity+"-id").value, h=profile.hospital_id;
+ const val=k=>$(k).value.trim();
+ let payload;
+ if(entity==="floor") payload={hospital_id:h,name:val("floor-name"),description:val("floor-description")||null};
+ if(entity==="department") payload={hospital_id:h,floor_id:val("department-floor"),name:val("department-name"),description:val("department-description")||null};
+ if(entity==="room"){
+  const d=departments.find(x=>x.id===val("room-department"));
+  if(!d?.floor_id){msg("Selected department is not assigned to a floor.","error");return;}
+  payload={hospital_id:h,floor_id:d.floor_id,department_id:d.id,name:val("room-name"),description:val("room-description")||null};
+ }
+ if(entity==="ward"){
+  const r=rooms.find(x=>x.id===val("ward-room"));
+  if(!r){msg("Select a valid room.","error");return;}
+  payload={hospital_id:h,room_id:r.id,department_id:r.department_id,ward_name:val("ward-name"),bed_capacity:Number(val("ward-capacity")||0),description:val("ward-description")||null};
+ }
+ if(entity==="bed"){
+  const w=wards.find(x=>x.id===val("bed-ward"));
+  if(!w){msg("Select a valid ward.","error");return;}
+  payload={hospital_id:h,ward_id:w.id,room_id:w.room_id,bed_name:val("bed-name"),bed_type:val("bed-type")||null};
+ }
+ if(entity==="floor"||entity==="department"||entity==="room"||entity==="ward"||entity==="bed"){
+  if(!Object.values(payload).some(v=>v===null)){} 
+ }
+ const table={floor:"nursing_floors",department:"departments",room:"nursing_rooms",ward:"wards",bed:"nursing_beds"}[entity];
+ const btn=$("save-"+entity); btn.disabled=true;
+ try{
+  const result=id?await supabase.from(table).update(payload).eq("id",id).eq("hospital_id",h):await supabase.from(table).insert(payload);
+  if(result.error)throw result.error;
+  resetForm(entity); await loadRecords(); msg((id?"Updated ":"Added ")+entity+".","success");
+ }catch(e){console.error(e);msg(e.message||"Unable to save "+entity+".","error");}
+ finally{btn.disabled=false;}
 }
-function resetBedForm(record = null) {
-  $("bed-id").value = record ? record.id : ""; bedRoom.value = record ? record.room_id : "";
-  $("bed-name").value = record ? record.bed_name : ""; $("bed-type").value = record ? (record.bed_type || "") : "";
-  $("save-bed").textContent = record ? "Save Changes" : "Add Bed"; $("cancel-bed").hidden = !record;
+async function toggleEntity(entity,id){
+ const tables={floor:["nursing_floors",floors],department:["departments",departments],room:["nursing_rooms",rooms],ward:["wards",wards],bed:["nursing_beds",beds]};
+ const [table,rows]=tables[entity],x=rows.find(r=>r.id===id);if(!x)return;
+ if(entity==="bed"&&x.is_active&&occupiedBedIds.has(x.id)){msg("Bed has an active admission. It cannot be deactivated.","error");return;}
+ if(!confirm((x.is_active?"Deactivate ":"Activate ")+entity+"?"))return;
+ try{const {error}=await supabase.from(table).update({is_active:!x.is_active}).eq("id",id).eq("hospital_id",profile.hospital_id);if(error)throw error;await loadRecords();msg(entity+" status updated.","success");}
+ catch(e){msg(e.message||"Unable to update status.","error");}
 }
-async function saveRoom(event) {
-  event.preventDefault(); const id = $("room-id").value;
-  const payload = {hospital_id:profile.hospital_id,ward_id:roomWard.value,name:$("room-name").value.trim(),description:$("room-description").value.trim() || null};
-  if (!payload.ward_id || !payload.name) return;
-  $("save-room").disabled = true;
-  try { const result = id ? await supabase.from("nursing_rooms").update(payload).eq("id",id).eq("hospital_id",profile.hospital_id) : await supabase.from("nursing_rooms").insert(payload);
-    if (result.error) throw result.error; resetRoomForm(); await loadRecords(); showMessage(id ? "Room updated." : "Room added.","success");
-  } catch(error) { console.error(error); showMessage(error.message || "Unable to save room.","error"); } finally { $("save-room").disabled = false; }
-}
-async function saveBed(event) {
-  event.preventDefault(); const id = $("bed-id").value;
-  const payload = {hospital_id:profile.hospital_id,room_id:bedRoom.value,bed_name:$("bed-name").value.trim(),bed_type:$("bed-type").value || null};
-  if (!payload.room_id || !payload.bed_name) return;
-  $("save-bed").disabled = true;
-  try { const result = id ? await supabase.from("nursing_beds").update(payload).eq("id",id).eq("hospital_id",profile.hospital_id) : await supabase.from("nursing_beds").insert(payload);
-    if (result.error) throw result.error; resetBedForm(); await loadRecords(); showMessage(id ? "Bed updated." : "Bed added.","success");
-  } catch(error) { console.error(error); showMessage(error.message || "Unable to save bed.","error"); } finally { $("save-bed").disabled = false; }
-}
-async function toggleRoomBed(table, record) {
-  if (table === "nursing_beds" && record.is_active && occupiedBedIds.has(record.id)) {
-    showMessage("This bed has an active admission. Discharge or reassign the patient before deactivating it.", "error");
-    return;
-  }
-  const label = table === "nursing_rooms" ? "room" : "bed";
-  if (!confirm((record.is_active ? "Deactivate " : "Activate ") + label + "?")) return;
-  try { const result = await supabase.from(table).update({is_active:!record.is_active}).eq("id",record.id).eq("hospital_id",profile.hospital_id);
-    if (result.error) throw result.error; await loadRecords(); showMessage(label + " status updated.","success");
-  } catch(error) { console.error(error); showMessage(error.message || "Unable to update status.","error"); }
-}
-async function saveDepartment(event) {
-  event.preventDefault();
-  const id = $("department-id").value;
-  const name = $("department-name").value.trim();
-  if (!name) return;
-  const button = $("save-department");
-  button.disabled = true;
-  try {
-    const payload = { hospital_id: profile.hospital_id, name, description: $("department-description").value.trim() || null };
-    const result = id
-      ? await supabase.from("departments").update(payload).eq("id", id).eq("hospital_id", profile.hospital_id)
-      : await supabase.from("departments").insert(payload);
-    if (result.error) throw result.error;
-    setFormMode("department");
-    await loadRecords();
-    showMessage(id ? "Department updated." : "Department added.", "success");
-  } catch (error) {
-    console.error(error); showMessage(error.message || "Unable to save department.", "error");
-  } finally { button.disabled = false; }
-}
-async function saveWard(event) {
-  event.preventDefault();
-  const id = $("ward-id").value;
-  const name = $("ward-name").value.trim();
-  const departmentId = wardDepartment.value;
-  if (!name || !departmentId) return;
-  const button = $("save-ward");
-  button.disabled = true;
-  try {
-    const payload = {
-      hospital_id: profile.hospital_id, department_id: departmentId, ward_name: name,
-      bed_capacity: Number($("ward-capacity").value || 0),
-      description: $("ward-description").value.trim() || null
-    };
-    const result = id
-      ? await supabase.from("wards").update(payload).eq("id", id).eq("hospital_id", profile.hospital_id)
-      : await supabase.from("wards").insert(payload);
-    if (result.error) throw result.error;
-    setFormMode("ward");
-    await loadRecords();
-    showMessage(id ? "Ward / Unit updated." : "Ward / Unit added.", "success");
-  } catch (error) {
-    console.error(error); showMessage(error.message || "Unable to save ward.", "error");
-  } finally { button.disabled = false; }
-}
-async function toggleStatus(table, record) {
-  const label = table === "departments" ? "Department" : "Ward / Unit";
-  if (!confirm(`${record.is_active ? "Deactivate" : "Activate"} ${label}: ${table === "departments" ? record.name : record.ward_name}?`)) return;
-  try {
-    const { error } = await supabase.from(table).update({ is_active: !record.is_active }).eq("id", record.id).eq("hospital_id", profile.hospital_id);
-    if (error) throw error;
-    await loadRecords();
-    showMessage(`${label} status updated.`, "success");
-  } catch (error) { console.error(error); showMessage(error.message || "Unable to update status.", "error"); }
-}
-wardList.addEventListener("click", event => {
-  const button = event.target.closest("button[data-action]");
-  if (!button) return;
-  const record = wards.find(item => item.id === button.dataset.id);
-  if (!record) return;
-  if (button.dataset.action === "edit-ward") setFormMode("ward", record);
-  if (button.dataset.action === "toggle-ward") toggleStatus("wards", record);
+["floor","department","room","ward","bed"].forEach(entity=>{
+ $(entity+"-form").addEventListener("submit",e=>saveEntity(entity,e));
+ $("cancel-"+entity).addEventListener("click",()=>resetForm(entity));
+ $(entity+"-list").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-action]");if(!b)return;
+  if(b.dataset.action==="edit")editRecord(entity,b.dataset.id);
+  else toggleEntity(entity,b.dataset.id);
+ });
 });
-roomForm.addEventListener("submit", saveRoom);
-bedForm.addEventListener("submit", saveBed);
-$("cancel-room").addEventListener("click", () => resetRoomForm());
-$("cancel-bed").addEventListener("click", () => resetBedForm());
-roomList.addEventListener("click", event => { const b=event.target.closest("button[data-action]"); if(!b)return; const r=rooms.find(x=>x.id===b.dataset.id); if(!r)return; if(b.dataset.action==="edit-room")resetRoomForm(r); else toggleRoomBed("nursing_rooms",r); });
-bedList.addEventListener("click", event => { const b=event.target.closest("button[data-action]"); if(!b)return; const r=beds.find(x=>x.id===b.dataset.id); if(!r)return; if(b.dataset.action==="edit-bed")resetBedForm(r); else toggleRoomBed("nursing_beds",r); });
-wardForm.addEventListener("submit", saveWard);
-$("cancel-ward").addEventListener("click", () => setFormMode("ward"));
-$("logout-button").addEventListener("click", async () => { const button = $("logout-button"); button.disabled = true; button.textContent = "Signing out..."; try { await logout(); window.location.replace("login.html"); } catch (error) { console.error("Sign out failed:", error); showMessage(error.message || "Sign out failed. Please check your connection and try again.", "error"); button.disabled = false; button.textContent = "Sign Out"; } });
-const sidebar = document.querySelector(".sidebar");
-const sidebarToggle = document.querySelector(".sidebar-toggle");
-sidebarToggle?.addEventListener("click", () => {
-  const open = sidebar.classList.toggle("mobile-open");
-  sidebarToggle.setAttribute("aria-expanded", String(open));
-  sidebarToggle.textContent = open ? "✕ Close Menu" : "☰ Menu";
-});
-async function initialize() {
-  try {
-    const session = await getSession();
-    if (!session) { window.location.replace("login.html"); return; }
-    profile = await getProfile();
-    if (!profile?.hospital_id) throw new Error("Your account is not assigned to a hospital.");
-    $("admin-name").textContent = profile.full_name || "User";
-    $("admin-role").textContent = profile.role.replaceAll("_", " ");
-    canManage = MANAGE_ROLES.includes(profile.role);
-    if (!canManage) {
-      document.body.classList.add("view-only");
-      wardForm.hidden = true;
-      roomForm.hidden = true;
-      bedForm.hidden = true;
-      document.querySelectorAll(".department-row-actions").forEach(node => node.remove());
-      showMessage("View-only access. Only Hospital Admin, Nursing Superintendent, Deputy Superintendent and Nursing Supervisor can manage departments and wards.", "info");
-    }
-    await loadRecords();
-    if (!canManage) showMessage(`View-only access · ${wards.length} wards / units.`);
-  } catch (error) {
-    console.error("Department module initialization failed:", error);
-    showMessage(error.message || "Unable to open Department & Ward module.", "error");
-  }
+$("logout-button").addEventListener("click",async()=>{try{await logout();window.location.replace("login.html");}catch(e){msg(e.message||"Sign out failed.","error");}});
+document.querySelector(".sidebar-toggle")?.addEventListener("click",()=>{const open=document.querySelector(".sidebar").classList.toggle("mobile-open");const b=document.querySelector(".sidebar-toggle");b.setAttribute("aria-expanded",String(open));b.textContent=open?"✕ Close Menu":"☰ Menu";});
+async function initialize(){
+ try{
+  const session=await getSession();if(!session){window.location.replace("login.html");return;}
+  profile=await getProfile();if(!profile?.hospital_id)throw new Error("Your account is not assigned to a hospital.");
+  $("admin-name").textContent=profile.full_name||"User";$("admin-role").textContent=profile.role.replaceAll("_"," ");
+  canManage=MANAGE_ROLES.includes(profile.role);panelForms();if(!canManage)document.body.classList.add("view-only");
+  await loadRecords();
+  if(!canManage)msg("View-only access.");
+ }catch(e){console.error(e);msg(e.message||"Unable to open this module.","error");}
 }
-supabase.auth.onAuthStateChange((event, session) => {
-  if (event === "SIGNED_OUT" || !session) window.location.replace("login.html");
-});
+supabase.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||!session)window.location.replace("login.html");});
 initialize();
