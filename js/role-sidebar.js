@@ -39,8 +39,12 @@ function applyNursingSuperintendentSidebar() {
 
 try {
   const profile = await getProfile();
-  if (String(profile?.role || "").trim().toLowerCase() === "nursing_superintendent") {
+  const role = String(profile?.role || "").trim().toLowerCase();
+  if (role === "nursing_superintendent") {
     applyNursingSuperintendentSidebar();
+  } else if (role === "hr_manager") {
+    const staffLink = document.querySelector('.sidebar-nav a[href="nursing_staff.html"]');
+    if (staffLink) staffLink.textContent = "Staff Management";
   }
 } catch (error) {
   console.warn("Role sidebar could not be applied:", error);
