@@ -144,8 +144,10 @@ function populateBedOptions() {
   const occupied = new Set(activeAdmissions
     .filter(item => item.ward_id === wardId && item.bed_number)
     .map(item => item.bed_number.trim().toLowerCase()));
+  const occupiedBedIds = new Set(activeAdmissions.filter(item => item.bed_id).map(item => item.bed_id));
   const availableBeds = allBeds.filter(bed =>
     bed.ward_id === wardId &&
+    !occupiedBedIds.has(bed.id) &&
     !occupied.has(bedOptionValue(bed).trim().toLowerCase()) &&
     !occupied.has(bed.bed_name.trim().toLowerCase())
   );
@@ -156,7 +158,7 @@ function populateBedOptions() {
   ));
   availableBeds.forEach(bed => {
     const label = `${bedOptionValue(bed)}${bed.bed_type ? ` (${bed.bed_type})` : ""}`;
-    admissionBed.add(new Option(label, bedOptionValue(bed)));
+    admissionBed.add(new Option(label, bed.id));
   });
   if ([...admissionBed.options].some(option => option.value === currentBed)) {
     admissionBed.value = currentBed;
@@ -166,7 +168,7 @@ function populateBedOptions() {
 async function loadAdmissionOptions() {
   const [{ data: wards, error: wardError }, { data: admissions, error: admissionErrorResult }, { data: beds, error: bedError }] = await Promise.all([
     supabase.from("wards").select("id, ward_name").eq("hospital_id", currentProfile.hospital_id).eq("is_active", true).order("ward_name"),
-    supabase.from("admissions").select("id, admission_number, patient_id, ward_id, bed_number, admission_date, status, patients(patient_number, full_name), wards(ward_name)").eq("hospital_id", currentProfile.hospital_id).is("discharge_date", null).order("admission_date", { ascending: false }),
+    supabase.from("admissions").select("id, admission_number, patient_id, ward_id, bed_id, bed_number, admission_date, status, patients(patient_number, full_name), wards(ward_name)").eq("hospital_id", currentProfile.hospital_id).is("discharge_date", null).order("admission_date", { ascending: false }),
     supabase.from("nursing_beds").select("id, bed_name, bed_type, nursing_rooms!inner(id, name, ward_id, is_active)").eq("hospital_id", currentProfile.hospital_id).eq("is_active", true).eq("nursing_rooms.is_active", true)
   ]);
   if (wardError) throw wardError;
@@ -470,7 +472,11 @@ admissionForm?.addEventListener("submit", async event => {
       admission_number: generateAdmissionNumber(admissionDate.value),
       patient_id: admissionPatient.value,
       ward_id: admissionWard.value,
-      bed_number: admissionBed.value || null,
+      bed_id: admissionBed.value || null,
+      bed_number: (() => {
+        const selectedBed = allBeds.find(bed => bed.id === admissionBed.value);
+        return selectedBed ? bedOptionValue(selectedBed) : null;
+      })(),
       admission_date: selectedDate.toISOString(),
       admission_type: admissionType.value,
       provisional_diagnosis: admissionDiagnosis.value.trim() || null,
@@ -498,6 +504,9 @@ admissionForm?.addEventListener("submit", async event => {
       if (error.code === "23505" && errorText.includes("admissions_hospital_admission_number_uidx") && attempt === 0) {
         admissionData.admission_number = generateAdmissionNumber(admissionDate.value);
         continue;
+      }
+      if (error.code === "23505" && errorText.includes("admissions_one_active_per_bed_uidx")) {
+        throw new Error("This bed has just been assigned to another active admission. Refresh the list and select another bed.");
       }
       if (error.code === "23505" && errorText.includes("admissions_one_active_per_patient_uidx")) {
         throw new Error("This patient already has an active admission. Refresh the current admissions list and check the patient's status.");
