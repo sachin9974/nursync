@@ -877,3 +877,33 @@
         max-height: 360px;
     }
 }
+
+
+/* Staff Management: keep only the selected workspace visible. */
+.staff-panel[hidden] { display: none !important; }
+.staff-management-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+}
+.staff-management-actions button {
+    min-height: 44px;
+    padding: 11px 18px;
+    border: 1px solid #2456A6;
+    border-radius: 8px;
+    background: #2456A6;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.staff-management-actions button:hover,
+.staff-management-actions button[aria-pressed="true"] {
+    background: #18385F;
+    border-color: #18385F;
+}
+@media (max-width: 650px) {
+    .staff-management-actions { display: grid; grid-template-columns: 1fr; }
+    .staff-management-actions button { width: 100%; }
+}
