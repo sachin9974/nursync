@@ -218,6 +218,10 @@
                             </select>
                         </div>
                         <div class="form-group">
+                            <label>Department</label>
+                            <div id="admission-department-display" class="form-readonly-value" aria-live="polite">Select a ward to view its department</div>
+                        </div>
+                        <div class="form-group">
                             <label for="admission-ward">Ward / Unit *</label>
                             <select id="admission-ward" required>
                                 <option value="">Select ward</option>
@@ -299,7 +303,7 @@
                 <div id="admission-error" class="patient-state error-message" hidden>Unable to load admissions.</div>
                 <div class="patient-table-wrapper">
                     <table class="patient-table">
-                        <thead><tr><th>Admission No.</th><th>Patient ID</th><th>Patient Name</th><th>Ward</th><th>Bed</th><th>Admission Date</th><th>Status</th></tr></thead>
+                        <thead><tr><th>Admission No.</th><th>Patient ID</th><th>Patient Name</th><th>Department</th><th>Ward</th><th>Bed</th><th>Admission Date</th><th>Status</th></tr></thead>
                         <tbody id="admission-table-body"></tbody>
                     </table>
                 </div>
@@ -367,7 +371,7 @@
     </div>
 
     <!-- JavaScript -->
-    <script type="module" src="js/patients.js?v=admission-number-1"></script>
+    <script type="module" src="js/patients.js?v=admission-department-1"></script>
 
 </body>
 </html>
