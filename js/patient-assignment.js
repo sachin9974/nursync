@@ -76,7 +76,7 @@ async function loadData() {
       .lte("effective_from", new Date().toISOString().slice(0,10))
       .or(`effective_to.is.null,effective_to.gte.${new Date().toISOString().slice(0,10)}`),
     supabase.from("nursing_patient_assignments")
-      .select("id,admission_id,nursing_staff_id,status,assigned_at,ended_at,notes")
+      .select("id,admission_id,ward_id,nursing_staff_id,status,assigned_at,ended_at,notes,patient_name_snapshot,patient_number_snapshot,bed_number_snapshot,ward_name_snapshot,staff_name_snapshot,employee_id_snapshot")
       .eq("hospital_id", profile.hospital_id)
       .in("ward_id", wardIds)
       .order("assigned_at", { ascending: false })
