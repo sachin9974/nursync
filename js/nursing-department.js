@@ -104,8 +104,25 @@ async function saveEntity(entity,event){
  const table={floor:"nursing_floors",department:"departments",room:"nursing_rooms",ward:"wards",bed:"nursing_beds"}[entity];
  const btn=$("save-"+entity); btn.disabled=true;
  try{
-  const result=id?await supabase.from(table).update(payload).eq("id",id).eq("hospital_id",h):await supabase.from(table).insert(payload);
-  if(result.error)throw result.error;
+  let savedId=id;
+  if(id){
+   const result=await supabase.from(table).update(payload).eq("id",id).eq("hospital_id",h);
+   if(result.error)throw result.error;
+  }else{
+   const result=await supabase.from(table).insert(payload).select("id").single();
+   if(result.error)throw result.error;
+   savedId=result.data.id;
+  }
+  // Keep the legacy room.ward_id mirror populated for older patient/admission screens.
+  if(entity==="ward"){
+   const previous=wards.find(x=>x.id===savedId);
+   if(previous?.room_id && previous.room_id!==payload.room_id){
+    const cleared=await supabase.from("nursing_rooms").update({ward_id:null}).eq("id",previous.room_id).eq("hospital_id",h);
+    if(cleared.error)throw cleared.error;
+   }
+   const linked=await supabase.from("nursing_rooms").update({ward_id:savedId}).eq("id",payload.room_id).eq("hospital_id",h);
+   if(linked.error)throw linked.error;
+  }
   resetForm(entity); await loadRecords(); msg((id?"Updated ":"Added ")+entity+".","success");
  }catch(e){console.error(e);msg(e.message||"Unable to save "+entity+".","error");}
  finally{btn.disabled=false;}
