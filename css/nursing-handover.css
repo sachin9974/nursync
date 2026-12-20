@@ -282,3 +282,25 @@
   .handover-app.is-ns-view .handover-tab { width: 100%; text-align: left; }
   .handover-app.is-ns-view .handover-panel { padding: 14px; }
 }
+
+
+/* Generated handover alert form and structured clinical details */
+.handover-alert-form-control {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid #DCE9F7;
+  border-radius: 7px;
+  font: inherit;
+}
+
+.handover-tab[hidden] {
+  display: none !important;
+}
+
+.handover-preformatted {
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
