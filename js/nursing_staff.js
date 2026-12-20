@@ -683,7 +683,20 @@ async function renderStaff() {
             `status-${normalizeStatus(staff.employment_status)}`
         );
 
-        addCell(row, "—");
+        const actionCell = document.createElement("td");
+        if (currentProfile?.role === "hr_manager") {
+            const viewButton = createElement("button", "view-staff-profile-button", "View Profile");
+            viewButton.type = "button";
+            viewButton.addEventListener("click", () => {
+                const url = new URL("hr-staff-profile.html", window.location.href);
+                url.searchParams.set("staff_id", staff.id);
+                window.location.href = url.toString();
+            });
+            actionCell.appendChild(viewButton);
+        } else {
+            actionCell.textContent = "—";
+        }
+        row.appendChild(actionCell);
 
         tbody.appendChild(row);
     }
