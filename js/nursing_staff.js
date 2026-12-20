@@ -1161,5 +1161,4 @@ async function initializeStaffPage() {
     }
 }
 
-setupStaffSectionButtons();
 initializeStaffPage();
