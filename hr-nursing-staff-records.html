@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2456A6">
+    <title>Nursing Staff | NurSync</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/nursing_staff.css?v=20261220-four-section-accordion-1">
+    <style>
+      @media (max-width: 650px) {
+        body.nursing-staff-page .sidebar-toggle { display: block !important; visibility: visible !important; opacity: 1 !important; position: relative !important; z-index: 1000 !important; }
+        body.nursing-staff-page .sidebar-nav { display: none !important; }
+        body.nursing-staff-page .sidebar.mobile-open .sidebar-nav { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)); }
+      }
+    </style>
+</head>
+<body class="nursing-staff-page">
+
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>NurSync</h2>
+            <span>Nursing Management</span>
+        </div>
+
+        <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="nursing-staff-sidebar-nav">
+            ☰ Menu
+        </button>
+
+        <nav class="sidebar-nav" id="nursing-staff-sidebar-nav">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="dashboard.html#staff-profile-review">Staff Profile Verification</a>
+            <a href="patients.html">Patients</a>
+            <a href="nursing_staff.html" class="active">Nursing Staff</a>
+            <a href="attendance.html">Attendance</a>
+            <a href="dashboard.html#departments">Departments</a>
+            <a href="dashboard.html#wards">Wards</a>
+            <a href="dashboard.html#roster">Duty Roster</a>
+            <a href="dashboard.html#reports">Reports</a>
+            <a href="dashboard.html#settings">Settings</a>
+        </nav>
+
+        <button id="logout-button" class="logout-button">
+            Sign Out
+        </button>
+    </aside>
+
+    <main class="dashboard-main">
+        <header class="dashboard-header">
+            <div>
+                <h1>Nursing Staff Records</h1>
+                <p>Search and view registered nursing employees.</p>
+                <a href="nursing_staff.html" class="staff-back-link">← Back to Nursing Staff</a>
+            </div>
+            <div class="admin-info">
+                <span id="admin-name">Loading...</span>
+                <small id="admin-role">Verifying access...</small>
+            </div>
+        </header>
+        <section class="staff-panel" id="nursing-staff-records-panel">
+
+            <div class="staff-panel-header">
+                <div>
+                    <h2>Nursing Staff Records</h2>
+                    <p>
+                        Search and view registered nursing employees.
+                    </p>
+                </div>
+                
+            </div>
+            <div class="staff-toolbar">
+
+                <input
+                    type="search"
+                    id="staff-search"
+                    placeholder="Search by name, ID or registration number..."
+                    aria-label="Search nursing staff">
+
+                <select
+                    id="staff-filter"
+                    aria-label="Filter nursing staff">
+
+                    <option value="">All Staff</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="on_leave">On Leave</option>
+                    <option value="left">Left Hospital</option>
+                    <option value="retired">Retired</option>
+
+                </select>
+
+            </div>
+
+            <div class="staff-table-wrapper">
+
+                <table class="staff-table">
+
+                    <thead>
+                        <tr>
+                            <th>Photo</th>
+                            <th>Employee ID</th>
+                            <th>Full Name</th>
+                            <th>Qualification</th>
+                            <th>Registration No.</th>
+                            <th>Department</th>
+                            <th>Ward</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="staff-table-body">
+                        <tr>
+                            <td colspan="9">
+                                Loading nursing staff records...
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div></section>
+    </main>
+</div>
+<script type="module" src="js/nursing_staff.js?v=20261220-dedicated-pages-1"></script>
+
+    <script type="module" src="js/role-sidebar.js?v=ns-sidebar-20261220"></script>
+</body>
+</html>
