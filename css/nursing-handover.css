@@ -233,3 +233,52 @@
   max-width: none;
   margin: 0;
 }
+
+
+/* Nursing Superintendent monitoring layout: prevent split-width records and overflow. */
+.handover-app.is-ns-view,
+.handover-app.is-ns-view .handover-view,
+.handover-app.is-ns-view .handover-panel,
+.handover-app.is-ns-view .handover-section-heading,
+.handover-app.is-ns-view .handover-history-list,
+.handover-app.is-ns-view .handover-alert-list {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.handover-app.is-ns-view .handover-history-record {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.handover-app.is-ns-view .handover-history-record > * {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.handover-app.is-ns-view .handover-tabs {
+  width: 100%;
+  min-width: 0;
+}
+.handover-app.is-ns-view .handover-tab {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.handover-app.is-ns-view pre {
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+@media (max-width: 650px) {
+  .handover-dashboard-main { padding: 14px; }
+  .handover-app.is-ns-view .handover-tabs {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .handover-app.is-ns-view .handover-tab { width: 100%; text-align: left; }
+  .handover-app.is-ns-view .handover-panel { padding: 14px; }
+}
