@@ -1,6 +1,7 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
 import { fetchDepartments, fetchWards, getStaffPhotoUrl } from "./data/nursing-staff-data.js";
+import { getStaffDocumentLabel, createStaffDocumentSignedUrl } from "./data/staff-document-data.js";
 
 const $ = id => document.getElementById(id);
 let viewer = null;
@@ -30,21 +31,7 @@ function formatDate(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("en-IN");
 }
-function documentLabel(type) {
-  return ({
-    identity_document: "Identity Proof",
-    passport_photo: "Passport Size Photo",
-    class_10_certificate: "Class 10 Marksheet / Certificate",
-    class_12_certificate: "Class 12 Marksheet / Certificate",
-    qualification_certificate: "Nursing Qualification Certificate",
-    nursing_marksheet: "Nursing Marksheet / Transcript",
-    nursing_registration: "Nursing Registration Certificate",
-    experience_certificate: "Experience Certificate",
-    relieving_letter: "Relieving Letter",
-    course_certificate: "Additional Course Certificate",
-    other: "Other Document"
-  })[type] || String(type || "Document").replaceAll("_", " ");
-}
+
 async function renderDocuments(staffId) {
   const list = $("staff-documents");
   const { data, error } = await supabase.from("staff_documents")
@@ -65,7 +52,7 @@ async function renderDocuments(staffId) {
     card.className = "profile-document";
     const info = document.createElement("div");
     const name = document.createElement("strong");
-    name.textContent = documentLabel(doc.document_type);
+    name.textContent = getStaffDocumentLabel(doc.document_type);
     const file = document.createElement("p");
     file.textContent = doc.file_name || "Uploaded file";
     const status = document.createElement("small");
@@ -82,11 +69,8 @@ async function renderDocuments(staffId) {
     open.addEventListener("click", async () => {
       open.disabled = true;
       try {
-        const { data: signed, error: signedError } = await supabase.storage
-          .from("staff-documents").createSignedUrl(doc.file_path, 300, { download: doc.file_name || true });
-        if (signedError) throw signedError;
-        if (!signed?.signedUrl) throw new Error("Document link could not be created.");
-        window.open(signed.signedUrl, "_blank", "noopener,noreferrer");
+        const signedUrl = await createStaffDocumentSignedUrl(supabase, doc, { download: true });
+        window.open(signedUrl, "_blank", "noopener,noreferrer");
       } catch (err) {
         showMessage(err.message || "Unable to open this document.", "error");
       } finally {
