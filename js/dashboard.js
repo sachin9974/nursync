@@ -629,9 +629,13 @@ function configureRoleDashboard(role) {
     const menuItems = [
       ["Dashboard", "dashboard.html", "dashboard"],
       ["Staff Profile Verification", "dashboard.html#staff-profile-review", "staff-profile-review"],
-      ["Nursing Staff", "nursing_staff.html", "nursing_staff"],
+      ["Staff Management", "nursing_staff.html", "nursing_staff"],
       ["Attendance", "attendance.html", "attendance"]
     ];
+    const staffModuleTitle = document.querySelector('.dashboard-module-card[href="nursing_staff.html"] h3');
+    if (staffModuleTitle) staffModuleTitle.textContent = "Staff Management";
+    const staffModuleDescription = document.querySelector('.dashboard-module-card[href="nursing_staff.html"] p');
+    if (staffModuleDescription) staffModuleDescription.textContent = "Manage nursing employee onboarding and document verification.";
     nav.replaceChildren();
     menuItems.forEach(([label, href, key]) => {
       const link = document.createElement("a");
