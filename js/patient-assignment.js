@@ -114,8 +114,9 @@ async function loadData() {
   assignmentHistory = assignmentResult.data || [];
   patientByAdmission.clear();
   admissions.forEach(admission => patientByAdmission.set(admission.id, admission));
+  const activeAdmissionIds = new Set(admissions.map(admission => admission.id));
   (assignmentResult.data || []).forEach(item => {
-    if (item.status === "active" && !assignmentByAdmission.has(item.admission_id)) {
+    if (item.status === "active" && activeAdmissionIds.has(item.admission_id) && !assignmentByAdmission.has(item.admission_id)) {
       assignmentByAdmission.set(item.admission_id, item);
     }
   });
@@ -179,7 +180,7 @@ function render() {
       const currentStaff = current ? staffById.get(current.nursing_staff_id) : null;
       const currentLabel = document.createElement("div");
       currentLabel.className = "pa-current-assignee";
-      currentLabel.textContent = currentStaff ? `Currently assigned: ${currentStaff.full_name}` : "Not assigned";
+      currentLabel.textContent = current ? `Currently assigned: ${currentStaff?.full_name || current.staff_name_snapshot || "Staff Nurse"}` : "Not assigned";
       currentInfo.appendChild(currentLabel);
 
       const select = document.createElement("select");
