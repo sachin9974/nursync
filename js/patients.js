@@ -72,6 +72,15 @@ function generatePatientNumber() {
   return `NS-${date}-${randomPart}`;
 }
 
+
+function generateAdmissionNumber(admissionDateValue) {
+  const datePart = String(admissionDateValue || todayString()).slice(0, 10).replaceAll("-", "");
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  const randomPart = Array.from(bytes, byte => alphabet[byte % alphabet.length]).join("");
+  return `ADM-${datePart}-${randomPart}`;
+}
+
 function showFormMessage(message, type) {
   formMessage.textContent = message;
   formMessage.className = `form-message ${type}`;
@@ -148,7 +157,7 @@ function populateBedOptions() {
 async function loadAdmissionOptions() {
   const [{ data: wards, error: wardError }, { data: admissions, error: admissionErrorResult }, { data: beds, error: bedError }] = await Promise.all([
     supabase.from("wards").select("id, ward_name").eq("hospital_id", currentProfile.hospital_id).eq("is_active", true).order("ward_name"),
-    supabase.from("admissions").select("id, patient_id, ward_id, bed_number, admission_date, status, patients(patient_number, full_name), wards(ward_name)").eq("hospital_id", currentProfile.hospital_id).is("discharge_date", null).order("admission_date", { ascending: false }),
+    supabase.from("admissions").select("id, admission_number, patient_id, ward_id, bed_number, admission_date, status, patients(patient_number, full_name), wards(ward_name)").eq("hospital_id", currentProfile.hospital_id).is("discharge_date", null).order("admission_date", { ascending: false }),
     supabase.from("nursing_beds").select("id, bed_name, bed_type, nursing_rooms!inner(ward_id)").eq("hospital_id", currentProfile.hospital_id).eq("is_active", true)
   ]);
   if (wardError) throw wardError;
@@ -169,7 +178,7 @@ function renderAdmissions() {
     const patient = item.patients || {};
     const ward = item.wards || {};
     const date = item.admission_date ? new Date(item.admission_date).toLocaleString("en-IN") : "—";
-    [patient.patient_number || "—", patient.full_name || "—", ward.ward_name || "—", item.bed_number || "—", date, item.status || "Admitted"].forEach(value => {
+    [item.admission_number || "—", patient.patient_number || "—", patient.full_name || "—", ward.ward_name || "—", item.bed_number || "—", date, item.status || "Admitted"].forEach(value => {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.appendChild(cell);
@@ -442,8 +451,9 @@ admissionForm?.addEventListener("submit", async event => {
       admissionInsurer.focus();
       return;
     }
-    const { error } = await supabase.from("admissions").insert({
+    const admissionData = {
       hospital_id: currentProfile.hospital_id,
+      admission_number: generateAdmissionNumber(admissionDate.value),
       patient_id: admissionPatient.value,
       ward_id: admissionWard.value,
       bed_number: admissionBed.value || null,
@@ -461,8 +471,26 @@ admissionForm?.addEventListener("submit", async event => {
       consent_obtained: admissionConsent.checked,
       attendant_declaration: admissionAttendantDeclaration.checked,
       status: "admitted"
-    });
-    if (error) throw error;
+    };
+    let admissionSaveError = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const { error } = await supabase.from("admissions").insert(admissionData);
+      if (!error) {
+        admissionSaveError = null;
+        break;
+      }
+      admissionSaveError = error;
+      const errorText = `${error.message || ""} ${error.details || ""} ${error.hint || ""}`;
+      if (error.code === "23505" && errorText.includes("admissions_hospital_admission_number_uidx") && attempt === 0) {
+        admissionData.admission_number = generateAdmissionNumber(admissionDate.value);
+        continue;
+      }
+      if (error.code === "23505" && errorText.includes("admissions_one_active_per_patient_uidx")) {
+        throw new Error("This patient already has an active admission. Refresh the current admissions list and check the patient's status.");
+      }
+      break;
+    }
+    if (admissionSaveError) throw admissionSaveError;
     admissionForm.reset();
     admissionDate.value = localDateTimeValue();
     allBeds = [];
