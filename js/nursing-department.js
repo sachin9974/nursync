@@ -47,6 +47,8 @@ function renderAll(){
  tableRows("room-list",rooms,["name",x=>nameOf(departments,x.department_id),"description",x=>status(x)],"room");
  tableRows("ward-list",wards,["ward_name",x=>nameOf(rooms,x.room_id),"bed_capacity",x=>status(x)],"ward");
  tableRows("bed-list",beds,["bed_name",x=>nameOf(wards,x.ward_id),"bed_type",x=>occupiedBedIds.has(x.id)?"Occupied":"Available",x=>status(x)],"bed");
+ const deptToggle=$("toggle-departments-list");
+ deptToggle.textContent=(deptToggle.getAttribute("aria-expanded")==="true"?"Hide Departments (":"View Departments (")+departments.length+")";
  options($("department-floor"),"Select floor",floors,x=>x.name);
  options($("room-department"),"Select department",departments,x=>x.name);
  options($("ward-room"),"Select room",rooms,x=>x.name);
