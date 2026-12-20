@@ -112,6 +112,9 @@
   text-align: center;
 }
 
+#login-message.success { color: #16803c; }
+#login-message.error { color: #c0392b; }
+
 .login-footer {
   text-align: center;
   margin-top: 30px;
