@@ -588,7 +588,7 @@ function configureRoleDashboard(role) {
     ];
 
     // NS sees only the three agreed dashboard sections; other roles remain unchanged.
-    document.querySelector(".welcome-section")?.setAttribute("hidden", "");
+    document.querySelector(".welcome-section")?.removeAttribute("hidden");
     document.querySelector(".dashboard-cards")?.setAttribute("hidden", "");
     document.querySelectorAll(".dashboard-main > .dashboard-content").forEach(section => {
       if (section.id !== "account-management") section.hidden = true;
