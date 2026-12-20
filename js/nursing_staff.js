@@ -3,6 +3,7 @@ import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js";
 import { fetchDepartments, fetchWards, fetchNursingStaffRecords, getStaffPhotoUrl as createStaffPhotoUrl } from "./data/nursing-staff-data.js";
+import { renderNursingStaffRecordsTable } from "./components/nursing-staff-records-table.js";
 
 const $ = id => document.getElementById(id);
 
@@ -517,16 +518,6 @@ async function getStaffPhotoUrl(path) {
     return createStaffPhotoUrl(supabase, path);
 }
 
-
-
-
-
-
-
-);
-
-);
-
 // =====================================
 // LOAD STAFF
 // =====================================
@@ -543,169 +534,22 @@ async function loadStaff() {
 // =====================================
 
 async function renderStaff() {
-    const tbody = $("staff-table-body");
-    if (!tbody) return;
-
-    tbody.replaceChildren();
-
-    const search = value("staff-search").toLowerCase();
-    const filter = value("staff-filter");
-
-    const filtered = allStaff.filter(staff => {
-        const searchable = [
-            staff.full_name,
-            staff.employee_id,
-            staff.temp_employee_id,
-            staff.permanent_employee_id,
-            staff.registration_number
-        ];
-
-        const matchesSearch = searchable.some(item =>
-            (item || "").toLowerCase().includes(search)
-        );
-
-        const matchesStatus =
-            !filter ||
-            normalizeStatus(staff.employment_status) === filter;
-
-        return matchesSearch && matchesStatus;
+    await renderNursingStaffRecordsTable({
+        tbody: $("staff-table-body"),
+        staff: allStaff,
+        departments: allDepartments,
+        wards: allWards,
+        wardAssignments: allWardAssignments,
+        role: currentProfile?.role,
+        search: value("staff-search"),
+        filter: value("staff-filter"),
+        photoUrl: getStaffPhotoUrl,
+        metrics: {
+            total: $("total-staff"),
+            active: $("active-staff"),
+            inactive: $("inactive-staff")
+        }
     });
-
-    const totalStaffMetric = $("total-staff");
-    const activeStaffMetric = $("active-staff");
-    const inactiveStaffMetric = $("inactive-staff");
-
-    if (totalStaffMetric) totalStaffMetric.textContent = allStaff.length;
-    if (activeStaffMetric) {
-        activeStaffMetric.textContent = allStaff.filter(
-            staff => normalizeStatus(staff.employment_status) === "active"
-        ).length;
-    }
-    if (inactiveStaffMetric) {
-        inactiveStaffMetric.textContent = allStaff.filter(
-            staff => normalizeStatus(staff.employment_status) === "inactive"
-        ).length;
-    }
-
-    
-
-
-    if (!filtered.length) {
-        const row = document.createElement("tr");
-        const cell = addCell(row, "No nursing staff records found.");
-        cell.colSpan = 9;
-        tbody.appendChild(row);
-        return;
-    }
-
-    for (const staff of filtered) {
-        const row = document.createElement("tr");
-
-        const photoCell = document.createElement("td");
-        const photo = document.createElement("img");
-
-        photo.alt = staff.full_name || "Staff photo";
-        photo.width = 36;
-        photo.height = 36;
-
-        const photoUrl = await getStaffPhotoUrl(
-            staff.profile_photo_url
-        );
-
-        if (photoUrl) {
-            photo.src = photoUrl;
-        } else {
-            photo.alt = "No photo";
-        }
-
-        photoCell.appendChild(photo);
-        row.appendChild(photoCell);
-
-        addCell(
-            row,
-            staff.permanent_employee_id ||
-            staff.employee_id ||
-            staff.temp_employee_id
-        );
-
-        addCell(row, staff.full_name);
-        addCell(row, staff.qualification);
-        addCell(row, staff.registration_number);
-
-        addCell(
-            row,
-            allDepartments.find(d => d.id === staff.department_id)?.name
-        );
-
-        const currentWardAssignment = allWardAssignments.find(
-            assignment => assignment.nursing_staff_id === staff.id
-        );
-        const currentWardId = currentWardAssignment?.ward_id || staff.ward_id;
-        addCell(
-            row,
-            allWards.find(w => w.id === currentWardId)?.ward_name || "Not Assigned"
-        );
-
-        const status = addCell(
-            row,
-            formatStatus(normalizeStatus(staff.employment_status))
-        );
-
-        status.classList.add(
-            `status-${normalizeStatus(staff.employment_status)}`
-        );
-
-        const actionCell = document.createElement("td");
-        if (currentProfile?.role === "hr_manager") {
-            const viewButton = createElement("button", "record-view-button", "View");
-            viewButton.type = "button";
-            viewButton.setAttribute("aria-expanded", "false");
-            actionCell.appendChild(viewButton);
-
-            const detailRow = document.createElement("tr");
-            detailRow.className = "inline-view-row";
-            detailRow.hidden = true;
-            const detailCell = document.createElement("td");
-            detailCell.colSpan = 9;
-            const detailGrid = createElement("div", "inline-view-grid");
-            const currentWardAssignment = allWardAssignments.find(
-                assignment => assignment.nursing_staff_id === staff.id
-            );
-            const detailWardId = currentWardAssignment?.ward_id || staff.ward_id;
-            [
-                ["Full Name", staff.full_name],
-                ["Employee ID", staff.permanent_employee_id || staff.employee_id || staff.temp_employee_id],
-                ["Qualification", staff.qualification],
-                ["Registration Number", staff.registration_number],
-                ["Department", allDepartments.find(d => d.id === staff.department_id)?.name],
-                ["Ward", allWards.find(w => w.id === detailWardId)?.ward_name || "Not Assigned"],
-                ["Employment Status", formatStatus(normalizeStatus(staff.employment_status))],
-                ["Registered On", formatDate(staff.created_at)]
-            ].forEach(([label, detail]) => {
-                const item = createElement("div", "inline-view-item");
-                item.append(createElement("span", "", label), createElement("strong", "", detail || "—"));
-                detailGrid.appendChild(item);
-            });
-            detailCell.appendChild(detailGrid);
-            detailRow.appendChild(detailCell);
-
-            viewButton.addEventListener("click", () => {
-                const opening = detailRow.hidden;
-                detailRow.hidden = !opening;
-                viewButton.textContent = opening ? "Hide" : "View";
-                viewButton.setAttribute("aria-expanded", String(opening));
-            });
-
-            row.appendChild(actionCell);
-            tbody.appendChild(row);
-            tbody.appendChild(detailRow);
-            continue;
-        } else {
-            actionCell.textContent = "—";
-        }
-        row.appendChild(actionCell);
-        tbody.appendChild(row);
-    }
 }
 
 // =====================================
