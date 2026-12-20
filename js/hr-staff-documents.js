@@ -76,6 +76,45 @@ function renderDocument(doc) {
   download.addEventListener("click", () => openDocument(doc, download, true));
   actions.append(preview, download);
   card.append(info, actions);
+
+  if (doc.verification_status === "pending") {
+    const remarks = element("textarea", "document-review-remarks");
+    remarks.placeholder = "Remarks (required for rejection or correction)";
+    const reviewActions = element("div", "document-review-actions");
+    [
+      ["Approve", "verified", "approve"],
+      ["Reject", "rejected", "reject"],
+      ["Request Correction", "correction_required", "correction"]
+    ].forEach(([label, status, className]) => {
+      const action = element("button", className, label);
+      action.type = "button";
+      action.addEventListener("click", async () => {
+        const note = remarks.value.trim();
+        if (["rejected", "correction_required"].includes(status) && !note) {
+          showMessage("Please enter remarks before rejecting or requesting correction.", "error");
+          remarks.focus();
+          return;
+        }
+        reviewActions.querySelectorAll("button").forEach(button => button.disabled = true);
+        showMessage("Saving document verification...", "info");
+        try {
+          const { error } = await supabase.rpc("nms_review_staff_document", {
+            p_document_id: doc.id,
+            p_status: status,
+            p_remarks: note || null
+          });
+          if (error) throw error;
+          showMessage("Document verification updated.", "success");
+          window.location.reload();
+        } catch (error) {
+          showMessage(error.message || "Unable to update document verification.", "error");
+          reviewActions.querySelectorAll("button").forEach(button => button.disabled = false);
+        }
+      });
+      reviewActions.appendChild(action);
+    });
+    card.append(remarks, reviewActions);
+  }
   return card;
 }
 async function initialize() {
