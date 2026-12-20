@@ -519,16 +519,18 @@ async function loadWards() {
 async function getStaffPhotoUrl(path) {
     if (!path) return null;
 
-    const { data, error } = await supabase.storage
-        .from("staff-photos")
-        .createSignedUrl(path, 3600);
+    // New onboarding passport photos are stored in staff-documents.
+    // Keep staff-photos as a fallback for older profile-photo uploads.
+    for (const bucket of ["staff-documents", "staff-photos"]) {
+        const { data, error } = await supabase.storage
+            .from(bucket)
+            .createSignedUrl(path, 3600);
 
-    if (error) {
-        console.error("Photo URL error:", error);
-        return null;
+        if (!error && data?.signedUrl) return data.signedUrl;
     }
 
-    return data?.signedUrl || null;
+    console.error("Unable to create a signed URL for staff photo:", path);
+    return null;
 }
 
 // =====================================
