@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2456A6">
+    <title>Nursing Staff | NurSync</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/nursing_staff.css?v=20261220-four-section-accordion-1">
+    <style>
+      @media (max-width: 650px) {
+        body.nursing-staff-page .sidebar-toggle { display: block !important; visibility: visible !important; opacity: 1 !important; position: relative !important; z-index: 1000 !important; }
+        body.nursing-staff-page .sidebar-nav { display: none !important; }
+        body.nursing-staff-page .sidebar.mobile-open .sidebar-nav { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)); }
+      }
+    </style>
+</head>
+<body class="nursing-staff-page">
+
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>NurSync</h2>
+            <span>Nursing Management</span>
+        </div>
+
+        <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="nursing-staff-sidebar-nav">
+            ☰ Menu
+        </button>
+
+        <nav class="sidebar-nav" id="nursing-staff-sidebar-nav">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="dashboard.html#staff-profile-review">Staff Profile Verification</a>
+            <a href="patients.html">Patients</a>
+            <a href="nursing_staff.html" class="active">Nursing Staff</a>
+            <a href="attendance.html">Attendance</a>
+            <a href="dashboard.html#departments">Departments</a>
+            <a href="dashboard.html#wards">Wards</a>
+            <a href="dashboard.html#roster">Duty Roster</a>
+            <a href="dashboard.html#reports">Reports</a>
+            <a href="dashboard.html#settings">Settings</a>
+        </nav>
+
+        <button id="logout-button" class="logout-button">
+            Sign Out
+        </button>
+    </aside>
+
+    <main class="dashboard-main">
+        <header class="dashboard-header">
+            <div>
+                <h1>Create Employee</h1>
+                <p>Create a temporary employee ID for nursing staff onboarding.</p>
+                <a href="nursing_staff.html" class="staff-back-link">← Back to Nursing Staff</a>
+            </div>
+            <div class="admin-info">
+                <span id="admin-name">Loading...</span>
+                <small id="admin-role">Verifying access...</small>
+            </div>
+        </header>
+        <section class="staff-panel" id="hr-id-creation">
+
+            <div class="staff-panel-header">
+                <div>
+                    <h2>Create Employee ID</h2>
+                    <p>
+                        Reserve a temporary employee ID for nursing
+                        staff onboarding.
+                    </p>
+                </div>
+                
+            </div>
+            <div
+                id="id-creation-message"
+                class="staff-message"
+                role="status"
+                aria-live="polite">
+            </div>
+
+            <form id="employee-id-form">
+
+                <div class="staff-form-grid">
+
+                    <div class="form-group">
+                        <label for="temp-employee-id">
+                            Temporary Employee ID *
+                        </label>
+
+                        <input
+                            type="text"
+                            id="temp-employee-id"
+                            placeholder="TEMP-NUR-AMD-26-0001"
+                            pattern="TEMP-NUR-[A-Z0-9]+-[0-9]{2}-[0-9]{4}"
+                            title="Format: TEMP-NUR-AMD-26-0001"
+                            autocomplete="off"
+                            required>
+
+                        <small>Assigned by authorized HR only.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="staff-email">
+                            Staff Email Address *
+                        </label>
+
+                        <input
+                            type="email"
+                            id="staff-email"
+                            placeholder="employee@example.com"
+                            autocomplete="email"
+                            required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="staff-mobile">
+                            Mobile Number *
+                        </label>
+
+                        <input
+                            type="tel"
+                            id="staff-mobile"
+                            placeholder="10-digit mobile number"
+                            pattern="[0-9]{10}"
+                            maxlength="10"
+                            autocomplete="tel"
+                            required>
+                    </div>
+
+                </div>
+
+                <div class="staff-form-actions">
+                    <button
+                        type="submit"
+                        id="create-employee-id-button">
+                        Create Employee ID
+                    </button>
+                </div>
+
+            </form>
+
+            <!-- NOTIFICATION OPTIONS -->
+            <div class="notification-options">
+
+                <div class="notification-item">
+                    <div>
+                        <strong>Email Notification</strong>
+                        <p>Employee ID and secure account setup link.</p>
+                    </div>
+
+                    <span class="notification-status">Planned</span>
+                </div>
+
+                <div class="notification-item">
+                    <div>
+                        <strong>SMS Notification</strong>
+                        <p>Mobile notification service.</p>
+                    </div>
+
+                    <span class="notification-status disabled">
+                        Coming Soon
+                    </span>
+                </div>
+
+            </div></section>
+    </main>
+</div>
+<script type="module" src="js/nursing_staff.js?v=20261220-dedicated-pages-1"></script>
+
+    <script type="module" src="js/role-sidebar.js?v=ns-sidebar-20261220"></script>
+</body>
+</html>
