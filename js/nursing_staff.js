@@ -948,7 +948,6 @@ function setupStaffSidebar(profile) {
     if (String(profile?.role || "").trim().toLowerCase() === "nursing_superintendent") {
         const menuItems = [
             ["Dashboard", "dashboard.html"],
-            ["Staff Management", "nursing_staff.html"],
             ["Nursing Profile", "nursing_profile.html"],
             ["Patients", "patients.html"],
             ["Departments & Wards", "nursing-department.html"],
@@ -985,7 +984,6 @@ function setupStaffSidebar(profile) {
             ["Settings", "dashboard.html#settings"],
             ["User Account Management", "dashboard.html#account-management"],
             ["Patients", "patients.html"],
-            ["Staff Management", "nursing_staff.html"],
             ["Nursing Profile", "nursing_profile.html"],
             ["Attendance", "attendance.html"]
         ];
@@ -1019,7 +1017,8 @@ function setupStaffSidebar(profile) {
             const link = document.createElement("a");
             link.textContent = label;
             link.href = href;
-            if (label === "Nursing Staff") link.classList.add("active");
+            if (label === "Staff Management" && window.location.pathname.endsWith("nursing_staff.html")) link.classList.add("active");
+            if (label === "Nursing Profile" && window.location.pathname.endsWith("nursing_profile.html")) link.classList.add("active");
             nav.appendChild(link);
         });
     }
