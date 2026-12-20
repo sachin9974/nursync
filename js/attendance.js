@@ -213,7 +213,7 @@ async function initializePage() {
             return;
         }
 
-        currentProfile = await getProfile();
+        currentProfile = await getProfile(currentSession);
 
         if (!currentProfile || !currentProfile.hospital_id) {
             showMessage("Your account is not linked to a hospital.", "error");
