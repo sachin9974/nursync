@@ -675,7 +675,6 @@ function configureRoleDashboard(role) {
 // Account Management remains available from its sidebar link, but is not appended to the home view.
 function setupNsDashboardVisibility() {
   const overview = document.getElementById("ns-dashboard-overview");
-  const operations = document.getElementById("ns-nursing-operations");
   const pending = document.getElementById("ns-pending-actions");
   const account = document.getElementById("account-management");
   const overviewGrid = document.getElementById("ns-overview-cards");
@@ -687,7 +686,7 @@ function setupNsDashboardVisibility() {
 
   const showHome = () => {
     if (account) account.hidden = true;
-    [overview, operations, pending].forEach(section => {
+    [overview, pending].forEach(section => {
       if (section) section.hidden = false;
     });
     document.querySelectorAll(".dashboard-main > .dashboard-content").forEach(section => {
