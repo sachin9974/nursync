@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2456A6">
+<title>Staff Profile | NurSync</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/hr-staff-profile.css">
+</head>
+<body>
+<div class="dashboard-layout">
+  <aside class="sidebar">
+    <div class="sidebar-brand"><h2>NurSync</h2><span>Nursing Management</span></div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="nursing_staff.html" class="active">Nursing Staff</a>
+    </nav>
+    <button id="logout-button" class="logout-button">Sign Out</button>
+  </aside>
+  <main class="dashboard-main">
+    <header class="dashboard-header">
+      <div><h1>Staff Profile</h1><p>Complete submitted employee information and documents</p></div>
+      <div class="admin-info"><span id="viewer-name">Loading...</span><small>HR Manager</small></div>
+    </header>
+    <p id="profile-message" class="profile-message" role="status" aria-live="polite">Loading staff profile...</p>
+    <div id="profile-content" hidden>
+      <section class="profile-panel">
+        <div class="profile-identity">
+          <img id="staff-photo" alt="Staff passport photo" hidden>
+          <div><h2 id="staff-full-name">—</h2><p id="staff-employee-id">—</p><span id="staff-status" class="profile-status">—</span></div>
+        </div>
+      </section>
+      <section class="profile-panel"><h2>Personal Information</h2><div class="profile-grid" id="personal-details"></div></section>
+      <section class="profile-panel"><h2>Nursing Qualification & Registration</h2><div class="profile-grid" id="qualification-details"></div></section>
+      <section class="profile-panel"><h2>Emergency Contact</h2><div class="profile-grid" id="emergency-details"></div></section>
+      <section class="profile-panel"><h2>Employment Information</h2><div class="profile-grid" id="employment-details"></div></section>
+      <section class="profile-panel"><h2>Uploaded Documents</h2><div id="staff-documents"><p>Loading documents...</p></div></section>
+    </div>
+    <p><a class="back-link" href="nursing_staff.html">← Back to Nursing Staff</a></p>
+  </main>
+</div>
+<script type="module" src="js/hr-staff-profile.js"></script>
+</body>
+</html>
