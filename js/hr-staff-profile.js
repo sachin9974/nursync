@@ -7,7 +7,7 @@ import {
   getStaffDepartmentName,
   getStaffWardName,
   getStaffPhotoUrl
-} from "./data/nursing-staff-data.js?v=20261220-shared-2";
+} from "./data/nursing-staff-data.js?v=20261220-shared-3";
 import { getStaffDocumentLabel, createStaffDocumentSignedUrl } from "./data/staff-document-data.js";
 
 const $ = id => document.getElementById(id);
