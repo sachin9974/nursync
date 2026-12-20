@@ -80,12 +80,7 @@ async function renderStaff() {
         role: currentProfile?.role,
         search: value("staff-search"),
         filter: value("staff-filter"),
-        photoUrl: getStaffPhotoUrl,
-        metrics: {
-            total: $("total-staff"),
-            active: $("active-staff"),
-            inactive: $("inactive-staff")
-        }
+        photoUrl: getStaffPhotoUrl
     });
 }
 
