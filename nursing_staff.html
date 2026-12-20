@@ -9,7 +9,7 @@
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css">
-    <link rel="stylesheet" href="css/nursing_staff.css?v=20261220-expandable-hr-view-1">
+    <link rel="stylesheet" href="css/nursing_staff.css?v=20261220-four-section-accordion-1">
     <style>
       @media (max-width: 650px) {
         body.nursing-staff-page .sidebar-toggle { display: block !important; visibility: visible !important; opacity: 1 !important; position: relative !important; z-index: 1000 !important; }
@@ -95,6 +95,9 @@
                         staff onboarding.
                     </p>
                 </div>
+                <button type="button" class="staff-section-toggle" data-section-target="hr-id-creation-content" aria-expanded="false">Open Create Employee</button>
+            <div class="staff-section-content" id="hr-id-creation-content" hidden>
+
             </div>
 
             <div
@@ -189,7 +192,8 @@
                 </div>
 
             </div>
-
+</div>
+        
         </section>
 
         <!-- RESERVED EMPLOYEE IDS -->
@@ -205,6 +209,9 @@
                         onboarding.
                     </p>
                 </div>
+                <button type="button" class="staff-section-toggle" data-section-target="reserved-employee-ids-panel-content" aria-expanded="false">Open Reserve Employee IDs</button>
+            <div class="staff-section-content" id="reserved-employee-ids-panel-content" hidden>
+
 
                 <button
                     type="button"
@@ -244,7 +251,8 @@
                 </table>
 
             </div>
-
+</div>
+        
         </section>
 
         <!-- DOCUMENT VERIFICATION -->
@@ -262,6 +270,9 @@
                         verification of all required documents.
                     </p>
                 </div>
+                <button type="button" class="staff-section-toggle" data-section-target="document-verification-content" aria-expanded="false">Open Document Verification</button>
+            <div class="staff-section-content" id="document-verification-content" hidden>
+
 
                 <span id="pending-document-count">0 Pending</span>
             </div>
@@ -276,11 +287,12 @@
             <div id="pending-documents-list">
                 <p>Loading documents...</p>
             </div>
-
+</div>
+        
         </section>
 
         <!-- STAFF RECORDS -->
-        <section class="staff-panel">
+        <section class="staff-panel" id="nursing-staff-records-panel">
 
             <div class="staff-panel-header">
                 <div>
@@ -289,6 +301,9 @@
                         Search and view registered nursing employees.
                     </p>
                 </div>
+                <button type="button" class="staff-section-toggle" data-section-target="nursing-staff-records-content" aria-expanded="false">Open Nursing Staff Records</button>
+            <div class="staff-section-content" id="nursing-staff-records-content" hidden>
+
             </div>
 
             <div class="staff-toolbar">
@@ -343,7 +358,8 @@
                 </table>
 
             </div>
-
+</div>
+        
         </section>
 
     </main>
