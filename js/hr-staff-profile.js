@@ -1,5 +1,6 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
+import { fetchDepartments, fetchWards, getStaffPhotoUrl } from "./data/nursing-staff-data.js";
 
 const $ = id => document.getElementById(id);
 let viewer = null;
@@ -122,21 +123,25 @@ async function initialize() {
       registration_expiry_date, experience_years, previously_employed,
       emergency_contact_name, emergency_contact_number, emergency_contact_relationship,
       employment_status, onboarding_status, rejection_reason, profile_submitted_at,
-      created_at, profile_photo_url, department_id, ward_id
+      created_at, profile_photo_url, department_id, ward_id,
+      designation, joining_date, employment_type
     `).eq("id", staffId).eq("hospital_id", viewer.hospital_id).maybeSingle();
     if (error) throw error;
     if (!staff) throw new Error("Staff profile not found in your hospital.");
     $("staff-full-name").textContent = staff.full_name || "Staff Name";
     $("staff-employee-id").textContent = staff.permanent_employee_id || staff.employee_id || staff.temp_employee_id || "Employee ID not assigned";
     $("staff-status").textContent = displayValue(staff.employment_status);
-    const photoPath = staff.profile_photo_url;
-    if (photoPath) {
-      const { data: photo } = await supabase.storage.from("staff-documents").createSignedUrl(photoPath, 300);
-      if (photo?.signedUrl) {
-        $("staff-photo").src = photo.signedUrl;
-        $("staff-photo").hidden = false;
-      }
+    const photoUrl = await getStaffPhotoUrl(supabase, staff.profile_photo_url);
+    if (photoUrl) {
+      $("staff-photo").src = photoUrl;
+      $("staff-photo").hidden = false;
     }
+    const [departments, wards] = await Promise.all([
+      fetchDepartments(supabase, viewer.hospital_id),
+      fetchWards(supabase, viewer.hospital_id)
+    ]);
+    const departmentName = departments.find(item => item.id === staff.department_id)?.name;
+    const wardName = wards.find(item => item.id === staff.ward_id)?.ward_name;
     [
       ["Full Name", staff.full_name], ["Date of Birth", formatDate(staff.date_of_birth)],
       ["Gender", staff.gender], ["Mobile Number", staff.mobile_number],
@@ -154,6 +159,9 @@ async function initialize() {
     ].forEach(([label, value]) => addDetail("emergency-details", label, value));
     [
       ["Temporary Employee ID", staff.temp_employee_id], ["Permanent Employee ID", staff.permanent_employee_id],
+      ["Designation", staff.designation], ["Department", departmentName],
+      ["Ward", wardName], ["Joining Date", formatDate(staff.joining_date)],
+      ["Employment Type", staff.employment_type],
       ["Employment Status", staff.employment_status], ["Profile Status", staff.onboarding_status],
       ["Previously Employed", staff.previously_employed ? "Yes" : "No"],
       ["Profile Submitted", formatDate(staff.profile_submitted_at)],
