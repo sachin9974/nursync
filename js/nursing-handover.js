@@ -1603,8 +1603,8 @@ function setupSuperintendentHandoverView() {
   document.querySelectorAll("#handover-view-ns-patient-status,#handover-view-ns-ward-status,#handover-view-ns-pending-acks").forEach(panel => panel.querySelector(".handover-section-heading")?.appendChild(statusIntro.cloneNode(true)));
   const pending = document.getElementById("handover-ns-pending-list");
   if (pending) pending.textContent = "Loading pending acknowledgements…";
-  if (patientContainer) patientContainer.closest(".handover-panel")?.replaceWith(patientContainer);
-  if (wardContainer) wardContainer.closest(".handover-panel")?.replaceWith(wardContainer);
+  if (patientContainer) document.querySelector("#handover-view-ns-patient-status .handover-panel")?.appendChild(patientContainer);
+  if (wardContainer) document.querySelector("#handover-view-ns-ward-status .handover-panel")?.appendChild(wardContainer);
 }
 
 function showViewByName(viewName) {
@@ -1777,7 +1777,49 @@ async function loadLeaderMonitor() {
   }
   if (wardProgress) {
     wardProgress.replaceChildren();
-    addText(wardProgress,"p","",`Ward handover records: ${wardRows.length} · Patient handover records: ${patientRows.length}`);
+    if (!wardRows.length) emptyMessage(wardProgress,"No common ward handover records found.");
+    wardRows.forEach(row => {
+      const parent = records.find(item => item.id === row.handover_id);
+      const ward = Array.isArray(parent?.ward) ? parent.ward[0] : parent?.ward;
+      const ack = acknowledgements.find(item => item.handover_id === row.handover_id && item.scope_type === "ward" && item.acknowledged_at);
+      const card = document.createElement("article");
+      card.className = "handover-history-record";
+      addText(card,"strong","",`${ward?.ward_name || "Ward"} · ${parent?.handover_date || "Date unavailable"}`);
+      addText(card,"p","",`Ward handover: ${row.status || "Recorded"} · ${ack ? "Acknowledged" : "Pending acknowledgement"}`);
+      wardProgress.appendChild(card);
+    });
+  }
+  const pendingList = document.getElementById("handover-ns-pending-list");
+  if (pendingList) {
+    pendingList.replaceChildren();
+    const pendingPatientRows = patientRows.filter(row => {
+      const parent = records.find(item => item.id === row.handover_id);
+      return ["submitted","partially_acknowledged"].includes(parent?.status) &&
+        !acknowledgements.some(item => item.handover_patient_id === row.id && item.acknowledged_at);
+    });
+    const pendingWardRows = wardRows.filter(row => {
+      const parent = records.find(item => item.id === row.handover_id);
+      return ["submitted","partially_acknowledged"].includes(parent?.status) &&
+        !acknowledgements.some(item => item.handover_id === row.handover_id && item.scope_type === "ward" && item.acknowledged_at);
+    });
+    if (!pendingPatientRows.length && !pendingWardRows.length) emptyMessage(pendingList,"No pending patient-wise or ward acknowledgements.");
+    pendingPatientRows.forEach(row => {
+      const parent = records.find(item => item.id === row.handover_id);
+      const snapshot = row.patient_snapshot || {};
+      const card = document.createElement("article");
+      card.className = "handover-history-record";
+      addText(card,"strong","",[snapshot.patient_name,snapshot.patient_number,snapshot.bed_number].filter(Boolean).join(" · ") || "Patient details unavailable");
+      addText(card,"p","",`Patient acknowledgement pending · ${parent?.ward?.ward_name || "Ward"} · ${parent?.handover_date || ""}`);
+      pendingList.appendChild(card);
+    });
+    pendingWardRows.forEach(row => {
+      const parent = records.find(item => item.id === row.handover_id);
+      const card = document.createElement("article");
+      card.className = "handover-history-record";
+      addText(card,"strong","","Common ward handover acknowledgement pending");
+      addText(card,"p","",`${parent?.ward?.ward_name || "Ward"} · ${parent?.handover_date || ""}`);
+      pendingList.appendChild(card);
+    });
   }
 }
 
@@ -1812,7 +1854,7 @@ async function loadLeaderAlerts() {
     acknowledge.textContent = "Acknowledge Alert";
     acknowledge.hidden = record.status !== "open";
     acknowledge.addEventListener("click",() => updateLeaderAlert(record,"acknowledged").catch(showWorkflowError));
-    if (record.status === "open") actions.appendChild(acknowledge);
+    if (record.status === "open" && profileContext.role !== "nursing_superintendent") actions.appendChild(acknowledge);
     else addText(actions,"span","handover-status-label status-pending",record.status.replaceAll("_"," "));
     if (profileContext.role === "nursing_supervisor" && record.status !== "escalated") {
       const reason = document.createElement("textarea");
@@ -1831,7 +1873,7 @@ async function loadLeaderAlerts() {
       });
       actions.append(reason,escalate);
     }
-    if (["deputy_superintendent","nursing_superintendent"].includes(profileContext.role)) {
+    if (profileContext.role === "deputy_superintendent") {
       const resolve = document.createElement("button");
       resolve.type = "button";
       resolve.className = "handover-primary-button";
