@@ -8,8 +8,8 @@ const consentCheckbox = document.getElementById("login-consent");
 
 function showMessage(message, type = "error") {
   loginMessage.textContent = message;
-  loginMessage.style.color =
-    type === "success" ? "#16803c" : "#c0392b";
+  loginMessage.classList.toggle("success", type === "success");
+  loginMessage.classList.toggle("error", type !== "success");
 }
 
 function getLoginErrorMessage(error) {
