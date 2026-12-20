@@ -10,8 +10,8 @@ const invitationToken = params.get("token");
 
 function showMessage(text, type = "error") {
   message.textContent = text;
-  message.style.color =
-    type === "success" ? "#16803c" : "#c0392b";
+  message.classList.toggle("success", type === "success");
+  message.classList.toggle("error", type !== "success");
 }
 
 async function acceptInvitation() {
@@ -43,7 +43,7 @@ async function acceptInvitation() {
 async function checkConfirmedSession() {
   if (!invitationToken) {
     showMessage("Invitation token is missing or invalid.");
-    form.style.display = "none";
+    form.hidden = true;
     return;
   }
 
