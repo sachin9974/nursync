@@ -672,22 +672,24 @@
 }
 
 
-/* Keep Nursing Staff navigation visible on mobile. */
+/* Nursing Staff / HR sidebar mobile menu.
+   The menu remains collapsed until the shared sidebar script opens it. */
 @media (max-width: 650px) {
   body.nursing-staff-page .sidebar-toggle {
-    display: none !important;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    z-index: 1000 !important;
   }
 
   body.nursing-staff-page .sidebar-nav {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    display: none !important;
   }
 
-  body.nursing-staff-page .sidebar-nav a {
-    display: flex !important;
-    min-height: 44px;
-    align-items: center;
+  body.nursing-staff-page .sidebar.mobile-open .sidebar-nav {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
