@@ -58,6 +58,45 @@
     </section>
   </main>
 </div>
+<script>
+(() => {
+  const sidebar = document.querySelector(".sidebar");
+  const menuButton = document.querySelector(".sidebar-toggle");
+  menuButton?.addEventListener("click", () => {
+    const open = sidebar.classList.toggle("mobile-open");
+    menuButton.setAttribute("aria-expanded", String(open));
+    menuButton.textContent = open ? "✕ Close Menu" : "☰ Menu";
+  });
+
+  const logoutButton = document.getElementById("logout-button");
+  logoutButton?.addEventListener("click", async (event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    logoutButton.disabled = true;
+    logoutButton.textContent = "Signing out...";
+    const storageKey = "sb-vqjvgdexhoikocbpqxpq-auth-token";
+    try {
+      const raw = localStorage.getItem(storageKey);
+      const session = raw ? JSON.parse(raw) : null;
+      const accessToken = session?.access_token;
+      if (accessToken) {
+        await fetch("https://vqjvgdexhoikocbpqxpq.supabase.co/auth/v1/logout", {
+          method: "POST",
+          headers: {
+            "apikey": "sb_publishable_kul7TykTWH0JtgYZx4WKuQ_A2mlbH-Z",
+            "Authorization": "Bearer " + accessToken
+          }
+        });
+      }
+    } catch (error) {
+      console.error("Remote sign out failed; clearing this browser session.", error);
+    } finally {
+      localStorage.removeItem(storageKey);
+      window.location.replace("login.html");
+    }
+  });
+})();
+</script>
 <script type="module" src="js/nursing-department.js"></script>
 </body>
 </html>
