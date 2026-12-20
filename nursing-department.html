@@ -97,6 +97,23 @@
   });
 })();
 </script>
+<script>
+(() => {
+  const moduleScript = document.querySelector('script[type="module"][src="js/nursing-department.js"]');
+  moduleScript?.addEventListener("error", (event) => {
+    console.error("Nursing Department module failed to load:", event);
+    const message = document.getElementById("page-message");
+    if (message) {
+      message.textContent = "JavaScript module load failed. Check internet/CDN connection and reload. Details are available in browser console.";
+      message.className = "department-message error";
+    }
+    const name = document.getElementById("admin-name");
+    const role = document.getElementById("admin-role");
+    if (name) name.textContent = "Module error";
+    if (role) role.textContent = "JavaScript did not start";
+  });
+})();
+</script>
 <script type="module" src="js/nursing-department.js"></script>
 </body>
 </html>
