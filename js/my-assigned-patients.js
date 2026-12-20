@@ -108,7 +108,7 @@ async function initialize() {
     window.location.replace("login.html");
     return;
   }
-  profile = await getProfile();
+  profile = await getProfile(session);
   if (!profile || !profile.hospital_id || profile.role !== "staff_nurse") {
     message("This page is available only to an authorized Staff Nurse.", true);
     return;
