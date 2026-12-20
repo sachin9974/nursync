@@ -968,3 +968,106 @@
   .ns-overview-card { min-height: 126px; padding: 18px; }
   .ns-overview-card h3 { margin-top: 12px; font-size: 27px; }
 }
+
+
+/* NURSING SUPERINTENDENT DASHBOARD — MATCH NURSING STAFF PAGE FORMAT */
+body:has(#ns-dashboard-overview) .ns-dashboard-section {
+  margin: 28px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body:has(#ns-dashboard-overview) .ns-section-heading {
+  margin: 0 0 18px;
+}
+body:has(#ns-dashboard-overview) .ns-section-heading h2 {
+  margin: 0 0 7px;
+  color: #1e3a5f;
+  font-size: 20px;
+}
+body:has(#ns-dashboard-overview) .ns-section-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+/* Overview cards use the same plain summary-card treatment as Nursing Staff. */
+body:has(#ns-dashboard-overview) .ns-overview-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+}
+body:has(#ns-dashboard-overview) .ns-overview-card {
+  min-width: 0;
+  min-height: 0;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+}
+body:has(#ns-dashboard-overview) .ns-overview-card span {
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 400;
+}
+body:has(#ns-dashboard-overview) .ns-overview-card h3 {
+  margin: 10px 0 0;
+  color: #2456a6;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+body:has(#ns-dashboard-overview) .ns-overview-card p {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+/* Operations and pending items follow the same clean, flat card language. */
+body:has(#ns-dashboard-overview) .ns-operations-grid,
+body:has(#ns-dashboard-overview) .ns-pending-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 0;
+}
+body:has(#ns-dashboard-overview) .ns-dashboard-section .dashboard-module-card {
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+  transform: none;
+}
+body:has(#ns-dashboard-overview) .ns-dashboard-section .dashboard-module-card:hover {
+  border-color: #2456a6;
+  box-shadow: none;
+  transform: none;
+}
+body:has(#ns-dashboard-overview) .ns-pending-unavailable {
+  border-style: dashed;
+  background: #f8fbff;
+}
+@media (max-width: 900px) {
+  body:has(#ns-dashboard-overview) .ns-overview-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  body:has(#ns-dashboard-overview) .ns-dashboard-section {
+    margin-top: 22px;
+  }
+  body:has(#ns-dashboard-overview) .ns-overview-cards,
+  body:has(#ns-dashboard-overview) .ns-operations-grid,
+  body:has(#ns-dashboard-overview) .ns-pending-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  body:has(#ns-dashboard-overview) .ns-overview-card,
+  body:has(#ns-dashboard-overview) .ns-dashboard-section .dashboard-module-card {
+    padding: 18px;
+  }
+}
