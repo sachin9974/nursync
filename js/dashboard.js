@@ -518,6 +518,43 @@ function configureRoleDashboard(role) {
     }
   }
 
+  if (String(role || "").trim().toLowerCase() === "nursing_superintendent") {
+    const menuItems = [
+      ["Dashboard", "dashboard.html", "dashboard"],
+      ["Nursing Staff", "nursing_staff.html", "nursing_staff"],
+      ["Patients", "patients.html", "patients"],
+      ["Departments & Wards", "nursing-department.html", "nursing-department"],
+      ["Attendance", "attendance.html", "attendance"],
+      ["Duty Roster", "duty_roster.html", "duty_roster"],
+      ["Leave & Other Work", "dashboard.html#leave-other-work", "leave-other-work"],
+      ["Nursing Handover", "nursing-handover.html", "nursing-handover"],
+      ["Reports", "dashboard.html#reports", "reports"],
+      ["Profile / Settings", "dashboard.html#settings", "settings"]
+    ];
+
+    nav.replaceChildren();
+    const current = window.location.pathname.split("/").pop() || "dashboard.html";
+    const currentHash = window.location.hash;
+
+    menuItems.forEach(([label, href, key]) => {
+      const link = document.createElement("a");
+      link.textContent = label;
+      link.href = href;
+
+      const active = (key === "dashboard" && current === "dashboard.html" && !currentHash) ||
+        (key === "leave-other-work" && currentHash === "#leave-other-work") ||
+        (key === "reports" && currentHash === "#reports") ||
+        (key === "settings" && currentHash === "#settings") ||
+        current === key + ".html" ||
+        (key === "nursing-department" && current === "nursing-department.html") ||
+        (key === "duty_roster" && current === "duty_roster.html") ||
+        (key === "nursing-handover" && current === "nursing-handover.html");
+
+      if (active) link.classList.add("active");
+      nav.appendChild(link);
+    });
+  }
+
   if (String(role || "").trim().toLowerCase() === "hr_manager") {
     const menuItems = [
       ["Dashboard", "dashboard.html", "dashboard"],
