@@ -330,8 +330,7 @@ async function loadSuperAdminDashboardSummary() {
 
   metrics.forEach(([label, value, note]) => {
     const card = document.createElement("article");
-    card.className = "dashboard-card ns-overview-card";
-    card.dataset.metric = String(metrics.indexOf(metrics.find(item => item[0] === label)) + 1);
+    card.className = "dashboard-card";
     const title = document.createElement("span");
     title.textContent = label;
     const number = document.createElement("h3");
@@ -516,7 +515,7 @@ async function loadNsDashboardOverview() {
 
   metrics.forEach(([label, value, note]) => {
     const card = document.createElement("article");
-    card.className = "dashboard-card";
+    card.className = "dashboard-card ns-overview-card";
     const title = document.createElement("span");
     title.textContent = label;
     const number = document.createElement("h3");
