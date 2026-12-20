@@ -674,6 +674,7 @@ function configureRoleDashboard(role) {
 // KEEP THE NURSING SUPERINTENDENT HOME DASHBOARD CLEAN.
 // Account Management remains available from its sidebar link, but is not appended to the home view.
 function setupNsDashboardVisibility() {
+  const welcome = document.querySelector(".welcome-section");
   const overview = document.getElementById("ns-dashboard-overview");
   const pending = document.getElementById("ns-pending-actions");
   const account = document.getElementById("account-management");
@@ -685,6 +686,7 @@ function setupNsDashboardVisibility() {
   if (overviewGrid) overviewGrid.hidden = false;
 
   const showHome = () => {
+    if (welcome) welcome.hidden = false;
     if (account) account.hidden = true;
     [overview, pending].forEach(section => {
       if (section) section.hidden = false;
@@ -695,7 +697,8 @@ function setupNsDashboardVisibility() {
   };
 
   const showAccounts = () => {
-    [overview, operations, pending].forEach(section => {
+    if (welcome) welcome.hidden = true;
+    [overview, pending].forEach(section => {
       if (section) section.hidden = true;
     });
     if (account) account.hidden = false;
