@@ -1298,7 +1298,7 @@ async function loadHandoverHistory() {
   const { data: handovers, error } = await supabase.from("nursing_handovers")
     .select("id,handover_date,status,created_at,outgoing_staff_id,incoming_staff_id,ward:wards(ward_name)")
     .eq("hospital_id", profileContext.hospital_id)
-    .order("created_at", { ascending: false }).limit(100);
+    .order("created_at", { ascending: false }).limit(1000);
   if (error) throw error;
   historyHandovers = handovers || [];
   historyPatientLabels = new Map();
@@ -1310,7 +1310,7 @@ async function loadHandoverHistory() {
   historyStaffRows = staffRows || [];
   historyStaffLabels = new Map(historyStaffRows.map(staff => [
     staff.id,
-    [staff.full_name,staff.permanent_employee_id || staff.employee_id || staff.temp_employee_id,staff.employment_status]
+    [staff.full_name,staff.permanent_employee_id,staff.employee_id,staff.temp_employee_id,staff.employment_status]
       .filter(Boolean).join(" · ")
   ]));
   const ids = historyHandovers.map(item => item.id);
@@ -1350,7 +1350,8 @@ async function loadHandoverHistory() {
     staffSelect.addEventListener("change",renderHandoverHistory);
     staffSelect.replaceChildren(new Option("All nursing staff",""));
     historyStaffRows.forEach(staff => {
-      const nursingId = staff.permanent_employee_id || staff.employee_id || staff.temp_employee_id || "ID pending";
+      const nursingIds = [staff.permanent_employee_id,staff.employee_id,staff.temp_employee_id].filter(Boolean);
+      const nursingId = nursingIds.join(" / ") || "ID pending";
       staffSelect.add(new Option(`${staff.full_name} · ${nursingId}`,staff.id));
     });
     const buttons = Array.from(document.querySelectorAll("#handover-view-history .handover-action-row button"));
