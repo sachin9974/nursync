@@ -57,11 +57,11 @@ async function loadReservations() {
     if (!panel || !tbody) return;
 
     if (!authorizedRoles.includes(currentProfile?.role)) {
-        panel.style.display = "none";
+        panel.hidden = true;
         return;
     }
 
-    panel.style.display = "";
+    panel.hidden = false;
     tbody.replaceChildren();
 
     const loadingRow = document.createElement("tr");
@@ -346,8 +346,7 @@ async function initializeReservationsPage() {
         // The shared HR sidebar hides workspace panels by default.
         // This standalone page must show its own reservations panel.
         const reservationsPanel = $("reserved-employee-ids-panel");
-        reservationsPanel?.removeAttribute("hidden");
-        if (reservationsPanel) reservationsPanel.style.display = "";
+        if (reservationsPanel) reservationsPanel.hidden = false;
 
         const adminName = $("admin-name");
         const adminRole = $("admin-role");
