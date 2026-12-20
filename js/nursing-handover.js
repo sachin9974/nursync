@@ -1525,6 +1525,7 @@ function setupAlertCreation() {
 }
 
 function setupSuperintendentHandoverView() {
+  document.querySelector(".handover-app")?.classList.add("is-ns-view");
   const nav = document.querySelector(".handover-tabs");
   if (!nav) return;
   nav.replaceChildren();
