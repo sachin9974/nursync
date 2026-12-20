@@ -7,6 +7,7 @@ let wards = [];
 let admissions = [];
 let staffByWard = new Map();
 let assignmentByAdmission = new Map();
+let assignmentHistory = [];
 let staffById = new Map();
 let patientByAdmission = new Map();
 
@@ -110,6 +111,7 @@ async function loadData() {
 
   staffByWard = idsByWard;
   assignmentByAdmission.clear();
+  assignmentHistory = assignmentResult.data || [];
   patientByAdmission.clear();
   admissions.forEach(admission => patientByAdmission.set(admission.id, admission));
   (assignmentResult.data || []).forEach(item => {
@@ -241,26 +243,30 @@ function render() {
 function renderHistory() {
   const body = $("history-body");
   body.replaceChildren();
-  const rows = [...assignmentByAdmission.values()];
-  // Current assignments are displayed above; history is loaded separately below.
-  if (!rows.length) {
+  if (!assignmentHistory.length) {
     const row = document.createElement("tr");
-    addCell(row, "No patient assignments have been made yet.");
-    const filler = document.createElement("td");
-    filler.colSpan = 4;
-    row.appendChild(filler);
+    const cell = document.createElement("td");
+    cell.colSpan = 5;
+    cell.textContent = "No patient assignments have been made yet.";
+    row.appendChild(cell);
     body.appendChild(row);
     return;
   }
-  rows.forEach(item => {
+
+  assignmentHistory.forEach(item => {
+    const row = document.createElement("tr");
     const admission = patientByAdmission.get(item.admission_id);
     const patient = admission ? patientOf(admission) : null;
     const staff = staffById.get(item.nursing_staff_id);
-    const row = document.createElement("tr");
-    addCell(row, patient?.full_name || "Patient record");
-    addCell(row, admission ? `${wards.find(w => w.id === admission.ward_id)?.ward_name || "Ward"} / ${admission.bed_number || "—"}` : "—");
-    addCell(row, staff?.full_name || "Staff Nurse");
-    addCell(row, "Active");
+    addCell(row, item.patient_name_snapshot || patient?.full_name || "Patient record");
+    addCell(row, [item.ward_name_snapshot || wards.find(w => w.id === item.ward_id)?.ward_name, item.bed_number_snapshot || admission?.bed_number].filter(Boolean).join(" / "));
+    addCell(row, item.staff_name_snapshot || staff?.full_name || "Staff Nurse");
+    const status = document.createElement("td");
+    const badge = document.createElement("span");
+    badge.className = "pa-status";
+    badge.textContent = item.status;
+    status.appendChild(badge);
+    row.appendChild(status);
     addCell(row, formatDate(item.assigned_at));
     body.appendChild(row);
   });
