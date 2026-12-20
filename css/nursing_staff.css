@@ -696,3 +696,8 @@
 .sidebar-nav a[hidden] {
     display: none !important;
 }
+
+/* HR Manager: open complete submitted staff profile */
+.view-staff-profile-button{border:0;border-radius:8px;background:#2456a6;color:#fff;padding:8px 12px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.view-staff-profile-button:hover{background:#18385f}
+.view-staff-profile-button:focus-visible{outline:3px solid #a9d4f5;outline-offset:2px}
