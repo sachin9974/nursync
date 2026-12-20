@@ -8,7 +8,7 @@ import {
     getStaffPhotoUrl,
     getStaffDepartmentName,
     getStaffWardName
-} from "./data/nursing-staff-data.js?v=20261220-shared-2";
+} from "./data/nursing-staff-data.js?v=20261220-shared-3";
 
 const $ = id => document.getElementById(id);
 
