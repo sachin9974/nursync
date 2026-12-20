@@ -1599,7 +1599,7 @@ function setupSuperintendentHandoverView() {
   document.getElementById("handover-view-ns-alerts")?.querySelector(".handover-panel")?.replaceWith(alertsPanel);
   const statusIntro = document.createElement("p");
   statusIntro.className = "handover-muted";
-  statusIntro.textContent = "Hospital-wide records. Read-only monitoring; acknowledgement is completed by the receiving nursing staff.";
+  statusIntro.textContent = "View patient-wise handover records across all wards. This section is for monitoring only; receiving nursing staff are responsible for acknowledging each handover.";
   document.querySelectorAll("#handover-view-ns-patient-status,#handover-view-ns-ward-status,#handover-view-ns-pending-acks").forEach(panel => panel.querySelector(".handover-section-heading")?.appendChild(statusIntro.cloneNode(true)));
   const pending = document.getElementById("handover-ns-pending-list");
   if (pending) pending.textContent = "Loading pending acknowledgements…";
