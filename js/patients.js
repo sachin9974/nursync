@@ -145,7 +145,9 @@ function populateBedOptions() {
     .filter(item => item.ward_id === wardId && item.bed_number)
     .map(item => item.bed_number.trim().toLowerCase()));
   const availableBeds = allBeds.filter(bed =>
-    bed.ward_id === wardId && !occupied.has(bedOptionValue(bed).trim().toLowerCase())
+    bed.ward_id === wardId &&
+    !occupied.has(bedOptionValue(bed).trim().toLowerCase()) &&
+    !occupied.has(bed.bed_name.trim().toLowerCase())
   );
 
   admissionBed.replaceChildren(new Option(
