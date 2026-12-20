@@ -1,0 +1,52 @@
+// Shared nursing staff data access.
+// Keeps hospital-scoped Supabase queries in one reusable module.
+
+export async function fetchDepartments(supabase, hospitalId) {
+    const { data, error } = await supabase.from("departments").select("id,name").eq("hospital_id", hospitalId).order("name");
+    if (error) throw error;
+    return data || [];
+}
+
+export async function fetchWards(supabase, hospitalId) {
+    const { data, error } = await supabase.from("wards").select("id,ward_name,department_id").eq("hospital_id", hospitalId).order("ward_name");
+    if (error) throw error;
+    return data || [];
+}
+
+export async function fetchNursingStaffRecords(supabase, hospitalId) {
+    const { data, error } = await supabase
+        .from("nursing_staff")
+        .select(`
+            id, employee_id, temp_employee_id, permanent_employee_id,
+            full_name, qualification, registration_number, gender, designation,
+            joining_date, date_of_birth, mobile_number, email, address,
+            employment_type, blood_group, experience_years, registration_authority,
+            registration_expiry_date, emergency_contact_name, emergency_contact_number,
+            emergency_contact_relationship, previously_employed, department_id, ward_id,
+            employment_status, profile_photo_url, created_at
+        `)
+        .eq("hospital_id", hospitalId)
+        .order("created_at", { ascending: false })
+        .limit(1000);
+    if (error) throw error;
+
+    const { data: assignmentRows, error: assignmentError } = await supabase
+        .from("nursing_staff_ward_assignments")
+        .select("nursing_staff_id, ward_id, effective_from")
+        .eq("hospital_id", hospitalId)
+        .eq("is_active", true)
+        .lte("effective_from", new Date().toISOString().slice(0, 10));
+    if (assignmentError) throw assignmentError;
+
+    return { staff: data || [], wardAssignments: assignmentRows || [] };
+}
+
+export async function getStaffPhotoUrl(supabase, path) {
+    if (!path) return null;
+    for (const bucket of ["staff-documents", "staff-photos"]) {
+        const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
+        if (!error && data?.signedUrl) return data.signedUrl;
+    }
+    console.error("Unable to create a signed URL for staff photo:", path);
+    return null;
+}

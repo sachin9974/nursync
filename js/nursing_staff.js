@@ -2,6 +2,7 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js";
+import { fetchDepartments, fetchWards, fetchNursingStaffRecords, getStaffPhotoUrl as createStaffPhotoUrl } from "./data/nursing-staff-data.js";
 
 const $ = id => document.getElementById(id);
 
@@ -497,15 +498,7 @@ $("refresh-reservations-button")?.addEventListener(
 // =====================================
 
 async function loadDepartments() {
-    const { data, error } = await supabase
-        .from("departments")
-        .select("id,name")
-        .eq("hospital_id", currentProfile.hospital_id)
-        .order("name");
-
-    if (error) throw error;
-
-    allDepartments = data || [];
+    allDepartments = await fetchDepartments(supabase, currentProfile.hospital_id);
 }
 
 // =====================================
@@ -513,15 +506,7 @@ async function loadDepartments() {
 // =====================================
 
 async function loadWards() {
-    const { data, error } = await supabase
-        .from("wards")
-        .select("id,ward_name,department_id")
-        .eq("hospital_id", currentProfile.hospital_id)
-        .order("ward_name");
-
-    if (error) throw error;
-
-    allWards = data || [];
+    allWards = await fetchWards(supabase, currentProfile.hospital_id);
 }
 
 // =====================================
@@ -529,20 +514,7 @@ async function loadWards() {
 // =====================================
 
 async function getStaffPhotoUrl(path) {
-    if (!path) return null;
-
-    // New onboarding passport photos are stored in staff-documents.
-    // Keep staff-photos as a fallback for older profile-photo uploads.
-    for (const bucket of ["staff-documents", "staff-photos"]) {
-        const { data, error } = await supabase.storage
-            .from(bucket)
-            .createSignedUrl(path, 3600);
-
-        if (!error && data?.signedUrl) return data.signedUrl;
-    }
-
-    console.error("Unable to create a signed URL for staff photo:", path);
-    return null;
+    return createStaffPhotoUrl(supabase, path);
 }
 
 function getNursingDesignation(staff) {
@@ -644,56 +616,9 @@ document.addEventListener("keydown", event => {
 // =====================================
 
 async function loadStaff() {
-    const { data, error } = await supabase
-        .from("nursing_staff")
-        .select(`
-            id,
-            employee_id,
-            temp_employee_id,
-            permanent_employee_id,
-            full_name,
-            qualification,
-            registration_number,
-            gender,
-            designation,
-            joining_date,
-            date_of_birth,
-            mobile_number,
-            email,
-            address,
-            employment_type,
-            blood_group,
-            experience_years,
-            registration_authority,
-            registration_expiry_date,
-            emergency_contact_name,
-            emergency_contact_number,
-            emergency_contact_relationship,
-            previously_employed,
-            department_id,
-            ward_id,
-            employment_status,
-            profile_photo_url,
-            created_at
-        `)
-        .eq("hospital_id", currentProfile.hospital_id)
-        .order("created_at", { ascending: false })
-        .limit(1000);
-
-    if (error) throw error;
-
-    allStaff = data || [];
-
-    const { data: assignmentRows, error: assignmentError } = await supabase
-        .from("nursing_staff_ward_assignments")
-        .select("nursing_staff_id, ward_id, effective_from")
-        .eq("hospital_id", currentProfile.hospital_id)
-        .eq("is_active", true)
-        .lte("effective_from", new Date().toISOString().slice(0, 10));
-
-    if (assignmentError) throw assignmentError;
-    allWardAssignments = assignmentRows || [];
-
+    const records = await fetchNursingStaffRecords(supabase, currentProfile.hospital_id);
+    allStaff = records.staff;
+    allWardAssignments = records.wardAssignments;
     await renderStaff();
 }
 
