@@ -146,6 +146,13 @@ async function toggleEntity(entity,id){
   else toggleEntity(entity,b.dataset.id);
  });
 });
+$("toggle-departments-list").addEventListener("click",()=>{
+ const panel=$("department-list-panel");
+ const expanded=panel.hidden;
+ panel.hidden=!expanded;
+ $("toggle-departments-list").setAttribute("aria-expanded",String(expanded));
+ $("toggle-departments-list").textContent=(expanded?"Hide Departments (":"View Departments (")+departments.length+")";
+});
 $("logout-button").addEventListener("click",async()=>{try{await logout();window.location.replace("login.html");}catch(e){msg(e.message||"Sign out failed.","error");}});
 document.querySelector(".sidebar-toggle")?.addEventListener("click",()=>{const open=document.querySelector(".sidebar").classList.toggle("mobile-open");const b=document.querySelector(".sidebar-toggle");b.setAttribute("aria-expanded",String(open));b.textContent=open?"✕ Close Menu":"☰ Menu";});
 async function initialize(){
