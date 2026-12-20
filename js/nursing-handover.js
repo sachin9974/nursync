@@ -1624,6 +1624,16 @@ function showViewByName(viewName) {
 }
 
 function setupLeaderAlertView() {
+  if (profileContext.role === "nursing_superintendent") {
+    setupSuperintendentHandoverView();
+    setText("handover-data-status","Hospital-wide handover monitoring · Read only.");
+    setText("handover-today-ward","All wards");
+    setText("handover-current-duty","Nursing Superintendent");
+    loadLeaderMonitor().catch(showWorkflowError);
+    loadLeaderAlerts().catch(showWorkflowError);
+    loadHandoverHistory().catch(showWorkflowError);
+    return;
+  }
   const allowedViews = new Set(["overview","patients","history"]);
   tabs.forEach(tab => {
     const visible = allowedViews.has(tab.dataset.view);
