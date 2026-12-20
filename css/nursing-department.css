@@ -20,3 +20,7 @@
 @media(max-width:550px){.department-panel{padding:16px}.department-actions{flex-direction:column}.department-actions button{width:100%}}
 
 body.view-only .department-row-actions{display:none}
+
+.department-form[hidden]{display:none}
+#rooms,#beds{scroll-margin-top:18px}
+@media(max-width:650px){.department-table th,.department-table td{padding:9px 7px;font-size:11px}}
