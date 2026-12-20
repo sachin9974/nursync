@@ -134,6 +134,10 @@ function populateAdmissionOptions() {
   populateBedOptions();
 }
 
+function bedOptionValue(bed) {
+  return `${bed.room_name} — ${bed.bed_name}`;
+}
+
 function populateBedOptions() {
   const wardId = admissionWard.value;
   const currentBed = admissionBed.value;
@@ -141,13 +145,16 @@ function populateBedOptions() {
     .filter(item => item.ward_id === wardId && item.bed_number)
     .map(item => item.bed_number.trim().toLowerCase()));
   const availableBeds = allBeds.filter(bed =>
-    bed.ward_id === wardId && !occupied.has(bed.bed_name.trim().toLowerCase())
+    bed.ward_id === wardId && !occupied.has(bedOptionValue(bed).trim().toLowerCase())
   );
 
-  admissionBed.replaceChildren(new Option(allBeds.length ? "No bed assigned" : "No bed assigned (no active beds configured)", ""));
+  admissionBed.replaceChildren(new Option(
+    availableBeds.length ? "Select available bed" : "No available bed — assign without bed",
+    ""
+  ));
   availableBeds.forEach(bed => {
-    const label = bed.bed_type ? `${bed.bed_name} (${bed.bed_type})` : bed.bed_name;
-    admissionBed.add(new Option(label, bed.bed_name));
+    const label = `${bedOptionValue(bed)}${bed.bed_type ? ` (${bed.bed_type})` : ""}`;
+    admissionBed.add(new Option(label, bedOptionValue(bed)));
   });
   if ([...admissionBed.options].some(option => option.value === currentBed)) {
     admissionBed.value = currentBed;
@@ -158,13 +165,18 @@ async function loadAdmissionOptions() {
   const [{ data: wards, error: wardError }, { data: admissions, error: admissionErrorResult }, { data: beds, error: bedError }] = await Promise.all([
     supabase.from("wards").select("id, ward_name").eq("hospital_id", currentProfile.hospital_id).eq("is_active", true).order("ward_name"),
     supabase.from("admissions").select("id, admission_number, patient_id, ward_id, bed_number, admission_date, status, patients(patient_number, full_name), wards(ward_name)").eq("hospital_id", currentProfile.hospital_id).is("discharge_date", null).order("admission_date", { ascending: false }),
-    supabase.from("nursing_beds").select("id, bed_name, bed_type, nursing_rooms!inner(ward_id)").eq("hospital_id", currentProfile.hospital_id).eq("is_active", true)
+    supabase.from("nursing_beds").select("id, bed_name, bed_type, nursing_rooms!inner(id, name, ward_id, is_active)").eq("hospital_id", currentProfile.hospital_id).eq("is_active", true).eq("nursing_rooms.is_active", true)
   ]);
   if (wardError) throw wardError;
   if (admissionErrorResult) throw admissionErrorResult;
   if (bedError) throw bedError;
   allWards = wards || [];
-  allBeds = (beds || []).map(bed => ({ ...bed, ward_id: bed.nursing_rooms?.ward_id })).filter(bed => bed.ward_id); 
+  const activeWardIds = new Set(allWards.map(ward => ward.id));
+  allBeds = (beds || []).map(bed => ({
+    ...bed,
+    ward_id: bed.nursing_rooms?.ward_id,
+    room_name: bed.nursing_rooms?.name || "Room"
+  })).filter(bed => bed.ward_id && activeWardIds.has(bed.ward_id));
   activeAdmissions = admissions || [];
   populateAdmissionOptions();
   renderAdmissions();
