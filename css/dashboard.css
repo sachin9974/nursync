@@ -901,3 +901,27 @@
 @media (max-width: 520px) {
   .hr-dashboard-cards { grid-template-columns: 1fr; gap: 12px; }
 }
+
+
+/* NURSING SUPERINTENDENT DASHBOARD: SECTIONS 1-3 */
+.ns-dashboard-section {
+  margin-top: 26px;
+  padding: 24px;
+  border: 1px solid #DCE7F3;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+.ns-section-heading h2 { margin: 0; color: #18385F; font-size: 19px; }
+.ns-section-heading p { margin: 7px 0 18px; color: #718096; font-size: 13px; line-height: 1.55; }
+.ns-overview-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ns-operations-grid, .ns-pending-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ns-pending-unavailable { cursor: default; border-style: dashed; background: #F8FBFF; box-shadow: none; }
+.ns-pending-unavailable:hover { transform: none; border-color: #E2EBF5; box-shadow: none; }
+.ns-pending-unavailable span { color: #718096; }
+@media (max-width: 900px) {
+  .ns-overview-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 650px) {
+  .ns-dashboard-section { margin-top: 18px; padding: 16px; }
+  .ns-overview-cards, .ns-operations-grid, .ns-pending-grid { grid-template-columns: 1fr; }
+}
