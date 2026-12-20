@@ -83,6 +83,8 @@ Deno.serve(async (req: Request) => {
     }
 
 
+    let profilePhotoPath: string | null = null;
+
     if (decision === "approved") {
       const requiredDocuments = [
         { type: "identity_document", label: "Identity Proof" },
@@ -128,6 +130,8 @@ Deno.serve(async (req: Request) => {
         return latest && latest.verification_status !== "verified";
       });
 
+      profilePhotoPath = latestByType.get("passport_photo")?.file_path || null;
+
       if (missingDocuments.length || unverifiedDocuments.length) {
         return respond({
           error: "Profile approval is blocked until every required document is uploaded and HR-verified.",
@@ -143,7 +147,7 @@ Deno.serve(async (req: Request) => {
           approved_by: authData.user.id,
           approved_at: new Date().toISOString(),
           rejection_reason: null,
-          profile_photo_url: latestByType.get("passport_photo")?.file_path || null,
+          profile_photo_url: profilePhotoPath,
         }
       : {
           onboarding_status: "correction_required",
