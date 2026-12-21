@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { setText, setNotice, emptyMessage, addText } from "../../js/features/nursing-handover/dom-utils.js";
+
+function withDocument(elements, callback) {
+  const original = globalThis.document;
+  globalThis.document = {
+    getElementById: id => elements[id] || null,
+    createElement: tag => ({
+      tagName: tag,
+      className: "",
+      textContent: "",
+      children: [],
+      classList: {
+        values: new Set(),
+        toggle(name, enabled) {
+          if (enabled) this.values.add(name);
+          else this.values.delete(name);
+        }
+      },
+      appendChild(child) { this.children.push(child); },
+      replaceChildren(child) { this.children = child ? [child] : []; }
+    })
+  };
+  try { callback(); }
+  finally {
+    if (original === undefined) delete globalThis.document;
+    else globalThis.document = original;
+  }
+}
+
+test("setText updates only an existing element", () => {
+  const element = { textContent: "" };
+  withDocument({ status: element }, () => {
+    setText("status", "Ready");
+    setText("missing", "Ignored");
+  });
+  assert.equal(element.textContent, "Ready");
+});
+
+test("setNotice updates text and error state", () => {
+  const element = {
+    textContent: "",
+    classList: { toggle(name, enabled) { this.error = enabled; } }
+  };
+  setNotice(element, "Check required fields", true);
+  assert.equal(element.textContent, "Check required fields");
+  assert.equal(element.classList.error, true);
+});
+
+test("emptyMessage replaces content with a safe text paragraph", () => {
+  const container = { children: ["old"], replaceChildren(child) { this.children = [child]; } };
+  withDocument({}, () => emptyMessage(container, "<unsafe>"));
+  assert.equal(container.children.length, 1);
+  assert.equal(container.children[0].tagName, "p");
+  assert.equal(container.children[0].textContent, "<unsafe>");
+  assert.equal(container.children[0].className, "handover-empty-inline");
+});
+
+test("addText creates a text-only node and appends it", () => {
+  const parent = { children: [], appendChild(child) { this.children.push(child); } };
+  const node = addText(parent, "strong", "heading", "Verified");
+  assert.equal(parent.children[0], node);
+  assert.equal(node.tagName, "strong");
+  assert.equal(node.className, "heading");
+  assert.equal(node.textContent, "Verified");
+});
