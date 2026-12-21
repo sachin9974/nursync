@@ -27,9 +27,11 @@ export const ROLE_MENUS = Object.freeze({
   ],
   hr_manager: [
     ["Dashboard", "dashboard.html"],
-    ["Staff Profile Verification", "dashboard.html#staff-profile-review", { id: "staff-profile-review-nav" }],
-    ["Staff Management", "nursing_staff.html"],
+    ["Create Employee", "hr-create-employee.html"],
+    ["Reserve Employee", "hr-reserved-employee-ids.html"],
+    ["Document Verification", "hr-document-verification.html"],
     ["Nursing Profile", "nursing_profile.html"],
+    ["Staff Profile Verification", "dashboard.html#staff-profile-review", { id: "staff-profile-review-nav" }],
     ["Attendance", "attendance.html"]
   ],
   nursing_superintendent: [
