@@ -7,8 +7,6 @@ export const ROLE_MENUS = Object.freeze({
     ["Reports", "dashboard.html#reports"],
     ["Settings", "dashboard.html#settings"],
     ["User Account Management", "dashboard.html#account-management", { id: "account-nav" }],
-    ["Patients", "patients.html"],
-    ["Attendance", "attendance.html"]
   ],
   hospital_admin: [
     ["Dashboard", "dashboard.html"],
