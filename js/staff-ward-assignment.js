@@ -215,7 +215,7 @@ async function initialize() {
   try {
     const session = await getSession();
     if (!session) { window.location.replace("login.html"); return; }
-    profile = await getProfile();
+    profile = await getProfile(session);
     if (!profile || profile.is_active === false) { await logout(); window.location.replace("login.html"); return; }
     if (profile.role !== "ward_incharge" || !profile.hospital_id) { window.location.replace("dashboard.html"); return; }
     $("admin-name").textContent = profile.full_name || "Ward Incharge";

@@ -204,11 +204,12 @@ function getFormData() {
   };
 }
 async function loadStaffProfile() {
-  if (!(await getSession())) {
+  const session = await getSession();
+  if (!session) {
     window.location.replace("login.html");
     return;
   }
-  currentProfile = await getProfile();
+  currentProfile = await getProfile(session);
   if (!currentProfile || currentProfile.is_active === false) {
     await logout();
     window.location.replace("login.html");
