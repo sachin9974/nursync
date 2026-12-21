@@ -34,4 +34,4 @@ jobs:
             count=$((count + 1))
           done < <(find js -type f -name '*.js' -print0)
           test "$count" -gt 0
-          echo "Validated $count JavaScript files."
+          echo "Validated $count JavaScript files."\n      - name: Check local imports, page assets, and approved roles\n        run: node scripts/validate-source.mjs
