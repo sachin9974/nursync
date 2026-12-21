@@ -1013,10 +1013,14 @@ async function initialize() {
 
         await checkAccess();
 
+        visibleDates = getVisibleDates();
+
         await Promise.all([
             loadShifts(),
             loadStaff(),
-            ...(profile.role === "staff_nurse" ? [] : [loadDepartments(), loadWards()])
+            ...(profile.role === "staff_nurse"
+                ? []
+                : [loadDepartments(), loadWards(), loadRosterRecords()])
         ]);
 
         if (profile.role === "ward_incharge") {
@@ -1031,9 +1035,9 @@ async function initialize() {
             showMessage("No assigned Ward / Unit found. Ask the Nursing Superintendent to assign at least one Ward.", "info");
         }
 
-        visibleDates = getVisibleDates();
-
-        await loadRosterRecords();
+        if (profile.role === "staff_nurse") {
+            await loadRosterRecords();
+        }
 
         if (profile.role === "staff_nurse") {
             const wardIds = [...new Set([
