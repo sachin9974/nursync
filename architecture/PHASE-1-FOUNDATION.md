@@ -23,6 +23,7 @@ Establish a modular foundation and gradually decompose the existing dashboard wi
 - No FHIR resources or external interoperability endpoints were introduced.
 
 ## Verification completed
+- GitHub Actions JavaScript syntax workflow passed on the latest dashboard fixes: all 43 JavaScript files validated successfully (run #6).
 - Source-level checks confirm feature imports and initializer calls, extracted inline functions removed, explicit profile/dependency injection, expected hospital filters retained, and balanced module braces.
 - Existing table names, edge-function names, request payloads, signed document URL generation, retry invitation action, and role-gated account actions were checked in the extracted source.
 - CSS page links, extracted selector presence, and balanced braces were checked earlier.
