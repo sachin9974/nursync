@@ -1,7 +1,7 @@
 // Hospital Admin: review Nursing Supervisor requests submitted by Nursing Superintendent.
 // Existing approval/rejection edge function, hospital scope and rejection validation are retained.
 export function initializeSupervisorRequestReview({ supabase, profile, invokeFunction, showMessage, requestsList, requestsMessage, refreshRequestsButton }) {
-  if (profile?.role !== "hospital_admin" || !profile.hospital_id || !requestsList || !requestsMessage) return;
+  if (profile?.role !== "hospital_admin" || !requestsList || !requestsMessage) return;
 
 async function loadSupervisorRequests() {
   if (profile?.role !== "hospital_admin") return;
