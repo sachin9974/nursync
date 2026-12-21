@@ -168,7 +168,7 @@ async function protectDashboard() {
       initializeHrDashboardOverview({ supabase, profile: currentProfile });
     }
 
-
+    setupMobileSidebar();
     configureAccountManagement(profile.role);
     if (profile.role === "nursing_superintendent") setupNsDashboardVisibility();
     if (profile.role === "super_admin") {
@@ -177,10 +177,10 @@ async function protectDashboard() {
     configureStaffProfileReview(profile.role);
 
     if (profile.role === "staff_nurse") {
-
+      hideStaffNurseDashboardCards();
       loadStaffDashboardOverview({ supabase, profile: currentProfile });
-
-
+      setupStaffProfileNavigation();
+      setupStaffNurseModuleNavigation();
     }
 
     // Staff Nurse profile navigation and summary are managed by this dashboard module.
