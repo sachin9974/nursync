@@ -48,3 +48,12 @@ test("missing flag documents and malformed feature keys fail closed", async () =
   assert.equal(await controlPlane.isFeatureEnabled("feature.beta"), false);
   await assert.rejects(controlPlane.isFeatureEnabled("Bad Key"), TypeError);
 });
+
+test("feature flags ignore inherited prototype properties", async () => {
+  const inheritedFlags = Object.create({ "feature.inherited": true });
+  const controlPlane = createControlPlane({
+    resolveTenantContext: async () => ({ tenantId: "hospital-a", status: "active" }),
+    resolveFeatureFlags: async () => inheritedFlags
+  });
+  assert.equal(await controlPlane.isFeatureEnabled("feature.inherited"), false);
+});
