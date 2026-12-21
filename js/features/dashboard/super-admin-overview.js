@@ -174,7 +174,10 @@ function setupSuperAdminNavigation({ supabase, profile }) {
       else link.removeAttribute("aria-current");
     });
 
-    if (target === "hospitals" || target === "hospital-overview") {
+    if (target === "hospitals") {
+      const hospitalCard = document.getElementById("super-admin-hospital-card");
+      if (hospitalCard) hospitalCard.textContent = "Assigned hospital — aggregate view only";
+    } else if (target === "hospital-overview") {
       loadSuperAdminHospitalOverview({ supabase, profile });
     }
   };
