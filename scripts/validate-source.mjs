@@ -84,10 +84,11 @@ if (!superAdminMenu) {
 }
 
 const dashboardSource = readFileSync(join(root, "js/dashboard.js"), "utf8");
-if (/^import\\s+.*from\\s+["']\\.\\/features\\/dashboard\\//m.test(dashboardSource)) {
+if (dashboardSource.split(/\r?\n/).some(line => line.startsWith("import ") && line.includes('from "./features/dashboard/'))) {
   failures.push("Dashboard role-specific feature modules must be loaded lazily after role verification.");
 }
 for (const modulePath of [
+  "staff-navigation.js",
   "staff-nurse-overview.js",
   "hr-overview.js",
   "super-admin-overview.js",
