@@ -71,16 +71,21 @@ export async function fetchNursingStaffRecords(supabase, hospitalId) {
 export async function getStaffPhotoUrl(supabase, path) {
     if (!path) return null;
 
-    // Profile photos are stored in staff-photos. Avoid a failed request
-    // against staff-documents before requesting the correct bucket.
-    const { data, error } = await supabase.storage
-        .from("staff-photos")
-        .createSignedUrl(path, 3600);
+    // Current onboarding stores passport_photo files in staff-documents.
+    // Older profile-photo records use staff-photos. Try the matching bucket
+    // first, then retain the other bucket as a compatibility fallback.
+    const buckets = path.includes("/passport_photo/")
+        ? ["staff-documents", "staff-photos"]
+        : ["staff-photos", "staff-documents"];
 
-    if (error || !data?.signedUrl) {
-        console.error("Unable to create a signed URL for staff photo:", error?.message || path);
-        return null;
+    for (const bucket of buckets) {
+        const { data, error } = await supabase.storage
+            .from(bucket)
+            .createSignedUrl(path, 3600);
+
+        if (!error && data?.signedUrl) return data.signedUrl;
     }
 
-    return data.signedUrl;
+    console.error("Unable to create a signed URL for staff photo:", path);
+    return null;
 }
