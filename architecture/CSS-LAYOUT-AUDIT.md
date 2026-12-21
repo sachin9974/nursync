@@ -110,3 +110,13 @@ Source-level checks: feature import exists, the inline function is removed, the 
 - Existing hospital_id filters, table names, count conditions, labels, and error handling were retained.
 
 Source-level verification confirms both extracted dashboard feature modules are imported, delegated to with injected dependencies, no longer read the dashboard's mutable `currentProfile` global, and have balanced braces. Browser testing remains pending; HR overview cards and Staff Nurse overview/duty/ward/attendance summaries must be checked before merge/deploy.
+
+## JavaScript feature extraction — Super Admin and Nursing Superintendent
+
+- Added `js/features/dashboard/super-admin-overview.js`: read-only assigned-hospital summary cards, hospital overview, and role-specific navigation.
+- Added `js/features/dashboard/nursing-superintendent-overview.js`: hospital-scoped staff, department, ward, and today's attendance overview.
+- Updated `js/dashboard.js` to pass the existing Supabase client and authenticated profile to each feature.
+- Removed the corresponding inline implementations from the page controller.
+- Preserved the original hospital_id filters, query selections, metrics, navigation behavior, and read-only scope.
+
+Source-level verification confirms both modules are imported and called, their original inline functions are removed, no mutable `currentProfile` global is read inside the modules, expected hospital filters remain, and all four dashboard feature modules have balanced braces. Runtime/browser regression testing is still outstanding.
