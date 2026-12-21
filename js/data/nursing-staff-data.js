@@ -70,10 +70,17 @@ export async function fetchNursingStaffRecords(supabase, hospitalId) {
 
 export async function getStaffPhotoUrl(supabase, path) {
     if (!path) return null;
-    for (const bucket of ["staff-documents", "staff-photos"]) {
-        const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
-        if (!error && data?.signedUrl) return data.signedUrl;
+
+    // Profile photos are stored in staff-photos. Avoid a failed request
+    // against staff-documents before requesting the correct bucket.
+    const { data, error } = await supabase.storage
+        .from("staff-photos")
+        .createSignedUrl(path, 3600);
+
+    if (error || !data?.signedUrl) {
+        console.error("Unable to create a signed URL for staff photo:", error?.message || path);
+        return null;
     }
-    console.error("Unable to create a signed URL for staff photo:", path);
-    return null;
+
+    return data.signedUrl;
 }
