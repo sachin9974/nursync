@@ -85,6 +85,13 @@ Do not drop or replace an entire table's policy set to remove Super Admin access
 6. **Role regression:** test all eight roles and two distinct hospitals. Prove that the seven non-Super-Admin roles retain their previous authorized access and that no cross-hospital reads/writes are possible.
 7. **Release gate:** CI green, authenticated browser tests, direct REST/RPC negative tests, two-hospital isolation, logout checks, and product-owner review. Only then consider merge/deploy.
 
+## Dashboard presentation rule
+
+- The main Dashboard Summary contains the six approved operational counts: patient records, nursing staff, today's present, currently working, pending attendance approvals, and completed shifts.
+- Hospital Overview shows the department total as plain text and department-wise currently admitted patient counts; it must not repeat the same metric cards.
+- The Super Admin sidebar must not link to individual Patients or Attendance pages.
+- The browser must call only the aggregate RPC for these counts and must not query operational tables directly.
+
 ## Known caution
 
 A function helper's removal affects every policy that invokes it. The manager helper is currently used by seven SELECT policies; the clinical-leader helper is used by three admissions policies. The explicit patient and document policies are separate paths and must also be addressed. A dashboard-only fix is insufficient.
