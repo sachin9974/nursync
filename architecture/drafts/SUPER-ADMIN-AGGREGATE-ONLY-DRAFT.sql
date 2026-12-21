@@ -326,6 +326,99 @@ create policy "Staff Nurse reads own patient assignments"
     )
   );
 
+-- Block broad hospital/structure/reference reads for Super Admin.
+-- The aggregate RPC remains the only operational data path.
+drop policy if exists "NMS read own hospital" on public.hospitals;
+create policy "NMS read own hospital"
+  on public.hospitals
+  for select
+  to authenticated
+  using (
+    id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+  );
+
+drop policy if exists "NMS read departments" on public.departments;
+create policy "NMS read departments"
+  on public.departments
+  for select
+  to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+  );
+
+drop policy if exists "NMS read wards" on public.wards;
+create policy "NMS read wards"
+  on public.wards
+  for select
+  to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+  );
+
+drop policy if exists "NMS read nursing beds" on public.nursing_beds;
+create policy "NMS read nursing beds"
+  on public.nursing_beds
+  for select
+  to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+  );
+
+drop policy if exists "NMS read nursing buildings" on public.nursing_buildings;
+create policy "NMS read nursing buildings"
+  on public.nursing_buildings
+  for select
+  to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+  );
+
+drop policy if exists "NMS read nursing floors" on public.nursing_floors;
+create policy "NMS read nursing floors"
+  on public.nursing_floors
+  for select
+  to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+  );
+
+drop policy if exists "NMS read nursing rooms" on public.nursing_rooms;
+create policy "NMS read nursing rooms"
+  on public.nursing_rooms
+  for select
+  to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+  );
+
+drop policy if exists "NMS read shifts" on public.shifts;
+create policy "NMS read shifts"
+  on public.shifts
+  for select
+  to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+  );
+
+drop policy if exists "NMS authenticated read document types"
+  on public.staff_document_types;
+create policy "NMS authenticated read document types"
+  on public.staff_document_types
+  for select
+  to authenticated
+  using (
+    is_active = true
+    and (select public.nms_role()) <> 'super_admin'
+  );
+
 commit;
 
 -- Required validation before this draft is promoted into supabase/migrations:
@@ -334,8 +427,10 @@ commit;
 -- 2. Direct REST reads by Super Admin must return no rows/permission denied for
 --    patients, nursing_staff, staff_attendance, audit_logs, duty_rosters,
 --    nursing_staff_ward_assignments, nursing_incharge_ward_assignments,
---    nursing_patient_assignments, staff_employment_history, staff_documents,
---    admissions and all nursing handover tables. Own profile SELECT remains
+--    nursing_patient_assignments, nursing_incharge_ward_assignments,
+--    staff_employment_history, staff_documents, admissions, hospitals,
+--    departments, wards, nursing_beds, buildings, floors, rooms, shifts,
+--    document types and all nursing handover tables. Own profile SELECT remains
 --    necessary for session bootstrap; no other profile rows may be visible.
 -- 3. Direct writes by Super Admin to admissions and all operational tables must fail.
 -- 4. RPC must fail for every non-Super-Admin role and for inactive/unassigned profiles.
