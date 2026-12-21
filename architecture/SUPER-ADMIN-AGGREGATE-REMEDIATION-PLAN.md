@@ -85,6 +85,10 @@ Do not drop or replace an entire table's policy set to remove Super Admin access
 6. **Role regression:** test all eight roles and two distinct hospitals. Prove that the seven non-Super-Admin roles retain their previous authorized access and that no cross-hospital reads/writes are possible.
 7. **Release gate:** CI green, authenticated browser tests, direct REST/RPC negative tests, two-hospital isolation, logout checks, and product-owner review. Only then consider merge/deploy.
 
+## Separate Hospital Admin account workflow
+
+The Super Admin's Hospital Admin account management remains a separately approved exception to the aggregate-only operational dashboard. The existing super-admin-manage-hospital-admin Edge Function verifies an active Super Admin, derives hospital scope from the actor's profile, and restricts target accounts to Hospital Admin profiles in that same hospital. The dashboard does not need direct profiles or hospitals table access for this workflow. Regression tests must verify the function's list/create/update-email/reset-password/deactivate actions remain scoped and unavailable to other roles.
+
 ## Dashboard presentation rule
 
 - The main Dashboard Summary contains the six approved operational counts: patient records, nursing staff, today's present, currently working, pending attendance approvals, and completed shifts. Today's present counts staff with attendance overlapping the local day; completed shifts are attributed to their checkout day. Both definitions include overnight nursing shifts.
