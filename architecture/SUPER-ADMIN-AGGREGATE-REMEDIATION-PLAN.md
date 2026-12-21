@@ -41,15 +41,28 @@ Additional explicit Super Admin policies:
 
 These findings were confirmed from live `pg_policies` and live function definitions on 2026-12-21.
 
+A second read-only pass found additional direct-read paths that must also be closed for the aggregate-only rule:
+
+- Self-record paths can expose a Super Admin's own nursing_staff, staff_attendance, staff_documents, duty_rosters, nursing_staff_ward_assignments, nursing_incharge_ward_assignments, or nursing_patient_assignments if an account is also linked to a staff/assignment row.
+- Broad hospital-scoped SELECT policies expose hospital metadata and structure rows in hospitals, departments, wards, nursing_beds, nursing_buildings, nursing_floors, nursing_rooms, and shifts.
+- The active document-type reference table is also directly readable.
+- Storage policies independently expose staff-documents to Super Admin and can expose own staff documents/photos/attendance photos through linked staff records. Database-table RLS alone does not close Storage access.
+
+The design draft now includes explicit Super Admin exclusions for these self-record, structure, reference-data, and Storage paths. These draft changes have not been applied to production and still require staging validation.
+
 ## Existing non-Super-Admin policies to preserve
 
-- `nursing_staff`: the self-row condition in NMS read staff must remain for the linked user's own staff record.
+- `nursing_staff`: the self-row condition in NMS read staff must remain for non-Super-Admin linked staff only.
 - `profiles`: the `id = auth.uid()` self-profile condition must remain.
-- `duty_rosters`: the own-roster EXISTS condition must remain for staff.
+- `duty_rosters`: the own-roster EXISTS condition must remain for Staff Nurse and other intended non-Super-Admin staff.
 - `nursing_staff_ward_assignments`: `nms_can_read_staff_ward_assignment(...)` must remain for its authorized scoped role behavior.
 - `admissions`: separate Staff Nurse assigned-admission and Ward Incharge active-ward admission policies must remain unchanged.
 - `patients`: separate Hospital Admin, Nursing Superintendent, Staff Nurse assigned-patient, and Ward Incharge own-ward policies must remain unchanged.
-- `staff_documents`: HR Manager/Hospital Admin review access and staff-own-document access must remain unchanged.
+- `staff_documents`: HR Manager/Hospital Admin review access and staff-own-document access must remain unchanged for non-Super-Admin roles.
+- Self-record access paths for attendance, assignments, and own documents must continue working for the appropriate nursing roles, but must explicitly exclude Super Admin.
+- Hospital metadata, departments, wards, rooms, beds, floors, buildings, shifts, and document-type reads must remain available to existing non-Super-Admin roles.
+- Storage own-photo/document paths and HR document review access must remain available to intended non-Super-Admin roles.
+- Nursing handover access remains role-specific (Staff Nurse / NS / nursing leaders) and must not be broadened to Super Admin.
 - `nms_is_operational_manager()` already excludes Super Admin and should remain the gate for operational writes.
 
 Do not drop or replace an entire table's policy set to remove Super Admin access. RLS policies are additive.
@@ -67,7 +80,7 @@ Do not drop or replace an entire table's policy set to remove Super Admin access
    - reject missing/inactive/unassigned profiles;
    - use an empty `search_path`, schema-qualified references, and a strict EXECUTE ACL (revoke PUBLIC/anon; grant authenticated).
 3. **Dashboard migration:** replace all direct Super Admin queries in `js/features/dashboard/super-admin-overview.js` with the aggregate RPC. Remove row-based attendance processing. Do not rely on `head: true` as a security boundary.
-4. **RLS tightening:** after the RPC is ready and tested, redefine `nms_is_manager()` and `nms_is_clinical_leader()` without `super_admin`. Preserve their existing permissions for Hospital Admin, Nursing Superintendent, Deputy Superintendent, and Nursing Supervisor. Remove the explicit patient and staff-document Super Admin SELECT policies. Re-check the policies above after migration.
+4. **RLS tightening:** after the RPC is ready and tested, redefine `nms_is_manager()` and `nms_is_clinical_leader()` without `super_admin`. Preserve their existing permissions for Hospital Admin, Nursing Superintendent, Deputy Superintendent, and Nursing Supervisor. Remove the explicit patient and staff-document Super Admin SELECT policies. Add explicit Super Admin exclusions to self-record policies, hospital/structure/reference SELECT policies, and relevant Storage object policies. Re-check every public and storage SELECT/ALL policy after migration.
 5. **Negative direct API tests:** authenticate as Super Admin and directly attempt SELECT against every prohibited table plus INSERT/UPDATE/DELETE against operational tables. All must fail or return no rows. The aggregate RPC must return only numeric aggregate fields for the caller's assigned hospital. Attempts to pass another hospital ID must be impossible because no hospital parameter exists.
 6. **Role regression:** test all eight roles and two distinct hospitals. Prove that the seven non-Super-Admin roles retain their previous authorized access and that no cross-hospital reads/writes are possible.
 7. **Release gate:** CI green, authenticated browser tests, direct REST/RPC negative tests, two-hospital isolation, logout checks, and product-owner review. Only then consider merge/deploy.
