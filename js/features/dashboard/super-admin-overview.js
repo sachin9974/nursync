@@ -148,7 +148,8 @@ function setupSuperAdminNavigation({ supabase, profile }) {
     document.getElementById("hospitals"),
     document.getElementById("hospital-overview"),
     document.getElementById("reports"),
-    document.getElementById("settings")
+    document.getElementById("settings"),
+    document.getElementById("account-management")
   ].filter((section, index, all) => section && all.indexOf(section) === index);
 
   const showSection = target => {
