@@ -46,12 +46,6 @@ const refreshStaffProfilesButton = document.getElementById("refresh-staff-profil
 
 let currentProfile = null;
 let refreshNsInvitations = null;
-let inchargeWardAssignmentPanel = null;
-let inchargeWardAssignee = null;
-let inchargeWardOptions = null;
-let inchargeWardAssignmentMessage = null;
-let inchargeWardProfiles = [];
-let inchargeWardList = [];
 
 const roleNames = {
   super_admin: "Super Administrator",
