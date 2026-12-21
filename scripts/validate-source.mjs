@@ -101,6 +101,60 @@ if (/\.from\(["'](?:patients|nursing_staff|staff_attendance|staff_documents|audi
   failures.push("Super Admin dashboard must not query individual operational or identity tables directly.");
 }
 
+const securityDraftPath = join(root, "architecture/drafts/SUPER-ADMIN-AGGREGATE-ONLY-DRAFT.sql");
+const securityDraft = readFileSync(securityDraftPath, "utf8");
+const regressionMatrix = readFileSync(join(root, "architecture/ROLE-REGRESSION-MATRIX.md"), "utf8");
+const managerDefinition = securityDraft.match(/create or replace function public\.nms_is_manager\(\)([\s\S]*?)\$function\$;/i)?.[1] || "";
+const clinicalLeaderDefinition = securityDraft.match(/create or replace function public\.nms_is_clinical_leader\(\)([\s\S]*?)\$function\$;/i)?.[1] || "";
+if (!managerDefinition || /super_admin/.test(managerDefinition)) {
+  failures.push("Super Admin must be excluded from the manager RLS helper in the security draft.");
+}
+if (!clinicalLeaderDefinition || /super_admin/.test(clinicalLeaderDefinition)) {
+  failures.push("Super Admin must be excluded from the clinical-leader RLS helper in the security draft.");
+}
+if (!securityDraft.includes("public.nms_super_admin_aggregate_summary(") ||
+    !securityDraft.includes("p.id = auth.uid()") ||
+    !securityDraft.includes("p.role = 'super_admin'") ||
+    !securityDraft.includes("p.is_active is true")) {
+  failures.push("Aggregate RPC must verify the active Super Admin from auth.uid().");
+}
+if (!securityDraft.includes("from public, anon, authenticated") ||
+    !securityDraft.includes("to authenticated")) {
+  failures.push("Aggregate RPC execute permissions must be explicitly restricted.");
+}
+for (const policy of [
+  "NMS read own roster",
+  "NMS read staff",
+  "NMS staff read own attendance",
+  "NMS read scoped nursing staff ward assignments",
+  "NMS staff read own documents",
+  "NMS staff upload own documents",
+  "NMS incharge ward assignments read",
+  "Staff Nurse reads own patient assignments",
+  "NMS read own hospital",
+  "NMS read departments",
+  "NMS read wards",
+  "NMS read nursing beds",
+  "NMS read nursing buildings",
+  "NMS read nursing floors",
+  "NMS read nursing rooms",
+  "NMS read shifts",
+  "NMS HR view hospital documents",
+  "NMS staff view own documents",
+  "NMS authorized users view attendance photos",
+  "NMS authorized users view staff photos",
+  "NMS staff upload own attendance photos",
+  "NMS staff upload own profile photos"
+]) {
+  if (!securityDraft.includes('drop policy if exists "' + policy + '"')) {
+    failures.push("Super Admin RLS draft is missing an explicit policy review for: " + policy);
+  }
+}
+if (!regressionMatrix.includes("storage.objects") ||
+    !regressionMatrix.includes("nursing_incharge_ward_assignments")) {
+  failures.push("Role regression matrix must cover Super Admin Storage and self-assignment access paths.");
+}
+
 console.log("Checked " + checkedImports + " relative JS imports and " + checkedHtmlAssets + " local HTML assets/links.");
 if (failures.length) {
   for (const failure of failures) console.error("::error::" + failure);
