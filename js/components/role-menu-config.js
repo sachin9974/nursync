@@ -93,10 +93,7 @@ export const ROLE_MENUS = Object.freeze({
     ["Attendance", "attendance.html"],
     ["Duty Roster", "duty_roster.html"],
     ["My Assigned Patients", "my-assigned-patients.html"],
-    ["Nursing Handover", "nursing-handover.html", { id: "nursing-handover-nav" }],
-    ["Wards / Units", "nursing-department.html#wards", { disabled: true }],
-    ["Reports", "dashboard.html#reports"],
-    ["Settings", "dashboard.html#settings"]
+    ["Nursing Handover", "nursing-handover.html", { id: "nursing-handover-nav" }]
   ]
 });
 
