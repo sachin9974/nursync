@@ -1,3 +1,4 @@
+import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=hybrid-menu-20261221-3";
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
 import {
@@ -96,6 +97,7 @@ async function initialize() {
       return;
     }
     viewer = await getProfile(session);
+    renderRoleSidebar(document.querySelector(".sidebar-nav"), viewer?.role);
     if (!viewer || viewer.is_active === false) {
       await logout();
       window.location.replace("login.html");

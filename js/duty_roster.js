@@ -1,7 +1,7 @@
 
 import { supabase } from "./supabase.js";
 import { getProfile, logout } from "./auth.js";
-import { applyRoleSidebar } from "./role-sidebar.js?v=ns-sidebar-shared-1";
+import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 
 const $ = (id) => document.getElementById(id);
 

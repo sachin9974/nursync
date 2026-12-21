@@ -1,6 +1,7 @@
 
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
+import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 
 const $ = (id) => document.getElementById(id);
 
@@ -214,6 +215,7 @@ async function initializePage() {
         }
 
         currentProfile = await getProfile(currentSession);
+  applyRoleSidebar(currentProfile);
 
         if (!currentProfile || !currentProfile.hospital_id) {
             showMessage("Your account is not linked to a hospital.", "error");
