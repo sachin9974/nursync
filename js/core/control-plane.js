@@ -38,7 +38,9 @@ export function createControlPlane({ resolveTenantContext, resolveFeatureFlags }
     const tenant = await getTenantContext();
     const flags = await resolveFeatureFlags(tenant.tenantId);
     if (!flags || typeof flags !== "object" || Array.isArray(flags)) return false;
-    return flags[featureKey] === true;
+    // Only explicitly declared own properties count. Prototype-chain values
+    // must never activate a feature flag.
+    return Object.hasOwn(flags, featureKey) && flags[featureKey] === true;
   }
 
   return Object.freeze({ getTenantContext, isFeatureEnabled });
