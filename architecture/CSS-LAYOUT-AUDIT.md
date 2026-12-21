@@ -158,3 +158,14 @@ The dashboard controller is now approximately 22.2 KB / 641 lines and imports 11
 GitHub source-level checks are complete for the current branch. A browser/runtime test environment was not available in this work session, so no claim is made that login, role-by-role rendering, iframe navigation, invitation retry, account management, staff profile review, or Ward Incharge assignment save behavior has passed end-to-end testing. The Ward Incharge assignment feature writes records and must be exercised in a non-production/test hospital before merge.
 
 Keep this branch isolated. Do not merge or deploy to GitHub Pages until browser regression testing passes for all configured roles and the workflows listed above. The production `main` branch remains untouched.
+
+## Automated JavaScript syntax validation — passed
+
+A GitHub Actions workflow was added at `.github/workflows/nursync-source-validation.yml`. On the latest dashboard workflow fixes, the run completed successfully:
+
+- Workflow: NurSync source validation
+- Run: [#6 — successful](https://github.com/sachin9974/nursync/actions/runs/50832632874)
+- Job: JavaScript syntax
+- Result: all 43 JavaScript files in `js/` passed Node.js module syntax validation.
+
+This confirms JavaScript syntax only. It does not prove that DOM bindings, role-specific runtime behavior, Supabase queries, invitations, approvals, or write operations work in a browser.
