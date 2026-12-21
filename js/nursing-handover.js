@@ -1295,19 +1295,22 @@ async function loadHandoverHistory() {
   const list = document.getElementById("handover-history-list");
   const audit = document.getElementById("handover-audit-list");
   if (!list || !audit) return;
-  const { data: handovers, error } = await supabase.from("nursing_handovers")
-    .select("id,handover_date,status,created_at,outgoing_staff_id,incoming_staff_id,ward:wards(ward_name)")
-    .eq("hospital_id", profileContext.hospital_id)
-    .order("created_at", { ascending: false }).limit(1000);
-  if (error) throw error;
-  historyHandovers = handovers || [];
+  const [handoversResult, staffResult] = await Promise.all([
+    supabase.from("nursing_handovers")
+      .select("id,handover_date,status,created_at,outgoing_staff_id,incoming_staff_id,ward:wards(ward_name)")
+      .eq("hospital_id", profileContext.hospital_id)
+      .order("created_at", { ascending: false }).limit(1000),
+    supabase.from("nursing_staff")
+      .select("id,employee_id,temp_employee_id,permanent_employee_id,full_name,employment_status")
+      .eq("hospital_id",profileContext.hospital_id)
+      .order("full_name",{ascending:true}).limit(1000)
+  ]);
+  if (handoversResult.error) throw handoversResult.error;
+  if (staffResult.error) throw staffResult.error;
+  historyHandovers = handoversResult.data || [];
   historyPatientLabels = new Map();
-  const { data: staffRows, error: staffError } = await supabase.from("nursing_staff")
-    .select("id,employee_id,temp_employee_id,permanent_employee_id,full_name,employment_status")
-    .eq("hospital_id",profileContext.hospital_id)
-    .order("full_name",{ascending:true}).limit(1000);
-  if (staffError) throw staffError;
-  historyStaffRows = staffRows || [];
+  const staffRows = staffResult.data || [];
+  historyStaffRows = staffRows;
   historyStaffLabels = new Map(historyStaffRows.map(staff => [
     staff.id,
     [staff.full_name,staff.permanent_employee_id,staff.employee_id,staff.temp_employee_id,staff.employment_status]
@@ -1315,20 +1318,22 @@ async function loadHandoverHistory() {
   ]));
   const ids = historyHandovers.map(item => item.id);
   if (ids.length) {
-    const { data: patientRows, error: patientError } = await supabase.from("nursing_handover_patients")
-      .select("handover_id,patient_snapshot")
-      .in("handover_id", ids);
-    if (patientError) throw patientError;
-    (patientRows || []).forEach(row => {
+    const [patientResult, eventsResult] = await Promise.all([
+      supabase.from("nursing_handover_patients")
+        .select("handover_id,patient_snapshot")
+        .in("handover_id", ids),
+      supabase.from("nursing_handover_events")
+        .select("id,handover_id,actor_id,event_type,scope_type,target_id,created_at,event_data")
+        .in("handover_id", ids).order("created_at", { ascending: false }).limit(500)
+    ]);
+    if (patientResult.error) throw patientResult.error;
+    if (eventsResult.error) throw eventsResult.error;
+    (patientResult.data || []).forEach(row => {
       const snapshot = row.patient_snapshot || {};
       const label = [snapshot.patient_name,snapshot.patient_number,snapshot.bed_number].filter(Boolean).join(" · ");
       if (label) historyPatientLabels.set(row.handover_id,[historyPatientLabels.get(row.handover_id),label].filter(Boolean).join(" | "));
     });
-    const { data: events, error: eventError } = await supabase.from("nursing_handover_events")
-      .select("id,handover_id,actor_id,event_type,scope_type,target_id,created_at,event_data")
-      .in("handover_id", ids).order("created_at", { ascending: false }).limit(500);
-    if (eventError) throw eventError;
-    historyEvents = events || [];
+    historyEvents = eventsResult.data || [];
   } else {
     historyEvents = [];
   }
@@ -1376,20 +1381,22 @@ async function loadHandoverHistory() {
 
 async function loadDashboardSummary() {
   if (!staffContext || !dutyContext?.ward_id) return;
-  const { data: handovers, error } = await supabase.from("nursing_handovers")
-    .select("id,status").eq("hospital_id", profileContext.hospital_id)
-    .eq("ward_id", dutyContext.ward_id).eq("handover_date", today);
-  if (error) throw error;
-  const ids = (handovers || []).map(item => item.id);
-  const alertsResult = await supabase.from("nursing_handover_alerts")
-    .select("id,handover_id,title,description,severity,status,created_at,created_by,due_at")
-    .eq("hospital_id", profileContext.hospital_id)
-    .neq("status", "resolved")
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const [handoversResult, alertsResult] = await Promise.all([
+    supabase.from("nursing_handovers")
+      .select("id,status").eq("hospital_id", profileContext.hospital_id)
+      .eq("ward_id", dutyContext.ward_id).eq("handover_date", today),
+    supabase.from("nursing_handover_alerts")
+      .select("id,handover_id,title,description,severity,status,created_at,created_by,due_at")
+      .eq("hospital_id", profileContext.hospital_id)
+      .neq("status", "resolved")
+      .order("created_at", { ascending: false })
+      .limit(100)
+  ]);
+  if (handoversResult.error) throw handoversResult.error;
   if (alertsResult.error) throw alertsResult.error;
+  const handovers = handoversResult.data || [];
   const alerts = alertsResult.data || [];
-  setText("handover-pending-count", (handovers || []).filter(item => item.status === "submitted" || item.status === "partially_acknowledged").length);
+  setText("handover-pending-count", handovers.filter(item => item.status === "submitted" || item.status === "partially_acknowledged").length);
   setText("handover-critical-count", alerts.filter(item => item.severity === "critical" && item.status !== "resolved").length);
   setText("handover-alert-open-count", alerts.filter(item => item.status === "open").length);
   setText("handover-alert-escalated-count", alerts.filter(item => item.status === "escalated").length);
@@ -2032,20 +2039,23 @@ async function loadNurseWardContext() {
   if (dutyError) throw dutyError;
   dutyContext = duty;
   const wardId = duty?.ward_id || staff.ward_id || null;
-  let wardName = "Not assigned";
-  if (wardId) {
-    const { data: ward, error: wardError } = await supabase.from("wards")
-      .select("id,ward_name").eq("hospital_id", profileContext.hospital_id).eq("id", wardId).maybeSingle();
-    if (wardError) throw wardError;
-    wardName = ward?.ward_name || "Ward unavailable";
-  }
-  let shiftLabel = duty ? "Duty assigned" : "No duty assigned today";
-  if (duty?.shift_id) {
-    const { data: shift, error: shiftError } = await supabase.from("shifts")
-      .select("shift_name,start_time,end_time").eq("hospital_id", profileContext.hospital_id).eq("id", duty.shift_id).maybeSingle();
-    if (shiftError) throw shiftError;
-    if (shift) shiftLabel = `${shift.shift_name}${shift.start_time && shift.end_time ? ` · ${shift.start_time.slice(0,5)}–${shift.end_time.slice(0,5)}` : ""}`;
-  }
+  const [wardResult, shiftResult] = await Promise.all([
+    wardId
+      ? supabase.from("wards").select("id,ward_name")
+          .eq("hospital_id", profileContext.hospital_id).eq("id", wardId).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    duty?.shift_id
+      ? supabase.from("shifts").select("shift_name,start_time,end_time")
+          .eq("hospital_id", profileContext.hospital_id).eq("id", duty.shift_id).maybeSingle()
+      : Promise.resolve({ data: null, error: null })
+  ]);
+  if (wardResult.error) throw wardResult.error;
+  if (shiftResult.error) throw shiftResult.error;
+  const wardName = wardResult.data?.ward_name || (wardId ? "Ward unavailable" : "Not assigned");
+  const shift = shiftResult.data;
+  const shiftLabel = shift
+    ? `${shift.shift_name}${shift.start_time && shift.end_time ? ` · ${shift.start_time.slice(0,5)}–${shift.end_time.slice(0,5)}` : ""}`
+    : duty ? "Duty assigned" : "No duty assigned today";
   setText("handover-today-ward", wardName);
   setText("handover-current-duty", shiftLabel);
   setText("handover-data-status", duty?.status === "scheduled"
@@ -2057,8 +2067,10 @@ async function loadNurseWardContext() {
     : "No scheduled duty ward found for today. Patient admissions are not displayed.");
   prepareClinicalFields();
   setupAlertCreation();
-  await loadAssignedWardAdmissions(profileContext.hospital_id, activeWardId, duty);
-  await loadDashboardSummary();
+  await Promise.all([
+    loadAssignedWardAdmissions(profileContext.hospital_id, activeWardId, duty),
+    loadDashboardSummary()
+  ]);
 }
 
 async function loadPatientDraft() {
