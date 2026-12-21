@@ -213,8 +213,6 @@ function renderProfiles() {
 
         const details = createElement("div", "nursing-id-card-details");
         [
-            ["Department", getStaffDepartmentName(staff, allDepartments)],
-            ["Ward", getStaffWardName(staff, allWards, allWardAssignments)],
             ["Qualification", staff.qualification],
             ["Registration Number", staff.registration_number],
             ["Joining Date", formatJoiningDate(staff.joining_date)],
