@@ -72,10 +72,14 @@ if (JSON.stringify([...new Set(menuRoles)].sort()) !== JSON.stringify([...expect
 }
 if (/quality_manager/.test(auth + menu)) failures.push("Removed role quality_manager reappears in auth/menu configuration.");
 
-const superAdminMenu = menu.match(/super_admin: \[([\s\S]*?)\n  \],/);
+const superAdminStart = menu.indexOf("  super_admin: [");
+const superAdminEnd = menu.indexOf("\n  ],", superAdminStart);
+const superAdminMenu = superAdminStart >= 0 && superAdminEnd > superAdminStart
+  ? menu.slice(superAdminStart, superAdminEnd)
+  : "";
 if (!superAdminMenu) {
   failures.push("Super Admin role menu definition is missing.");
-} else if (/patients\.html|attendance\.html/.test(superAdminMenu[1])) {
+} else if (/patients\.html|attendance\.html/.test(superAdminMenu)) {
   failures.push("Super Admin menu must not expose individual patient or attendance pages.");
 }
 
