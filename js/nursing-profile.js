@@ -17,6 +17,30 @@ let allStaff = [];
 let allDepartments = [];
 let allWards = [];
 let allWardAssignments = [];
+const photoUrlCache = new Map();
+const photoUrlPending = new Map();
+let photoObserver = null;
+
+async function getCachedStaffPhotoUrl(path) {
+    if (!path) return null;
+    const cached = photoUrlCache.get(path);
+    if (cached && cached.expiresAt > Date.now()) return cached.url;
+    if (cached) photoUrlCache.delete(path);
+    if (photoUrlPending.has(path)) return photoUrlPending.get(path);
+
+    const request = getStaffPhotoUrl(supabase, path)
+        .then(url => {
+            if (url) photoUrlCache.set(path, {
+                url,
+                expiresAt: Date.now() + 55 * 60 * 1000
+            });
+            return url;
+        })
+        .finally(() => photoUrlPending.delete(path));
+
+    photoUrlPending.set(path, request);
+    return request;
+}
 
 function createElement(tag, className, text) {
     const element = document.createElement(tag);
@@ -72,7 +96,7 @@ async function openNursingStaffProfile(staff) {
     heading.id = "nursing-profile-modal-title";
     content.appendChild(heading);
 
-    const photoUrl = await getStaffPhotoUrl(supabase, staff.profile_photo_url);
+    const photoUrl = await getCachedStaffPhotoUrl(staff.profile_photo_url);
     if (photoUrl) {
         const photo = createElement("img", "nursing-profile-modal-photo");
         photo.src = photoUrl;
@@ -138,6 +162,7 @@ function renderProfiles() {
 
     directory.hidden = false;
     if (tableWrapper) tableWrapper.hidden = true;
+    if (photoObserver) photoObserver.disconnect();
     directory.replaceChildren();
 
     const search = $("staff-search")?.value?.trim().toLowerCase() || "";
@@ -175,6 +200,7 @@ function renderProfiles() {
 
         const photo = createElement("img", "nursing-id-card-photo");
         photo.alt = staff.full_name ? `${staff.full_name} profile photo` : "Staff profile photo";
+        photo.loading = "lazy";
         photo.dataset.photoPath = staff.profile_photo_url || "";
         if (!staff.profile_photo_url) photo.classList.add("is-empty");
 
@@ -207,10 +233,40 @@ function renderProfiles() {
         directory.appendChild(card);
 
         if (staff.profile_photo_url) {
-            getStaffPhotoUrl(supabase, staff.profile_photo_url).then(url => {
-                if (url && photo.isConnected) photo.src = url;
-                else if (!url && photo.isConnected) photo.classList.add("is-empty");
-            }).catch(error => console.warn("Staff photo could not be loaded:", error));
+            const loadPhoto = () => {
+                getCachedStaffPhotoUrl(staff.profile_photo_url).then(url => {
+                    if (url && photo.isConnected) photo.src = url;
+                    else if (!url && photo.isConnected) photo.classList.add("is-empty");
+                }).catch(error => {
+                    if (photo.isConnected) photo.classList.add("is-empty");
+                    console.warn("Staff photo could not be loaded:", error);
+                });
+            };
+
+            if ("IntersectionObserver" in window) {
+                if (!photoObserver) {
+                    photoObserver = new IntersectionObserver(entries => {
+                        entries.forEach(entry => {
+                            if (!entry.isIntersecting) return;
+                            const image = entry.target;
+                            photoObserver.unobserve(image);
+                            const path = image.dataset.photoPath;
+                            if (path) {
+                                getCachedStaffPhotoUrl(path).then(url => {
+                                    if (url && image.isConnected) image.src = url;
+                                    else if (!url && image.isConnected) image.classList.add("is-empty");
+                                }).catch(error => {
+                                    if (image.isConnected) image.classList.add("is-empty");
+                                    console.warn("Staff photo could not be loaded:", error);
+                                });
+                            }
+                        });
+                    }, { rootMargin: "160px" });
+                }
+                photoObserver.observe(photo);
+            } else {
+                loadPhoto();
+            }
         }
     });
 }
@@ -242,7 +298,7 @@ async function initializeNursingProfilePage() {
             return;
         }
 
-        const profile = await getProfile();
+        const profile = await getProfile(session);
         if (!profile || profile.is_active === false) {
             window.location.replace("login.html");
             return;
