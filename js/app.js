@@ -1,4 +1,3 @@
-
 import { getSession, getProfile, logout } from "./auth.js";
 
 async function initializeApp() {
@@ -10,7 +9,8 @@ async function initializeApp() {
       return;
     }
 
-    const profile = await getProfile();
+    // Reuse the verified session instead of requesting it again inside getProfile.
+    const profile = await getProfile(session);
 
     const allowedRoles = [
       "super_admin",

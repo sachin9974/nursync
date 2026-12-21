@@ -122,16 +122,22 @@ async function initialize() {
     const staffId = new URLSearchParams(window.location.search).get("staff_id");
     if (!staffId) throw new Error("Staff record ID is missing.");
 
-    const { data: staff, error: staffError } = await supabase.from("nursing_staff")
-      .select("id,hospital_id,full_name,employee_id,temp_employee_id,permanent_employee_id")
-      .eq("id", staffId).eq("hospital_id", viewer.hospital_id).maybeSingle();
+    // Both lookups are independently scoped to the selected staff member and this hospital.
+    const [staffResult, docsResult] = await Promise.all([
+      supabase.from("nursing_staff")
+        .select("id,hospital_id,full_name,employee_id,temp_employee_id,permanent_employee_id")
+        .eq("id", staffId).eq("hospital_id", viewer.hospital_id).maybeSingle(),
+      supabase.from("staff_documents")
+        .select("id,staff_id,document_type,file_name,file_path,verification_status,uploaded_at,review_remarks")
+        .eq("staff_id", staffId).eq("hospital_id", viewer.hospital_id)
+        .order("uploaded_at", { ascending: false })
+    ]);
+
+    const { data: staff, error: staffError } = staffResult;
     if (staffError) throw staffError;
     if (!staff) throw new Error("Staff record not found in your hospital.");
 
-    const { data: docs, error: docsError } = await supabase.from("staff_documents")
-      .select("id,staff_id,document_type,file_name,file_path,verification_status,uploaded_at,review_remarks")
-      .eq("staff_id", staff.id).eq("hospital_id", viewer.hospital_id)
-      .order("uploaded_at", { ascending: false });
+    const { data: docs, error: docsError } = docsResult;
     if (docsError) throw docsError;
 
     $("staff-name").textContent = staff.full_name || "Staff Name";
