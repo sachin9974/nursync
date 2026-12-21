@@ -22,7 +22,7 @@ export function hideStaffNurseDashboardCards() {
   operationsSection?.setAttribute("hidden", "");
 }
 
-export function setupStaffProfileNavigation() {
+export function setupStaffProfileNavigation({ staffOnboardingPanel, staffProfileNav, dashboardNav }) {
   const main = document.querySelector(".dashboard-main");
   if (!main || !staffOnboardingPanel || !staffProfileNav || !dashboardNav) return;
 
