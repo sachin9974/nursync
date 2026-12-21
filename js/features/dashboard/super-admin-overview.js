@@ -95,15 +95,14 @@ async function loadSuperAdminHospitalOverview({ supabase, profile }) {
   message.textContent = "Loading aggregate counts...";
   message.className = "form-message info";
   cards.replaceChildren();
+  cards.hidden = true;
   breakdown.replaceChildren();
 
   try {
     const summary = await fetchSuperAdminAggregate(supabase);
-    [
-      ["Patient Records", summary.patient_total, "Hospital-wide patient record count"],
-      ["Nursing Staff", summary.nursing_staff_total, "Hospital-wide nursing staff count"],
-      ["Departments", summary.department_total, "Department count"]
-    ].forEach(([label, value, note]) => addMetricCard(cards, label, value, note));
+    const departmentSummary = document.createElement("p");
+    departmentSummary.textContent = String(Number(summary.department_total) || 0) + " departments in the assigned hospital.";
+    breakdown.appendChild(departmentSummary);
 
     const heading = document.createElement("h3");
     heading.className = "super-admin-department-heading";
