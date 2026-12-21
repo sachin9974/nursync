@@ -1,7 +1,7 @@
 // Hospital Admin: view active Nursing Superintendent invitations and retry delivery.
 // Retry uses the existing edge function and never creates a duplicate invitation.
 export function initializeNsInvitationManager({ supabase, profile, showMessage, invokeFunction, supervisorRequestsPanel }) {
-  if (profile?.role !== "hospital_admin" || !profile.hospital_id || !supervisorRequestsPanel) return null;
+  if (profile?.role !== "hospital_admin" || !supervisorRequestsPanel) return null;
 
   let nsInvitationPanel = null;
   let nsInvitationList = null;
