@@ -1,5 +1,6 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
+import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 
 const $ = id => document.getElementById(id);
 
@@ -216,6 +217,7 @@ async function initialize() {
     const session = await getSession();
     if (!session) { window.location.replace("login.html"); return; }
     profile = await getProfile(session);
+  applyRoleSidebar(profile);
     if (!profile || profile.is_active === false) { await logout(); window.location.replace("login.html"); return; }
     if (profile.role !== "ward_incharge" || !profile.hospital_id) { window.location.replace("dashboard.html"); return; }
     $("admin-name").textContent = profile.full_name || "Ward Incharge";

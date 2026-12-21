@@ -1,5 +1,6 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
+import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 
 const $ = id => document.getElementById(id);
 const sidebarToggle = document.querySelector(".sidebar-toggle");
@@ -331,6 +332,7 @@ async function initialize() {
   }
   currentStage = "Loading authenticated user profile";
   profile = await getProfile(session);
+  applyRoleSidebar(profile);
   if (!profile || !profile.hospital_id || profile.role !== "ward_incharge") {
     message("This page is available only to an authorized Ward Incharge.", "error");
     $("admin-role").textContent = "Access restricted";

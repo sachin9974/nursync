@@ -55,6 +55,12 @@
   color: white;
 }
 
+.sidebar-nav a.is-disabled,
+.sidebar-nav a[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .logout-button {
   margin-top: auto;
   padding: 12px;

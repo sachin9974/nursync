@@ -1,13 +1,14 @@
 
 import { getSession, getProfile, logout } from "./auth.js";
 import { supabase } from "./supabase.js";
+import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=hybrid-menu-20261221-3";
 
 const adminName = document.getElementById("admin-name");
 const adminRole = document.getElementById("admin-role");
 const logoutButton = document.getElementById("logout-button");
 
 const accountSection = document.getElementById("account-management");
-const accountNav = document.getElementById("account-nav");
+let accountNav = document.getElementById("account-nav");
 const accountMessage = document.getElementById("account-message");
 
 const hospitalAdminForm = document.getElementById("hospital-admin-form");
@@ -23,10 +24,10 @@ const refreshRequestsButton = document.getElementById("refresh-requests");
 const staffOnboardingPanel = document.getElementById("staff-onboarding");
 
 // MY PROFILE NAVIGATION
-const staffProfileNav = document.getElementById("staff-profile-nav");
-const dashboardNav = document.querySelector('#main-sidebar-nav a[href="dashboard.html"]');
+let staffProfileNav = document.getElementById("staff-profile-nav");
+let dashboardNav = document.querySelector('#main-sidebar-nav a[href="dashboard.html"]');
 
-const staffProfileReviewNav = document.getElementById("staff-profile-review-nav");
+let staffProfileReviewNav = document.getElementById("staff-profile-review-nav");
 const staffProfileReviewPanel = document.getElementById("staff-profile-review");
 const staffProfileReviewMessage = document.getElementById("staff-profile-review-message");
 const pendingStaffProfilesList = document.getElementById("pending-staff-profiles-list");
@@ -151,6 +152,11 @@ async function protectDashboard() {
       });
     }
     configureRoleDashboard(profile.role);
+    const roleNav = document.getElementById("main-sidebar-nav");
+    staffProfileNav = roleNav?.querySelector("#staff-profile-nav") || null;
+    dashboardNav = roleNav?.querySelector('a[href="dashboard.html"]') || null;
+    accountNav = roleNav?.querySelector("#account-nav") || null;
+    staffProfileReviewNav = roleNav?.querySelector("#staff-profile-review-nav") || null;
     if (profile.role === "nursing_superintendent") loadNsDashboardOverview();
     if (profile.role === "hr_manager") {
       createHrDashboardOverview();
@@ -526,31 +532,7 @@ function configureRoleDashboard(role) {
   if (!nav) return;
 
   if (String(role || "").trim().toLowerCase() === "super_admin") {
-    const menuItems = [
-      ["Dashboard", "dashboard.html", "dashboard"],
-      ["Hospitals", "dashboard.html#hospitals", "hospitals"],
-      ["Hospital Overview", "dashboard.html#hospital-overview", "hospital-overview"],
-      ["Reports", "dashboard.html#reports", "reports"],
-      ["Settings", "dashboard.html#settings", "settings"],
-      ["User Account Management", "dashboard.html#account-management", "account-management"],
-      ["Patients", "patients.html", "patients"],
-      ["Nursing Staff", "nursing_staff.html", "nursing_staff"],
-      ["Attendance", "attendance.html", "attendance"]
-    ];
-    nav.replaceChildren();
-    const current = window.location.pathname.split("/").pop() || "dashboard.html";
-    menuItems.forEach(([label, href, key]) => {
-      const link = document.createElement("a");
-      link.textContent = label;
-      link.href = href;
-      const active = (key === "dashboard" && current === "dashboard.html" && !window.location.hash) ||
-        (key === "account-management" && window.location.hash === "#account-management") ||
-        (key === "reports" && window.location.hash === "#reports") ||
-        (key === "settings" && window.location.hash === "#settings") ||
-        current === key + ".html";
-      if (active) link.classList.add("active");
-      nav.appendChild(link);
-    });
+    renderRoleSidebar(nav, role);
     const welcome = document.querySelector(".welcome-section");
     if (welcome) {
       const heading = welcome.querySelector("h2");
@@ -561,20 +543,6 @@ function configureRoleDashboard(role) {
   }
 
   if (String(role || "").trim().toLowerCase() === "nursing_superintendent") {
-    const menuItems = [
-      ["Dashboard", "dashboard.html", "dashboard"],
-      ["Nursing Staff", "nursing_staff.html", "nursing_staff"],
-      ["Patients", "patients.html", "patients"],
-      ["Departments & Wards", "nursing-department.html", "nursing-department"],
-      ["Attendance", "attendance.html", "attendance"],
-      ["Duty Roster", "duty_roster.html", "duty_roster"],
-      ["Leave & Other Work", "dashboard.html#leave-other-work", "leave-other-work"],
-      ["Nursing Handover", "nursing-handover.html", "nursing-handover"],
-      ["User Account Management", "dashboard.html#account-management", "account-management"],
-      ["Reports", "dashboard.html#reports", "reports"],
-      ["Profile / Settings", "dashboard.html#settings", "settings"]
-    ];
-
     // NS sees only the three agreed dashboard sections; other roles remain unchanged.
     document.querySelector(".welcome-section")?.removeAttribute("hidden");
     document.querySelector(".dashboard-cards")?.setAttribute("hidden", "");
@@ -589,53 +557,16 @@ function configureRoleDashboard(role) {
     const pageSubtitle = document.querySelector(".dashboard-header p");
     if (pageHeading) pageHeading.textContent = "Nursing Superintendent Dashboard";
     if (pageSubtitle) pageSubtitle.textContent = "Nursing operations and management";
-
-    nav.replaceChildren();
-    const current = window.location.pathname.split("/").pop() || "dashboard.html";
-    const currentHash = window.location.hash;
-
-    menuItems.forEach(([label, href, key]) => {
-      const link = document.createElement("a");
-      link.textContent = label;
-      link.href = href;
-
-      const active = (key === "dashboard" && current === "dashboard.html" && !currentHash) ||
-        (key === "leave-other-work" && currentHash === "#leave-other-work") ||
-        (key === "reports" && currentHash === "#reports") ||
-        (key === "settings" && currentHash === "#settings") ||
-        current === key + ".html" ||
-        (key === "nursing-department" && current === "nursing-department.html") ||
-        (key === "duty_roster" && current === "duty_roster.html") ||
-        (key === "nursing-handover" && current === "nursing-handover.html");
-
-      if (active) link.classList.add("active");
-      nav.appendChild(link);
-    });
+    renderRoleSidebar(nav, role);
   }
 
   if (String(role || "").trim().toLowerCase() === "hr_manager") {
-    const menuItems = [
-      ["Dashboard", "dashboard.html", "dashboard"],
-      ["Staff Profile Verification", "dashboard.html#staff-profile-review", "staff-profile-review"],
-      ["Staff Management", "nursing_staff.html", "nursing_staff"],
-      ["Attendance", "attendance.html", "attendance"]
-    ];
+    renderRoleSidebar(nav, role);
     const staffModuleTitle = document.querySelector('.dashboard-module-card[href="nursing_staff.html"] h3');
     if (staffModuleTitle) staffModuleTitle.textContent = "Staff Management";
     const staffModuleDescription = document.querySelector('.dashboard-module-card[href="nursing_staff.html"] p');
     if (staffModuleDescription) staffModuleDescription.textContent = "Manage nursing employee onboarding and document verification.";
-    nav.replaceChildren();
-    menuItems.forEach(([label, href, key]) => {
-      const link = document.createElement("a");
-      link.textContent = label;
-      link.href = href;
-      const current = window.location.pathname.split("/").pop() || "dashboard.html";
-      const active = (key === "dashboard" && current === "dashboard.html" && !window.location.hash) ||
-        (key === "staff-profile-review" && current === "dashboard.html" && window.location.hash === "#staff-profile-review") ||
-        current === key + ".html";
-      if (active) link.classList.add("active");
-      nav.appendChild(link);
-    });
+
 
     ["roster", "reports", "settings", "account-management"].forEach(sectionId => {
       const section = document.getElementById(sectionId);
@@ -660,6 +591,11 @@ function configureRoleDashboard(role) {
       if (description) description.textContent =
         "Manage nursing staff records, review submitted profiles and verify required documents.";
     }
+  }
+
+  const roleKey = String(role || "").trim().toLowerCase();
+  if (["hospital_admin", "deputy_superintendent", "nursing_supervisor", "ward_incharge", "staff_nurse"].includes(roleKey)) {
+    renderRoleSidebar(nav, roleKey);
   }
 }
 

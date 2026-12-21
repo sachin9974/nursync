@@ -1,6 +1,6 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
-import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js";
+import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js?v=hybrid-menu-20261221-3";
 
 const $ = id => document.getElementById(id);
 const employeeIdForm = $("employee-id-form");

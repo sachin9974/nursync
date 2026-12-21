@@ -1,5 +1,6 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
+import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -1977,14 +1978,12 @@ function setupHandoverShell() {
       toggle.setAttribute("aria-expanded", String(isOpen));
       toggle.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
     });
-    sidebar.querySelectorAll(".sidebar-nav a").forEach(link => {
-      link.addEventListener("click", () => {
-        if (window.matchMedia("(max-width: 650px)").matches) {
-          sidebar.classList.remove("mobile-open");
-          toggle.setAttribute("aria-expanded", "false");
-          toggle.textContent = "☰ Menu";
-        }
-      });
+    sidebar.addEventListener("click", event => {
+      const link = event.target.closest(".sidebar-nav a");
+      if (!link || !window.matchMedia("(max-width: 650px)").matches) return;
+      sidebar.classList.remove("mobile-open");
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.textContent = "☰ Menu";
     });
   }
 
@@ -2010,6 +2009,7 @@ async function loadNurseWardContext() {
   }
   profileContext = await getProfile(session);
   configureHandoverNavigation(profileContext);
+  applyRoleSidebar(profileContext);
   if (!profileContext || !profileContext.hospital_id) {
     setText("handover-data-status", "Your authorized hospital profile could not be loaded.");
     return;
