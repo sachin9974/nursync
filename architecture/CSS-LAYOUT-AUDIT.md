@@ -151,7 +151,7 @@ Source-level verification performed:
 - Existing hospital_id filters, signed URL generation, invitation retry action, supervisor review action, and account-management edge-function calls remain present.
 - Module braces are balanced and the dashboard's old extracted function names are absent.
 
-The dashboard controller is now approximately 22.4 KB / 647 lines, compared with approximately 84.7 KB / 2,227 lines before the feature extraction work. This is a source-size reduction, not a measured page-load performance improvement.
+The dashboard controller is now approximately 22.2 KB / 641 lines and imports 11 dedicated dashboard feature modules, compared with approximately 84.7 KB / 2,227 lines before the feature extraction work. This is a source-size reduction, not a measured page-load performance improvement.
 
 ## Verification status and merge gate
 
