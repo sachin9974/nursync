@@ -50,20 +50,9 @@ function renderDocumentStaffRow(staff, documents) {
     return card;
 }
 
-async function loadDocuments(hospitalId, staffRecords) {
+function loadDocuments(staffRecords, documents) {
     const list = $("pending-documents-list");
     if (!list) return;
-    list.replaceChildren(createElement("p", "", "Loading staff documents..."));
-
-    const { data, error } = await supabase
-        .from("staff_documents")
-        .select("id,staff_id,document_type,file_name,file_path,verification_status,uploaded_at,reviewed_by,reviewed_at,review_remarks")
-        .eq("hospital_id", hospitalId)
-        .order("uploaded_at", { ascending: false })
-        .limit(500);
-
-    if (error) throw error;
-    const documents = data || [];
     const pending = documents.filter(doc => doc.verification_status === "pending").length;
     $("pending-document-count").textContent = `${pending} Pending`;
     list.replaceChildren();
@@ -130,8 +119,19 @@ async function initialize() {
         $("admin-name").textContent = profile.full_name || "Admin";
         $("admin-role").textContent = profile.role.replaceAll("_", " ");
 
-        const records = await fetchNursingStaffRecords(supabase, profile.hospital_id);
-        await loadDocuments(profile.hospital_id, records.staff);
+        // Staff records and uploaded documents are independent hospital-scoped reads.
+        const [records, documentsResult] = await Promise.all([
+            fetchNursingStaffRecords(supabase, profile.hospital_id),
+            supabase
+                .from("staff_documents")
+                .select("id,staff_id,document_type,file_name,file_path,verification_status,uploaded_at,reviewed_by,reviewed_at,review_remarks")
+                .eq("hospital_id", profile.hospital_id)
+                .order("uploaded_at", { ascending: false })
+                .limit(500)
+        ]);
+
+        if (documentsResult.error) throw documentsResult.error;
+        loadDocuments(records.staff, documentsResult.data || []);
     } catch (error) {
         console.error("Document verification initialization error:", error);
         showError(error.message || "Unable to load document verification.");
