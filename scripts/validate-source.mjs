@@ -94,6 +94,9 @@ if (!dashboardHtml.includes('<section class="dashboard-cards" aria-label="Dashbo
 if (!superAdminModule.includes('"nms_super_admin_aggregate_summary"')) {
   failures.push("Super Admin dashboard must load data through the aggregate-only RPC.");
 }
+if (/addMetricCard\\(cards/.test(superAdminModule)) {
+  failures.push("Super Admin Hospital Overview must not duplicate dashboard metric cards.");
+}
 if (/\.from\(["'](?:patients|nursing_staff|staff_attendance|staff_documents|audit_logs|profiles)["']\)/.test(superAdminModule)) {
   failures.push("Super Admin dashboard must not query individual operational or identity tables directly.");
 }
