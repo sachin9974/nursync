@@ -56,12 +56,15 @@ begin
     from public.nursing_staff as ns
    where ns.hospital_id = v_hospital_id;
 
+  -- Count staff whose attendance overlaps the local calendar day,
+  -- including night shifts that began the previous evening.
   select count(distinct sa.nursing_staff_id)::bigint
     into v_today_present
     from public.staff_attendance as sa
    where sa.hospital_id = v_hospital_id
-     and sa.check_in_at >= p_day_start
-     and sa.check_in_at < p_day_end;
+     and sa.check_in_at >= p_day_start - interval '26 hours'
+     and sa.check_in_at < p_day_end
+     and (sa.check_out_at is null or sa.check_out_at >= p_day_start);
 
   select count(distinct sa.nursing_staff_id)::bigint
     into v_currently_working
@@ -70,6 +73,7 @@ begin
      -- Include overnight shifts that started on the previous calendar day.
      and sa.check_in_at >= p_day_start - interval '26 hours'
      and sa.check_in_at < p_day_end
+     and sa.check_in_at <= now()
      and sa.check_out_at is null;
 
   select count(*)::bigint
@@ -79,13 +83,14 @@ begin
      and sa.approval_status = 'pending'
      and sa.check_out_at is not null;
 
+  -- Attribute a completed shift to the day it was checked out,
+  -- so a night shift ending this morning is included.
   select count(*)::bigint
     into v_completed_shifts
     from public.staff_attendance as sa
    where sa.hospital_id = v_hospital_id
-     and sa.check_in_at >= p_day_start
-     and sa.check_in_at < p_day_end
-     and sa.check_out_at is not null;
+     and sa.check_out_at >= p_day_start
+     and sa.check_out_at < p_day_end;
 
   select count(*)::bigint
     into v_department_total
