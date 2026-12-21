@@ -15,7 +15,7 @@ function walk(directory) {
 }
 
 for (const directory of ["js", "css"]) walk(join(root, directory));
-walk(root);
+for (const name of readdirSync(root)) {\n  const path = join(root, name);\n  if (statSync(path).isFile() && extname(path) === ".html") files.push(path);\n}
 const uniqueFiles = [...new Set(files)];
 const exists = path => {
   try { return statSync(path).isFile(); } catch { return false; }
