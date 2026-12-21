@@ -56,13 +56,13 @@ Do not drop or replace an entire table's policy set to remove Super Admin access
 
 ## Safe implementation sequence
 
-1. **Schema and metric verification (read-only):** inspect exact columns, foreign keys, hospital scoping, and count definitions for patients, nursing staff, attendance, pending approvals, completed shifts, and departments. Confirm whether department-wise patient counts are actually representable; current dashboard source notes patients has no `department_id`.
+1. **Schema and metric verification (read-only):** inspect exact columns, foreign keys, hospital scoping, and count definitions for patients, nursing staff, attendance, pending approvals, completed shifts, and departments. Confirm whether department-wise patient counts are representable. `patients` has no `department_id`, but `admissions` has `ward_id` and `wards` has `department_id`, so current/admitted patient counts by department may be derived through a hospital-scoped admissions → wards join. Historical patients without a linked admission cannot be assigned to a department without a defined rule.
 2. **Aggregate RPC:** add a narrowly scoped SECURITY DEFINER function. It must:
    - require `auth.uid()`;
    - load the caller's active profile from `public.profiles`;
    - require role exactly `super_admin`;
    - derive one assigned `hospital_id` from that profile;
-   - return only explicitly approved numeric aggregate fields (and, only if required, non-sensitive hospital display metadata);
+   - return only explicitly approved numeric aggregate fields; no hospital contact details or individual-level metadata;
    - never return row identifiers, names, patient details, staff identifiers, attendance rows, or document metadata;
    - reject missing/inactive/unassigned profiles;
    - use an empty `search_path`, schema-qualified references, and a strict EXECUTE ACL (revoke PUBLIC/anon; grant authenticated).
