@@ -26,7 +26,13 @@ Migration: `20261221155610_restrict_staff_id_reservation_table_grants.sql`
 
 Post-change verification confirmed no table grants for `anon` or `authenticated`; the service role retains its required grants.
 
-### 3. Staff photo storage lookup
+### 3. Quality Manager role removal
+
+The `profiles_role_check` constraint was updated to allow only the eight approved roles: Super Admin, Hospital Admin, HR Manager, Nursing Superintendent, Deputy Superintendent, Nursing Supervisor, Ward Incharge, and Staff Nurse. The profile table had no `quality_manager` accounts. The updated constraint and current role counts were verified after migration.
+
+Migration: `20261221155702_remove_quality_manager_role.sql`
+
+### 4. Staff photo storage lookup
 
 The photo helper now selects its first storage bucket using the known path convention:
 - Paths containing `/passport_photo/` try `staff-documents` first (current onboarding upload convention).
@@ -42,7 +48,7 @@ This avoids the known wrong-bucket-first request pattern while preserving older 
 - 31 multiple-permissive-policy performance warnings remain. Policies are additive across nursing roles; do not merge or remove them without checking equivalent access semantics.
 - 63 unindexed foreign-key warnings and 10 unused-index warnings remain. No indexes were added based solely on linter output.
 - `notification_outbox` remains RLS-enabled with no client policy and is granted only to `service_role` (and the database owner).
-- The app/auth role allowlists exclude `quality_manager`; the database role constraint still needs a separately reviewed migration.
+- The app/auth role allowlists and the database role constraint now both exclude `quality_manager`; no such profile accounts existed.
 
 ## Performance evidence
 
