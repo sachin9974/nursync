@@ -94,7 +94,7 @@ async function initialize() {
             return;
         }
 
-        const profile = await getProfile();
+        const profile = await getProfile(session);
         if (!profile || profile.is_active === false) {
             await logout();
             window.location.replace("login.html");
