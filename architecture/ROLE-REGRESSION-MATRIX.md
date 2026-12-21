@@ -21,6 +21,7 @@ Rule: do not use production patient data for destructive or mutation tests.
 - [ ] Cannot read or upload private staff-document, staff-photo, or attendance-photo objects through Storage (storage.objects).
 - [ ] Cannot create, update, delete, approve, reject, or assign operational records. Hospital Admin account creation/management remains limited to its separately approved account workflow.
 - [ ] Dashboard counts are returned by a server-side aggregate-only operation scoped from auth.uid(); no client-supplied hospital ID.
+- [ ] Hospital Admin account listing/create/update-email/reset-password/deactivate works only through the dedicated edge function, for the Super Admin's own assigned hospital; no other role can invoke it successfully.
 - [ ] Direct REST/RPC attempts are denied even when UI controls are hidden.
 
 ## Hospital Admin
