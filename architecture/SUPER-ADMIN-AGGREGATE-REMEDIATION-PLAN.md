@@ -48,7 +48,7 @@ A second read-only pass found additional direct-read paths that must also be clo
 - The active document-type reference table is also directly readable.
 - Storage policies independently expose staff-documents to Super Admin and can expose own staff documents/photos/attendance photos through linked staff records. Database-table RLS alone does not close Storage access.
 
-The design draft now includes explicit Super Admin exclusions for these self-record, structure, reference-data, and Storage paths. These draft changes have not been applied to production and still require staging validation.
+The design draft now includes explicit Super Admin exclusions for these self-record, structure, reference-data, and Storage paths. These draft changes have not been applied to production and still require staging validation. The three relevant Storage buckets (staff-documents, staff-photos, attendance-photos) are currently private; the remaining risk is their row-level object policies and any previously issued signed URLs.
 
 ## Existing non-Super-Admin policies to preserve
 
