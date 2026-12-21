@@ -419,6 +419,130 @@ create policy "NMS authenticated read document types"
     and (select public.nms_role()) <> 'super_admin'
   );
 
+-- Storage RLS must enforce the same aggregate-only boundary.
+drop policy if exists "NMS HR view hospital documents" on storage.objects;
+create policy "NMS HR view hospital documents"
+  on storage.objects
+  for select
+  to authenticated
+  using (
+    bucket_id = 'staff-documents'
+    and (storage.foldername(name))[1] = (select public.nms_hospital_id())::text
+    and (select public.nms_role()) = any (array['hr_manager'::text, 'hospital_admin'::text])
+  );
+
+drop policy if exists "NMS staff view own documents" on storage.objects;
+create policy "NMS staff view own documents"
+  on storage.objects
+  for select
+  to authenticated
+  using (
+    bucket_id = 'staff-documents'
+    and (storage.foldername(name))[1] = (select public.nms_hospital_id())::text
+    and (select public.nms_role()) <> 'super_admin'
+    and exists (
+      select 1 from public.nursing_staff ns
+       where ns.id::text = (storage.foldername(objects.name))[2]
+         and ns.hospital_id = (select public.nms_hospital_id())
+         and ns.user_id = (select auth.uid())
+    )
+  );
+
+drop policy if exists "NMS authorized users view attendance photos" on storage.objects;
+create policy "NMS authorized users view attendance photos"
+  on storage.objects
+  for select
+  to authenticated
+  using (
+    bucket_id = 'attendance-photos'
+    and (select public.nms_role()) <> 'super_admin'
+    and (
+      exists (
+        select 1 from public.nursing_staff ns
+         where ns.user_id = (select auth.uid())
+           and ns.id::text = (storage.foldername(objects.name))[2]
+           and ns.hospital_id::text = (storage.foldername(objects.name))[1]
+      )
+      or (
+        (storage.foldername(name))[1] = (select public.nms_hospital_id())::text
+        and (select public.nms_is_manager())
+      )
+    )
+  );
+
+drop policy if exists "NMS authorized users view staff photos" on storage.objects;
+create policy "NMS authorized users view staff photos"
+  on storage.objects
+  for select
+  to authenticated
+  using (
+    bucket_id = 'staff-photos'
+    and (select public.nms_role()) <> 'super_admin'
+    and (
+      exists (
+        select 1 from public.nursing_staff ns
+         where ns.user_id = (select auth.uid())
+           and ns.id::text = (storage.foldername(objects.name))[2]
+           and ns.hospital_id::text = (storage.foldername(objects.name))[1]
+      )
+      or (
+        (storage.foldername(name))[1] = (select public.nms_hospital_id())::text
+        and (select public.nms_is_manager())
+      )
+    )
+  );
+
+drop policy if exists "NMS staff upload own attendance photos" on storage.objects;
+create policy "NMS staff upload own attendance photos"
+  on storage.objects
+  for insert
+  to authenticated
+  with check (
+    bucket_id = 'attendance-photos'
+    and (select public.nms_role()) <> 'super_admin'
+    and exists (
+      select 1 from public.nursing_staff ns
+       where ns.user_id = (select auth.uid())
+         and ns.id::text = (storage.foldername(objects.name))[2]
+         and ns.hospital_id::text = (storage.foldername(objects.name))[1]
+         and coalesce(ns.employment_status, 'active') = 'active'
+    )
+  );
+
+drop policy if exists "NMS staff upload own documents" on storage.objects;
+create policy "NMS staff upload own documents"
+  on storage.objects
+  for insert
+  to authenticated
+  with check (
+    bucket_id = 'staff-documents'
+    and (storage.foldername(name))[1] = (select public.nms_hospital_id())::text
+    and (select public.nms_role()) <> 'super_admin'
+    and exists (
+      select 1 from public.nursing_staff ns
+       where ns.id::text = (storage.foldername(objects.name))[2]
+         and ns.hospital_id = (select public.nms_hospital_id())
+         and ns.user_id = (select auth.uid())
+    )
+  );
+
+drop policy if exists "NMS staff upload own profile photos" on storage.objects;
+create policy "NMS staff upload own profile photos"
+  on storage.objects
+  for insert
+  to authenticated
+  with check (
+    bucket_id = 'staff-photos'
+    and (select public.nms_role()) <> 'super_admin'
+    and exists (
+      select 1 from public.nursing_staff ns
+       where ns.user_id = (select auth.uid())
+         and ns.id::text = (storage.foldername(objects.name))[2]
+         and ns.hospital_id::text = (storage.foldername(objects.name))[1]
+         and coalesce(ns.employment_status, 'active') = 'active'
+    )
+  );
+
 commit;
 
 -- Required validation before this draft is promoted into supabase/migrations:
@@ -430,7 +554,7 @@ commit;
 --    nursing_patient_assignments, nursing_incharge_ward_assignments,
 --    staff_employment_history, staff_documents, admissions, hospitals,
 --    departments, wards, nursing_beds, buildings, floors, rooms, shifts,
---    document types and all nursing handover tables. Own profile SELECT remains
+--    document types and all nursing handover tables and storage.objects buckets. Own profile SELECT remains
 --    necessary for session bootstrap; no other profile rows may be visible.
 -- 3. Direct writes by Super Admin to admissions and all operational tables must fail.
 -- 4. RPC must fail for every non-Super-Admin role and for inactive/unassigned profiles.
