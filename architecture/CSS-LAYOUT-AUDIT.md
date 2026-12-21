@@ -130,3 +130,31 @@ Source-level verification confirms both modules are imported and called, their o
 - Preserved the existing hospital_id filters, profile/ward lookup conditions, assignment upsert conflict key, deactivation behavior for removed assignments, and success/error messages.
 
 Source-level checks confirm the dashboard imports and initializes the module, the four original inline functions are removed, the feature has no mutable `currentProfile` dependency, all five hospital-scoped query filters remain, and braces are balanced. This feature writes assignment records by design, so its existing save workflow must be explicitly exercised in a test hospital before merge/deploy.
+
+## JavaScript feature extraction — account workflows and staff navigation
+
+The dashboard's remaining high-coupling account and staff-navigation areas have been decomposed into injected-dependency feature modules:
+
+- `js/features/dashboard/staff-navigation.js`: mobile sidebar behavior, Staff Nurse dashboard/profile navigation, embedded module workspace navigation, and Staff Nurse dashboard card visibility.
+- `js/features/dashboard/staff-profile-review.js`: HR/Hospital Admin submitted-profile queue, signed document previews, approve/correction actions, and refresh behavior.
+- `js/features/dashboard/ns-invitation-manager.js`: Hospital Admin active Nursing Superintendent invitation list and retry-email workflow.
+- `js/features/dashboard/supervisor-request-review.js`: Hospital Admin pending Nursing Supervisor request list, approval/rejection, and refresh workflow.
+- `js/features/dashboard/hospital-admin-accounts.js`: Super Admin assigned-hospital Hospital Admin account listing and management.
+- `js/features/dashboard/account-form-actions.js`: role-gated Super Admin Hospital Admin creation, Hospital Admin NS invitation, and NS Supervisor request form submissions.
+
+Each module receives the existing authenticated profile and only the runtime dependencies it needs. The dashboard page remains the coordinator and retains session protection, role setup, and shared page-level messaging. No role names, menu definitions, role checks, edge-function names, request payloads, approval decisions, invitation rules, or database/RLS policies were changed.
+
+Source-level verification performed:
+- Dashboard imports and initializer calls exist for all extracted modules.
+- Corresponding inline function implementations were removed from `js/dashboard.js`.
+- Extracted modules no longer read the mutable `currentProfile` global.
+- Existing hospital_id filters, signed URL generation, invitation retry action, supervisor review action, and account-management edge-function calls remain present.
+- Module braces are balanced and the dashboard's old extracted function names are absent.
+
+The dashboard controller is now approximately 22.4 KB / 647 lines, compared with approximately 84.7 KB / 2,227 lines before the feature extraction work. This is a source-size reduction, not a measured page-load performance improvement.
+
+## Verification status and merge gate
+
+GitHub source-level checks are complete for the current branch. A browser/runtime test environment was not available in this work session, so no claim is made that login, role-by-role rendering, iframe navigation, invitation retry, account management, staff profile review, or Ward Incharge assignment save behavior has passed end-to-end testing. The Ward Incharge assignment feature writes records and must be exercised in a non-production/test hospital before merge.
+
+Keep this branch isolated. Do not merge or deploy to GitHub Pages until browser regression testing passes for all configured roles and the workflows listed above. The production `main` branch remains untouched.
