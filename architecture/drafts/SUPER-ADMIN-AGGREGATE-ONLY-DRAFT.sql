@@ -63,7 +63,7 @@ begin
      and sa.check_in_at >= p_day_start
      and sa.check_in_at < p_day_end;
 
-  select count(*)::bigint
+  select count(distinct sa.nursing_staff_id)::bigint
     into v_currently_working
     from public.staff_attendance as sa
    where sa.hospital_id = v_hospital_id
