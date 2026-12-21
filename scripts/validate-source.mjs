@@ -72,10 +72,10 @@ if (JSON.stringify([...new Set(menuRoles)].sort()) !== JSON.stringify([...expect
 }
 if (/quality_manager/.test(auth + menu)) failures.push("Removed role quality_manager reappears in auth/menu configuration.");
 
-const superAdminMenu = menu.match(/super_admin: \[([\\s\\S]*?)\\n  \],/);
+const superAdminMenu = menu.match(/super_admin: \[([\s\S]*?)\n  \],/);
 if (!superAdminMenu) {
   failures.push("Super Admin role menu definition is missing.");
-} else if (/patients\\.html|attendance\\.html/.test(superAdminMenu[1])) {
+} else if (/patients\.html|attendance\.html/.test(superAdminMenu[1])) {
   failures.push("Super Admin menu must not expose individual patient or attendance pages.");
 }
 
@@ -90,7 +90,7 @@ if (!dashboardHtml.includes('<section class="dashboard-cards" aria-label="Dashbo
 if (!superAdminModule.includes('"nms_super_admin_aggregate_summary"')) {
   failures.push("Super Admin dashboard must load data through the aggregate-only RPC.");
 }
-if (/\\.from\\(["'](?:patients|nursing_staff|staff_attendance|staff_documents|audit_logs|profiles)["']\\)/.test(superAdminModule)) {
+if (/\.from\(["'](?:patients|nursing_staff|staff_attendance|staff_documents|audit_logs|profiles)["']\)/.test(superAdminModule)) {
   failures.push("Super Admin dashboard must not query individual operational or identity tables directly.");
 }
 
