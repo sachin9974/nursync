@@ -87,7 +87,7 @@ Do not drop or replace an entire table's policy set to remove Super Admin access
 
 ## Dashboard presentation rule
 
-- The main Dashboard Summary contains the six approved operational counts: patient records, nursing staff, today's present, currently working, pending attendance approvals, and completed shifts.
+- The main Dashboard Summary contains the six approved operational counts: patient records, nursing staff, today's present, currently working, pending attendance approvals, and completed shifts. Today's present counts staff with attendance overlapping the local day; completed shifts are attributed to their checkout day. Both definitions include overnight nursing shifts.
 - Hospital Overview shows the department total as plain text and department-wise currently admitted patient counts; it must not repeat the same metric cards.
 - The Super Admin sidebar must not link to individual Patients or Attendance pages.
 - The browser must call only the aggregate RPC for these counts and must not query operational tables directly.
