@@ -54,6 +54,25 @@ export function createPluginRegistry() {
 
     if (dependencies.includes(id)) throw new Error("A plugin cannot depend on itself.");
 
+    // Validate the dependency graph before mutating registry state. Missing
+    // dependencies are allowed during staged registration, but known cycles
+    // are rejected immediately so no plugin set can become permanently stuck.
+    const graph = new Map([...plugins].map(([pluginId, plugin]) => [pluginId, plugin.dependencies]));
+    graph.set(id, dependencies);
+    const visiting = new Set();
+    const visited = new Set();
+    function visit(pluginId) {
+      if (visiting.has(pluginId)) throw new Error("Plugin dependency cycle detected.");
+      if (visited.has(pluginId)) return;
+      visiting.add(pluginId);
+      for (const dependency of graph.get(pluginId) ?? []) {
+        if (graph.has(dependency)) visit(dependency);
+      }
+      visiting.delete(pluginId);
+      visited.add(pluginId);
+    }
+    visit(id);
+
     const plugin = {
       id,
       version,
