@@ -15,9 +15,11 @@ Rule: do not use production patient data for destructive or mutation tests.
 
 ## Super Admin — aggregate-only, read-only
 
-- [ ] Can view only assigned-hospital aggregate counts and approved hospital metadata.
-- [ ] Cannot retrieve patient rows, admissions, staff profiles/records, attendance rows, staff documents, employment history, or audit-log details.
-- [ ] Cannot create, update, delete, approve, reject, invite, or assign operational records.
+- [ ] Can view only assigned-hospital aggregate counts: patient total, nursing staff total, today's present, currently working, pending attendance approvals, completed shifts, department total, and current admitted patients by department.
+- [ ] May read only the signed-in user's own profile row for session bootstrap; cannot retrieve other profile rows.
+- [ ] Cannot retrieve patient/admission rows, nursing staff records, attendance rows, staff documents, employment history, audit logs, duty rosters, ward/patient assignments, hospital metadata, departments/wards/rooms/beds/buildings/floors/shifts, or nursing handover rows.
+- [ ] Cannot read or upload private staff-document, staff-photo, or attendance-photo objects through Storage.
+- [ ] Cannot create, update, delete, approve, reject, or assign operational records. Hospital Admin account creation/management remains limited to its separately approved account workflow.
 - [ ] Dashboard counts are returned by a server-side aggregate-only operation scoped from auth.uid(); no client-supplied hospital ID.
 - [ ] Direct REST/RPC attempts are denied even when UI controls are hidden.
 
