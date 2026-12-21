@@ -1,0 +1,84 @@
+# Super Admin Aggregate-Only Remediation Plan
+
+Date: 2026-12-21
+Project: `nms-hospital-management`
+Status: Design only — no production policy/function changes applied.
+
+## Required product rule
+
+Super Admin is limited to read-only, assigned-hospital aggregate counts. It must not read individual patient, staff, attendance, document, audit-log, employment-history, roster, admission, ward-assignment, or other operational rows. It must not create, update, approve, reject, or delete operational records.
+
+The aggregate endpoint must derive identity and hospital scope from the authenticated session. It must not accept a caller-provided hospital ID or arbitrary filters that can widen scope.
+
+## Confirmed live RLS paths
+
+The following live policies currently expose rows through `nms_is_manager()`, which includes `super_admin`:
+
+| Table | Policy | Operation | Effect |
+|---|---|---|---|
+| audit_logs | NMS read audit logs | SELECT | Reads hospital audit rows |
+| duty_rosters | NMS read own roster | SELECT | Manager branch reads hospital roster rows |
+| nursing_staff | NMS read staff | SELECT | Manager branch reads hospital staff rows |
+| nursing_staff_ward_assignments | NMS read scoped nursing staff ward assignments | SELECT | Manager branch reads hospital assignment rows |
+| profiles | NMS read permitted profiles | SELECT | Manager branch reads hospital profiles |
+| staff_attendance | NMS managers read hospital attendance | SELECT | Reads hospital attendance rows |
+| staff_employment_history | NMS read staff employment history | SELECT | Reads hospital employment history |
+
+The following live policies currently include `super_admin` through `nms_is_clinical_leader()`, which includes the same five roles:
+
+| Table | Policy | Operation |
+|---|---|---|
+| admissions | NMS clinical admission read | SELECT |
+| admissions | NMS clinical admission insert | INSERT |
+| admissions | NMS clinical admission update | UPDATE |
+
+Additional explicit Super Admin policies:
+
+| Table | Policy | Operation |
+|---|---|---|
+| patients | NMS super admin read assigned hospital patients | SELECT |
+| staff_documents | NMS HR read hospital documents | SELECT |
+
+These findings were confirmed from live `pg_policies` and live function definitions on 2026-12-21.
+
+## Existing non-Super-Admin policies to preserve
+
+- `nursing_staff`: the self-row condition in NMS read staff must remain for the linked user's own staff record.
+- `profiles`: the `id = auth.uid()` self-profile condition must remain.
+- `duty_rosters`: the own-roster EXISTS condition must remain for staff.
+- `nursing_staff_ward_assignments`: `nms_can_read_staff_ward_assignment(...)` must remain for its authorized scoped role behavior.
+- `admissions`: separate Staff Nurse assigned-admission and Ward Incharge active-ward admission policies must remain unchanged.
+- `patients`: separate Hospital Admin, Nursing Superintendent, Staff Nurse assigned-patient, and Ward Incharge own-ward policies must remain unchanged.
+- `staff_documents`: HR Manager/Hospital Admin review access and staff-own-document access must remain unchanged.
+- `nms_is_operational_manager()` already excludes Super Admin and should remain the gate for operational writes.
+
+Do not drop or replace an entire table's policy set to remove Super Admin access. RLS policies are additive.
+
+## Safe implementation sequence
+
+1. **Schema and metric verification (read-only):** inspect exact columns, foreign keys, hospital scoping, and count definitions for patients, nursing staff, attendance, pending approvals, completed shifts, and departments. Confirm whether department-wise patient counts are actually representable; current dashboard source notes patients has no `department_id`.
+2. **Aggregate RPC:** add a narrowly scoped SECURITY DEFINER function. It must:
+   - require `auth.uid()`;
+   - load the caller's active profile from `public.profiles`;
+   - require role exactly `super_admin`;
+   - derive one assigned `hospital_id` from that profile;
+   - return only explicitly approved numeric aggregate fields (and, only if required, non-sensitive hospital display metadata);
+   - never return row identifiers, names, patient details, staff identifiers, attendance rows, or document metadata;
+   - reject missing/inactive/unassigned profiles;
+   - use an empty `search_path`, schema-qualified references, and a strict EXECUTE ACL (revoke PUBLIC/anon; grant authenticated).
+3. **Dashboard migration:** replace all direct Super Admin queries in `js/features/dashboard/super-admin-overview.js` with the aggregate RPC. Remove row-based attendance processing. Do not rely on `head: true` as a security boundary.
+4. **RLS tightening:** after the RPC is ready and tested, redefine `nms_is_manager()` and `nms_is_clinical_leader()` without `super_admin`. Preserve their existing permissions for Hospital Admin, Nursing Superintendent, Deputy Superintendent, and Nursing Supervisor. Remove the explicit patient and staff-document Super Admin SELECT policies. Re-check the policies above after migration.
+5. **Negative direct API tests:** authenticate as Super Admin and directly attempt SELECT against every prohibited table plus INSERT/UPDATE/DELETE against operational tables. All must fail or return no rows. The aggregate RPC must return only numeric aggregate fields for the caller's assigned hospital. Attempts to pass another hospital ID must be impossible because no hospital parameter exists.
+6. **Role regression:** test all eight roles and two distinct hospitals. Prove that the seven non-Super-Admin roles retain their previous authorized access and that no cross-hospital reads/writes are possible.
+7. **Release gate:** CI green, authenticated browser tests, direct REST/RPC negative tests, two-hospital isolation, logout checks, and product-owner review. Only then consider merge/deploy.
+
+## Known caution
+
+A function helper's removal affects every policy that invokes it. The manager helper is currently used by seven SELECT policies; the clinical-leader helper is used by three admissions policies. The explicit patient and document policies are separate paths and must also be addressed. A dashboard-only fix is insufficient.
+
+## Current release state
+
+- This plan is documentation only.
+- No Super Admin RLS/function change has been applied to production.
+- No branch merge or production deployment has occurred.
+- Authenticated multi-role browser/API tests are not yet available, so the production release remains blocked.
