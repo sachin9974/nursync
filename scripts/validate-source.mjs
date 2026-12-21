@@ -83,6 +83,27 @@ if (!superAdminMenu) {
   failures.push("Super Admin menu must not expose individual patient or attendance pages.");
 }
 
+const dashboardSource = readFileSync(join(root, "js/dashboard.js"), "utf8");
+if (/^import\\s+.*from\\s+["']\\.\\/features\\/dashboard\\//m.test(dashboardSource)) {
+  failures.push("Dashboard role-specific feature modules must be loaded lazily after role verification.");
+}
+for (const modulePath of [
+  "staff-nurse-overview.js",
+  "hr-overview.js",
+  "super-admin-overview.js",
+  "nursing-superintendent-overview.js",
+  "incharge-ward-assignment.js",
+  "staff-profile-review.js",
+  "ns-invitation-manager.js",
+  "supervisor-request-review.js",
+  "hospital-admin-accounts.js",
+  "account-form-actions.js"
+]) {
+  if (!dashboardSource.includes('import("./features/dashboard/' + modulePath + '")')) {
+    failures.push("Dashboard lazy-load contract is missing: " + modulePath);
+  }
+}
+
 const superAdminModule = readFileSync(join(root, "js/features/dashboard/super-admin-overview.js"), "utf8");
 const dashboardHtml = readFileSync(join(root, "dashboard.html"), "utf8");
 if (!superAdminModule.includes('section.dashboard-cards[aria-label="Dashboard summary"]')) {
