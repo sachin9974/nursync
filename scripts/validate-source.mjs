@@ -72,6 +72,28 @@ if (JSON.stringify([...new Set(menuRoles)].sort()) !== JSON.stringify([...expect
 }
 if (/quality_manager/.test(auth + menu)) failures.push("Removed role quality_manager reappears in auth/menu configuration.");
 
+const superAdminMenu = menu.match(/super_admin: \[([\\s\\S]*?)\\n  \],/);
+if (!superAdminMenu) {
+  failures.push("Super Admin role menu definition is missing.");
+} else if (/patients\\.html|attendance\\.html/.test(superAdminMenu[1])) {
+  failures.push("Super Admin menu must not expose individual patient or attendance pages.");
+}
+
+const superAdminModule = readFileSync(join(root, "js/features/dashboard/super-admin-overview.js"), "utf8");
+const dashboardHtml = readFileSync(join(root, "dashboard.html"), "utf8");
+if (!superAdminModule.includes('section.dashboard-cards[aria-label="Dashboard summary"]')) {
+  failures.push("Super Admin dashboard must target the dedicated Dashboard Summary container.");
+}
+if (!dashboardHtml.includes('<section class="dashboard-cards" aria-label="Dashboard summary">')) {
+  failures.push("Dedicated Dashboard Summary container is missing from dashboard.html.");
+}
+if (!superAdminModule.includes('"nms_super_admin_aggregate_summary"')) {
+  failures.push("Super Admin dashboard must load data through the aggregate-only RPC.");
+}
+if (/\\.from\\(["'](?:patients|nursing_staff|staff_attendance|staff_documents|audit_logs|profiles)["']\\)/.test(superAdminModule)) {
+  failures.push("Super Admin dashboard must not query individual operational or identity tables directly.");
+}
+
 console.log("Checked " + checkedImports + " relative JS imports and " + checkedHtmlAssets + " local HTML assets/links.");
 if (failures.length) {
   for (const failure of failures) console.error("::error::" + failure);
