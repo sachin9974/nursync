@@ -41,3 +41,5 @@ jobs:
         run: node scripts/validate-source.mjs
       - name: Audit local JavaScript import graph
         run: node scripts/analyze-import-graph.mjs
+      - name: Audit initial page asset weight
+        run: node scripts/audit-page-weight.mjs
