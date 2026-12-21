@@ -59,9 +59,11 @@ test("emptyMessage replaces content with a safe text paragraph", () => {
 
 test("addText creates a text-only node and appends it", () => {
   const parent = { children: [], appendChild(child) { this.children.push(child); } };
-  const node = addText(parent, "strong", "heading", "Verified");
-  assert.equal(parent.children[0], node);
-  assert.equal(node.tagName, "strong");
-  assert.equal(node.className, "heading");
-  assert.equal(node.textContent, "Verified");
+  withDocument({}, () => {
+    const node = addText(parent, "strong", "heading", "Verified");
+    assert.equal(parent.children[0], node);
+    assert.equal(node.tagName, "strong");
+    assert.equal(node.className, "heading");
+    assert.equal(node.textContent, "Verified");
+  });
 });
