@@ -324,7 +324,7 @@ async function initializeReservationsPage() {
             return;
         }
 
-        const profile = await getProfile();
+        const profile = await getProfile(session);
 
         if (!profile || profile.is_active !== true) {
             await logout();
