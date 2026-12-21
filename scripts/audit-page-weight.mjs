@@ -19,7 +19,7 @@ function collectJs(entry, visited = new Set()) {
   if (!entry || visited.has(entry) || !existsFile(entry)) return visited;
   visited.add(entry);
   const source = readFileSync(entry, "utf8");
-  const pattern = /(?:import|export)\\s+(?:[^"'\\n]*?\\s+from\\s+)?["']([^"']+)["']/g;
+  const pattern = /(?:import|export)\s+(?:[^'"\n]*?\s+from\s+)?["']([^"']+)["']/g;
   for (const match of source.matchAll(pattern)) {
     const specifier = match[1];
     if (!specifier.startsWith(".")) continue;
@@ -37,7 +37,7 @@ function collectLazyJs(staticFiles, staticVisited = new Set()) {
     if (inspected.has(file) || !existsFile(file)) continue;
     inspected.add(file);
     const source = readFileSync(file, "utf8");
-    const pattern = /import\\(["']([^"']+)["']\\)/g;
+    const pattern = /import\(["']([^"']+)["']\)/g;
     for (const match of source.matchAll(pattern)) {
       const specifier = match[1];
       if (!specifier.startsWith(".")) continue;
