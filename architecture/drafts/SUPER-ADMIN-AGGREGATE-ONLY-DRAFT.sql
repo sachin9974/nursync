@@ -187,15 +187,156 @@ create policy "NMS HR read hospital documents"
     and (select public.nms_role()) = any (array['hr_manager'::text, 'hospital_admin'::text])
   );
 
+-- Explicitly close self-record policy paths for Super Admin.
+-- Other roles retain their existing own-record / assigned-record behavior.
+drop policy if exists "NMS read own roster" on public.duty_rosters;
+create policy "NMS read own roster"
+  on public.duty_rosters
+  for select
+  to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (
+      (select public.nms_is_manager())
+      or exists (
+        select 1
+          from public.nursing_staff ns
+         where ns.id = duty_rosters.staff_id
+           and ns.user_id = (select auth.uid())
+           and ns.hospital_id = duty_rosters.hospital_id
+      )
+    )
+  );
+
+drop policy if exists "NMS read staff" on public.nursing_staff;
+create policy "NMS read staff"
+  on public.nursing_staff
+  for select
+  to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (
+      user_id = (select auth.uid())
+      or (select public.nms_is_manager())
+    )
+  );
+
+drop policy if exists "NMS staff read own attendance" on public.staff_attendance;
+create policy "NMS staff read own attendance"
+  on public.staff_attendance
+  for select
+  to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and exists (
+      select 1
+        from public.nursing_staff ns
+       where ns.id = staff_attendance.nursing_staff_id
+         and ns.hospital_id = staff_attendance.hospital_id
+         and ns.user_id = (select auth.uid())
+    )
+  );
+
+drop policy if exists "NMS read scoped nursing staff ward assignments"
+  on public.nursing_staff_ward_assignments;
+create policy "NMS read scoped nursing staff ward assignments"
+  on public.nursing_staff_ward_assignments
+  for select
+  to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (
+      (select public.nms_is_manager())
+      or public.nms_can_read_staff_ward_assignment(nursing_staff_id, ward_id, hospital_id)
+    )
+  );
+
+drop policy if exists "NMS staff read own documents" on public.staff_documents;
+create policy "NMS staff read own documents"
+  on public.staff_documents
+  for select
+  to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and exists (
+      select 1
+        from public.nursing_staff ns
+       where ns.id = staff_documents.staff_id
+         and ns.user_id = (select auth.uid())
+         and ns.hospital_id = staff_documents.hospital_id
+    )
+  );
+
+drop policy if exists "NMS staff upload own documents" on public.staff_documents;
+create policy "NMS staff upload own documents"
+  on public.staff_documents
+  for insert
+  to authenticated
+  with check (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and verification_status = 'pending'
+    and reviewed_by is null
+    and reviewed_at is null
+    and review_remarks is null
+    and exists (
+      select 1
+        from public.nursing_staff ns
+       where ns.id = staff_documents.staff_id
+         and ns.user_id = (select auth.uid())
+         and ns.hospital_id = staff_documents.hospital_id
+    )
+  );
+
+drop policy if exists "NMS incharge ward assignments read"
+  on public.nursing_incharge_ward_assignments;
+create policy "NMS incharge ward assignments read"
+  on public.nursing_incharge_ward_assignments
+  for select
+  to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (
+      (select public.nms_role()) = 'nursing_superintendent'
+      or nursing_incharge_id = (select auth.uid())
+    )
+  );
+
+drop policy if exists "Staff Nurse reads own patient assignments"
+  on public.nursing_patient_assignments;
+create policy "Staff Nurse reads own patient assignments"
+  on public.nursing_patient_assignments
+  for select
+  to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and exists (
+      select 1
+        from public.nursing_staff ns
+       where ns.id = nursing_patient_assignments.nursing_staff_id
+         and ns.hospital_id = nursing_patient_assignments.hospital_id
+         and ns.user_id = (select auth.uid())
+    )
+  );
+
 commit;
 
 -- Required validation before this draft is promoted into supabase/migrations:
 -- 1. Confirm all 7 nms_is_manager() and 3 nms_is_clinical_leader() policy paths
 --    preserve the intended non-Super-Admin role behavior.
 -- 2. Direct REST reads by Super Admin must return no rows/permission denied for
---    patients, nursing_staff, profiles (except own profile), staff_attendance,
---    audit_logs, duty_rosters, nursing_staff_ward_assignments,
---    staff_employment_history, staff_documents and admissions.
+--    patients, nursing_staff, staff_attendance, audit_logs, duty_rosters,
+--    nursing_staff_ward_assignments, nursing_incharge_ward_assignments,
+--    nursing_patient_assignments, staff_employment_history, staff_documents,
+--    admissions and all nursing handover tables. Own profile SELECT remains
+--    necessary for session bootstrap; no other profile rows may be visible.
 -- 3. Direct writes by Super Admin to admissions and all operational tables must fail.
 -- 4. RPC must fail for every non-Super-Admin role and for inactive/unassigned profiles.
 -- 5. RPC must not accept a caller-supplied hospital ID; test two separate hospitals.
