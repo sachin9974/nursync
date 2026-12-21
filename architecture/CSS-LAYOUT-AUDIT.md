@@ -1,0 +1,62 @@
+# Phase 1 — Shared Layout and CSS Dependency Audit
+
+Branch: `architecture/nursync-modular-foundation`
+
+Audit scope: HR employee workspaces, Nursing Profile, Nursing Staff, Dashboard, and their directly linked stylesheets. This is a targeted page/style audit, not a complete repository-wide CSS inventory.
+
+## Findings
+
+### 1. Shared stylesheet dependency
+
+The following pages load `css/nursing_staff.css`:
+
+| Page | Stylesheets |
+|---|---|
+| `hr-create-employee.html` | `style.css`, `dashboard.css`, `nursing_staff.css` |
+| `hr-document-verification.html` | `style.css`, `dashboard.css`, `nursing_staff.css` |
+| `hr-nursing-staff-records.html` | `style.css`, `dashboard.css`, `nursing_staff.css` |
+| `hr-reserved-employee-ids.html` | `style.css`, `dashboard.css`, `nursing_staff.css` |
+| `nursing_profile.html` | `style.css`, `dashboard.css`, `nursing_staff.css` |
+| `nursing_staff.html` | `style.css`, `dashboard.css`, `nursing_staff.css` |
+
+The shared stylesheet is approximately 32.8 KB and contains about 260 selector blocks. It includes unrelated sections for summary cards, forms, notifications, employee reservations, document verification, staff tables, HR workspace cards, and Nursing Profile directory/modal styling.
+
+### 2. Selector overlap and cascade risk
+
+- `css/nursing_staff.css` defines `.dashboard-main` even though `css/dashboard.css` owns the dashboard shell. Since `nursing_staff.css` is loaded after `dashboard.css` on these pages, its later declaration can override earlier shell declarations.
+- `.staff-panel`, `.staff-table`, `.staff-toolbar`, `.form-group`, and `.document-status` are shared across more than one HR workspace or feature.
+- `css/dashboard.css` is itself a large shared stylesheet (about 21.1 KB / 201 selector blocks) containing sidebar/shell, account management, onboarding, HR verification, staff nurse dashboard, Nursing Superintendent, and Super Admin sections.
+- The same base shell classes are used on HR pages and Nursing Profile. Extracting a page stylesheet without isolating these shared classes would risk changing layout or mobile behavior.
+
+### 3. HTML and workspace observations
+
+- The four individual HR workspace pages load their own JavaScript entry points; their CSS is shared.
+- `nursing_profile.html` loads `js/nursing-profile.js` and uses the shared Nursing Staff stylesheet; it does not currently load a dedicated Nursing Profile stylesheet.
+- `nursing_staff.html` is the HR workspace landing/records page and includes Create Employee, Reserve Employee, Document Verification, and Nursing Staff Records workspace cards.
+- The inspected Nursing Staff Records filter still includes `on_leave`, `left`, and `retired` values in addition to active/inactive. This is a UI observation only; no filter change is made in this architecture phase.
+- HR page navigation markup is repeated across the inspected pages. Shared menu rendering already exists in JavaScript; HTML nav replacement should be handled separately and only after confirming the renderer's mount contract and page-specific fallback behavior.
+
+### 4. Safe extraction plan
+
+Do not split the stylesheet by simply cutting comment sections. First classify selectors by actual HTML/JS usage and shared ownership. Proposed eventual stylesheet boundaries:
+
+- `css/components/dashboard-shell.css`: shared layout, sidebar, header, responsive shell (single owner).
+- `css/pages/hr-create-employee.css`: create employee form and notification-only rules.
+- `css/pages/hr-reservations.css`: reserved-ID list, reservation status, reservation dialogs/actions.
+- `css/pages/hr-document-verification.css`: document queue, document cards, review actions/status.
+- `css/pages/hr-nursing-staff-records.css`: staff search, filters, table, record actions.
+- `css/pages/nursing-profile.css`: Nursing Profile directory, summary cards, profile modal.
+- Keep genuinely shared primitives in a shared component stylesheet; avoid duplicate definitions across page styles.
+
+Before extraction, use HTML class/ID references and JS-generated class names to verify each selector. Preserve stylesheet load order during migration and add explicit page root scopes where practical. Do not rename classes or alter markup/JS behavior as part of a CSS-only extraction.
+
+## Phase 1 guardrails
+
+- No production branch changes, merge, or deployment.
+- No database, RLS, role, permission, invitation, approval, or workflow changes.
+- No changes to the current HTML/CSS/JS behavior in this audit commit.
+- Test each affected page at desktop and mobile widths after any future extraction; also verify menu toggle, sign-out, forms, document actions, reservation actions, and Nursing Profile modal.
+
+## Next implementation gate
+
+The next safe step is to map JavaScript-generated selectors and page-specific stylesheet usage, then extract one low-risk isolated page style at a time on this branch. Do not migrate the shared dashboard shell or change navigation markup until the renderer contract is verified.
