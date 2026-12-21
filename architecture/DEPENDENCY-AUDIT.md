@@ -26,11 +26,11 @@ This is a targeted import sample, not a claim that every repository import has b
 1. Most page modules still import the legacy root-level core files directly.
 2. The sidebar system already has a shared configuration and renderer; do not duplicate it in page modules.
 3. Authentication and the Supabase client are shared runtime dependencies. A broad import rewrite would create a large regression surface.
-4. Dashboard and handover are the largest modules and should be decomposed only after dependency boundaries and behaviour tests are established.
+4. Dashboard has now been decomposed into injected-dependency feature modules on the isolated architecture branch; browser regression testing is still pending. Nursing handover remains a large, high-risk module and should be decomposed only after its acknowledgement/data dependencies are mapped and behaviour tests are available.
 5. A facade-only change does not improve runtime performance by itself; it is a migration seam, not a performance fix.
 
 ## Safe migration decision
-Do not migrate login, session initialization, attendance, patient access, handover, or account-management consumers until a browser-based regression pass can be run. Keep the compatibility facades in place and migrate a low-risk consumer only when its page and role behaviour can be checked.
+Do not migrate login, session initialization, attendance, patient access, or handover consumers until a browser-based regression pass can be run. Dashboard account and role workflows have been extracted on the isolated branch with existing checks and payloads retained; the entire dashboard still requires browser-based regression before merge/deploy. Keep the compatibility facades in place.
 
 ## Minimum regression checklist before changing shared imports
 - Sign in with valid credentials and reject invalid credentials.
@@ -44,3 +44,7 @@ Do not migrate login, session initialization, attendance, patient access, handov
 
 ## Protected scope
 No database, RLS, Supabase policy, Edge Function authorization, role permission, menu definition, invitation rule, approval workflow, account lifecycle, or production deployment change is included in this audit.
+
+## Dashboard decomposition status
+
+The architecture branch now contains feature modules for role-specific overviews, Ward Incharge assignments, Staff Nurse navigation, HR profile review, NS invitations, Supervisor request review, Hospital Admin account management, and role-gated account form actions. These are source-level modularization changes only. No browser/runtime regression pass has yet been completed, and no claim is made that the workflows have been end-to-end tested.
