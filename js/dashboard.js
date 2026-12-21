@@ -55,8 +55,7 @@ const roleNames = {
   deputy_superintendent: "Deputy Nursing Superintendent",
   nursing_supervisor: "Nursing Supervisor",
   ward_incharge: "Ward Incharge",
-  staff_nurse: "Staff Nurse",
-  quality_manager: "Quality Manager"
+  staff_nurse: "Staff Nurse"
 };
 
 function showMessage(element, message, type = "info") {
