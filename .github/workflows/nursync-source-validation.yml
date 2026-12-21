@@ -39,3 +39,5 @@ jobs:
         run: node --experimental-default-type=module --test tests/core/*.test.js
       - name: Check local imports, page assets, and approved roles
         run: node scripts/validate-source.mjs
+      - name: Audit local JavaScript import graph
+        run: node scripts/analyze-import-graph.mjs
