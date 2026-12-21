@@ -60,3 +60,14 @@ Before extraction, use HTML class/ID references and JS-generated class names to 
 ## Next implementation gate
 
 The next safe step is to map JavaScript-generated selectors and page-specific stylesheet usage, then extract one low-risk isolated page style at a time on this branch. Do not migrate the shared dashboard shell or change navigation markup until the renderer contract is verified.
+
+## Completed on the architecture branch — first isolated extraction
+
+The Nursing Profile digital ID directory/modal styles have now been extracted as the first low-risk page-specific stylesheet:
+
+- Added `css/pages/nursing-profile.css` with the Nursing Profile directory, ID card, detail grid, and modal selectors.
+- Updated `nursing_profile.html` to load the dedicated stylesheet after the shared HR stylesheet.
+- Removed the extracted 87-line profile-only section from `css/nursing_staff.css`.
+- Confirmed the new stylesheet is loaded by the page, the profile-specific selector family is absent from the shared stylesheet, and both stylesheets have balanced opening/closing braces.
+
+This is source-level verification only. A live browser visual/regression test has not yet been performed. Keep the branch unmerged until the Nursing Profile page, modal, responsive layout, menu toggle, and sign-out are tested in a browser.
