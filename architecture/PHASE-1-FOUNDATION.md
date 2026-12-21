@@ -13,7 +13,7 @@ Establish a modular foundation and gradually decompose the existing dashboard wi
 - Recorded dependency and CSS/layout audits.
 - Extracted page-specific CSS for Nursing Profile, HR workspace landing page, Document Verification, and Reserved Employee IDs.
 - Extracted dashboard feature modules for Super Admin, HR Manager, Nursing Superintendent, Staff Nurse, Ward Incharge assignments, Staff Nurse navigation, HR profile review, NS invitations, Supervisor request review, Hospital Admin account management, and role-gated account form actions.
-- Reduced `js/dashboard.js` from approximately 84.7 KB / 2,227 lines to approximately 22.4 KB / 647 lines.
+- Reduced `js/dashboard.js` from approximately 84.7 KB / 2,227 lines to approximately 22.2 KB / 641 lines.
 - Kept all work on `architecture/nursync-modular-foundation`; production `main` has not been changed.
 
 ## Protected behaviour
