@@ -1,0 +1,83 @@
+# NurSync Authenticated Regression Matrix
+
+Status: test plan prepared; not executed  
+Environment: requires a non-production staging project or approved test tenant with two hospitals and test accounts  
+Rule: do not use production patient data for destructive or mutation tests.
+
+## Global isolation and authentication checks
+
+- [ ] Unauthenticated visitors are redirected to login for every protected page.
+- [ ] An inactive profile cannot access protected pages or data.
+- [ ] Hospital A users cannot read, create, update, or delete Hospital B records through direct REST/RPC calls.
+- [ ] Changing a client-supplied hospital_id never changes the caller's effective hospital scope.
+- [ ] Anonymous callers cannot execute protected RPCs or read private storage objects.
+- [ ] Logout clears the session and redirects to login from every role workspace; specifically retest HR > Nursing Profile.
+
+## Super Admin — aggregate-only, read-only
+
+- [ ] Can view only assigned-hospital aggregate counts and approved hospital metadata.
+- [ ] Cannot retrieve patient rows, admissions, staff profiles/records, attendance rows, staff documents, employment history, or audit-log details.
+- [ ] Cannot create, update, delete, approve, reject, invite, or assign operational records.
+- [ ] Dashboard counts are returned by a server-side aggregate-only operation scoped from auth.uid(); no client-supplied hospital ID.
+- [ ] Direct REST/RPC attempts are denied even when UI controls are hidden.
+
+## Hospital Admin
+
+- [ ] Can view and manage only own-hospital functions permitted by policy.
+- [ ] Can invite/manage Hospital Admin-related access only through the approved workflow.
+- [ ] Can review Nursing Supervisor requests; cannot bypass Nursing Superintendent request origin.
+- [ ] Patient registration and admission actions match the currently approved Hospital Admin policy.
+- [ ] Cannot access another hospital's records.
+
+## HR Manager
+
+- [ ] Create Employee creates the intended temporary ID and does not silently create a full staff profile.
+- [ ] Reserve Employee creates and lists reservations only through authorized server functions.
+- [ ] Document Verification can approve/reject/request correction only for own-hospital documents.
+- [ ] Nursing Profile can search/filter and open the correct staff record; On Leave is absent from the requested status filter.
+- [ ] HR can access attendance history only at the approved read-only scope.
+- [ ] HR Nursing Profile sign-out works repeatedly without duplicate handlers or stale session state.
+
+## Nursing Superintendent
+
+- [ ] Can manage Nursing Supervisor requests/invitations according to the approved flow.
+- [ ] Can directly manage Deputy Superintendent and Ward Incharge requests/invitations.
+- [ ] Cannot approve Nursing Supervisor requests that are reserved for Hospital Admin.
+- [ ] Can access approved nursing handover oversight without accessing another hospital.
+
+## Deputy Superintendent
+
+- [ ] Can access only the approved delegated nursing workflows.
+- [ ] Cannot create Hospital Admin or HR accounts.
+- [ ] Cannot act outside assigned hospital/ward scope.
+
+## Nursing Supervisor
+
+- [ ] Can access only the approved supervisor workflows.
+- [ ] Supervisor request approval/rejection remains restricted to Hospital Admin.
+- [ ] Handover alert actions follow the permitted status transitions and actor attribution.
+
+## Ward Incharge
+
+- [ ] Can view only assigned ward patients and active staff in assigned wards.
+- [ ] Can assign/reassign patients only within assigned wards and to active staff assigned to that ward.
+- [ ] Can manage rosters only for assigned wards and eligible staff.
+- [ ] Cannot view or change another ward's records.
+
+## Staff Nurse
+
+- [ ] Menu contains Dashboard, My Profile, Attendance, Duty Roster, My Assigned Patients, and Nursing Handover only.
+- [ ] My Assigned Patients returns only currently assigned active patients in own hospital.
+- [ ] Patient records are read-only; no register/edit/delete actions or direct API writes.
+- [ ] Duty roster is view-only and scoped to the staff member.
+- [ ] Handover supports patient-wise and ward-level handover with individual acknowledgements, per approved workflow.
+- [ ] Attendance check-in/out is bound to the signed-in staff identity and own hospital.
+
+## Release gate
+
+- [ ] All eight roles pass the relevant tests using isolated test data.
+- [ ] Cross-hospital negative tests pass for every role.
+- [ ] Direct API/RPC negative tests pass; UI hiding alone is not accepted as authorization.
+- [ ] Browser console/network checks show no missing assets, uncaught errors, or repeated failed storage bucket lookups.
+- [ ] CI source validation passes.
+- [ ] Product owner reviews results before merge/deployment.
