@@ -1,5 +1,5 @@
 import { supabase } from "./supabase.js";
-import { getSession, getProfile } from "./auth.js";
+import { getSession, getProfile, logout } from "./auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js?v=hybrid-menu-20261221-3";
 import {
     fetchDepartments,
@@ -287,6 +287,22 @@ document.addEventListener("keydown", event => {
 
 $("staff-search")?.addEventListener("input", renderProfiles);
 $("staff-filter")?.addEventListener("change", renderProfiles);
+
+
+// SIGN OUT
+$("logout-button")?.addEventListener("click", async () => {
+    const button = $("logout-button");
+    if (button) button.disabled = true;
+
+    try {
+        await logout();
+        window.location.replace("login.html");
+    } catch (error) {
+        console.error("Nursing Profile sign out error:", error);
+        if (button) button.disabled = false;
+        alert("Sign out failed. Please try again.");
+    }
+});
 
 async function initializeNursingProfilePage() {
     try {
