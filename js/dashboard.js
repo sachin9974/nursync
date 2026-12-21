@@ -199,7 +199,7 @@ async function protectDashboard() {
     if (profile.role === "staff_nurse") {
       hideStaffNurseDashboardCards();
       loadStaffDashboardOverview({ supabase, profile: currentProfile });
-      setupStaffProfileNavigation();
+      setupStaffProfileNavigation({ staffOnboardingPanel, staffProfileNav, dashboardNav });
       setupStaffNurseModuleNavigation();
     }
 
