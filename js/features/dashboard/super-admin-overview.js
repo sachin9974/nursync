@@ -70,10 +70,10 @@ async function loadSuperAdminDashboardSummary({ supabase, profile }) {
     const metrics = [
       ["Patient Records", summary.patient_total, "Total patient records in the assigned hospital"],
       ["Nursing Staff", summary.nursing_staff_total, "Total nursing staff records"],
-      ["Today's Present", summary.today_present, "Unique staff with a check-in today"],
-      ["Currently Working", summary.currently_working, "Open attendance records today"],
+      ["Today's Present", summary.today_present, "Unique staff whose attendance overlaps today, including overnight shifts"],
+      ["Currently Working", summary.currently_working, "Staff with an open attendance record now"],
       ["Pending Approval", summary.pending_approval, "Completed attendance requests awaiting review"],
-      ["Completed Shifts", summary.completed_shifts, "Today's checked-out attendance records"]
+      ["Completed Shifts", summary.completed_shifts, "Shifts checked out today, including overnight shifts"]
     ];
     metrics.forEach(([label, value, note]) => addMetricCard(grid, label, value, note));
     return summary;
