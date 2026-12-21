@@ -1987,7 +1987,7 @@ async function loadStaffDashboardOverview() {
     const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
 
     // Load the nurse's own ward, attendance and today's roster together.
-    const [myWardResult, attendanceResult, rosterResult] = await Promise.all([
+    const [myWardResult, attendanceResult, rosterResult, shiftsResult] = await Promise.all([
       supabase.rpc("nms_get_my_primary_ward"),
       supabase.from("staff_attendance")
         .select("check_in_at, check_out_at")
@@ -2001,7 +2001,10 @@ async function loadStaffDashboardOverview() {
         .eq("staff_id", staff.id)
         .eq("duty_date", dateKey)
         .limit(1)
-        .maybeSingle()
+        .maybeSingle(),
+      supabase.from("shifts")
+        .select("id, shift_name, start_time, end_time")
+        .eq("hospital_id", currentProfile.hospital_id)
     ]);
 
     if (myWardResult.error) throw myWardResult.error;
@@ -2038,11 +2041,7 @@ async function loadStaffDashboardOverview() {
       let shiftName = roster.status === "off" ? "Weekly Off" : "Duty Assigned";
       let shiftTime = "Today's schedule";
       if (roster.shift_id) {
-        const { data: shift } = await supabase.from("shifts")
-          .select("shift_name, start_time, end_time")
-          .eq("hospital_id", currentProfile.hospital_id)
-          .eq("id", roster.shift_id)
-          .maybeSingle();
+        const shift = (shiftsResult.data || []).find(item => item.id === roster.shift_id);
         if (shift) {
           shiftName = shift.shift_name || shiftName;
           shiftTime = [shift.start_time, shift.end_time].filter(Boolean).join(" – ") || shiftTime;
