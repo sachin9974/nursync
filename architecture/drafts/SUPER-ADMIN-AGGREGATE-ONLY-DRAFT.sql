@@ -67,7 +67,8 @@ begin
     into v_currently_working
     from public.staff_attendance as sa
    where sa.hospital_id = v_hospital_id
-     and sa.check_in_at >= p_day_start
+     -- Include overnight shifts that started on the previous calendar day.
+     and sa.check_in_at >= p_day_start - interval '26 hours'
      and sa.check_in_at < p_day_end
      and sa.check_out_at is null;
 
