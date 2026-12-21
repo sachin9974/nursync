@@ -19,19 +19,38 @@ function collectJs(entry, visited = new Set()) {
   if (!entry || visited.has(entry) || !existsFile(entry)) return visited;
   visited.add(entry);
   const source = readFileSync(entry, "utf8");
-  const patterns = [
-    /(?:import|export)\s+(?:[^"'\n]*?\s+from\s+)?["']([^"']+)["']/g,
-    /import\(["']([^"']+)["']\)/g
-  ];
-  for (const pattern of patterns) {
+  const pattern = /(?:import|export)\\s+(?:[^"'\\n]*?\\s+from\\s+)?["']([^"']+)["']/g;
+  for (const match of source.matchAll(pattern)) {
+    const specifier = match[1];
+    if (!specifier.startsWith(".")) continue;
+    const target = localPath(dirname(entry), specifier);
+    if (target) collectJs(target, visited);
+  }
+  return visited;
+}
+function collectLazyJs(staticFiles, staticVisited = new Set()) {
+  const lazy = new Set();
+  const inspected = new Set();
+  const queue = [...staticFiles];
+  while (queue.length) {
+    const file = queue.shift();
+    if (inspected.has(file) || !existsFile(file)) continue;
+    inspected.add(file);
+    const source = readFileSync(file, "utf8");
+    const pattern = /import\\(["']([^"']+)["']\\)/g;
     for (const match of source.matchAll(pattern)) {
       const specifier = match[1];
       if (!specifier.startsWith(".")) continue;
-      const target = localPath(dirname(entry), specifier);
-      if (target) collectJs(target, visited);
+      const target = localPath(dirname(file), specifier);
+      if (!target || !existsFile(target)) continue;
+      const discovered = collectJs(target);
+      for (const modulePath of discovered) {
+        if (!staticVisited.has(modulePath) && !lazy.has(modulePath)) lazy.add(modulePath);
+        if (!inspected.has(modulePath)) queue.push(modulePath);
+      }
     }
   }
-  return visited;
+  return lazy;
 }
 function collectCss(entry, visited = new Set()) {
   if (!entry || visited.has(entry) || !existsFile(entry)) return visited;
@@ -68,11 +87,13 @@ for (const name of htmlFiles) {
   const jsFiles = new Set();
   const cssFiles = new Set();
   for (const entry of jsEntries) collectJs(entry, jsFiles);
+  const lazyFiles = collectLazyJs(jsFiles, jsFiles);
   for (const entry of cssEntries) collectCss(entry, cssFiles);
   const jsBytes = totalBytes(jsFiles);
+  const lazyJsBytes = totalBytes(lazyFiles);
   const cssBytes = totalBytes(cssFiles);
   const total = jsBytes + cssBytes;
-  const row = { page: name, jsBytes, jsModules: jsFiles.size, cssBytes, cssFiles: cssFiles.size, total };
+  const row = { page: name, jsBytes, jsModules: jsFiles.size, lazyJsBytes, lazyJsModules: lazyFiles.size, cssBytes, cssFiles: cssFiles.size, total };
   rows.push(row);
   if (jsBytes > JS_BUDGET) failures.push(name + " exceeds JavaScript source budget: " + jsBytes + " > " + JS_BUDGET);
   if (cssBytes > CSS_BUDGET) failures.push(name + " exceeds CSS source budget: " + cssBytes + " > " + CSS_BUDGET);
@@ -83,9 +104,10 @@ console.log("NurSync initial page asset source-weight audit (uncompressed bytes)
 for (const row of rows) {
   const pct = Math.round((row.total / TOTAL_BUDGET) * 100);
   console.log(
-    row.page + " | JS " + row.jsBytes + " B / " + row.jsModules +
-    " modules | CSS " + row.cssBytes + " B / " + row.cssFiles +
-    " files | combined " + row.total + " B (" + pct + "% budget)"
+    row.page + " | initial JS " + row.jsBytes + " B / " + row.jsModules +
+    " modules | lazy JS " + row.lazyJsBytes + " B / " + row.lazyJsModules +
+    " modules (potential) | CSS " + row.cssBytes + " B / " + row.cssFiles +
+    " files | initial combined " + row.total + " B (" + pct + "% budget)"
   );
 }
 console.log("Budgets: JS " + JS_BUDGET + " B; CSS " + CSS_BUDGET + " B; combined " + TOTAL_BUDGET + " B.");
