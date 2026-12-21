@@ -59,7 +59,7 @@ async function initialize() {
             return;
         }
 
-        profile = await getProfile();
+        profile = await getProfile(session);
         if (!profile || profile.is_active === false) {
             await logout();
             window.location.replace("login.html");
