@@ -10,8 +10,7 @@ const ALLOWED_ROLES = [
   "deputy_superintendent",
   "nursing_supervisor",
   "ward_incharge",
-  "staff_nurse",
-  "quality_manager"
+  "staff_nurse"
 ];
 
 // LOGIN
