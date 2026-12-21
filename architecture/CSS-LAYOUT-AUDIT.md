@@ -100,3 +100,13 @@ The Staff Nurse dashboard overview has been extracted from the large dashboard p
 - No query, table, RPC, hospital filter, displayed status, or workflow logic was intentionally changed.
 
 Source-level checks: feature import exists, the inline function is removed, the feature exports the injected-dependency function, no `currentProfile` global reference remains inside the extracted feature, one invocation exists, and braces are balanced. This is not a substitute for browser/runtime testing; Staff Nurse dashboard, duty status, ward fallback, attendance summary, and mobile navigation must be regression-tested before merge/deploy.
+
+## JavaScript feature extraction — HR Manager overview
+
+- Added `js/features/dashboard/hr-overview.js`.
+- Moved HR Manager's hospital-scoped staff/document count cards and their rendering into the feature module.
+- The feature receives `supabase` and the authenticated `profile` as explicit dependencies.
+- `js/dashboard.js` now delegates HR overview initialization to this feature.
+- Existing hospital_id filters, table names, count conditions, labels, and error handling were retained.
+
+Source-level verification confirms both extracted dashboard feature modules are imported, delegated to with injected dependencies, no longer read the dashboard's mutable `currentProfile` global, and have balanced braces. Browser testing remains pending; HR overview cards and Staff Nurse overview/duty/ward/attendance summaries must be checked before merge/deploy.
