@@ -120,3 +120,13 @@ Source-level verification confirms both extracted dashboard feature modules are 
 - Preserved the original hospital_id filters, query selections, metrics, navigation behavior, and read-only scope.
 
 Source-level verification confirms both modules are imported and called, their original inline functions are removed, no mutable `currentProfile` global is read inside the modules, expected hospital filters remain, and all four dashboard feature modules have balanced braces. Runtime/browser regression testing is still outstanding.
+
+## JavaScript feature extraction — Ward Incharge assignments
+
+- Added `js/features/dashboard/incharge-ward-assignment.js`.
+- Moved the Nursing Superintendent's Ward Incharge selection, active ward loading, current assignment display, and save/update flow into a feature module.
+- Injected Supabase, authenticated profile, account section mount point, and message renderer.
+- Feature-owned UI state now lives inside the module initializer rather than as dashboard-page globals.
+- Preserved the existing hospital_id filters, profile/ward lookup conditions, assignment upsert conflict key, deactivation behavior for removed assignments, and success/error messages.
+
+Source-level checks confirm the dashboard imports and initializes the module, the four original inline functions are removed, the feature has no mutable `currentProfile` dependency, all five hospital-scoped query filters remain, and braces are balanced. This feature writes assignment records by design, so its existing save workflow must be explicitly exercised in a test hospital before merge/deploy.
