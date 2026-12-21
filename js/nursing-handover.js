@@ -4,6 +4,7 @@ import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 import { localDateString, slugify, toLocalDateTimeValue } from "./features/nursing-handover/handover-utils.js";
 import { clinicalSuggestions } from "./features/nursing-handover/clinical-suggestions.js";
 import { buildConditionalHandoverRequirements } from "./features/nursing-handover/clinical-validation.js";
+import { setText, setNotice, emptyMessage, addText } from "./features/nursing-handover/dom-utils.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -45,11 +46,6 @@ function showHandoverView(viewName) {
   if (viewName === "overview") loadDashboardSummary().catch(showWorkflowError);
 }
 
-function setText(id, value) {
-  const element = document.getElementById(id);
-  if (element) element.textContent = value;
-}
-
 function showWorkflowError(error) {
   console.error("Nursing Handover workflow error:", error);
   setText("handover-data-status", "A handover action could not be completed. Please refresh and try again.");
@@ -58,20 +54,6 @@ function showWorkflowError(error) {
 function reportAuditFailure(error) {
   console.error("Nursing Handover audit event could not be saved:", error);
   setText("handover-data-status", "The clinical action was saved, but its audit event could not be recorded. Please notify your Nursing Supervisor.");
-}
-
-function setNotice(element, message, isError = false) {
-  if (!element) return;
-  element.textContent = message;
-  element.classList.toggle("is-error", isError);
-}
-
-function emptyMessage(container, message) {
-  if (!container) return;
-  const p = document.createElement("p");
-  p.className = "handover-empty-inline";
-  p.textContent = message;
-  container.replaceChildren(p);
 }
 
 function appendEvent(handoverId, eventType, scopeType = "handover", targetId = null, eventData = {}) {
@@ -897,14 +879,6 @@ async function submitHandover() {
   setText("handover-data-status", "Handover submitted and available for the receiving nurse.");
   alert("Handover submitted successfully.");
   await loadDashboardSummary();
-}
-
-function addText(parent, tag, className, value) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  node.textContent = value;
-  parent.appendChild(node);
-  return node;
 }
 
 async function loadIncomingHandovers() {
