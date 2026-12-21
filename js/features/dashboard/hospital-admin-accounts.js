@@ -1,7 +1,7 @@
 // Super Admin: list and manage Hospital Admin accounts for the assigned hospital.
 // Existing edge-function operations and confirmation behavior are retained.
 export function initializeHospitalAdminAccounts({ profile, invokeFunction, showMessage }) {
-  if (profile?.role !== "super_admin" || !profile.hospital_id) return;
+  if (profile?.role !== "super_admin") return;
 
 async function loadHospitalAdminAccounts() {
   if (profile?.role !== "super_admin") return;
