@@ -71,3 +71,12 @@ The Nursing Profile digital ID directory/modal styles have now been extracted as
 - Confirmed the new stylesheet is loaded by the page, the profile-specific selector family is absent from the shared stylesheet, and both stylesheets have balanced opening/closing braces.
 
 This is source-level verification only. A live browser visual/regression test has not yet been performed. Keep the branch unmerged until the Nursing Profile page, modal, responsive layout, menu toggle, and sign-out are tested in a browser.
+
+A second isolated extraction is complete:
+
+- Added `css/pages/hr-workspaces.css` for the `body.hr-staff-management-page` landing-page overrides.
+- Updated `nursing_staff.html` to load it after `css/nursing_staff.css`.
+- Removed the HR landing-only override section from the shared stylesheet.
+- Verified the HR landing override selector family is absent from the shared file and present in the dedicated file; both page stylesheets and the remaining shared stylesheet have balanced braces.
+
+The shared `nursing_staff.css` is now approximately 22.5 KB, down from approximately 32.8 KB at the start of this audit. This reduction reflects moving page-specific styles, not removing feature behavior. Browser visual/regression testing remains outstanding.
