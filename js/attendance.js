@@ -761,18 +761,10 @@ async function loadApprovalRequests() {
         return;
     }
 
-    const staffIds = [...new Set(requests.map(row => row.nursing_staff_id))];
-
-    const { data: staffData, error: staffError } = await supabase
-        .from("nursing_staff")
-        .select("id, full_name, employee_id")
-        .eq("hospital_id", currentProfile.hospital_id)
-        .in("id", staffIds);
-
-    if (staffError) throw staffError;
-
+    // loadAttendance() already loaded this hospital's staff directory.
+    // Reuse it here instead of issuing a second nursing_staff query.
     const staffMap = new Map(
-        (staffData || []).map(staff => [staff.id, staff])
+        staffDirectory.map(staff => [staff.id, staff])
     );
 
     body.innerHTML = requests.map(row => {
