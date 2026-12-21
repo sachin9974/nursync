@@ -84,12 +84,15 @@ async function initialize() {
         $("admin-name").textContent = profile.full_name || "Admin";
         $("admin-role").textContent = profile.role.replaceAll("_", " ");
 
-        [departments, wards] = await Promise.all([
+        // These three hospital-scoped datasets are independent; load them together.
+        const [departmentRows, wardRows, records] = await Promise.all([
             fetchDepartments(supabase, profile.hospital_id),
-            fetchWards(supabase, profile.hospital_id)
+            fetchWards(supabase, profile.hospital_id),
+            fetchNursingStaffRecords(supabase, profile.hospital_id)
         ]);
 
-        const records = await fetchNursingStaffRecords(supabase, profile.hospital_id);
+        departments = departmentRows;
+        wards = wardRows;
         staff = records.staff;
         wardAssignments = records.wardAssignments;
         await renderRecords();
