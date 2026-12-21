@@ -92,3 +92,13 @@ test("rejects self-dependencies and missing plugin lookups safely", () => {
   assert.throws(() => registry.enable("missing.plugin"), /not registered/);
   assert.equal(registry.get("missing.plugin"), null);
 });
+
+test("rejects dependency cycles when a previously missing dependency is registered", () => {
+  const registry = createPluginRegistry();
+  registry.register(definition({ id: "module.alpha", dependencies: ["module.beta"] }));
+  assert.throws(
+    () => registry.register(definition({ id: "module.beta", dependencies: ["module.alpha"] })),
+    /dependency cycle/
+  );
+  assert.equal(registry.get("module.beta"), null);
+});
