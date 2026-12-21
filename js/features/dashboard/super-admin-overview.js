@@ -1,69 +1,83 @@
-// Super Admin dashboard: read-only assigned-hospital summaries and navigation.
-// All queries remain scoped to the authenticated profile's hospital_id.
-// SUPER ADMIN: LIVE, READ-ONLY DASHBOARD SUMMARY FOR THE ASSIGNED HOSPITAL
-async function loadSuperAdminDashboardSummary({ supabase, profile }) {
-  if (profile?.role !== "super_admin" || !profile.hospital_id) return;
+// Super Admin dashboard: aggregate-only, read-only assigned-hospital summary.
+// The database RPC derives the hospital from auth.uid(); the browser never supplies a hospital ID.
 
-  const grid = document.querySelector(".dashboard-cards");
-  if (!grid) return;
-
-  grid.replaceChildren();
-  const hospitalId = profile.hospital_id;
-  const now = new Date();
-  const start = new Date(now);
+function getLocalDayBounds() {
+  const start = new Date();
   start.setHours(0, 0, 0, 0);
   const end = new Date(start);
   end.setDate(end.getDate() + 1);
+  return {
+    p_day_start: start.toISOString(),
+    p_day_end: end.toISOString()
+  };
+}
 
-  const [patientResult, staffResult, attendanceResult, pendingResult] = await Promise.all([
-    supabase.from("patients").select("id", { count: "exact", head: true }).eq("hospital_id", hospitalId),
-    supabase.from("nursing_staff").select("id", { count: "exact", head: true }).eq("hospital_id", hospitalId),
-    supabase.from("staff_attendance")
-      .select("nursing_staff_id, check_in_at, check_out_at, approval_status")
-      .eq("hospital_id", hospitalId)
-      .gte("check_in_at", start.toISOString())
-      .lt("check_in_at", end.toISOString()),
-    supabase.from("staff_attendance")
-      .select("id", { count: "exact", head: true })
-      .eq("hospital_id", hospitalId)
-      .eq("approval_status", "pending")
-      .not("check_out_at", "is", null)
-  ]);
+async function fetchSuperAdminAggregate(supabase) {
+  const { data, error } = await supabase.rpc(
+    "nms_super_admin_aggregate_summary",
+    getLocalDayBounds()
+  );
+  if (error) throw error;
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("The aggregate summary response was invalid.");
+  }
+  return data;
+}
 
-  const attendanceRows = attendanceResult.error ? [] : (attendanceResult.data || []);
-  const present = new Set(attendanceRows.map(row => row.nursing_staff_id)).size;
-  const working = attendanceRows.filter(row => !row.check_out_at).length;
-  const pending = attendanceRows.filter(row => row.approval_status === "pending").length;
-  const completed = attendanceRows.filter(row => Boolean(row.check_out_at)).length;
+function addMetricCard(container, label, value, note) {
+  const card = document.createElement("article");
+  card.className = "dashboard-card";
+  const title = document.createElement("span");
+  title.textContent = label;
+  const number = document.createElement("h3");
+  number.textContent = String(Number.isFinite(Number(value)) ? Number(value) : 0);
+  const description = document.createElement("p");
+  description.textContent = note;
+  card.append(title, number, description);
+  container.appendChild(card);
+}
 
-  const metrics = [
-    ["Patient Records", patientResult.error ? "Restricted" : (patientResult.count ?? 0), patientResult.error ? "Database read access not enabled" : "Assigned hospital records"],
-    ["Nursing Staff", staffResult.error ? "Unavailable" : (staffResult.count ?? 0), "Registered staff records"],
-    ["Today's Present", attendanceResult.error ? "Unavailable" : present, "Unique staff with a check-in today"],
-    ["Currently Working", attendanceResult.error ? "Unavailable" : working, "Today's open attendance records"],
-    ["Pending Approval", pendingResult.error ? "Unavailable" : (pendingResult.count ?? 0), "Completed attendance requests awaiting review"],
-    ["Completed Shifts", attendanceResult.error ? "Unavailable" : completed, "Today's checked-out records"]
-  ];
-
-  metrics.forEach(([label, value, note]) => {
-    const card = document.createElement("article");
-    card.className = "dashboard-card";
-    const title = document.createElement("span");
-    title.textContent = label;
-    const number = document.createElement("h3");
-    number.textContent = String(value);
-    const description = document.createElement("p");
-    description.textContent = note;
-    card.append(title, number, description);
-    grid.appendChild(card);
-  });
-
-  if (attendanceResult.error) {
-    console.error("Super Admin attendance summary failed:", attendanceResult.error);
+function showAggregateError(message, error) {
+  console.error(message, error);
+  const grid = document.querySelector(".dashboard-cards");
+  const overviewMessage = document.getElementById("super-admin-overview-message");
+  if (grid) {
+    grid.replaceChildren();
+    const note = document.createElement("p");
+    note.className = "form-message error";
+    note.textContent = "Aggregate dashboard data is temporarily unavailable.";
+    grid.appendChild(note);
+  }
+  if (overviewMessage) {
+    overviewMessage.textContent = "Aggregate dashboard data is temporarily unavailable.";
+    overviewMessage.className = "form-message error";
   }
 }
 
-// SUPER ADMIN: READ-ONLY VIEW OF THE SINGLE ASSIGNED HOSPITAL
+async function loadSuperAdminDashboardSummary({ supabase, profile }) {
+  if (profile?.role !== "super_admin" || !profile.hospital_id) return null;
+  const grid = document.querySelector(".dashboard-cards");
+  if (!grid) return null;
+
+  grid.replaceChildren();
+  try {
+    const summary = await fetchSuperAdminAggregate(supabase);
+    const metrics = [
+      ["Patient Records", summary.patient_total, "Total patient records in the assigned hospital"],
+      ["Nursing Staff", summary.nursing_staff_total, "Total nursing staff records"],
+      ["Today's Present", summary.today_present, "Unique staff with a check-in today"],
+      ["Currently Working", summary.currently_working, "Open attendance records today"],
+      ["Pending Approval", summary.pending_approval, "Completed attendance requests awaiting review"],
+      ["Completed Shifts", summary.completed_shifts, "Today's checked-out attendance records"]
+    ];
+    metrics.forEach(([label, value, note]) => addMetricCard(grid, label, value, note));
+    return summary;
+  } catch (error) {
+    showAggregateError("Super Admin aggregate summary failed:", error);
+    return null;
+  }
+}
+
 async function loadSuperAdminHospitalOverview({ supabase, profile }) {
   if (profile?.role !== "super_admin" || !profile.hospital_id) return;
   const hospitalCard = document.getElementById("super-admin-hospital-card");
@@ -72,78 +86,48 @@ async function loadSuperAdminHospitalOverview({ supabase, profile }) {
   const breakdown = document.getElementById("super-admin-department-breakdown");
   if (!hospitalCard || !cards || !message || !breakdown) return;
 
-  hospitalCard.textContent = "Loading assigned hospital...";
-  message.textContent = "Loading live records...";
+  hospitalCard.textContent = "Assigned hospital — aggregate view only";
+  message.textContent = "Loading aggregate counts...";
+  message.className = "form-message info";
   cards.replaceChildren();
   breakdown.replaceChildren();
 
   try {
-    const hospitalId = profile.hospital_id;
-    const [hospitalResult, patientResult, staffResult, departmentResult] = await Promise.all([
-      supabase.from("hospitals").select("hospital_name, address, phone").eq("id", hospitalId).maybeSingle(),
-      supabase.from("patients").select("id", { count: "exact", head: true }).eq("hospital_id", hospitalId),
-      supabase.from("nursing_staff").select("id", { count: "exact", head: true }).eq("hospital_id", hospitalId),
-      supabase.from("departments").select("id, name").eq("hospital_id", hospitalId).order("name")
-    ]);
-
-    if (hospitalResult.error) throw hospitalResult.error;
-    if (staffResult.error) throw staffResult.error;
-    if (departmentResult.error) throw departmentResult.error;
-
-    const hospital = hospitalResult.data;
-    const name = document.createElement("p");
-    name.className = "super-admin-hospital-name";
-    name.textContent = hospital?.hospital_name || "Assigned Hospital";
-    hospitalCard.replaceChildren(name);
-    if (hospital?.address) {
-      const address = document.createElement("p");
-      address.textContent = hospital.address;
-      hospitalCard.appendChild(address);
-    }
-    if (hospital?.phone) {
-      const phone = document.createElement("p");
-      phone.textContent = "Phone: " + hospital.phone;
-      hospitalCard.appendChild(phone);
-    }
-
-    const metrics = [
-      ["Patient Records", patientResult.error ? "Restricted" : (patientResult.count ?? 0), "Assigned hospital patient records"],
-      ["Nursing Staff", staffResult.count ?? 0, "Registered nursing staff records"],
-      ["Departments", departmentResult.data?.length ?? 0, "Registered departments"]
-    ];
-    metrics.forEach(([label, value, note]) => {
-      const card = document.createElement("article");
-      card.className = "dashboard-card";
-      const title = document.createElement("span");
-      title.textContent = label;
-      const number = document.createElement("h3");
-      number.textContent = String(value);
-      const description = document.createElement("p");
-      description.textContent = note;
-      card.append(title, number, description);
-      cards.appendChild(card);
-    });
+    const summary = await fetchSuperAdminAggregate(supabase);
+    [
+      ["Patient Records", summary.patient_total, "Hospital-wide patient record count"],
+      ["Nursing Staff", summary.nursing_staff_total, "Hospital-wide nursing staff count"],
+      ["Departments", summary.department_total, "Department count"]
+    ].forEach(([label, value, note]) => addMetricCard(cards, label, value, note));
 
     const heading = document.createElement("h3");
     heading.className = "super-admin-department-heading";
-    heading.textContent = "Department-wise Patient Records";
+    heading.textContent = "Department-wise Currently Admitted Patients";
     breakdown.appendChild(heading);
 
-    const note = document.createElement("p");
-    if (patientResult.error) {
-      note.textContent = "Patient totals are restricted by the current database read policy. A Super Admin read-only policy is required.";
-      message.textContent = "Hospital, staff and department data loaded. Patient totals are restricted.";
-      message.className = "form-message info";
+    const departments = Array.isArray(summary.department_patient_counts)
+      ? summary.department_patient_counts
+      : [];
+    if (!departments.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No department-wise admitted patient counts are currently available.";
+      breakdown.appendChild(empty);
     } else {
-      note.textContent = "Department-wise patient counts are not available yet: the current patients table has no department_id field linking a patient to a department.";
-      message.textContent = "Assigned-hospital overview loaded. Department-wise patient counts need a patient-to-department data link.";
-      message.className = "form-message info";
+      departments.forEach(item => {
+        const row = document.createElement("p");
+        const department = document.createElement("strong");
+        department.textContent = String(item.department_name || "Department");
+        const count = document.createElement("span");
+        count.textContent = ": " + String(Number(item.patient_count) || 0);
+        row.append(department, count);
+        breakdown.appendChild(row);
+      });
     }
-    breakdown.appendChild(note);
+    message.textContent = "Assigned-hospital aggregate overview loaded.";
+    message.className = "form-message success";
   } catch (error) {
-    console.error("Super Admin hospital overview failed:", error);
-    hospitalCard.textContent = "Unable to load assigned hospital details.";
-    message.textContent = error.message || "Unable to load the hospital overview.";
+    console.error("Super Admin aggregate overview failed:", error);
+    message.textContent = "Aggregate overview is temporarily unavailable.";
     message.className = "form-message error";
   }
 }
@@ -159,7 +143,8 @@ function setupSuperAdminNavigation({ supabase, profile }) {
     document.getElementById("hospitals"),
     document.getElementById("hospital-overview")
   ].filter(Boolean);
-  const showSection = (target) => {
+
+  const showSection = target => {
     mainSections.forEach(section => { section.hidden = true; });
     const selected = target === "dashboard" ? null : document.getElementById(target);
     if (selected) selected.hidden = false;
@@ -170,10 +155,18 @@ function setupSuperAdminNavigation({ supabase, profile }) {
     }
     nav?.querySelectorAll("a").forEach(link => {
       const hash = link.getAttribute("href")?.split("#")[1] || "";
-      link.classList.toggle("active", target === "dashboard" ? (!hash && link.textContent.trim() === "Dashboard") : hash === target);
+      link.classList.toggle(
+        "active",
+        target === "dashboard"
+          ? (!hash && link.textContent.trim() === "Dashboard")
+          : hash === target
+      );
     });
-    if (target === "hospitals" || target === "hospital-overview") loadSuperAdminHospitalOverview({ supabase, profile });
+    if (target === "hospitals" || target === "hospital-overview") {
+      loadSuperAdminHospitalOverview({ supabase, profile });
+    }
   };
+
   nav?.querySelectorAll("a").forEach(link => {
     const href = link.getAttribute("href") || "";
     if (href.startsWith("dashboard.html#")) {
@@ -191,8 +184,11 @@ function setupSuperAdminNavigation({ supabase, profile }) {
       });
     }
   });
+
   const initial = window.location.hash.slice(1);
-  showSection(["hospitals","hospital-overview","reports","settings","account-management"].includes(initial) ? initial : "dashboard");
+  showSection(["hospitals", "hospital-overview", "reports", "settings", "account-management"].includes(initial)
+    ? initial
+    : "dashboard");
 }
 
 export async function initializeSuperAdminDashboard({ supabase, profile }) {
