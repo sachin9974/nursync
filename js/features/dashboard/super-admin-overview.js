@@ -1,6 +1,8 @@
 // Super Admin dashboard: aggregate-only, read-only assigned-hospital summary.
 // The database RPC derives the hospital from auth.uid(); the browser never supplies a hospital ID.
 
+const SUMMARY_SELECTOR = 'section.dashboard-cards[aria-label="Dashboard summary"]';
+
 function getLocalDayBounds() {
   const start = new Date();
   start.setHours(0, 0, 0, 0);
@@ -39,7 +41,7 @@ function addMetricCard(container, label, value, note) {
 
 function showAggregateError(message, error) {
   console.error(message, error);
-  const grid = document.querySelector(".dashboard-cards");
+  const grid = document.querySelector(SUMMARY_SELECTOR);
   const overviewMessage = document.getElementById("super-admin-overview-message");
   if (grid) {
     grid.replaceChildren();
@@ -56,8 +58,11 @@ function showAggregateError(message, error) {
 
 async function loadSuperAdminDashboardSummary({ supabase, profile }) {
   if (profile?.role !== "super_admin" || !profile.hospital_id) return null;
-  const grid = document.querySelector(".dashboard-cards");
-  if (!grid) return null;
+  const grid = document.querySelector(SUMMARY_SELECTOR);
+  if (!grid) {
+    console.error("Super Admin dashboard summary container was not found.");
+    return null;
+  }
 
   grid.replaceChildren();
   try {
@@ -136,32 +141,39 @@ function setupSuperAdminNavigation({ supabase, profile }) {
   if (profile?.role !== "super_admin") return;
   const nav = document.getElementById("main-sidebar-nav");
   const welcome = document.querySelector(".welcome-section");
+  const summaryGrid = document.querySelector(SUMMARY_SELECTOR);
   const mainSections = [
     welcome,
-    document.querySelector(".dashboard-cards"),
+    summaryGrid,
     ...document.querySelectorAll(".dashboard-content"),
     document.getElementById("hospitals"),
-    document.getElementById("hospital-overview")
-  ].filter(Boolean);
+    document.getElementById("hospital-overview"),
+    document.getElementById("reports"),
+    document.getElementById("settings")
+  ].filter((section, index, all) => section && all.indexOf(section) === index);
 
   const showSection = target => {
     mainSections.forEach(section => { section.hidden = true; });
-    const selected = target === "dashboard" ? null : document.getElementById(target);
-    if (selected) selected.hidden = false;
-    if (target === "dashboard" && welcome) {
-      welcome.hidden = false;
-      const summary = document.querySelector(".dashboard-cards");
-      if (summary) summary.hidden = false;
+
+    if (target === "dashboard") {
+      if (welcome) welcome.hidden = false;
+      if (summaryGrid) summaryGrid.hidden = false;
+    } else {
+      const selected = document.getElementById(target);
+      if (selected) selected.hidden = false;
     }
+
     nav?.querySelectorAll("a").forEach(link => {
-      const hash = link.getAttribute("href")?.split("#")[1] || "";
-      link.classList.toggle(
-        "active",
-        target === "dashboard"
-          ? (!hash && link.textContent.trim() === "Dashboard")
-          : hash === target
-      );
+      const href = link.getAttribute("href") || "";
+      const hash = href.includes("#") ? href.split("#")[1] : "";
+      const active = target === "dashboard"
+        ? href === "dashboard.html"
+        : hash === target;
+      link.classList.toggle("active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
     });
+
     if (target === "hospitals" || target === "hospital-overview") {
       loadSuperAdminHospitalOverview({ supabase, profile });
     }
