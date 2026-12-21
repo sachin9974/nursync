@@ -1986,14 +1986,9 @@ async function loadStaffDashboardOverview() {
     const dateKey = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
     const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
 
-    // Read the signed-in Staff Nurse's own ward through a narrowly scoped RPC.
-    const { data: myWardRows, error: myWardError } = await supabase
-      .rpc("nms_get_my_primary_ward");
-
-    if (myWardError) throw myWardError;
-    const myWard = Array.isArray(myWardRows) ? myWardRows[0] : myWardRows;
-
-    const [attendanceResult, rosterResult] = await Promise.all([
+    // Load the nurse's own ward, attendance and today's roster together.
+    const [myWardResult, attendanceResult, rosterResult] = await Promise.all([
+      supabase.rpc("nms_get_my_primary_ward"),
       supabase.from("staff_attendance")
         .select("check_in_at, check_out_at")
         .eq("hospital_id", currentProfile.hospital_id)
@@ -2008,6 +2003,10 @@ async function loadStaffDashboardOverview() {
         .limit(1)
         .maybeSingle()
     ]);
+
+    if (myWardResult.error) throw myWardResult.error;
+    const myWardRows = myWardResult.data;
+    const myWard = Array.isArray(myWardRows) ? myWardRows[0] : myWardRows;
 
     if (attendanceResult.error) {
       setCard("staff-overview-attendance", "Unavailable", "Attendance details could not be loaded.");
