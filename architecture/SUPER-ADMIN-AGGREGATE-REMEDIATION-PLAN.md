@@ -50,6 +50,19 @@ A second read-only pass found additional direct-read paths that must also be clo
 
 The design draft now includes explicit Super Admin exclusions for these self-record, structure, reference-data, and Storage paths. These draft changes have not been applied to production and still require staging validation. The three relevant Storage buckets (staff-documents, staff-photos, attendance-photos) are currently private; the remaining risk is their row-level object policies and any previously issued signed URLs.
 
+## Full policy-surface cross-check (2026-12-21)
+
+A further read-only scan covered all public-schema policies whose predicates reference the authenticated hospital, the current user, the manager/clinical-leader helpers, or the Super Admin role, plus every policy on `storage.objects`.
+
+- The complete public policy scan found no additional broad Super Admin path beyond the manager-helper, clinical-leader-helper, explicit patient/document, self-record, and hospital/structure/reference paths listed above.
+- Nursing handover tables were included in the scan. Their ordinary read policies call `nms_handover_can_access(...)`, whose live definition explicitly requires `nms_role() = 'staff_nurse'`; the separate Nursing Superintendent and nursing-leader policies explicitly name only their intended nursing roles. These paths do not grant Super Admin access. Preserve these role boundaries; do not add Super Admin to any handover policy.
+- `nursing_role_requests` read access is explicitly Hospital Admin only. `user_invitations` read access is explicitly Hospital Admin only.
+- Storage object policies were fully enumerated. The Super Admin exposures are the HR hospital-documents policy and the manager-helper branch of staff-photo / attendance-photo read policies. Own-record branches for staff documents, staff photos, and attendance photos also need explicit Super Admin exclusion because an account could be linked to a staff row. HR staff-photo viewing is already HR Manager only. Upload policies use HR Manager or the manager helper; removing Super Admin from the manager helper closes the latter path. The draft's policy replacements must preserve all existing HR and staff-own paths for non-Super-Admin roles.
+- The live manager and clinical-leader helpers are SQL, STABLE, SECURITY DEFINER functions owned by `postgres`, with an empty search path. Their live definitions include Super Admin plus Hospital Admin, Nursing Superintendent, Deputy Superintendent, and Nursing Supervisor. The draft replacement keeps the latter four roles and excludes only Super Admin. `nms_is_operational_manager()` already excludes Super Admin and remains unchanged.
+- The live active-profile helpers `nms_role()` and `nms_hospital_id()` derive the active role and hospital from `profiles` using `auth.uid()`; the aggregate RPC independently verifies the exact Super Admin role and active profile before deriving its hospital scope.
+
+This is a policy-definition review, not a successful authenticated API penetration test. It cannot prove behavior for every JWT, signed URL, role, or cross-hospital account. Those release tests remain mandatory.
+
 ## Existing non-Super-Admin policies to preserve
 
 - `nursing_staff`: the self-row condition in NMS read staff must remain for non-Super-Admin linked staff only.
