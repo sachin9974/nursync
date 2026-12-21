@@ -2,17 +2,6 @@
 import { getSession, getProfile, logout } from "./auth.js";
 import { supabase } from "./supabase.js";
 import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=hybrid-menu-20261221-3";
-import { loadStaffDashboardOverview } from "./features/dashboard/staff-nurse-overview.js";
-import { initializeHrDashboardOverview } from "./features/dashboard/hr-overview.js";
-import { initializeSuperAdminDashboard } from "./features/dashboard/super-admin-overview.js";
-import { loadNsDashboardOverview } from "./features/dashboard/nursing-superintendent-overview.js";
-import { initializeInchargeWardAssignment } from "./features/dashboard/incharge-ward-assignment.js";
-import { hideStaffNurseDashboardCards, setupStaffProfileNavigation, setupStaffNurseModuleNavigation, setupMobileSidebar } from "./features/dashboard/staff-navigation.js";
-import { initializeStaffProfileReview } from "./features/dashboard/staff-profile-review.js";
-import { initializeNsInvitationManager } from "./features/dashboard/ns-invitation-manager.js";
-import { initializeSupervisorRequestReview } from "./features/dashboard/supervisor-request-review.js";
-import { initializeHospitalAdminAccounts } from "./features/dashboard/hospital-admin-accounts.js";
-import { initializeAccountFormActions } from "./features/dashboard/account-form-actions.js";
 
 const adminName = document.getElementById("admin-name");
 const adminRole = document.getElementById("admin-role");
@@ -159,47 +148,62 @@ async function protectDashboard() {
     dashboardNav = roleNav?.querySelector('a[href="dashboard.html"]') || null;
     accountNav = roleNav?.querySelector("#account-nav") || null;
     staffProfileReviewNav = roleNav?.querySelector("#staff-profile-review-nav") || null;
-    if (profile.role === "nursing_superintendent") loadNsDashboardOverview({ supabase, profile: currentProfile });
+    // Load the small shared navigation helper only after the authenticated role is known.
+    const staffNavigation = await import("./features/dashboard/staff-navigation.js");
+    staffNavigation.setupMobileSidebar();
+
+    if (profile.role === "nursing_superintendent") {
+      const { loadNsDashboardOverview } = await import("./features/dashboard/nursing-superintendent-overview.js");
+      loadNsDashboardOverview({ supabase, profile: currentProfile });
+    }
     if (profile.role === "hr_manager") {
+      const { initializeHrDashboardOverview } = await import("./features/dashboard/hr-overview.js");
       initializeHrDashboardOverview({ supabase, profile: currentProfile });
     }
 
-    setupMobileSidebar();
-    configureAccountManagement(profile.role);
-    initializeAccountFormActions({
-      profile: currentProfile,
-      hospitalAdminForm,
-      superintendentForm,
-      supervisorRequestForm,
-      accountMessage,
-      invokeFunction,
-      showMessage,
-      setFormLoading,
-      refreshNsInvitations: () => refreshNsInvitations?.()
-    });
+    await configureAccountManagement(profile.role);
+    if (["super_admin", "hospital_admin", "nursing_superintendent"].includes(profile.role)) {
+      const { initializeAccountFormActions } = await import("./features/dashboard/account-form-actions.js");
+      initializeAccountFormActions({
+        profile: currentProfile,
+        hospitalAdminForm,
+        superintendentForm,
+        supervisorRequestForm,
+        accountMessage,
+        invokeFunction,
+        showMessage,
+        setFormLoading,
+        refreshNsInvitations: () => refreshNsInvitations?.()
+      });
+    }
     if (profile.role === "nursing_superintendent") setupNsDashboardVisibility();
     if (profile.role === "super_admin") {
+      const { initializeSuperAdminDashboard } = await import("./features/dashboard/super-admin-overview.js");
       initializeSuperAdminDashboard({ supabase, profile: currentProfile });
     }
-    initializeStaffProfileReview({
-      role: profile.role,
-      profile: currentProfile,
-      supabase,
-      invokeFunction,
-      showMessage,
-      formatOnboardingLabel,
-      staffProfileReviewNav,
-      staffProfileReviewPanel,
-      staffProfileReviewMessage,
-      pendingStaffProfilesList,
-      refreshStaffProfilesButton
-    });
+    if (["hr_manager", "hospital_admin"].includes(profile.role)) {
+      const { initializeStaffProfileReview } = await import("./features/dashboard/staff-profile-review.js");
+      initializeStaffProfileReview({
+        role: profile.role,
+        profile: currentProfile,
+        supabase,
+        invokeFunction,
+        showMessage,
+        formatOnboardingLabel,
+        staffProfileReviewNav,
+        staffProfileReviewPanel,
+        staffProfileReviewMessage,
+        pendingStaffProfilesList,
+        refreshStaffProfilesButton
+      });
+    }
 
     if (profile.role === "staff_nurse") {
-      hideStaffNurseDashboardCards();
+      const { loadStaffDashboardOverview } = await import("./features/dashboard/staff-nurse-overview.js");
+      staffNavigation.hideStaffNurseDashboardCards();
       loadStaffDashboardOverview({ supabase, profile: currentProfile });
-      setupStaffProfileNavigation({ staffOnboardingPanel, staffProfileNav, dashboardNav });
-      setupStaffNurseModuleNavigation();
+      staffNavigation.setupStaffProfileNavigation({ staffOnboardingPanel, staffProfileNav, dashboardNav });
+      staffNavigation.setupStaffNurseModuleNavigation();
     }
 
     // Staff Nurse profile navigation and summary are managed by this dashboard module.
@@ -355,7 +359,7 @@ function setupNsDashboardVisibility() {
 }
 
 // ROLE-BASED ACCOUNT MANAGEMENT
-function configureAccountManagement(role) {
+async function configureAccountManagement(role) {
   const allowedRoles = [
     "super_admin",
     "hospital_admin",
@@ -371,6 +375,7 @@ function configureAccountManagement(role) {
     hospitalAdminForm.hidden = false;
     const adminAccountsPanel = document.getElementById("hospital-admin-accounts-panel");
     if (adminAccountsPanel) adminAccountsPanel.hidden = false;
+    const { initializeHospitalAdminAccounts } = await import("./features/dashboard/hospital-admin-accounts.js");
     initializeHospitalAdminAccounts({
       profile: currentProfile,
       invokeFunction,
@@ -382,6 +387,7 @@ function configureAccountManagement(role) {
     superintendentForm.hidden = false;
     supervisorRequestsPanel.hidden = false;
 
+    const { initializeNsInvitationManager } = await import("./features/dashboard/ns-invitation-manager.js");
     refreshNsInvitations = initializeNsInvitationManager({
       supabase,
       profile: currentProfile,
@@ -390,6 +396,7 @@ function configureAccountManagement(role) {
       supervisorRequestsPanel
     });
 
+    const { initializeSupervisorRequestReview } = await import("./features/dashboard/supervisor-request-review.js");
     initializeSupervisorRequestReview({
       supabase,
       profile: currentProfile,
@@ -403,6 +410,7 @@ function configureAccountManagement(role) {
 
   if (role === "nursing_superintendent") {
     supervisorRequestForm.hidden = false;
+    const { initializeInchargeWardAssignment } = await import("./features/dashboard/incharge-ward-assignment.js");
     initializeInchargeWardAssignment({
       supabase,
       profile: currentProfile,
