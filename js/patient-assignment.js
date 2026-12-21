@@ -330,7 +330,7 @@ async function initialize() {
     return;
   }
   currentStage = "Loading authenticated user profile";
-  profile = await getProfile();
+  profile = await getProfile(session);
   if (!profile || !profile.hospital_id || profile.role !== "ward_incharge") {
     message("This page is available only to an authorized Ward Incharge.", "error");
     $("admin-role").textContent = "Access restricted";
