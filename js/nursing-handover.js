@@ -1,6 +1,7 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
+import { localDateString, slugify, toLocalDateTimeValue } from "./features/nursing-handover/handover-utils.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -44,13 +45,6 @@ const clinicalSuggestions = {
   mobility_assistance: ["Independent","Supervision required","One-person assistance","Two-person assistance","Transfer aid required","Bed-bound","On bed rest as prescribed","Other — document"],
   patient_isolation_precautions: ["Standard precautions","Contact precautions","Droplet precautions","Airborne precautions","Protective isolation","Combined precautions — specify","No additional isolation documented","Other — verify current order"],
 };
-
-function localDateString(date = new Date()) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
 
 function showHandoverView(viewName) {
   const target = panels.find(panel => panel.dataset.panel === viewName);
@@ -110,10 +104,6 @@ function appendEvent(handoverId, eventType, scopeType = "handover", targetId = n
     target_id: targetId,
     event_data: eventData
   });
-}
-
-function slugify(value) {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 }
 
 function getSection(title) {
@@ -315,11 +305,6 @@ function attachDueCountdown(control) {
   control.addEventListener("input", refresh);
   control.addEventListener("change", refresh);
   refresh();
-}
-
-function toLocalDateTimeValue(date = new Date()) {
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0,16);
 }
 
 function attachAutoTimestamp(control) {
