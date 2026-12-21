@@ -88,3 +88,15 @@ Two further page-specific CSS extractions are complete:
 - Reservation status classes and shared link-reserved-ID button styles remain in the shared stylesheet because their usage is not safely page-exclusive.
 
 Source-level verification after extraction confirms each new stylesheet is linked by its intended page, the extracted document/reservation selector groups are no longer in the shared stylesheet, and all affected stylesheets have balanced braces. Browser visual and interaction regression testing is still required before merge/deploy.
+
+## JavaScript feature extraction — first module
+
+The Staff Nurse dashboard overview has been extracted from the large dashboard page script:
+
+- Added `js/features/dashboard/staff-nurse-overview.js`.
+- Moved the existing read-only profile/duty/ward/attendance summary function into the feature module.
+- Injected `supabase` and the authenticated `profile` as explicit dependencies instead of reading the dashboard module's mutable `currentProfile` global.
+- Updated `js/dashboard.js` to import the feature and call it with the current session profile.
+- No query, table, RPC, hospital filter, displayed status, or workflow logic was intentionally changed.
+
+Source-level checks: feature import exists, the inline function is removed, the feature exports the injected-dependency function, no `currentProfile` global reference remains inside the extracted feature, one invocation exists, and braces are balanced. This is not a substitute for browser/runtime testing; Staff Nurse dashboard, duty status, ward fallback, attendance summary, and mobile navigation must be regression-tested before merge/deploy.
