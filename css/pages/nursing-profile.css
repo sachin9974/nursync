@@ -1,0 +1,85 @@
+/* Nursing Profile: digital nursing ID directory */
+body.nursing-staff-page .nursing-profile-directory {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 18px;
+    margin-top: 8px;
+}
+body.nursing-staff-page .nursing-profile-directory[hidden],
+body.nursing-staff-page .nursing-profile-modal[hidden] { display: none !important; }
+body.nursing-staff-page .nursing-id-card {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 13px 15px;
+    width: 100%;
+    padding: 18px;
+    text-align: left;
+    color: #18385f;
+    background: #fff;
+    border: 1px solid #d8e6f5;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+body.nursing-staff-page .nursing-id-card:hover,
+body.nursing-staff-page .nursing-id-card:focus-visible {
+    border-color: #8bb9e5;
+    box-shadow: 0 8px 22px rgba(24,56,95,.09);
+    transform: translateY(-2px);
+    outline: none;
+}
+body.nursing-staff-page .nursing-id-card-photo {
+    width: 76px;
+    height: 88px;
+    object-fit: cover;
+    border-radius: 9px;
+    background: #edf4fc;
+}
+body.nursing-staff-page .nursing-id-card-photo.is-empty { visibility: hidden; }
+body.nursing-staff-page .nursing-id-card-identity {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+}
+body.nursing-staff-page .nursing-id-card-name { font-size: 15px; line-height: 1.35; }
+body.nursing-staff-page .nursing-id-card-designation { color: #2456a6; font-size: 12px; font-weight: 700; }
+body.nursing-staff-page .nursing-id-card-employee-id { color: #647b96; font-size: 11px; overflow-wrap: anywhere; }
+body.nursing-staff-page .nursing-id-card-details {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding-top: 13px;
+    border-top: 1px solid #e7eef7;
+}
+body.nursing-staff-page .nursing-id-card-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+body.nursing-staff-page .nursing-id-card-field span,
+body.nursing-staff-page .nursing-profile-detail-item span { color: #71839a; font-size: 10px; }
+body.nursing-staff-page .nursing-id-card-field strong { color: #294d76; font-size: 11px; overflow-wrap: anywhere; }
+body.nursing-staff-page .nursing-profile-empty { grid-column: 1 / -1; color: #64748b; padding: 22px 4px; }
+body.nursing-staff-page.nursing-profile-modal-open { overflow: hidden; }
+body.nursing-staff-page .nursing-profile-modal { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 18px; }
+body.nursing-staff-page .nursing-profile-modal-backdrop { position: absolute; inset: 0; background: rgba(13,31,54,.55); }
+body.nursing-staff-page .nursing-profile-modal-panel {
+    position: relative; z-index: 1; width: min(760px, 100%); max-height: 90vh; overflow-y: auto;
+    padding: 26px; border-radius: 16px; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.2);
+}
+body.nursing-staff-page .nursing-profile-modal-close {
+    position: absolute; top: 12px; right: 14px; width: 34px; height: 34px; border: 0;
+    border-radius: 8px; background: #eef4fb; color: #2456a6; font-size: 24px; cursor: pointer;
+}
+body.nursing-staff-page .nursing-profile-modal-title { margin: 0 42px 20px 0; color: #18385f; font-size: 21px; }
+body.nursing-staff-page .nursing-profile-modal-photo { width: 92px; height: 108px; object-fit: cover; border-radius: 10px; margin-bottom: 18px; }
+body.nursing-staff-page .nursing-profile-detail-section { margin-top: 20px; }
+body.nursing-staff-page .nursing-profile-detail-section h3 { margin: 0 0 12px; color: #2456a6; font-size: 14px; }
+body.nursing-staff-page .nursing-profile-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+body.nursing-staff-page .nursing-profile-detail-item { display: flex; flex-direction: column; gap: 5px; padding: 11px; border: 1px solid #e5edf6; border-radius: 8px; min-width: 0; }
+body.nursing-staff-page .nursing-profile-detail-item strong { color: #294d76; font-size: 12px; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+    body.nursing-staff-page .nursing-profile-directory { grid-template-columns: 1fr; gap: 12px; }
+    body.nursing-staff-page .nursing-id-card { padding: 14px; }
+    body.nursing-staff-page .nursing-profile-modal-panel { padding: 20px 16px; }
+    body.nursing-staff-page .nursing-profile-detail-grid { grid-template-columns: 1fr; }
+}
