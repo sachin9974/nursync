@@ -80,3 +80,11 @@ A second isolated extraction is complete:
 - Verified the HR landing override selector family is absent from the shared file and present in the dedicated file; both page stylesheets and the remaining shared stylesheet have balanced braces.
 
 The shared `nursing_staff.css` is now approximately 22.5 KB, down from approximately 32.8 KB at the start of this audit. This reduction reflects moving page-specific styles, not removing feature behavior. Browser visual/regression testing remains outstanding.
+
+Two further page-specific CSS extractions are complete:
+
+- `css/pages/hr-document-verification.css`: moved the document queue/card/status/preview/review-action rules and their mobile layout rules out of `css/nursing_staff.css`; `hr-document-verification.html` loads the new file after the shared stylesheet.
+- `css/pages/hr-reservations.css`: moved only the selectors unique to the Reserved Employee IDs page (panel overflow, refresh button, reservation table hover/first-column styling); `hr-reserved-employee-ids.html` loads the new file after the shared stylesheet.
+- Reservation status classes and shared link-reserved-ID button styles remain in the shared stylesheet because their usage is not safely page-exclusive.
+
+Source-level verification after extraction confirms each new stylesheet is linked by its intended page, the extracted document/reservation selector groups are no longer in the shared stylesheet, and all affected stylesheets have balanced braces. Browser visual and interaction regression testing is still required before merge/deploy.
