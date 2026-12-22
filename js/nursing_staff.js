@@ -8,8 +8,7 @@ import { renderNursingStaffRecordsTable } from "./components/nursing-staff-recor
 const $ = id => document.getElementById(id);
 
 const managerRoles = [
-    "super_admin",
-    "hospital_admin",
+        "hospital_admin",
     "hr_manager",
     "nursing_superintendent",
     "deputy_superintendent",

@@ -11,8 +11,7 @@ import {
 
 const $ = id => document.getElementById(id);
 const allowedRoles = [
-    "super_admin",
-    "hospital_admin",
+        "hospital_admin",
     "hr_manager",
     "nursing_superintendent",
     "deputy_superintendent",
@@ -60,6 +59,7 @@ async function initialize() {
         }
 
         profile = await getProfile(session);
+        if (profile?.role === "super_admin") { window.location.replace("dashboard.html"); return; }
         if (!profile || profile.is_active === false) {
             await logout();
             window.location.replace("login.html");
