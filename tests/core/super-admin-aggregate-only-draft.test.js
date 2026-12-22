@@ -66,6 +66,39 @@ test("draft remains outside production migrations and carries explicit validatio
   assert.match(draft, /Required validation before this draft is promoted/i);
 });
 
+test("generic hospital-scoped read policies explicitly exclude Super Admin", () => {
+  for (const policy of [
+    "NMS read own hospital",
+    "NMS read departments",
+    "NMS read wards",
+    "NMS read nursing beds",
+    "NMS read nursing buildings",
+    "NMS read nursing floors",
+    "NMS read nursing rooms",
+    "NMS read shifts",
+    "NMS authenticated read document types",
+    "NMS read own roster",
+    "NMS read staff",
+    "NMS staff read own attendance",
+    "NMS staff read own documents",
+    "NMS incharge ward assignments read",
+    "Staff Nurse reads own patient assignments",
+    "NMS staff view own documents",
+    "NMS authorized users view attendance photos",
+    "NMS authorized users view staff photos",
+    "NMS staff upload own attendance photos",
+    "NMS staff upload own documents",
+    "NMS staff upload own profile photos",
+  ]) {
+    const start = draft.toLowerCase().indexOf('create policy "' + policy.toLowerCase() + '"');
+    assert.notEqual(start, -1, "replacement must exist for " + policy);
+    const end = draft.indexOf(";", start);
+    assert.match(draft.slice(start, end + 1), /<>\\s*'super_admin'/i, policy);
+  }
+  assert.match(validation, /generic hospital-scoped SELECT policies must explicitly exclude Super Admin/i);
+  assert.match(validation, /lacks an explicit Super Admin exclusion/i);
+});
+
 test("staging validation script checks helper, RPC grants, sensitive policies and RLS", () => {
   assert.match(validation, /pg_get_functiondef/i);
   assert.match(validation, /has_function_privilege\('anon'/i);
