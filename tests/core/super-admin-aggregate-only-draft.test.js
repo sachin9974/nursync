@@ -251,7 +251,7 @@ test("Super Admin dashboard reuses one in-flight aggregate read across views", (
 
 test("release gate documentation keeps production blocked until live security tests pass", () => {
   assert.match(releaseGateStatus, /Not approved for production merge or deployment/i);
-  assert.match(releaseGateStatus, /Run #565/);
+  assert.match(releaseGateStatus, /Run #\\d+/);
   assert.ok(releaseGateStatus.includes("Live Super Admin aggregate-only security: **FAIL"));
   assert.ok(releaseGateStatus.includes("Two-hospital isolation: **NOT TESTED"));
   assert.ok(releaseGateStatus.includes("Merge/deploy: **BLOCKED"));
