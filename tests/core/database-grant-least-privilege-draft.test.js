@@ -26,6 +26,22 @@ test("service-only tables remain inaccessible to browser roles", () => {
   assert.match(draft, /public\.notification_outbox[\s\S]*?public\.staff_id_reservations[\s\S]*?public\.user_invitations[\s\S]*?from anon, authenticated/i);
 });
 
+test("direct browser execution is removed from trigger-only helpers", () => {
+  assert.match(draft, /revoke execute on function public\.nms_is_operational_manager\(\)[\s\S]*?from anon/i);
+  for (const name of [
+    "nms_set_handover_alert_timestamps",
+    "nms_touch_handover_updated_at",
+    "nms_update_staff_timestamp",
+  ]) {
+    assert.match(
+      draft,
+      new RegExp("revoke all on function public\\." + name + "\\\\(\\\\)[\\s\\S]*?from public, anon, authenticated", "i"),
+    );
+  }
+  assert.match(validation, /anon can directly execute nms_is_operational_manager/i);
+  assert.match(validation, /trigger-only function remains directly executable/i);
+});
+
 test("draft preserves authenticated CRUD pending RLS regression tests", () => {
   assert.match(draft, /CRUD (?:access )?remains subject to RLS/i);
   assert.match(draft, /does not itself make Super Admin aggregate-only/i);
