@@ -517,24 +517,25 @@ admissionForm?.addEventListener("submit", async event => {
     };
     let admissionSaveError = null;
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      await admitPatient({ supabase, profile: currentProfile, payload: admissionData });
-      if (!error) {
+      try {
+        await admitPatient({ supabase, profile: currentProfile, payload: admissionData });
         admissionSaveError = null;
         break;
+      } catch (error) {
+        admissionSaveError = error;
+        const errorText = [error.message || "", error.details || "", error.hint || ""].join(" ");
+        if (error.code === "23505" && errorText.includes("admissions_hospital_admission_number_uidx") && attempt === 0) {
+          admissionData.admission_number = generateAdmissionNumber(admissionDate.value);
+          continue;
+        }
+        if (error.code === "23505" && errorText.includes("admissions_one_active_per_bed_uidx")) {
+          throw new Error("This bed has just been assigned to another active admission. Refresh the list and select another bed.");
+        }
+        if (error.code === "23505" && errorText.includes("admissions_one_active_per_patient_uidx")) {
+          throw new Error("This patient already has an active admission. Refresh the current admissions list and check the patient's status.");
+        }
+        break;
       }
-      admissionSaveError = error;
-      const errorText = `${error.message || ""} ${error.details || ""} ${error.hint || ""}`;
-      if (error.code === "23505" && errorText.includes("admissions_hospital_admission_number_uidx") && attempt === 0) {
-        admissionData.admission_number = generateAdmissionNumber(admissionDate.value);
-        continue;
-      }
-      if (error.code === "23505" && errorText.includes("admissions_one_active_per_bed_uidx")) {
-        throw new Error("This bed has just been assigned to another active admission. Refresh the list and select another bed.");
-      }
-      if (error.code === "23505" && errorText.includes("admissions_one_active_per_patient_uidx")) {
-        throw new Error("This patient already has an active admission. Refresh the current admissions list and check the patient's status.");
-      }
-      break;
     }
     if (admissionSaveError) throw admissionSaveError;
     admissionForm.reset();
