@@ -52,7 +52,7 @@ test("medicine catalog info formats empty, custom, and matched entries", () => {
 
 test("medicine search option view models retain catalog item and display metadata", () => {
   const rows = buildMedicineSearchOptionViewModels(catalog, "par");
-  assert.equal(rows.length, 1);
+  assert.equal(rows.length, 2);
   assert.equal(rows[0].item.drug_code, "PMBI-001");
   assert.equal(rows[0].name, "Paracetamol");
   assert.equal(rows[0].meta, "PMBI code: PMBI-001 · Pack: 10 tablets · MRP: ₹12.00");
