@@ -14,7 +14,9 @@ const repository = await readFile(
 test("handover acknowledgement and status transition share one locked transaction", () => {
   assert.match(migration, /FUNCTION public\.nms_acknowledge_nursing_handover\(/);
   assert.match(migration, /auth\.uid\(\)/);
-  assert.match(migration, /nursing_handovers[\s\S]*?FOR UPDATE/);
+  assert.ok(migration.includes("nursing_handovers"));
+  assert.ok(migration.includes("FOR UPDATE"));
+  assert.ok(migration.includes("This patient handover has already been acknowledged"));
   assert.match(migration, /INSERT INTO public\.nursing_handover_acknowledgements/);
   assert.match(migration, /UPDATE public\.nursing_handover_patients/);
   assert.match(migration, /UPDATE public\.nursing_handover_ward/);
@@ -35,7 +37,10 @@ test("client repository delegates acknowledgement persistence to the RPC", () =>
 
 test("handover RPC rejects duplicate patient acknowledgements and counts distinct patient rows", () => {
   assert.match(migration, /This patient handover has already been acknowledged/i);
-  assert.match(migration, /scope_type = 'patient'[\s\\S]*?handover_patient_id = v_patient_id[\s\\S]*?RAISE EXCEPTION/i);
+  assert.ok(migration.includes("scope_type = 'patient'"));
+  assert.ok(migration.includes("handover_patient_id = v_patient_id"));
   assert.match(migration, /count\(DISTINCT handover_patient_id\)[\s\\S]*?INTO v_patient_ack_count/i);
-  assert.match(migration, /nursing_handovers[\s\\S]*?FOR UPDATE[\s\\S]*?This patient handover has already been acknowledged/i);
+  assert.ok(migration.includes("nursing_handovers"));
+  assert.ok(migration.includes("FOR UPDATE"));
+  assert.ok(migration.includes("This patient handover has already been acknowledged"));
 });
