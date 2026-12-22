@@ -129,16 +129,32 @@ Deno.serve(async (req: Request) => {
 
     const { data: documents, error: documentsError } = await adminClient
       .from("staff_documents")
-      .select("document_type")
+      .select("document_type,verification_status,uploaded_at")
       .eq("staff_id", staff.id)
-      .eq("hospital_id", profile.hospital_id);
+      .eq("hospital_id", profile.hospital_id)
+      .order("uploaded_at", { ascending: false });
 
     if (documentsError) {
       console.error("Required document lookup failed:", documentsError);
       return response({ error: "Unable to verify uploaded documents. Please try again." }, 500);
     }
 
-    const uploadedTypes = new Set((documents || []).map((document) => document.document_type));
+    // A rejected older upload must not satisfy the requirement when no valid
+    // replacement exists. Use only the latest upload for each document type.
+    const latestDocumentByType = new Map<string, { verification_status: string | null }>();
+    for (const document of documents || []) {
+      if (!latestDocumentByType.has(document.document_type)) {
+        latestDocumentByType.set(document.document_type, {
+          verification_status: document.verification_status ?? null,
+        });
+      }
+    }
+    const acceptableStatuses = new Set(["pending", "approved"]);
+    const uploadedTypes = new Set(
+      [...latestDocumentByType.entries()]
+        .filter(([, document]) => acceptableStatuses.has(document.verification_status ?? ""))
+        .map(([type]) => type),
+    );
     const missingDocuments = requiredDocuments.filter((document) => !uploadedTypes.has(document.type));
 
     if (missingDocuments.length) {
