@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNsDepartmentOptions } from "../../js/features/dashboard/ns-supervisor-request-form.js";
+import { buildNsDepartmentOptions, buildNsSupervisorRequestRows } from "../../js/features/dashboard/ns-supervisor-request-form.js";
 
 test("NS department choices include active named departments only", () => {
   assert.deepEqual(buildNsDepartmentOptions([
@@ -18,4 +18,28 @@ test("NS department choices include active named departments only", () => {
 test("NS department choices safely handle empty or invalid data", () => {
   assert.deepEqual(buildNsDepartmentOptions(null), []);
   assert.deepEqual(buildNsDepartmentOptions([{ name: "Missing ID" }]), []);
+});
+
+test("NS supervisor request history maps statuses and keeps only display-safe fields", () => {
+  assert.deepEqual(buildNsSupervisorRequestRows([{
+    request_id: "r1",
+    full_name: "Asha Patel",
+    email: "asha@example.com",
+    requested_department: "Medical",
+    request_reason: "Ward coverage needed",
+    decision_reason: "Approved by Hospital Admin",
+    request_status: "approved",
+    created_at: "2026-12-22T01:00:00Z"
+  }]), [{
+    id: "r1",
+    name: "Asha Patel",
+    email: "asha@example.com",
+    department: "Medical",
+    reason: "Ward coverage needed",
+    decision: "Approved by Hospital Admin",
+    createdAt: "2026-12-22T01:00:00Z",
+    reviewedAt: null,
+    status: "Approved"
+  }]);
+  assert.deepEqual(buildNsSupervisorRequestRows(null), []);
 });

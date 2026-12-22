@@ -1,6 +1,6 @@
 // Role-gated account creation, invitation and supervisor request form actions.
 // Existing form validation, edge-function names, payloads and status messages are preserved.
-export function initializeAccountFormActions({ profile, hospitalAdminForm, superintendentForm, supervisorRequestForm, accountMessage, invokeFunction, showMessage, setFormLoading, refreshNsInvitations }) {
+export function initializeAccountFormActions({ profile, hospitalAdminForm, superintendentForm, supervisorRequestForm, accountMessage, invokeFunction, showMessage, setFormLoading, refreshNsInvitations, refreshNsSupervisorRequests }) {
   if (!profile?.role) return;
 
 // SUPER ADMIN: DIRECT CREATE HOSPITAL ADMIN
@@ -108,6 +108,7 @@ supervisorRequestForm.addEventListener("submit", async (event) => {
     );
 
     supervisorRequestForm.reset();
+    await refreshNsSupervisorRequests?.();
 
   } catch (error) {
     console.error("Supervisor request error:", error);

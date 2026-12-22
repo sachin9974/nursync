@@ -9,6 +9,25 @@ export function buildNsDepartmentOptions(rows) {
     .filter(option => option.label);
 }
 
+export function buildNsSupervisorRequestRows(rows) {
+  return (Array.isArray(rows) ? rows : []).map(row => ({
+    id: String(row.request_id || ""),
+    name: String(row.full_name || "Supervisor request"),
+    email: String(row.email || ""),
+    department: String(row.requested_department || "Department unavailable"),
+    reason: String(row.request_reason || ""),
+    decision: String(row.decision_reason || ""),
+    createdAt: row.created_at || null,
+    reviewedAt: row.reviewed_at || null,
+    status: ({
+      pending: "Awaiting Hospital Admin",
+      approved: "Approved",
+      rejected: "Rejected",
+      cancelled: "Cancelled"
+    })[String(row.request_status || "").toLowerCase()] || String(row.request_status || "Unknown")
+  }));
+}
+
 export function initializeNsSupervisorRequestForm({ supabase, profile, form }) {
   if (
     profile?.role !== "nursing_superintendent" ||
@@ -91,4 +110,74 @@ export function initializeNsSupervisorRequestForm({ supabase, profile, form }) {
 
   retry.addEventListener("click", loadDepartments);
   loadDepartments();
+
+  const history = document.createElement("section");
+  history.className = "account-form ns-supervisor-request-history";
+  const historyHeading = document.createElement("h3");
+  historyHeading.textContent = "Your Nursing Supervisor Requests";
+  const historyStatus = document.createElement("p");
+  historyStatus.className = "form-message";
+  historyStatus.setAttribute("role", "status");
+  historyStatus.setAttribute("aria-live", "polite");
+  const historyList = document.createElement("div");
+  historyList.className = "ns-supervisor-request-list";
+  const refreshHistory = document.createElement("button");
+  refreshHistory.type = "button";
+  refreshHistory.className = "secondary-button";
+  refreshHistory.textContent = "Refresh Requests";
+  history.append(historyHeading, historyStatus, refreshHistory, historyList);
+  form.insertAdjacentElement("afterend", history);
+
+  async function loadRequests() {
+    historyList.replaceChildren();
+    historyStatus.textContent = "Loading your requests...";
+    refreshHistory.disabled = true;
+    try {
+      const { data, error } = await supabase.rpc("nms_list_own_supervisor_requests");
+      if (error) throw error;
+      const rows = buildNsSupervisorRequestRows(data);
+      historyList.replaceChildren();
+      if (!rows.length) {
+        historyStatus.textContent = "You have not submitted a Nursing Supervisor request yet.";
+        return;
+      }
+      historyStatus.textContent = rows.length + " recent request(s).";
+      rows.forEach(row => {
+        const card = document.createElement("article");
+        card.className = "ns-supervisor-request-row";
+        const heading = document.createElement("h4");
+        heading.textContent = row.name;
+        const detail = document.createElement("p");
+        detail.textContent = row.email + " · " + row.department;
+        const state = document.createElement("p");
+        state.textContent = "Status: " + row.status;
+        card.append(heading, detail, state);
+        if (row.reason) {
+          const reason = document.createElement("p");
+          reason.textContent = "Reason: " + row.reason;
+          card.appendChild(reason);
+        }
+        if (row.decision) {
+          const decision = document.createElement("p");
+          decision.textContent = "Hospital Admin note: " + row.decision;
+          card.appendChild(decision);
+        }
+        if (row.createdAt) {
+          const created = document.createElement("p");
+          created.textContent = "Submitted: " + new Date(row.createdAt).toLocaleString();
+          card.appendChild(created);
+        }
+        historyList.appendChild(card);
+      });
+    } catch (error) {
+      console.error("NS supervisor request history failed:", error);
+      historyStatus.textContent = "Request history could not be loaded. Refresh and try again.";
+    } finally {
+      refreshHistory.disabled = false;
+    }
+  }
+
+  refreshHistory.addEventListener("click", loadRequests);
+  loadRequests();
+  return loadRequests;
 }

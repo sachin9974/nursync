@@ -35,6 +35,7 @@ const refreshStaffProfilesButton = document.getElementById("refresh-staff-profil
 
 let currentProfile = null;
 let refreshNsInvitations = null;
+let refreshNsSupervisorRequests = null;
 
 const roleNames = {
   super_admin: "Super Administrator",
@@ -173,7 +174,8 @@ async function protectDashboard() {
         invokeFunction,
         showMessage,
         setFormLoading,
-        refreshNsInvitations: () => refreshNsInvitations?.()
+        refreshNsInvitations: () => refreshNsInvitations?.(),
+        refreshNsSupervisorRequests: () => refreshNsSupervisorRequests?.()
       });
     }
     if (profile.role === "nursing_superintendent") setupNsDashboardVisibility();
@@ -411,7 +413,7 @@ async function configureAccountManagement(role) {
   if (role === "nursing_superintendent") {
     supervisorRequestForm.hidden = false;
     const { initializeNsSupervisorRequestForm } = await import("./features/dashboard/ns-supervisor-request-form.js");
-    initializeNsSupervisorRequestForm({ supabase, profile: currentProfile, form: supervisorRequestForm });
+    refreshNsSupervisorRequests = initializeNsSupervisorRequestForm({ supabase, profile: currentProfile, form: supervisorRequestForm });
     const { initializeNsRoleInvitationManager } = await import("./features/dashboard/ns-role-invitation-manager.js");
     initializeNsRoleInvitationManager({ supabase, profile: currentProfile, accountSection, invokeFunction, showMessage });
     const { initializeInchargeWardAssignment } = await import("./features/dashboard/incharge-ward-assignment.js");
