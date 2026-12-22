@@ -161,7 +161,7 @@ async function checkAccess() {
     applyRoleSidebar(profile);
     if (profile?.role === "super_admin") {
         window.location.replace("dashboard.html");
-        return;
+        return false;
     }
 
     if (!profile.hospital_id) {
@@ -231,6 +231,7 @@ async function checkAccess() {
             "info"
         );
     }
+    return true;
 }
 
 /* =========================================
@@ -890,7 +891,7 @@ async function initialize() {
         monthInput.value =
             `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
 
-        await checkAccess();
+        if (!(await checkAccess())) return;
 
         visibleDates = getVisibleDates();
 
