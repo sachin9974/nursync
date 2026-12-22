@@ -85,8 +85,14 @@ test("future function defaults revoke PUBLIC EXECUTE and validate sequence acces
   const supabaseDefaults = draft.slice(draft.indexOf("alter default privileges for role supabase_admin"));
   assert.ok(postgresDefaults.includes("revoke execute on functions from public;"));
   assert.ok(supabaseDefaults.includes("revoke execute on functions from public;"));
+  const postgresPublicRevoke = postgresDefaults.lastIndexOf("revoke execute on functions from public;");
+  const supabasePublicRevoke = supabaseDefaults.lastIndexOf("revoke execute on functions from public;");
+  assert.ok(!postgresDefaults.slice(postgresDefaults.lastIndexOf("alter default privileges for role postgres", postgresPublicRevoke), postgresPublicRevoke).includes("in schema public"));
+  assert.ok(!supabaseDefaults.slice(supabaseDefaults.lastIndexOf("alter default privileges for role supabase_admin", supabasePublicRevoke), supabasePublicRevoke).includes("in schema public"));
   assert.ok(draft.includes("revoke all privileges on all sequences in schema public from anon;"));
   assert.ok(validation.includes("has_sequence_privilege('anon'"));
+  assert.ok(validation.includes("d.defaclnamespace = 0"));
+  assert.ok(validation.includes("global default PUBLIC EXECUTE remains"));
   assert.ok(validation.includes("a.grantee = 0"));
   assert.ok(validation.includes("d.defaclobjtype = 'f'"));
   assert.ok(validation.includes("a.privilege_type = 'EXECUTE'"));
