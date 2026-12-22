@@ -84,3 +84,40 @@ import {recordHandoverEvent,saveStaffPatientHandover,saveStaffWardHandover} from
 test("handover event always uses authenticated tenant and actor even if caller supplies overrides",async()=>{let inserted;const supabase={from(table){return {insert(payload){inserted={table,payload};return Promise.resolve({error:null});}};}};await recordHandoverEvent({supabase,profile:profile(),hospitalId:"h2",actorId:"forged-user",handoverId:"ho1",eventType:"updated"});assert.equal(inserted.payload.hospital_id,"h1");assert.equal(inserted.payload.actor_id,"u1");});
 test("patient and ward handover saves cannot override the authenticated hospital and require an owned draft",async()=>{const inserts=[];const supabase={from(table){return {select(){return this;},eq(){return this;},maybeSingle:async()=>({data:table==="nursing_staff"?{id:"staff-1",employment_status:"active"}:table==="nursing_handovers"?{id:"ho1",status:"draft"}:null,error:null}),insert(payload){inserts.push({table,payload});return {select(){return this;},single:async()=>({data:{id:"row1"},error:null})};}};}};await saveStaffPatientHandover({supabase,profile:profile(),hospitalId:"h2",handoverId:"ho1",admissionId:"a1",patientSnapshot:{},clinicalData:{}});await saveStaffWardHandover({supabase,profile:profile(),hospitalId:"h2",handoverId:"ho1",wardData:{}});assert.equal(inserts[0].payload.hospital_id,"h1");assert.equal(inserts[1].payload.hospital_id,"h1");});
 test("Staff Nurse cannot edit another staff member's handover draft",async()=>{let writes=0;const supabase={from(table){return {select(){return this;},eq(){return this;},maybeSingle:async()=>({data:table==="nursing_staff"?{id:"own-staff",employment_status:"active"}:null,error:null}),insert(){writes++;return {error:null};}};}};await assert.rejects(saveStaffPatientHandover({supabase,profile:profile(),handoverId:"foreign-draft",admissionId:"a1",patientSnapshot:{},clinicalData:{}}),/Only your own draft handover/);assert.equal(writes,0);});
+
+import {acknowledgeIncomingHandover} from "../../js/application/use-cases/nursing-handover-workflows.js";
+function acknowledgementMock({outgoing="other-staff",patients=[{id:"patient-row-1"}],status="submitted"}={}) {
+  const writes=[];
+  const rows={
+    nursing_staff:{id:"linked-staff-1",employment_status:"active"},
+    nursing_handovers:{id:"handover-1",hospital_id:"hospital-a",ward_id:"ward-a",handover_date:"2026-12-22",status,outgoing_staff_id:outgoing},
+    nursing_handover_patients:patients,
+    nursing_handover_ward:null,
+    nursing_handover_acknowledgements:[],
+    nursing_handover_events:[]
+  };
+  const supabase={from(table){let filters=[];const builder={
+    select(){return this;},eq(k,v){filters.push([k,v]);return this;},order(){return this;},
+    maybeSingle:async()=>({data:rows[table]??null,error:null}),
+    single:async()=>({data:rows[table]??null,error:null}),
+    insert(payload){writes.push({table,payload});return Promise.resolve({error:null});},
+    update(){return this;},
+    then(resolve,reject){return Promise.resolve({data:rows[table]||[],error:null}).then(resolve,reject);}
+  };return builder;}};
+  return {supabase,writes};
+}
+test("handover acknowledgement rejects self-acknowledgement",async()=>{
+  const {supabase,writes}=acknowledgementMock({outgoing:"linked-staff-1"});
+  await assert.rejects(acknowledgeIncomingHandover({supabase,profile:scopedProfile("staff_nurse"),handoverId:"handover-1",scopeType:"ward",readBack:"Read and understood"}),/cannot acknowledge your own outgoing handover/);
+  assert.equal(writes.length,0);
+});
+test("handover acknowledgement rejects a patient row outside the incoming handover",async()=>{
+  const {supabase,writes}=acknowledgementMock();
+  await assert.rejects(acknowledgeIncomingHandover({supabase,profile:scopedProfile("staff_nurse"),handoverId:"handover-1",scopeType:"patient",patientId:"foreign-row",readBack:"Read and understood"}),/must reference a patient in this handover/);
+  assert.equal(writes.length,0);
+});
+test("handover acknowledgement rejects drafts and other non-incoming statuses",async()=>{
+  const {supabase,writes}=acknowledgementMock({status:"draft"});
+  await assert.rejects(acknowledgeIncomingHandover({supabase,profile:scopedProfile("staff_nurse"),handoverId:"handover-1",scopeType:"ward",readBack:"Read and understood"}),/Only submitted incoming handovers/);
+  assert.equal(writes.length,0);
+});
