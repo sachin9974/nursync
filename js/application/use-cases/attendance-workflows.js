@@ -1,4 +1,4 @@
-import {findLinkedStaff,listAttendanceStaff,listAttendanceRows,listPendingAttendanceReviews,submitAttendanceCheckIn,submitAttendanceCheckOut,reviewAttendanceRequest} from "../../data/attendance-repository.js";
+import {findLinkedStaff,listAttendanceStaff,listAttendanceRows,listPendingAttendanceReviews,submitAttendanceCheckIn,submitAttendanceCheckOut,reviewAttendanceRequest,uploadAttendancePhotoFile} from "../../data/attendance-repository.js";
 const MANAGER_ROLES=["hospital_admin","nursing_superintendent","deputy_superintendent","nursing_supervisor"];
 function requireHospitalProfile(p){if(!p?.id||p.is_active!==true||!p.hospital_id)throw new Error("An active hospital-linked profile is required.");}
 export async function getLinkedAttendanceStaff({supabase,profile,userId}){requireHospitalProfile(profile);return findLinkedStaff({supabase,hospitalId:profile.hospital_id,userId});}
@@ -8,3 +8,5 @@ export async function getPendingAttendanceReviews({supabase,profile}){requireHos
 export async function checkInAttendance({supabase,profile,payload}){if(profile?.role!=="staff_nurse"||profile.is_active!==true)throw new Error("Only an active Staff Nurse can check in.");await submitAttendanceCheckIn({supabase,payload});}
 export async function checkOutAttendance({supabase,profile,payload}){if(profile?.role!=="staff_nurse"||profile.is_active!==true)throw new Error("Only an active Staff Nurse can check out.");await submitAttendanceCheckOut({supabase,payload});}
 export async function decideAttendanceReview({supabase,profile,payload}){if(!MANAGER_ROLES.includes(profile?.role)||profile.is_active!==true)throw new Error("This role cannot approve or reject attendance.");await reviewAttendanceRequest({supabase,payload});}
+
+export async function uploadStaffAttendancePhoto({supabase,profile,staffId,file,filePath}){if(profile?.role!=="staff_nurse"||profile.is_active!==true||!profile.hospital_id||!staffId||!file)throw new Error("Only an active Staff Nurse can upload attendance evidence.");if(!filePath.startsWith(profile.hospital_id+"/"+staffId+"/"))throw new Error("Attendance photo path is outside the authenticated hospital and staff scope.");return uploadAttendancePhotoFile({supabase,filePath,file});}

@@ -2,7 +2,7 @@
 import { supabase } from "./core/supabase.js";
 import { getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
-import { getAssignedWardIds, getRosterDepartments, getRosterWards, getRosterShifts, getRosterStaff, getDutyRosterEntries, saveDutyRosterWorkflow } from "./application/use-cases/duty-roster-workflows.js";
+import { getAssignedWardIds, getRosterDepartments, getRosterWards, getRosterShifts, getRosterStaff, getDutyRosterEntries, saveDutyRosterWorkflow, getStaffRosterWards } from "./application/use-cases/duty-roster-workflows.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -921,13 +921,7 @@ async function initialize() {
             ].filter(Boolean))];
 
             if (wardIds.length) {
-                const { data, error } = await supabase
-                    .from("wards")
-                    .select("id, ward_name, department_id")
-                    .eq("hospital_id", profile.hospital_id)
-                    .in("id", wardIds);
-                if (error) throw error;
-                wards = data || [];
+                wards = await getStaffRosterWards({ supabase, profile, wardIds });
             }
         }
 

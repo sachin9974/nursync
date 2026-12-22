@@ -18,3 +18,5 @@ export async function listPendingAttendanceReviews({supabase,hospitalId}) {
 export async function submitAttendanceCheckIn({supabase,payload}) { const {error}=await supabase.rpc("nms_attendance_check_in",payload); if(error) throw error; }
 export async function submitAttendanceCheckOut({supabase,payload}) { const {error}=await supabase.rpc("nms_attendance_check_out",payload); if(error) throw error; }
 export async function reviewAttendanceRequest({supabase,payload}) { const {error}=await supabase.rpc("nms_attendance_review",payload); if(error) throw error; }
+
+export async function uploadAttendancePhotoFile({supabase,filePath,file}){const {error}=await supabase.storage.from("attendance-photos").upload(filePath,file,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});if(error)throw error;return filePath;}

@@ -2,7 +2,7 @@
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
-import { getLinkedAttendanceStaff, getAttendanceStaffDirectory, getAttendanceRows, getPendingAttendanceReviews, checkInAttendance, checkOutAttendance, decideAttendanceReview } from "./application/use-cases/attendance-workflows.js";
+import { getLinkedAttendanceStaff, getAttendanceStaffDirectory, getAttendanceRows, getPendingAttendanceReviews, checkInAttendance, checkOutAttendance, decideAttendanceReview, uploadStaffAttendancePhoto } from "./application/use-cases/attendance-workflows.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -573,17 +573,9 @@ async function uploadAttendancePhoto() {
 
     const filePath = `${hospitalId}/${staffId}/${fileName}`;
 
-    const { error } = await supabase.storage
-        .from("attendance-photos")
-        .upload(filePath, capturedPhoto, {
-            contentType: "image/jpeg",
-            cacheControl: "3600",
-            upsert: false
-        });
-
-    if (error) throw error;
-
-    return filePath;
+    return uploadStaffAttendancePhoto({
+        supabase, profile: currentProfile, staffId, file: capturedPhoto, filePath
+    });
 }
 
 function resetCapture() {
