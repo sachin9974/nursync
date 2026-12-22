@@ -8,6 +8,7 @@ import { createEventBus } from "../core/event-bus.js";
 import { createPolicyCatalog } from "../core/policy-catalog.js";
 import { createCircuitBreaker } from "../core/circuit-breaker.js";
 import { createCellRouter } from "../core/cell-router.js";
+import { assertTenantScope } from "../core/tenant-scope.js";
 import { NURSYNC_ROLE_POLICIES } from "../core/role-policies.js";
 import { createWorkflowCommand } from "./workflows/workflow-contract.js";
 import * as fhirR4 from "../interoperability/fhir-r4-adapter.js";
@@ -27,6 +28,11 @@ export function createNurSyncRuntime({ profile } = {}) {
     },
     resolveFeatureFlags: async () => Object.freeze({})
   });
+  async function assertResourceTenant(resourceTenantId) {
+    const tenantContext = await controlPlane.getTenantContext();
+    return assertTenantScope(tenantContext, resourceTenantId);
+  }
+
   const policyCatalog = createPolicyCatalog(NURSYNC_ROLE_POLICIES);
   const pluginRegistry = createPluginRegistry();
   [
@@ -60,5 +66,5 @@ export function createNurSyncRuntime({ profile } = {}) {
     aiAssistance: false, autonomicReadCircuitBreaker: true
   });
   events.emit("application.session.ready", Object.freeze({role:profile.role,tenantScoped:profile.role!=="super_admin"&&Boolean(profile.hospital_id)}));
-  return Object.freeze({controlPlane,pluginRegistry,events,policyCatalog,cellRouter,getServiceBreaker,executeResilientRead,createWorkflowCommand,fhirR4,createApprovedKnowledgeContext,capabilities});
+  return Object.freeze({controlPlane,assertResourceTenant,pluginRegistry,events,policyCatalog,cellRouter,getServiceBreaker,executeResilientRead,createWorkflowCommand,fhirR4,createApprovedKnowledgeContext,capabilities});
 }
