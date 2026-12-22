@@ -78,8 +78,8 @@ begin
        and cmd in ('SELECT', 'ALL')
        and (
          lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^<>])=[[:space:]]*''super_admin'''
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\\([^)]*super_admin'
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\\([^)]*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\([^)]*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\([^)]*super_admin'
        )
   ) then
     raise exception 'FAIL: a patient policy still grants Super Admin row access';
@@ -93,8 +93,8 @@ begin
        and cmd in ('SELECT', 'ALL')
        and (
          lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^<>])=[[:space:]]*''super_admin'''
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\\([^)]*super_admin'
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\\([^)]*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\([^)]*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\([^)]*super_admin'
        )
   ) then
     raise exception 'FAIL: a staff document policy still grants Super Admin row access';
@@ -107,8 +107,8 @@ begin
        and tablename = 'objects'
        and (
          lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^<>])=[[:space:]]*''super_admin'''
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\\([^)]*super_admin'
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\\([^)]*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\([^)]*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\([^)]*super_admin'
        )
   ) then
     raise exception 'FAIL: a Storage policy still grants Super Admin file access';
