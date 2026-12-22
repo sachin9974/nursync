@@ -1,0 +1,137 @@
+-- READ-ONLY VALIDATION — run only on a staging database AFTER applying
+-- the Super Admin aggregate-only candidate migration.
+-- This script raises an exception on a failed assertion and changes no data.
+
+do $validation$
+declare
+  v_manager_definition text;
+  v_clinical_definition text;
+  v_aggregate_oid oid;
+  v_aggregate_definition text;
+  v_policy record;
+  v_table text;
+begin
+  v_manager_definition := pg_get_functiondef('public.nms_is_manager()'::regprocedure);
+  v_clinical_definition := pg_get_functiondef('public.nms_is_clinical_leader()'::regprocedure);
+
+  if lower(v_manager_definition) like '%super_admin%' then
+    raise exception 'FAIL: nms_is_manager still includes Super Admin';
+  end if;
+
+  if lower(v_clinical_definition) like '%super_admin%' then
+    raise exception 'FAIL: nms_is_clinical_leader still includes Super Admin';
+  end if;
+
+  select p.oid, pg_get_functiondef(p.oid)
+    into v_aggregate_oid, v_aggregate_definition
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.proname = 'nms_super_admin_aggregate_summary'
+     and pg_get_function_identity_arguments(p.oid) = 'p_day_start timestamp with time zone, p_day_end timestamp with time zone';
+
+  if v_aggregate_oid is null then
+    raise exception 'FAIL: aggregate summary RPC is missing';
+  end if;
+
+  if not (select p.prosecdef from pg_proc p where p.oid = v_aggregate_oid) then
+    raise exception 'FAIL: aggregate summary RPC must be SECURITY DEFINER';
+  end if;
+
+  if lower(v_aggregate_definition) not like '%auth.uid()%'
+     or lower(v_aggregate_definition) not like '%p.role = ''super_admin''%'
+     or lower(v_aggregate_definition) not like '%p.is_active is true%' then
+    raise exception 'FAIL: aggregate RPC is missing caller/active-role validation';
+  end if;
+
+  if has_function_privilege('anon', v_aggregate_oid, 'EXECUTE') then
+    raise exception 'FAIL: anon can execute aggregate summary RPC';
+  end if;
+
+  if not has_function_privilege('authenticated', v_aggregate_oid, 'EXECUTE') then
+    raise exception 'FAIL: authenticated cannot execute aggregate summary RPC';
+  end if;
+
+  if exists (
+    select 1
+      from aclexplode(coalesce(
+        (select p.proacl from pg_proc p where p.oid = v_aggregate_oid),
+        acldefault('f', (select p.proowner from pg_proc p where p.oid = v_aggregate_oid))
+      )) a
+     where a.grantee = 0
+       and a.privilege_type = 'EXECUTE'
+  ) then
+    raise exception 'FAIL: PUBLIC can execute aggregate summary RPC';
+  end if;
+
+  if exists (
+    select 1
+      from pg_policies
+     where schemaname = 'public'
+       and tablename = 'patients'
+       and cmd in ('SELECT', 'ALL')
+       and lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) like '%super_admin%'
+  ) then
+    raise exception 'FAIL: patient policy still names Super Admin';
+  end if;
+
+  if exists (
+    select 1
+      from pg_policies
+     where schemaname = 'public'
+       and tablename = 'staff_documents'
+       and cmd in ('SELECT', 'ALL')
+       and lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) like '%super_admin%'
+  ) then
+    raise exception 'FAIL: staff document policy still names Super Admin';
+  end if;
+
+  if exists (
+    select 1
+      from pg_policies
+     where schemaname = 'storage'
+       and tablename = 'objects'
+       and lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) like '%super_admin%'
+  ) then
+    raise exception 'FAIL: Storage policy still names Super Admin';
+  end if;
+
+  foreach v_table in array array[
+    'patients',
+    'admissions',
+    'nursing_staff',
+    'staff_attendance',
+    'staff_documents',
+    'staff_employment_history',
+    'duty_rosters',
+    'nursing_staff_ward_assignments',
+    'nursing_patient_assignments'
+  ] loop
+    if not exists (
+      select 1
+        from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public'
+         and c.relname = v_table
+         and c.relrowsecurity
+    ) then
+      raise exception 'FAIL: RLS is not enabled on public.%', v_table;
+    end if;
+  end loop;
+
+  raise notice 'PASS: aggregate RPC grants, helper role boundaries, sensitive policies, and RLS table coverage validated.';
+end;
+$validation$;
+
+-- Manual authenticated JWT tests are still mandatory on staging:
+-- 1. Super Admin: direct SELECT returns zero rows/permission denied for each
+--    operational table above and for audit_logs, profiles (other users),
+--    hospitals, departments, wards, nursing beds/buildings/floors/rooms,
+--    shifts, handover tables and Storage object listings/downloads.
+-- 2. Super Admin: INSERT/UPDATE/DELETE and operational RPCs are denied.
+-- 3. Super Admin: aggregate RPC succeeds only for its active assigned hospital.
+-- 4. HR Manager/Hospital Admin: their approved staff/document/attendance
+--    workflows still work; no new patient-row access is granted.
+-- 5. Nursing leadership, Ward Incharge and Staff Nurse retain their exact
+--    assigned-ward / linked-staff scopes in both hospitals.
+-- 6. Repeat all tests with a second hospital's identifiers to prove isolation.
