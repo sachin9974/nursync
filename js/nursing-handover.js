@@ -7,7 +7,7 @@ import { buildConditionalHandoverRequirements } from "./features/nursing-handove
 import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure, getSection } from "./features/nursing-handover/dom-utils.js";
 import { showHandoverView as showHandoverNavigation } from "./features/nursing-handover/navigation.js";
 import { renderClinicalData as renderClinicalSummary } from "./features/nursing-handover/clinical-renderer.js";
-import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarificationIds } from "./features/nursing-handover/history-utils.js";
+import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarificationIds, getClarificationState } from "./features/nursing-handover/history-utils.js";
 import { searchMedicineCatalog, findMedicineCatalogMatches, getMedicationRiskClass } from "./features/nursing-handover/medicine-utils.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
@@ -571,10 +571,8 @@ async function loadTodayHandoverProgress(hospitalId, wardId) {
   if (events.error) throw events.error;
   const handoverById = new Map(handovers.map(item => [item.id,item]));
   const patientAckIds = new Set((acknowledgements.data || []).filter(item => item.scope_type === "patient").map(item => item.handover_patient_id));
-  const clarificationRequests = (events.data || []).filter(item => item.event_type === "clarification_requested");
-  const clarificationReplies = (events.data || []).filter(item => item.event_type === "clarification_response");
-  const responded = new Set(clarificationReplies.map(item => item.event_data?.reply_to).filter(Boolean));
-  const pendingTargets = new Set(clarificationRequests.filter(item => !responded.has(item.id)).map(item => item.target_id));
+  const clarificationState = getClarificationState(events.data || []);
+  const pendingTargets = new Set(clarificationState.pendingRequests.map(item => item.target_id));
   const orderedPatientRows = [...(patientRows.data || [])].sort((a,b) =>
     new Date(handoverById.get(b.handover_id)?.created_at || 0) - new Date(handoverById.get(a.handover_id)?.created_at || 0)
   );
@@ -944,14 +942,11 @@ function renderIncomingReview(wardRecord, acknowledgements, events = []) {
     renderClinicalData(info, record.clinical_data);
     card.appendChild(info);
     const patientEvents = events.filter(item => item.target_id === record.id);
-    const clarificationRequests = patientEvents.filter(item => item.event_type === "clarification_requested");
-    const clarificationReplies = patientEvents.filter(item => item.event_type === "clarification_response");
-    const pendingClarifications = clarificationRequests.filter(request =>
-      !clarificationReplies.some(reply => reply.event_data?.reply_to === request.id)
-    );
-    clarificationRequests.forEach(request => {
+    const clarificationState = getClarificationState(patientEvents);
+    const pendingClarifications = clarificationState.pendingRequests;
+    clarificationState.requests.forEach(request => {
       addText(card, "p", "handover-clarification-note", `Clarification requested: ${request.event_data?.message || "Details requested"}`);
-      const reply = clarificationReplies.find(item => item.event_data?.reply_to === request.id);
+      const reply = clarificationState.replies.find(item => item.event_data?.reply_to === request.id);
       if (reply) addText(card, "p", "handover-clarification-reply", `Outgoing nurse reply: ${reply.event_data?.message || "Reply recorded"}`);
     });
     card.appendChild(info);
