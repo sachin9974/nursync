@@ -155,3 +155,20 @@ A read-only check of the live Supabase project after this branch work confirmed:
 
 Therefore the production database is **not yet aggregate-only**. The branch contains candidate code and passing source CI, not a production security fix. No migration was applied, no branch merge was made, and no live deployment occurred. Do not promote this work until a staging environment is available and the authenticated eight-role / two-hospital API, RLS, Storage, and cross-hospital regression matrix passes. Source CI does not replace those tests.
 
+
+
+## Live production re-audit (2026-12-22, read-only)
+
+A fresh live Supabase inspection was run after the branch implementation review. It made no database writes.
+
+- The live migration history currently ends at `20261222013946_ns_own_supervisor_request_history`. Neither the aggregate-only candidate nor `20261222073000_restrict_attendance_rpc_to_staff_nurse` is present in production migration history.
+- `public.nms_super_admin_aggregate_summary(timestamptz, timestamptz)` is still absent.
+- Live `nms_is_manager()` and `nms_is_clinical_leader()` still include `super_admin`; `nms_is_operational_manager()` excludes it.
+- Live admissions SELECT/INSERT/UPDATE policies all call `nms_is_clinical_leader()`; the live audit-log, staff, roster, staff-ward-assignment, attendance, employment-history, and profile policies call `nms_is_manager()`.
+- The explicit patient SELECT policy for Super Admin remains. The live HR document SELECT policy still names Super Admin.
+- Storage still has a Super Admin path through the HR staff-documents read policy and manager-helper branches in staff-photo / attendance-photo reads. Own-record Storage policies also need the explicit exclusion in the candidate draft.
+- Live attendance check-in/check-out SECURITY DEFINER definitions still lack the Staff Nurse role guard. The candidate migration remains unapplied.
+- The three private Storage buckets remain `staff-documents`, `staff-photos`, and `attendance-photos`. Private buckets do not remove object-policy access or revoke already issued signed URLs.
+- Read-only migration inventory, function definitions, table policies, and Storage object policies were inspected. No authenticated eight-role/two-hospital JWT matrix was run.
+
+**Release decision:** no production DDL, policy, function, Edge Function, secret, or data changes were made. The production release remains blocked. The candidate draft should not be promoted as-is until a staging environment can validate compilation, the 21 policy exclusions, all existing non-Super-Admin workflows, authenticated direct API denial, Storage/signed-URL behavior, and two-hospital isolation. Do not create a billable staging project or Supabase branch without the user's explicit cost approval.
