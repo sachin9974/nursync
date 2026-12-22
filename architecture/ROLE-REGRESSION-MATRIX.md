@@ -84,3 +84,15 @@ Rule: do not use production patient data for destructive or mutation tests.
 - [ ] Browser console/network checks show no missing assets, uncaught errors, or repeated failed storage bucket lookups.
 - [ ] CI source validation passes.
 - [ ] Product owner reviews results before merge/deployment.
+
+## Branch-level automated architecture coverage (2026-12-22)
+
+Latest successful GitHub Actions run for this branch: **186 automated tests passed, 0 failed**. Static validation checked 109 JavaScript files, 157 relative JavaScript imports, and 180 local HTML assets/links.
+
+The automated suite includes:
+- Eight approved role policy matrix and Super Admin aggregate-only policy exclusions.
+- Super Admin route denial for individual attendance, patient, nursing-staff and roster pages.
+- Tenant/hospital-scoped repository and application workflow tests for attendance, duty roster, patient/admission, patient assignment, nursing structure, staff ward assignment, HR document/profile review, Staff Nurse onboarding, employee reservations, nursing leadership requests/invitations and handover.
+- FHIR R4 mapper shape checks, workflow transition/idempotency contract checks, approved knowledge context restrictions, cell router fail-closed behavior and runtime circuit-breaker checks.
+
+These are unit/static tests, not authenticated browser or live Supabase integration tests. The role-by-role manual matrix below remains unexecuted until test accounts and an approved staging/test tenant are available. No production data should be used for destructive tests.

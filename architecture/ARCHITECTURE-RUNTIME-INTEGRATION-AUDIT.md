@@ -40,7 +40,7 @@ Presentation modules continue to own DOM and interaction. A few Supabase Auth se
 
 ## Validation and release blockers
 
-- Automated syntax, static import/asset integrity and core tests run in GitHub Actions for the feature branch.
+- Latest successful GitHub Actions run: 186 tests passed, 0 failed; 109 JavaScript files validated; 157 relative JS imports and 180 local HTML assets/links checked.
 - Authenticated eight-role / two-hospital negative-access tests have not been executed.
 - Browser UI, camera/GPS, file upload, email delivery and logout regression have not been run end-to-end.
 - Super Admin aggregate-only RLS/RPC/Storage remediation remains unapproved and unapplied.
