@@ -6,6 +6,10 @@ const draft = await readFile(
   new URL("../../architecture/drafts/DATABASE-GRANT-LEAST-PRIVILEGE-DRAFT.sql", import.meta.url),
   "utf8",
 );
+const validation = await readFile(
+  new URL("../../architecture/drafts/DATABASE-GRANT-LEAST-PRIVILEGE-VALIDATION.sql", import.meta.url),
+  "utf8",
+);
 
 test("database grant draft removes all anonymous table privileges", () => {
   assert.match(draft, /revoke all privileges on all tables in schema public from anon/i);
@@ -32,4 +36,14 @@ test("future-object defaults are hardened for both observed object creators", ()
     assert.match(draft, new RegExp("alter default privileges for role " + owner + "[\\s\\S]*?revoke all privileges on functions from anon", "i"));
     assert.match(draft, new RegExp("alter default privileges for role " + owner + "[\\s\\S]*?revoke truncate, trigger, references on tables from authenticated", "i"));
   }
+});
+
+test("staging validation checks existing grants and future default ACLs without mutation", () => {
+  assert.match(validation, /has_table_privilege\('anon'/i);
+  assert.match(validation, /has_table_privilege\('authenticated'/i);
+  assert.match(validation, /pg_default_acl/i);
+  assert.match(validation, /aclexplode/i);
+  assert.match(validation, /raise exception 'FAIL/i);
+  assert.match(validation, /Manual regression checks remain mandatory/i);
+  assert.doesNotMatch(validation, /\b(grant|revoke|alter default privileges|create policy|drop policy)\b/i);
 });
