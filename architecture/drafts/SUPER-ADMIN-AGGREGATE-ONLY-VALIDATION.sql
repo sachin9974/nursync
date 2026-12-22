@@ -132,7 +132,7 @@ begin
   -- and only the seven approved aggregate fields may be returned.
   if pg_get_function_identity_arguments(v_aggregate_oid)
        <> 'p_day_start timestamp with time zone, p_day_end timestamp with time zone'
-     or lower(v_aggregate_definition) like '%p_hospital_id%' then
+     or position('p_hospital_id' in lower(v_aggregate_definition)) > 0 then
     raise exception 'FAIL: aggregate RPC accepts an unexpected scope parameter';
   end if;
   if lower(v_aggregate_definition) not like '%''patient_total''%'
