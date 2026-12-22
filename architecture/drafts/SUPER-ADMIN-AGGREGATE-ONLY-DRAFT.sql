@@ -559,7 +559,7 @@ create policy "NMS staff upload own profile photos"
 commit;
 
 -- Required validation before this draft is promoted into supabase/migrations:
--- 1. Confirm all 7 nms_is_manager() and 3 nms_is_clinical_leader() policy paths
+-- 1. Confirm all 10 nms_is_manager() and 3 nms_is_clinical_leader() policy paths
 --    preserve the intended non-Super-Admin role behavior.
 -- 2. Direct REST reads by Super Admin must return no rows/permission denied for
 --    patients, nursing_staff, staff_attendance, audit_logs, duty_rosters,
