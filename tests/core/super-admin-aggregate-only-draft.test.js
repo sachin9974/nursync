@@ -14,6 +14,10 @@ const superAdminOverview = await readFile(
   new URL("../../js/features/dashboard/super-admin-overview.js", import.meta.url),
   "utf8",
 );
+const superAdminAggregateRepository = await readFile(
+  new URL("../../js/data/super-admin-aggregate-repository.js", import.meta.url),
+  "utf8",
+);
 const superAdminAdminFunction = await readFile(
   new URL("../../supabase/functions/super-admin-manage-hospital-admin/index.ts", import.meta.url),
   "utf8",
@@ -195,7 +199,10 @@ test("Super Admin dashboard renders only the six approved aggregate metrics", ()
   assert.match(superAdminOverview, /Active departments:/);
   assert.doesNotMatch(superAdminOverview, /\.from\s*\(/);
   assert.doesNotMatch(superAdminOverview, /\.select\s*\(/);
-  assert.match(superAdminOverview, /nms_super_admin_aggregate_summary/);
+  assert.match(superAdminAggregateRepository, /nms_super_admin_aggregate_summary/);
+  assert.match(superAdminAggregateRepository, /p_day_start/);
+  assert.match(superAdminAggregateRepository, /p_day_end/);
+  assert.doesNotMatch(superAdminAggregateRepository, /p_hospital_id/);
 });
 
 test("Hospital Admin account management remains a same-hospital Super Admin exception", () => {
