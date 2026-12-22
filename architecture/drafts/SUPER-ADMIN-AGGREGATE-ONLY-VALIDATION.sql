@@ -78,9 +78,9 @@ begin
       from pg_policies
      where schemaname in ('public', 'storage')
        and (
-         lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^<>])=[[:space:]]*''super_admin'''
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\\([^)]*super_admin'
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\\([^)]*super_admin'
+         lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^!<>])=[[:space:]]*''super_admin'''
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ 'any.*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in.*super_admin'
        )
   ) then
     raise exception 'FAIL: a public/Storage policy directly grants Super Admin row or object access';
@@ -100,9 +100,9 @@ begin
        and tablename = 'patients'
        and cmd in ('SELECT', 'ALL')
        and (
-         lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^<>])=[[:space:]]*''super_admin'''
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\([^)]*super_admin'
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\([^)]*super_admin'
+         lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^!<>])=[[:space:]]*''super_admin'''
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ 'any.*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in.*super_admin'
        )
   ) then
     raise exception 'FAIL: a patient policy still grants Super Admin row access';
@@ -115,9 +115,9 @@ begin
        and tablename = 'staff_documents'
        and cmd in ('SELECT', 'ALL')
        and (
-         lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^<>])=[[:space:]]*''super_admin'''
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\([^)]*super_admin'
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\([^)]*super_admin'
+         lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^!<>])=[[:space:]]*''super_admin'''
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ 'any.*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in.*super_admin'
        )
   ) then
     raise exception 'FAIL: a staff document policy still grants Super Admin row access';
@@ -129,9 +129,9 @@ begin
      where schemaname = 'storage'
        and tablename = 'objects'
        and (
-         lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^<>])=[[:space:]]*''super_admin'''
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\([^)]*super_admin'
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\([^)]*super_admin'
+         lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^!<>])=[[:space:]]*''super_admin'''
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ 'any.*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in.*super_admin'
        )
   ) then
     raise exception 'FAIL: a Storage policy still grants Super Admin file access';
