@@ -7,25 +7,15 @@ Production: Unchanged; no merge or deployment.
 
 ## 1. Verified repository graph
 
-Latest successful CI audit found:
+Latest successful CI audit (run 51056223807) found:
 
-- 49 JavaScript modules.
+- 111 JavaScript modules.
 - 21 HTML module entrypoints.
-- 41 modules reachable from page entrypoints (static or dynamic imports).
-- 8 unreachable foundation modules.
+- 111 modules reachable from page entrypoints (static or dynamic imports).
+- 0 unreachable/orphan modules.
 - 0 local JavaScript import cycles.
 
-The eight currently unreachable modules are all intentional architecture foundations under `js/core/`:
-
-- `auth.js` and `supabase.js` compatibility facades.
-- `control-plane.js`.
-- `tenant-scope.js`.
-- `policy-catalog.js`.
-- `plugin-registry.js`.
-- `event-bus.js`.
-- `circuit-breaker.js`.
-
-They remain isolated until their trust providers, backend contracts and page-by-page regression requirements are ready. The audit does not mark them as defects.
+The tenant-scope consistency guard is now composed by `js/application/runtime.js`; the runtime exposes it as a client-side consistency check. Control Plane, plugin registry, event bus, policy catalog and circuit breaker are also reachable through the authenticated dashboard runtime. These client foundations do not replace Supabase RLS or server authorization.
 
 ## 2. Dashboard lazy-loading optimization
 
@@ -45,26 +35,26 @@ The common mobile/sidebar helper is loaded after role verification. Existing rol
 
 The CI asset audit compares the old static-import baseline with the new role-lazy version. These are uncompressed source bytes, not browser transfer measurements.
 
-| Dashboard asset graph | Before | After |
-|---|---:|---:|
-| Initial JS source | 97,980 B | 31,064 B |
-| Initial CSS source | 28,526 B | 28,526 B |
-| Initial JS + CSS | 126,506 B | 59,590 B |
-| Lazy role-module pool (potential) | — | 67,386 B |
+| Dashboard asset graph | Current source weight |
+|---|---:|
+| Initial JS source | 66,184 B across 23 modules |
+| Initial CSS source | 28,526 B across 3 files |
+| Initial JS + CSS | 94,710 B |
+| Lazy role-module pool (potential) | 100,752 B across 30 modules |
 
-Initial JavaScript source decreased by about 68%. The 67,386 B lazy pool is an upper bound across all dynamically imported modules; a real role visit loads only the modules requested by that role. This is a source-graph estimate, not a measured network or browser speed result.
+The lazy pool is an upper bound across all dynamically imported modules; a real role visit loads only the modules requested by that role. These are uncompressed source-graph estimates, not measured network or browser speed results.
 
 ## 3. Current heaviest page
 
 `nursing-handover.html` remains the largest initial page source graph:
 
-- JavaScript: 115,708 B across 6 modules.
+- JavaScript: 137,847 B across 24 modules.
 - CSS: 44,642 B across 3 files.
-- Combined JS + CSS source: 160,350 B.
+- Combined JS + CSS source: 182,489 B.
 
-The handover entry module itself is approximately 106.7 KB and contains many role-specific UI and data workflows. It also contains a one-second due-countdown refresh. This warrants a separate carefully scoped profiling/refactor pass. Do not split or alter clinical handover logic without role-based browser tests and a clinical workflow regression review.
+The handover feature remains the highest-weight page and contains clinical workflow orchestration plus role-specific views. It also contains a one-second due-countdown refresh. This warrants a separate carefully scoped profiling/refactor pass. Do not split or alter clinical handover logic without role-based browser tests and a clinical workflow regression review.
 
-Other notable source graphs include duty roster at 79,029 B combined and Nursing Staff at 73,650 B combined.
+Other notable source graphs include duty roster at 88,728 B combined, Attendance at 76,858 B, HR Document Verification at 75,442 B and Nursing Staff at 74,157 B combined.
 
 ## 4. CI page-weight budgets
 
@@ -100,4 +90,4 @@ Does not prove:
 
 ## 7. Release status
 
-The dashboard lazy-loading change is source-validated and CI-tested, but authenticated browser regression has not yet been performed. It is not approved for production deployment. No production code, database policies, Edge Functions or clinical workflow behavior were changed by this audit.
+The dashboard lazy-loading change and current source graph are source-validated and CI-tested, but authenticated browser regression has not yet been performed. It is not approved for production deployment. No production code, database policies, Edge Functions or clinical workflow behavior were changed by this audit.
