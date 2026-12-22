@@ -4,6 +4,12 @@
  */
 import { supabase } from "../core/supabase.js";
 
+export async function signUp(email, password, options = {}) {
+  const { data, error } = await supabase.auth.signUp({ email, password, options });
+  if (error) throw error;
+  return data;
+}
+
 export async function signInWithPassword(email, password) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
