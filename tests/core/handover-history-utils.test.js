@@ -81,3 +81,39 @@ test("answered clarification selector returns only non-empty reply references", 
   ];
   assert.deepEqual([...getAnsweredClarificationIds(events)], ["request-1"]);
 });
+
+
+test("clarification state pairs replies to requests and leaves unanswered requests pending", () => {
+  const requests = [
+    { id: "q1", event_type: "clarification_requested", target_id: "p1" },
+    { id: "q2", event_type: "clarification_requested", target_id: "p2" }
+  ];
+  const reply = {
+    id: "r1",
+    event_type: "clarification_response",
+    event_data: { reply_to: "q1" }
+  };
+  const state = getClarificationState([...requests, reply]);
+  assert.deepEqual(state.requests, requests);
+  assert.deepEqual(state.replies, [reply]);
+  assert.equal(state.respondedIds.has("q1"), true);
+  assert.deepEqual(state.pendingRequests, [requests[1]]);
+});
+
+test("clarification state ignores unrelated event types and malformed reply targets", () => {
+  const state = getClarificationState([
+    { id: "q1", event_type: "clarification_requested" },
+    { id: "r1", event_type: "clarification_response", event_data: {} },
+    { id: "a1", event_type: "patient_acknowledged" }
+  ]);
+  assert.equal(state.requests.length, 1);
+  assert.equal(state.replies.length, 1);
+  assert.deepEqual(state.pendingRequests.map(item => item.id), ["q1"]);
+});
+
+test("clarification state safely handles empty input", () => {
+  const state = getClarificationState(null);
+  assert.deepEqual(state.requests, []);
+  assert.deepEqual(state.replies, []);
+  assert.deepEqual(state.pendingRequests, []);
+});
