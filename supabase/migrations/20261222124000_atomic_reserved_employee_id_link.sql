@@ -81,16 +81,8 @@ BEGIN
     RAISE EXCEPTION 'Reservation mobile number does not match the existing Staff Nurse record'
       USING ERRCODE = '23514';
   END IF;
-  IF v_staff.temp_employee_id IS NOT NULL
-     AND v_staff.temp_employee_id IS DISTINCT FROM v_reservation.temp_employee_id THEN
-    RAISE EXCEPTION 'Staff Nurse already has a different temporary Employee ID'
-      USING ERRCODE = '23505';
-  END IF;
-  IF v_staff.employee_id IS NOT NULL
-     AND v_staff.employee_id IS DISTINCT FROM v_reservation.temp_employee_id THEN
-    RAISE EXCEPTION 'Staff Nurse already has a different Employee ID'
-      USING ERRCODE = '23505';
-  END IF;
+  -- Preserve the existing workflow: the reserved ID replaces the current
+  -- temporary/legacy employee_id fields, but never a permanent Employee ID.
   IF v_staff.user_id IS NULL THEN
     RAISE EXCEPTION 'Existing staff record has no linked login account'
       USING ERRCODE = '23514';
