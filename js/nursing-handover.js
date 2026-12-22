@@ -1,7 +1,7 @@
 import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
-import { localDateString, slugify, toLocalDateTimeValue } from "./features/nursing-handover/handover-utils.js";
+import { localDateString, slugify, toLocalDateTimeValue, buildDueCountdownViewModel } from "./features/nursing-handover/handover-utils.js";
 import { clinicalSuggestions } from "./features/nursing-handover/clinical-suggestions.js";
 import { buildConditionalHandoverRequirements } from "./features/nursing-handover/clinical-validation.js";
 import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure, getSection } from "./features/nursing-handover/dom-utils.js";
@@ -193,29 +193,10 @@ function attachClinicalSuggestions(control, section, fieldKey) {
 const dueCountdownFields = new Set(["next_iv_fluid_change_due","next_blood_monitoring_due","next_line_device_change_or_review_due"]);
 
 function updateDueCountdown(element) {
-  const raw = element.dataset.dueCountdown || "";
-  const dueAt = new Date(raw).getTime();
+  const view = buildDueCountdownViewModel(element.dataset.dueCountdown || "");
   element.classList.remove("is-due-soon","is-overdue");
-  if (!raw || !Number.isFinite(dueAt)) {
-    element.textContent = "Set due date and time to start timer.";
-    return;
-  }
-  const remaining = dueAt - Date.now();
-  if (remaining <= 0) {
-    const elapsed = Math.floor(Math.abs(remaining) / 1000);
-    const hours = Math.floor(elapsed / 3600);
-    const minutes = Math.floor((elapsed % 3600) / 60);
-    const seconds = elapsed % 60;
-    element.classList.add("is-overdue");
-    element.textContent = `OVERDUE · ${String(hours).padStart(2,"0")}h ${String(minutes).padStart(2,"0")}m ${String(seconds).padStart(2,"0")}s`;
-    return;
-  }
-  const totalMinutes = Math.floor(remaining / 60000);
-  const days = Math.floor(totalMinutes / 1440);
-  const hours = Math.floor((totalMinutes % 1440) / 60);
-  const minutes = totalMinutes % 60;
-  if (remaining <= 72 * 60 * 60 * 1000) element.classList.add("is-due-soon");
-  element.textContent = `Time remaining · ${days ? `${days}d ` : ""}${hours}h ${minutes}m`;
+  if (view.className) element.classList.add(view.className);
+  element.textContent = view.text;
 }
 
 function refreshDueCountdowns() {
