@@ -90,6 +90,11 @@ async function loadSuperAdminHospitalOverview({ supabase, profile }) {
     const departments = Array.isArray(summary.department_patient_counts)
       ? summary.department_patient_counts
       : [];
+    const departmentSummary = document.createElement("p");
+    departmentSummary.className = "super-admin-department-total";
+    departmentSummary.textContent = "Active departments: " + String(departments.length);
+    breakdown.appendChild(departmentSummary);
+
     if (!departments.length) {
       const empty = document.createElement("p");
       empty.textContent = "No department-wise admitted patient counts are currently available.";
