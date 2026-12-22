@@ -1,3 +1,4 @@
+import { getPendingStaffProfileReviews, getStaffProfilePreviewUrl } from "../../application/use-cases/hr-staff-workflows.js";
 // HR / Hospital Admin nursing staff profile review workflow.
 // Existing hospital scoping, signed document preview and review edge function are retained.
 export function initializeStaffProfileReview({ role, profile, supabase, invokeFunction, showMessage, formatOnboardingLabel, staffProfileReviewNav, staffProfileReviewPanel, staffProfileReviewMessage, pendingStaffProfilesList, refreshStaffProfilesButton }) {
@@ -33,22 +34,7 @@ async function loadPendingStaffProfiles() {
   showMessage(staffProfileReviewMessage, "Loading submitted profiles...", "info");
 
   try {
-    const { data: staff, error } = await supabase
-      .from("nursing_staff")
-      .select(`
-        id, employee_id, temp_employee_id, permanent_employee_id,
-        full_name, date_of_birth, gender, mobile_number, email, address,
-        qualification, registration_number, registration_authority,
-        registration_expiry_date, blood_group, experience_years,
-        emergency_contact_name, emergency_contact_number,
-        emergency_contact_relationship, onboarding_status, profile_submitted_at
-      `)
-      .eq("hospital_id", profile.hospital_id)
-      .in("onboarding_status", ["submitted", "under_review"])
-      .order("profile_submitted_at", { ascending: true })
-      .limit(200);
-
-    if (error) throw error;
+    const { staff, documents } = await getPendingStaffProfileReviews({ supabase, profile });
 
     if (!staff?.length) {
       showMessage(staffProfileReviewMessage, "No pending staff profiles.", "success");
@@ -121,12 +107,8 @@ async function loadPendingStaffProfiles() {
           link.addEventListener("click", async (event) => {
             event.preventDefault();
             try {
-              const { data, error: signedUrlError } = await supabase.storage
-                .from("staff-documents")
-                .createSignedUrl(doc.file_path, 300);
-              if (signedUrlError) throw signedUrlError;
-              if (!data?.signedUrl) throw new Error("Document preview unavailable.");
-              window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+              const signedUrl = await getStaffProfilePreviewUrl({ supabase, profile, filePath: doc.file_path });
+              window.open(signedUrl, "_blank", "noopener,noreferrer");
             } catch (previewError) {
               showMessage(staffProfileReviewMessage,
                 previewError.message || "Unable to open document.", "error");
