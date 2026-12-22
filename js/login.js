@@ -1,5 +1,5 @@
 
-import { login, getProfile, logout } from "./auth.js";
+import { login, getProfile, logout } from "./core/auth.js";
 
 const loginForm = document.getElementById("login-form");
 const loginButton = document.getElementById("login-button");
