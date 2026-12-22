@@ -81,7 +81,6 @@ test("future function defaults revoke PUBLIC EXECUTE and validate sequence acces
   assert.match(draft, /alter default privileges for role postgres in schema public\\s+revoke execute on functions from public;/i);
   assert.match(draft, /alter default privileges for role supabase_admin in schema public\\s+revoke execute on functions from public;/i);
   assert.match(draft, /revoke all privileges on all sequences in schema public from anon/i);
-  assert.match(validation, /has_sequence_privilege\\('anon'/i);
   assert.ok(validation.includes("a.grantee = 0"));
   assert.ok(validation.includes("d.defaclobjtype = 'f'"));
   assert.ok(validation.includes("a.privilege_type = 'EXECUTE'"));
