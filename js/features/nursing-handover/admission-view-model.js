@@ -21,3 +21,22 @@ export function buildAdmissionCardViewModel(admission = {}, progress = null, sel
     isSelected
   };
 }
+
+export function buildSelectedPatientViewModel(admission) {
+  if (!admission) {
+    return {
+      className: "handover-empty-inline",
+      text: "Select a patient above to prepare their handover."
+    };
+  }
+  const patient = patientFromAdmission(admission);
+  const details = [
+    patient?.patient_number ? `Patient ID: ${patient.patient_number}` : "",
+    admission.bed_number ? `Bed: ${admission.bed_number}` : "",
+    patient?.gender || ""
+  ].filter(Boolean);
+  return {
+    className: "handover-selected-patient-details",
+    text: [patient?.full_name || "Patient name unavailable", ...details].join(" · ")
+  };
+}
