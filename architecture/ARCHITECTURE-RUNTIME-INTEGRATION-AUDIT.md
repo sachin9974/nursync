@@ -24,11 +24,19 @@ Operational persistence was moved behind use cases and repositories for attendan
 
 Presentation modules continue to own DOM and interaction. A few Supabase Auth session lifecycle calls remain in page shells as authentication-port usage; all migrated domain persistence and Edge Function invocations route through application/data modules.
 
-## Important authorization correction
+## Super Admin aggregate-only: live database findings (read-only audit)
 
-- Super Admin is redirected away from individual attendance, patient and nursing-staff record pages.
-- Super Admin action policies exclude row-level attendance, patient, staff, document and operational workflows.
-- The Super Admin dashboard still depends on the aggregate-only RPC, which is not yet deployed to production.
+The live project's `pg_policies` and helper definitions were inspected without changing database state. The audit confirms the UI restriction is not yet a backend security boundary:
+
+- `nms_is_manager()` currently includes `super_admin`. Its permissive SELECT policies expose hospital-scoped rows in `audit_logs`, `duty_rosters`, `nursing_staff`, `nursing_staff_ward_assignments`, `profiles`, `staff_attendance`, and `staff_employment_history`.
+- `nms_is_clinical_leader()` currently includes `super_admin`, and the admissions read/insert/update policies call it.
+- `patients` has an explicit `NMS super admin read assigned hospital patients` SELECT policy.
+- `staff_documents` and Storage's `staff-documents` HR-read policies explicitly include `super_admin`.
+- Storage attendance-photo and staff-photo view policies call `nms_is_manager()`; the manager photo-upload policy also calls it.
+- `nms_is_operational_manager()` does not include `super_admin`; the handover access helper is restricted to `staff_nurse`.
+- The existing draft removes Super Admin from manager/clinical-leader helpers and removes the explicit patient/document/storage access paths. It remains incomplete until every remaining policy, table grant, view, RPC and SECURITY DEFINER function is reviewed and authenticated negative tests pass.
+
+Therefore, the existing UI action-policy metadata does **not** prove Super Admin is aggregate-only at the database layer. The aggregate summary RPC is not deployed, and direct row access is still a release blocker.
 
 ## Not yet production capabilities
 
