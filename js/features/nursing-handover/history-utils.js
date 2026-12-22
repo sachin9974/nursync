@@ -43,3 +43,17 @@ export function getAnsweredClarificationIds(events) {
     .map(event => event.event_data?.reply_to)
     .filter(Boolean));
 }
+
+
+export function getClarificationState(events) {
+  const rows = events || [];
+  const requests = rows.filter(item => item.event_type === "clarification_requested");
+  const replies = rows.filter(item => item.event_type === "clarification_response");
+  const respondedIds = new Set(replies.map(item => item.event_data?.reply_to).filter(Boolean));
+  return {
+    requests,
+    replies,
+    respondedIds,
+    pendingRequests: requests.filter(item => !respondedIds.has(item.id))
+  };
+}
