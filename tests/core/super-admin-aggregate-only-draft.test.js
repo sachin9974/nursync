@@ -127,7 +127,7 @@ test("staging validation script checks helper, RPC grants, sensitive policies an
   assert.match(validation, /aggregate summary RPC must return jsonb only/i);
   assert.match(validation, /aggregate summary RPC must pin an empty search_path/i);
   assert.match(validation, /proconfig[\\s\\S]*search_path=""/i);
-  assert.match(validation, /provolatile[\\s\\S]*= 's'/i);
+  assert.match(validation, /provolatile[\\s\\S]*<> 's'/i);
   assert.match(validation, /has_function_privilege\('anon'/i);
   assert.match(validation, /has_function_privilege\('authenticated'/i);
   assert.match(validation, /aclexplode/i);
