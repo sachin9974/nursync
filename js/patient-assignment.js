@@ -1,4 +1,5 @@
 import { supabase } from "./core/supabase.js";
+import { getPatientAssignmentWorkspace, getAdditionalAssignmentStaff, assignPatientToStaff } from "./application/use-cases/patient-assignment-workflows.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 
@@ -75,86 +76,36 @@ async function loadData() {
   message("Loading your assigned wards and active admissions…");
   const hospitalId = asUuid(profile?.hospital_id, "hospital ID");
   const inchargeId = asUuid(profile?.id, "Ward Incharge profile ID");
-  currentStage = "Fetching Ward Incharge ward assignments";
-  const { data: wardLinks } = await labeledQuery("Ward assignments", supabase
-    .from("nursing_incharge_ward_assignments")
-    .select("ward_id, ward:wards!nursing_incharge_ward_assignments_ward_fk(id,ward_name,is_active)")
-    .eq("hospital_id", hospitalId)
-    .eq("nursing_incharge_id", inchargeId)
-    .eq("is_active", true));
+  currentStage = "Fetching assigned wards, active admissions, Staff Nurses and assignment history";
+  const workspace = await getPatientAssignmentWorkspace({ supabase, profile: { ...profile, hospital_id: hospitalId, id: inchargeId } });
 
-  wards = (wardLinks || [])
-    .map(item => Array.isArray(item.ward) ? item.ward[0] : item.ward)
-    .filter(ward => ward && ward.is_active);
-
-  const wardIds = [...new Set(wards.map(ward => asUuid(ward.id, "ward ID")))];
-  if (!wardIds.length) {
-    admissions = [];
-    staffByWard.clear();
-    assignmentByAdmission.clear();
-    render();
-    message("No active ward assignment is linked to your Ward Incharge account.", "error");
-    return;
-  }
-
-  currentStage = "Fetching admissions, Staff Nurses, ward links and assignment history";
-  const [admissionResult, staffResult, wardStaffResult, assignmentResult] = await Promise.all([
-    labeledQuery("Active admissions", supabase.from("admissions")
-      .select("id,ward_id,bed_number,admission_date,status,patient:patients!admissions_patient_hospital_fkey(patient_number,full_name,gender)")
-      .eq("hospital_id", hospitalId)
-      .in("ward_id", wardIds)
-      .is("discharge_date", null)
-      .order("bed_number")),
-    labeledQuery("Active Staff Nurses", supabase.from("nursing_staff")
-      .select("id,full_name,employee_id,ward_id,employment_status")
-      .eq("hospital_id", hospitalId)
-      .eq("employment_status", "active")
-      .in("ward_id", wardIds)),
-    labeledQuery("Staff ward assignments", supabase.from("nursing_staff_ward_assignments")
-      .select("nursing_staff_id,ward_id")
-      .eq("hospital_id", hospitalId)
-      .in("ward_id", wardIds)
-      .eq("is_active", true)
-      .lte("effective_from", new Date().toISOString().slice(0,10))
-      .or(`effective_to.is.null,effective_to.gte.${new Date().toISOString().slice(0,10)}`)),
-    labeledQuery("Patient assignment history", supabase.from("nursing_patient_assignments")
-      .select("id,admission_id,ward_id,nursing_staff_id,status,assigned_at,ended_at,notes,patient_name_snapshot,patient_number_snapshot,bed_number_snapshot,ward_name_snapshot,staff_name_snapshot,employee_id_snapshot")
-      .eq("hospital_id", hospitalId)
-      .in("ward_id", wardIds)
-      .order("assigned_at", { ascending: false })
-      .limit(500))
-  ]);
-
-  admissions = admissionResult.data || [];
+  wards = workspace.wards;
+  admissions = workspace.admissions;
   staffById.clear();
-  (staffResult.data || []).forEach(staff => staffById.set(staff.id, staff));
+  workspace.staff.forEach(staff => staffById.set(staff.id, staff));
+  const wardIds = [...new Set(wards.map(ward => ward.id))];
   const idsByWard = new Map(wardIds.map(id => [id, new Set()]));
-  (staffResult.data || []).forEach(staff => {
+  workspace.staff.forEach(staff => {
     if (staff.ward_id && idsByWard.has(staff.ward_id)) idsByWard.get(staff.ward_id).add(staff.id);
   });
-  (wardStaffResult.data || []).forEach(link => {
+  workspace.wardStaff.forEach(link => {
     if (idsByWard.has(link.ward_id)) idsByWard.get(link.ward_id).add(link.nursing_staff_id);
   });
 
   const missingIds = [...new Set([...idsByWard.values()].flatMap(ids => [...ids]))].filter(id => !staffById.has(id));
   if (missingIds.length) {
     currentStage = "Fetching Staff Nurse records linked by ward assignment";
-    const { data, error } = await supabase.from("nursing_staff")
-      .select("id,full_name,employee_id,ward_id,employment_status")
-      .eq("hospital_id", hospitalId)
-      .eq("employment_status", "active")
-      .in("id", missingIds);
-    if (error) throw error;
-    (data || []).forEach(staff => staffById.set(staff.id, staff));
+    const additionalStaff = await getAdditionalAssignmentStaff({ supabase, profile, staffIds: missingIds });
+    additionalStaff.forEach(staff => staffById.set(staff.id, staff));
   }
 
   staffByWard = idsByWard;
   assignmentByAdmission.clear();
-  assignmentHistory = assignmentResult.data || [];
+  assignmentHistory = workspace.assignments;
   patientByAdmission.clear();
   admissions.forEach(admission => patientByAdmission.set(admission.id, admission));
   const activeAdmissionIds = new Set(admissions.map(admission => admission.id));
-  (assignmentResult.data || []).forEach(item => {
+  assignmentHistory.forEach(item => {
     if (item.status === "active" && activeAdmissionIds.has(item.admission_id) && !assignmentByAdmission.has(item.admission_id)) {
       assignmentByAdmission.set(item.admission_id, item);
     }
@@ -253,12 +204,12 @@ function render() {
         button.disabled = true;
         button.textContent = "Saving…";
         try {
-          const { error } = await supabase.rpc("nms_assign_patient_to_staff", {
-            p_admission_id: admission.id,
-            p_nursing_staff_id: select.value,
-            p_notes: null
+          await assignPatientToStaff({
+            supabase,
+            profile,
+            admissionId: admission.id,
+            staffId: select.value
           });
-          if (error) throw error;
           await loadData();
           message("Patient assignment saved successfully.", "success");
         } catch (error) {
