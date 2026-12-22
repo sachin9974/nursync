@@ -10,6 +10,7 @@ import {
   getStaffPhotoUrl
 } from "./data/nursing-staff-data.js?v=20261220-shared-3";
 import { getStaffDocumentLabel, createStaffDocumentSignedUrl } from "./data/staff-document-data.js";
+import { getHrStaffProfile, getHrStaffProfileDocuments } from "./application/use-cases/hr-staff-workflows.js";
 
 const $ = id => document.getElementById(id);
 let viewer = null;
@@ -42,12 +43,7 @@ function formatDate(value) {
 
 async function renderDocuments(staffId) {
   const list = $("staff-documents");
-  const { data, error } = await supabase.from("staff_documents")
-    .select("id,document_type,file_name,file_path,verification_status,uploaded_at,review_remarks")
-    .eq("staff_id", staffId)
-    .eq("hospital_id", viewer.hospital_id)
-    .order("uploaded_at", { ascending: false });
-  if (error) throw error;
+  const data = await getHrStaffProfileDocuments({ supabase, profile: viewer, staffId });
   list.replaceChildren();
   if (!data?.length) {
     const empty = document.createElement("p");
@@ -110,17 +106,7 @@ async function initialize() {
     $("viewer-name").textContent = viewer.full_name || "HR Manager";
     const staffId = new URLSearchParams(window.location.search).get("staff_id");
     if (!staffId) throw new Error("Staff record ID is missing.");
-    const { data: staff, error } = await supabase.from("nursing_staff").select(`
-      id, hospital_id, employee_id, temp_employee_id, permanent_employee_id,
-      full_name, date_of_birth, gender, mobile_number, address, blood_group,
-      qualification, registration_number, registration_authority,
-      registration_expiry_date, experience_years, previously_employed,
-      emergency_contact_name, emergency_contact_number, emergency_contact_relationship,
-      employment_status, onboarding_status, rejection_reason, profile_submitted_at,
-      created_at, profile_photo_url, department_id, ward_id,
-      designation, joining_date, employment_type
-    `).eq("id", staffId).eq("hospital_id", viewer.hospital_id).maybeSingle();
-    if (error) throw error;
+    const staff = await getHrStaffProfile({ supabase, profile: viewer, staffId });
     if (!staff) throw new Error("Staff profile not found in your hospital.");
     $("staff-full-name").textContent = staff.full_name || "Staff Name";
     $("staff-employee-id").textContent = staff.permanent_employee_id || staff.employee_id || staff.temp_employee_id || "Employee ID not assigned";
