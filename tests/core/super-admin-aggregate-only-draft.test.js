@@ -175,6 +175,9 @@ test("staging validation requires all 21 replacement policies and SECURITY DEFIN
   assert.match(validation, /nms_get_my_primary_ward\(\)/i);
   assert.match(validation, /SECURITY DEFINER attendance\/ward RPC is not restricted to Staff Nurse/i);
   assert.match(validation, /aggregate RPC response does not match the approved seven-field contract/i);
+
+  assert.match(validation, /position\('p_hospital_id' in lower\(v_aggregate_definition\)\) > 0/i);
+  assert.doesNotMatch(validation, /lower\(v_aggregate_definition\) like '%p_hospital_id%'/i);
 });
 
 test("today-present uses a strict overlap boundary at local midnight", () => {
