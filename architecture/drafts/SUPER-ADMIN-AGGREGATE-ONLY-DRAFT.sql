@@ -29,6 +29,7 @@ begin
 
   if p_day_start is null
      or p_day_end is null
+     or p_day_start > now()
      or p_day_end <= p_day_start
      or p_day_end > p_day_start + interval '26 hours' then
     raise exception 'Invalid reporting window' using errcode = '22023';
