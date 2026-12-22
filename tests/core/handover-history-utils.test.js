@@ -139,3 +139,26 @@ test("audit view model handles missing collections and staff context", async () 
   const { buildHandoverAuditViewModel } = await import("../../js/features/nursing-handover/history-utils.js");
   assert.deepEqual(buildHandoverAuditViewModel(null, null, null), []);
 });
+
+test("history lookup builder creates staff labels and grouped patient labels", async () => {
+  const { buildHandoverHistoryLookups } = await import("../../js/features/nursing-handover/history-utils.js");
+  const result = buildHandoverHistoryLookups([
+    { id: "s1", full_name: "Nurse A", permanent_employee_id: "NUR-01", employment_status: "active" },
+    { id: "s2", full_name: "Nurse B", temp_employee_id: "TEMP-02" }
+  ], [
+    { handover_id: "h1", patient_snapshot: { patient_name: "Patient A", patient_number: "P-01", bed_number: "B1" } },
+    { handover_id: "h1", patient_snapshot: { patient_name: "Patient B", patient_number: "P-02" } },
+    { handover_id: "h2", patient_snapshot: {} }
+  ]);
+  assert.equal(result.staffLabels.get("s1"), "Nurse A · NUR-01 · active");
+  assert.equal(result.staffLabels.get("s2"), "Nurse B · TEMP-02");
+  assert.equal(result.patientLabels.get("h1"), "Patient A · P-01 · B1 | Patient B · P-02");
+  assert.equal(result.patientLabels.has("h2"), false);
+});
+
+test("history lookup builder handles empty and missing rows", async () => {
+  const { buildHandoverHistoryLookups } = await import("../../js/features/nursing-handover/history-utils.js");
+  const result = buildHandoverHistoryLookups(null, null);
+  assert.equal(result.staffLabels.size, 0);
+  assert.equal(result.patientLabels.size, 0);
+});
