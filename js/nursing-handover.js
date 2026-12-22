@@ -4,7 +4,7 @@ import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 import { localDateString, slugify, toLocalDateTimeValue } from "./features/nursing-handover/handover-utils.js";
 import { clinicalSuggestions } from "./features/nursing-handover/clinical-suggestions.js";
 import { buildConditionalHandoverRequirements } from "./features/nursing-handover/clinical-validation.js";
-import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure } from "./features/nursing-handover/dom-utils.js";
+import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure, getSection } from "./features/nursing-handover/dom-utils.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -56,11 +56,6 @@ function appendEvent(handoverId, eventType, scopeType = "handover", targetId = n
     target_id: targetId,
     event_data: eventData
   });
-}
-
-function getSection(title) {
-  return Array.from(document.querySelectorAll("#handover-view-prepare .handover-panel"))
-    .find(section => section.querySelector("h3")?.textContent.trim() === title);
 }
 
 async function loadMedicineCatalog() {
