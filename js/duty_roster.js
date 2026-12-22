@@ -159,6 +159,10 @@ function setupAuthentication() {
 async function checkAccess() {
     profile = await getProfile();
     applyRoleSidebar(profile);
+    if (profile?.role === "super_admin") {
+        window.location.replace("dashboard.html");
+        return;
+    }
 
     if (!profile.hospital_id) {
         throw new Error("Your account has no hospital assigned.");
