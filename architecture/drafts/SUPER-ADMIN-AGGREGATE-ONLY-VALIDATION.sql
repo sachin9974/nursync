@@ -6,6 +6,7 @@ do $validation$
 declare
   v_manager_definition text;
   v_clinical_definition text;
+  v_operational_definition text;
   v_aggregate_oid oid;
   v_aggregate_definition text;
   v_policy record;
@@ -13,6 +14,7 @@ declare
 begin
   v_manager_definition := pg_get_functiondef('public.nms_is_manager()'::regprocedure);
   v_clinical_definition := pg_get_functiondef('public.nms_is_clinical_leader()'::regprocedure);
+  v_operational_definition := pg_get_functiondef('public.nms_is_operational_manager()'::regprocedure);
 
   if lower(v_manager_definition) like '%super_admin%' then
     raise exception 'FAIL: nms_is_manager still includes Super Admin';
@@ -20,6 +22,10 @@ begin
 
   if lower(v_clinical_definition) like '%super_admin%' then
     raise exception 'FAIL: nms_is_clinical_leader still includes Super Admin';
+  end if;
+
+  if lower(v_operational_definition) like '%super_admin%' then
+    raise exception 'FAIL: nms_is_operational_manager still includes Super Admin';
   end if;
 
   select p.oid, pg_get_functiondef(p.oid)
@@ -70,9 +76,13 @@ begin
      where schemaname = 'public'
        and tablename = 'patients'
        and cmd in ('SELECT', 'ALL')
-       and lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) like '%super_admin%'
+       and (
+         lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^<>])=[[:space:]]*''super_admin'''
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\\([^)]*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\\([^)]*super_admin'
+       )
   ) then
-    raise exception 'FAIL: patient policy still names Super Admin';
+    raise exception 'FAIL: a patient policy still grants Super Admin row access';
   end if;
 
   if exists (
@@ -81,9 +91,13 @@ begin
      where schemaname = 'public'
        and tablename = 'staff_documents'
        and cmd in ('SELECT', 'ALL')
-       and lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) like '%super_admin%'
+       and (
+         lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^<>])=[[:space:]]*''super_admin'''
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\\([^)]*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\\([^)]*super_admin'
+       )
   ) then
-    raise exception 'FAIL: staff document policy still names Super Admin';
+    raise exception 'FAIL: a staff document policy still grants Super Admin row access';
   end if;
 
   if exists (
@@ -91,9 +105,13 @@ begin
       from pg_policies
      where schemaname = 'storage'
        and tablename = 'objects'
-       and lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) like '%super_admin%'
+       and (
+         lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^<>])=[[:space:]]*''super_admin'''
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\\([^)]*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\\([^)]*super_admin'
+       )
   ) then
-    raise exception 'FAIL: Storage policy still names Super Admin';
+    raise exception 'FAIL: a Storage policy still grants Super Admin file access';
   end if;
 
   foreach v_table in array array[
