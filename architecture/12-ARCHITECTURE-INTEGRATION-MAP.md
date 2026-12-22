@@ -66,7 +66,7 @@ Presentation modules remain responsible for DOM rendering and user interaction. 
 
 ## 5. Latest source validation
 
-Latest successful CI run at this checkpoint: [Run #556](https://github.com/sachin9974/nursync/actions/runs/51113164110) passed JavaScript syntax, core unit tests, local imports/page assets/approved-role checks, import-graph audit, handover role/tenant checks and page-weight audit. Earlier full-count baseline: 254/254 core tests and 15/15 Nursing Handover workflow tests passed; 111 JavaScript modules passed syntax validation; 169 relative imports and 180 local HTML assets/links passed; all 21 page source-weight budgets passed. CI validates source and mocks/static migration guards only; it does not execute candidate SQL migrations against a staging database.
+Latest successful CI run at this checkpoint: [Run #565](https://github.com/sachin9974/nursync/actions/runs/51114810352) passed JavaScript syntax, all 308 core unit tests, local imports/page assets/approved-role checks, import-graph audit, Nursing Handover role/tenant checks and page-weight audit. The aggregate RPC staging validator now checks SECURITY DEFINER, STABLE volatility, jsonb return type and an empty search_path. Earlier measured baseline: 111 JavaScript modules passed syntax validation; 169 relative imports and 180 local HTML assets/links passed; all 21 page source-weight budgets passed. CI validates source and static migration guards only; it does not execute candidate SQL migrations against a staging database.
 
 ## 6. Release blockers and deployment boundary
 
