@@ -32,6 +32,21 @@ begin
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public'
+      and c.relkind = 'S'
+      and (
+        has_sequence_privilege('anon', c.oid, 'USAGE')
+        or has_sequence_privilege('anon', c.oid, 'SELECT')
+        or has_sequence_privilege('anon', c.oid, 'UPDATE')
+      )
+  ) then
+    raise exception 'FAIL: anon retains a public-schema sequence privilege';
+  end if;
+
+  if exists (
+    select 1
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
       and c.relkind in ('r','p')
       and (
         has_table_privilege('authenticated', c.oid, 'TRUNCATE')
@@ -87,6 +102,7 @@ begin
         and owner.rolname = v_creator
         and (
           (r.rolname = 'anon' and d.defaclobjtype in ('r','S','f'))
+          or (a.grantee = 0 and d.defaclobjtype = 'f' and a.privilege_type = 'EXECUTE')
           or (r.rolname = 'authenticated' and d.defaclobjtype = 'r'
               and a.privilege_type in ('TRUNCATE','TRIGGER','REFERENCES','MAINTAIN'))
         )
