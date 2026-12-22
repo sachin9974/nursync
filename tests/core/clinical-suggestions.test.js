@@ -29,3 +29,27 @@ test("every clinical suggestion group contains non-empty string options", () => 
     assert.ok(options.every(value => typeof value === "string" && value.length > 0), field + " options must be non-empty strings");
   }
 });
+
+import { buildClinicalSuggestionViewModel } from "../../js/features/nursing-handover/clinical-suggestions.js";
+
+test("clinical suggestion view model preserves labels and normalized risk values", () => {
+  const risk = buildClinicalSuggestionViewModel("risk_category");
+  assert.equal(risk.ariaLabel, "risk category — select an option");
+  assert.deepEqual(risk.options, [
+    { label: "Low", value: "low" },
+    { label: "Medium", value: "medium" },
+    { label: "High", value: "high" },
+    { label: "Critical", value: "critical" }
+  ]);
+});
+
+test("clinical suggestion view model preserves ordinary option values", () => {
+  const route = buildClinicalSuggestionViewModel("route");
+  assert.equal(route.ariaLabel, "route — select an option");
+  assert.ok(route.options.some(option => option.label === "Enteral / NG tube" && option.value === "Enteral / NG tube"));
+});
+
+test("clinical suggestion view model returns null for unknown or empty fields", () => {
+  assert.equal(buildClinicalSuggestionViewModel("unknown_field"), null);
+  assert.equal(buildClinicalSuggestionViewModel(""), null);
+});
