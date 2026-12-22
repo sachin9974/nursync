@@ -51,10 +51,12 @@ begin
     from public.patients as p
    where p.hospital_id = v_hospital_id;
 
+  -- Staff total means active nursing employees; null legacy status is treated as active.
   select count(*)::bigint
     into v_staff_total
     from public.nursing_staff as ns
-   where ns.hospital_id = v_hospital_id;
+   where ns.hospital_id = v_hospital_id
+     and coalesce(ns.employment_status, 'active') = 'active';
 
   -- Count staff whose attendance overlaps the local calendar day,
   -- including night shifts that began the previous evening.
@@ -65,7 +67,10 @@ begin
      and sa.check_in_at >= p_day_start - interval '26 hours'
      and sa.check_in_at < p_day_end
      and sa.check_in_at <= now()
-     and (sa.check_out_at is null or sa.check_out_at >= p_day_start);
+     and (
+       sa.check_out_at is null
+       or (sa.check_out_at >= p_day_start and sa.check_out_at <= now())
+     );
 
   select count(distinct sa.nursing_staff_id)::bigint
     into v_currently_working
