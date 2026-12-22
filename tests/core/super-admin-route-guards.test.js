@@ -32,4 +32,5 @@ test("attendance page redirects Super Admin before any individual attendance que
   assert.ok(redirect < firstAttendanceRead);
   assert.match(source, /window\.location\.replace\("dashboard\.html"\)/);
   assert.doesNotMatch(source, /isSuperAdminViewer/);
+  assert.doesNotMatch(source, /menuItems/);
 });
