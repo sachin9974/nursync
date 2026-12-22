@@ -1,7 +1,8 @@
 
-import { getSession, getProfile, logout } from "./auth.js";
-import { supabase } from "./supabase.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
+import { supabase } from "./core/supabase.js";
 import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=hybrid-menu-20261221-3";
+import { createNurSyncRuntime } from "./application/runtime.js";
 
 const adminName = document.getElementById("admin-name");
 const adminRole = document.getElementById("admin-role");
@@ -34,6 +35,7 @@ const pendingStaffProfilesList = document.getElementById("pending-staff-profiles
 const refreshStaffProfilesButton = document.getElementById("refresh-staff-profiles");
 
 let currentProfile = null;
+let appRuntime = null;
 let refreshNsInvitations = null;
 let refreshNsSupervisorRequests = null;
 
@@ -113,6 +115,13 @@ async function protectDashboard() {
     }
 
     currentProfile = profile;
+    appRuntime = createNurSyncRuntime({ profile });
+    if (!appRuntime.policyCatalog.evaluate("dashboard.view", profile)) {
+      throw new Error("Dashboard access is not available for this role.");
+    }
+    if (profile.role !== "super_admin") {
+      await appRuntime.controlPlane.getTenantContext();
+    }
 
     adminName.textContent = profile.full_name || "User";
     adminRole.textContent = roleNames[profile.role];

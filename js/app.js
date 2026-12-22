@@ -1,4 +1,4 @@
-import { getSession, getProfile, logout } from "./auth.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
 
 async function initializeApp() {
   try {
