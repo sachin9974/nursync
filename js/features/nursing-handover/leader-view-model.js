@@ -102,3 +102,51 @@ export function buildNurseDashboardSummary(handovers, alerts, now = Date.now()) 
     ).length
   };
 }
+
+export function buildTodayHandoverProgress(handovers, patientRows, wardRows, acknowledgements, events) {
+  const handoverRows = Array.isArray(handovers) ? handovers : [];
+  const patients = Array.isArray(patientRows) ? patientRows : [];
+  const wards = Array.isArray(wardRows) ? wardRows : [];
+  const acks = Array.isArray(acknowledgements) ? acknowledgements : [];
+  const eventRows = Array.isArray(events) ? events : [];
+  const handoverById = new Map(handoverRows.map(item => [item.id, item]));
+  const patientAckIds = new Set(acks.filter(item => item.scope_type === "patient").map(item => item.handover_patient_id));
+  const wardAckIds = new Set(acks.filter(item => item.scope_type === "ward").map(item => item.handover_id));
+  const clarificationState = getClarificationState(eventRows);
+  const pendingTargets = new Set(clarificationState.pendingRequests.map(item => item.target_id));
+  const orderedPatients = [...patients].sort((a, b) =>
+    new Date(handoverById.get(b.handover_id)?.created_at || 0)
+      - new Date(handoverById.get(a.handover_id)?.created_at || 0)
+  );
+  const seenAdmissions = new Set();
+  const patientProgress = [];
+  orderedPatients.forEach(item => {
+    const admissionId = String(item.admission_id);
+    if (seenAdmissions.has(admissionId)) return;
+    seenAdmissions.add(admissionId);
+    const parent = handoverById.get(item.handover_id);
+    const acknowledged = patientAckIds.has(item.id);
+    patientProgress.push({
+      admissionId,
+      acknowledged,
+      label: pendingTargets.has(item.id) ? "Clarification pending"
+        : acknowledged ? "Acknowledged"
+        : parent?.status === "draft" ? "Draft saved"
+        : "Awaiting acknowledgement"
+    });
+  });
+  const latestWard = [...wards].sort((a, b) =>
+    new Date(handoverById.get(b.handover_id)?.created_at || 0)
+      - new Date(handoverById.get(a.handover_id)?.created_at || 0)
+  )[0] || null;
+  let wardProgress = null;
+  if (latestWard) {
+    const parent = handoverById.get(latestWard.handover_id);
+    wardProgress = wardAckIds.has(latestWard.handover_id)
+      ? "Common ward handover acknowledged."
+      : parent?.status === "draft"
+        ? "Common ward handover saved as draft; awaiting submission."
+        : "Common ward handover is awaiting acknowledgement.";
+  }
+  return { patientProgress, wardProgress, latestWard };
+}
