@@ -432,11 +432,7 @@ patientForm.addEventListener("submit", async event => {
       gender
     };
 
-    const { error } = await supabase
-      .from("patients")
-      .insert(patientData);
-
-    if (error) throw error;
+    await registerPatient({ supabase, profile: currentProfile, payload: patientData });
 
     patientForm.reset();
     showFormMessage("Patient registered successfully.", "success");
