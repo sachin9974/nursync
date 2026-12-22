@@ -1,6 +1,7 @@
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
+import { getStaffWardWorkspace, assignStaffToWard, unassignStaffFromWard } from "./application/use-cases/staff-ward-assignment-workflows.js";
 
 const $ = id => document.getElementById(id);
 
@@ -51,17 +52,12 @@ function currentWardId() { return $("ward-select").value; }
 
 async function loadData() {
   message("Loading your assigned wards and staff...", "info");
-  const { data: inchargeRows, error: inchargeError } = await supabase
-    .from("nursing_incharge_ward_assignments")
-    .select("ward_id")
-    .eq("hospital_id", profile.hospital_id)
-    .eq("nursing_incharge_id", profile.id)
-    .eq("is_active", true);
-  if (inchargeError) throw inchargeError;
+  const workspace = await getStaffWardWorkspace({ supabase, profile });
+  wards = workspace.wards;
+  staff = workspace.staff;
+  assignments = workspace.assignments;
 
-  const wardIds = [...new Set((inchargeRows || []).map(x => x.ward_id))];
-  if (!wardIds.length) {
-    wards = [];
+  if (!wards.length) {
     $("ward-select").replaceChildren(new Option("No wards assigned to your account", ""));
     $("ward-select").disabled = true;
     staff = [];
@@ -71,24 +67,11 @@ async function loadData() {
     return;
   }
 
-  const [{ data: wardRows, error: wardError }, { data: staffRows, error: staffError }, { data: assignmentRows, error: assignmentError }] = await Promise.all([
-    supabase.from("wards").select("id, ward_name").eq("hospital_id", profile.hospital_id).eq("is_active", true).in("id", wardIds).order("ward_name"),
-    supabase.from("nursing_staff").select("id, employee_id, full_name, qualification, employment_status, ward_id").eq("hospital_id", profile.hospital_id).eq("employment_status", "active").order("full_name"),
-    supabase.from("nursing_staff_ward_assignments").select("id, nursing_staff_id, ward_id, assignment_type, effective_from, effective_to, is_active").eq("hospital_id", profile.hospital_id).eq("is_active", true)
-  ]);
-  if (wardError) throw wardError;
-  if (staffError) throw staffError;
-  if (assignmentError) throw assignmentError;
-
-  wards = wardRows || [];
-  staff = staffRows || [];
-  assignments = assignmentRows || [];
-
   const select = $("ward-select");
   const previous = select.value;
   select.replaceChildren(new Option("Select your ward / unit", ""));
   wards.forEach(w => select.add(new Option(w.ward_name, w.id)));
-  select.disabled = !wards.length;
+  select.disabled = false;
   if (wards.some(w => w.id === previous)) select.value = previous;
   else if (wards.length === 1) select.value = wards[0].id;
   renderTables();
@@ -163,16 +146,7 @@ async function assignStaff(person, button) {
   if (!confirm("Assign " + person.full_name + " to " + wards.find(w => w.id === wardId).ward_name + "?")) return;
   button.disabled = true;
   try {
-    const { error } = await supabase.from("nursing_staff_ward_assignments").insert({
-      hospital_id: profile.hospital_id,
-      nursing_staff_id: person.id,
-      ward_id: wardId,
-      assignment_type: "primary",
-      effective_from: dateToday(),
-      is_active: true,
-      assigned_by: profile.id
-    });
-    if (error) throw error;
+    await assignStaffToWard({ supabase, profile, staffId: person.id, wardId, effectiveFrom: dateToday() });
     message(person.full_name + " ko ward mein assign kar diya gaya.", "success");
     await loadData();
   } catch (error) {
@@ -186,11 +160,7 @@ async function deactivateAssignment(assignment, button) {
   if (!confirm("Is Staff Nurse ki current ward assignment end karni hai? Assignment history delete nahi hogi.")) return;
   button.disabled = true;
   try {
-    const { error } = await supabase.from("nursing_staff_ward_assignments").update({
-      is_active: false,
-      effective_to: dateToday()
-    }).eq("id", assignment.id).eq("hospital_id", profile.hospital_id);
-    if (error) throw error;
+    await unassignStaffFromWard({ supabase, profile, assignmentId: assignment.id, effectiveTo: dateToday() });
     message("Ward assignment end kar di gayi. History retained hai.", "success");
     await loadData();
   } catch (error) {
