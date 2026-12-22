@@ -72,3 +72,16 @@ Latest successful CI run: 254/254 core tests and 15/15 Nursing Handover workflow
 The live Supabase policy audit identified Super Admin access to individual operational rows through manager/clinical-leader helpers and explicit table/Storage policies. The remediation remains a candidate draft. The attendance RPC guard migration is also branch-only. Neither is applied to production.
 
 There is only one live Supabase project in the known setup. A staging project/branch may incur cost and must not be created without a quote and explicit cost approval. No live database changes, production branch merge, or GitHub Pages deployment are part of this migration pass.
+
+## 7. Execution focus — scope freeze
+
+To prevent endless expansion, the next implementation pass is limited to the existing release gates above. No new architecture, feature, role, dashboard card, external integration, or infrastructure topology is to be introduced during this pass.
+
+Execution order:
+1. Finish the Super Admin aggregate-only boundary using the already identified tables, helper functions, grants, views, RPCs and Storage policies. Do not widen the scope beyond verified access paths.
+2. Validate the existing least-privilege grants draft and the two existing atomic workflow migrations; preserve current non-Super-Admin role behavior.
+3. Run the consolidated eight-role / two-hospital authorization matrix in a cost-approved staging environment. Until then, report these items as unverified rather than creating more speculative remediation.
+4. Run one consolidated browser and performance regression pass against the existing workflows; fix only reproducible regressions.
+5. Freeze the 12-architecture foundation. Durable workflow engine, FHIR exchange, AI model integration and cell provisioning remain future activation decisions, not reasons to keep adding code to this delivery pass.
+
+Completion reporting must separate: (a) verified passing source tests, (b) verified staging/database tests, (c) production deployment state, and (d) deferred capabilities. A passing static test must never be described as a live security or end-to-end test.
