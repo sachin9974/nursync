@@ -82,13 +82,9 @@ async function loadSuperAdminHospitalOverview({ supabase, profile }) {
 
   try {
     const summary = await fetchSuperAdminAggregate(supabase, profile);
-    const departmentSummary = document.createElement("p");
-    departmentSummary.textContent = String(Number(summary.department_total) || 0) + " departments in the assigned hospital.";
-    breakdown.appendChild(departmentSummary);
-
     const heading = document.createElement("h3");
     heading.className = "super-admin-department-heading";
-    heading.textContent = "Department-wise Currently Admitted Patients";
+    heading.textContent = "Department-wise Admitted Patient Census";
     breakdown.appendChild(heading);
 
     const departments = Array.isArray(summary.department_patient_counts)
