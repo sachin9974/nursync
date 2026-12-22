@@ -34,7 +34,7 @@ The live project's `pg_policies` and helper definitions were inspected without c
 - `staff_documents` and Storage's `staff-documents` HR-read policies explicitly include `super_admin`.
 - Storage attendance-photo and staff-photo view policies call `nms_is_manager()`; the manager photo-upload policy also calls it.
 - `nms_is_operational_manager()` does not include `super_admin`; the handover access helper is restricted to `staff_nurse`.
-- The existing draft removes Super Admin from manager/clinical-leader helpers and removes the explicit patient/document/storage access paths. It remains incomplete until every remaining policy, table grant, view, RPC and SECURITY DEFINER function is reviewed and authenticated negative tests pass.
+- The existing draft removes Super Admin from manager/clinical-leader helpers and removes the explicit patient/document/storage access paths. A separate read-only staging assertion script now checks helper definitions, aggregate RPC grants, sensitive policy definitions and RLS coverage: `architecture/drafts/SUPER-ADMIN-AGGREGATE-ONLY-VALIDATION.sql`. It remains incomplete until every remaining policy, table grant, view, RPC and SECURITY DEFINER function is reviewed and authenticated negative tests pass.
 
 Therefore, the existing UI action-policy metadata does **not** prove Super Admin is aggregate-only at the database layer. The aggregate summary RPC is not deployed, and direct row access is still a release blocker.
 
@@ -49,7 +49,7 @@ Therefore, the existing UI action-policy metadata does **not** prove Super Admin
 ## Validation and release blockers
 
 - Latest successful GitHub Actions run: 241 core tests and 15 Nursing Handover workflow tests passed, 0 failed; 111 JavaScript files validated; 169 relative JS imports and 180 local HTML assets/links checked; all 21 page source-weight budgets passed. Run: https://github.com/sachin9974/nursync/actions/runs/51060436967. The candidate SQL migrations are not executed by CI and remain un-applied.
-- Authenticated eight-role / two-hospital negative-access tests have not been executed.
+- Authenticated eight-role / two-hospital negative-access tests have not been executed; the validation SQL is a staging checklist/assertion script, not evidence of a successful live security test.
 - Browser UI, camera/GPS, file upload, email delivery and logout regression have not been run end-to-end.
 - Super Admin aggregate-only RLS/RPC/Storage remediation remains unapproved and unapplied.
 - Production branch, GitHub Pages and live database remain unchanged.
