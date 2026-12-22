@@ -57,3 +57,21 @@ export function getClarificationState(events) {
     pendingRequests: requests.filter(item => !respondedIds.has(item.id))
   };
 }
+
+export function buildHandoverAuditViewModel(events, handovers, staffContext) {
+  const answeredIds = getAnsweredClarificationIds(events);
+  const handoverById = new Map((Array.isArray(handovers) ? handovers : []).map(item => [item.id, item]));
+  return (Array.isArray(events) ? events : []).map(event => {
+    const parentHandover = handoverById.get(event.handover_id) || null;
+    return {
+      event,
+      parentHandover,
+      canReply: Boolean(
+        staffContext
+        && event.event_type === "clarification_requested"
+        && !answeredIds.has(event.id)
+        && parentHandover?.outgoing_staff_id === staffContext.id
+      )
+    };
+  });
+}
