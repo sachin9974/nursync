@@ -1,0 +1,83 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  filterHandoverHistory,
+  selectVisibleHandoverEvents,
+  getAnsweredClarificationIds
+} from "../../js/features/nursing-handover/history-utils.js";
+
+const staffLabels = new Map([
+  ["out-1", "Asha · NUR-001"],
+  ["in-1", "Riya · NUR-002"]
+]);
+const patientLabels = new Map([
+  ["h-1", "Patient Alpha · P-101 · Bed 4"],
+  ["h-2", "Patient Beta · P-102 · Bed 7"]
+]);
+const handovers = [
+  {
+    id: "h-1",
+    handover_date: "2026-12-21",
+    status: "submitted",
+    outgoing_staff_id: "out-1",
+    incoming_staff_id: "in-1",
+    ward: [{ ward_name: "ICU" }]
+  },
+  {
+    id: "h-2",
+    handover_date: "2026-12-22",
+    status: "draft",
+    outgoing_staff_id: "out-2",
+    incoming_staff_id: null,
+    ward: { ward_name: "General Ward" }
+  }
+];
+
+function filter(overrides = {}) {
+  return filterHandoverHistory({
+    handovers,
+    staffLabels,
+    patientLabels,
+    ...overrides
+  });
+}
+
+test("history selector searches patient, ward, staff and record identifiers", () => {
+  assert.deepEqual(filter({ search: "patient alpha" }).map(row => row.id), ["h-1"]);
+  assert.deepEqual(filter({ search: "general ward" }).map(row => row.id), ["h-2"]);
+  assert.deepEqual(filter({ search: "NUR-002" }).map(row => row.id), ["h-1"]);
+  assert.deepEqual(filter({ search: "h-2" }).map(row => row.id), ["h-2"]);
+});
+
+test("history selector applies staff, date range and status filters together", () => {
+  const result = filter({
+    selectedStaffId: "in-1",
+    from: "2026-12-21",
+    to: "2026-12-21",
+    status: "Submitted"
+  });
+  assert.deepEqual(result.map(row => row.id), ["h-1"]);
+  assert.deepEqual(filter({ from: "2026-12-22" }).map(row => row.id), ["h-2"]);
+  assert.deepEqual(filter({ status: "Draft" }).map(row => row.id), ["h-2"]);
+});
+
+test("history event selector only returns events for visible handovers", () => {
+  const events = [
+    { id: "e-1", handover_id: "h-1" },
+    { id: "e-2", handover_id: "h-2" },
+    { id: "e-3", handover_id: "h-3" }
+  ];
+  assert.deepEqual(
+    selectVisibleHandoverEvents(events, [handovers[0]]).map(event => event.id),
+    ["e-1"]
+  );
+});
+
+test("answered clarification selector returns only non-empty reply references", () => {
+  const events = [
+    { event_type: "clarification_response", event_data: { reply_to: "request-1" } },
+    { event_type: "clarification_response", event_data: { reply_to: "" } },
+    { event_type: "clarification_requested", event_data: { reply_to: "ignored" } }
+  ];
+  assert.deepEqual([...getAnsweredClarificationIds(events)], ["request-1"]);
+});
