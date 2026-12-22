@@ -20,9 +20,9 @@ begin;
 -- public login and invitation pages do not require anonymous table access.
 revoke all privileges on all tables in schema public from anon;
 
--- Browser clients must never be able to truncate operational data or create
--- triggers / foreign-key references. CRUD access remains subject to RLS.
-revoke truncate, trigger, references
+-- Browser clients must never be able to truncate/maintain operational data
+-- or create triggers / foreign-key references. CRUD remains subject to RLS.
+revoke truncate, trigger, references, maintain
   on all tables in schema public
   from anon, authenticated;
 
@@ -44,7 +44,7 @@ alter default privileges for role postgres in schema public
 alter default privileges for role postgres in schema public
   revoke all privileges on functions from anon;
 alter default privileges for role postgres in schema public
-  revoke truncate, trigger, references on tables from authenticated;
+  revoke truncate, trigger, references, maintain on tables from authenticated;
 
 alter default privileges for role supabase_admin in schema public
   revoke all privileges on tables from anon;
@@ -53,7 +53,7 @@ alter default privileges for role supabase_admin in schema public
 alter default privileges for role supabase_admin in schema public
   revoke all privileges on functions from anon;
 alter default privileges for role supabase_admin in schema public
-  revoke truncate, trigger, references on tables from authenticated;
+  revoke truncate, trigger, references, maintain on tables from authenticated;
 
 commit;
 
@@ -64,6 +64,7 @@ commit;
 -- 2. has_table_privilege('authenticated', table_oid, 'TRUNCATE') is false
 --    for every public table.
 -- 3. has_table_privilege('authenticated', table_oid, 'TRIGGER') is false
+-- 3a. has_table_privilege('anon/authenticated', table_oid, 'MAINTAIN') is false
 --    for every public table.
 -- 4. Existing authenticated CRUD workflows still pass role/tenant tests.
 -- 5. Recheck default privileges for every role that owns/creates public tables;
