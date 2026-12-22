@@ -4,7 +4,7 @@ import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 import { localDateString, slugify, toLocalDateTimeValue } from "./features/nursing-handover/handover-utils.js";
 import { clinicalSuggestions } from "./features/nursing-handover/clinical-suggestions.js";
 import { buildConditionalHandoverRequirements } from "./features/nursing-handover/clinical-validation.js";
-import { setText, setNotice, emptyMessage, addText } from "./features/nursing-handover/dom-utils.js";
+import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure } from "./features/nursing-handover/dom-utils.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -44,16 +44,6 @@ function showHandoverView(viewName) {
   if (viewName === "receive") loadIncomingHandovers().catch(showWorkflowError);
   if (viewName === "history") loadHandoverHistory().catch(showWorkflowError);
   if (viewName === "overview") loadDashboardSummary().catch(showWorkflowError);
-}
-
-function showWorkflowError(error) {
-  console.error("Nursing Handover workflow error:", error);
-  setText("handover-data-status", "A handover action could not be completed. Please refresh and try again.");
-}
-
-function reportAuditFailure(error) {
-  console.error("Nursing Handover audit event could not be saved:", error);
-  setText("handover-data-status", "The clinical action was saved, but its audit event could not be recorded. Please notify your Nursing Supervisor.");
 }
 
 function appendEvent(handoverId, eventType, scopeType = "handover", targetId = null, eventData = {}) {
