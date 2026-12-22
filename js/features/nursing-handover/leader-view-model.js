@@ -43,3 +43,42 @@ export function buildLeaderHandoverViewModel(records, patientRows, wardRows, ack
     pendingWardRows
   };
 }
+
+
+export function buildLeaderMonitoringRows(records, patientRows, wardRows, acknowledgements) {
+  const handovers = Array.isArray(records) ? records : [];
+  const patients = Array.isArray(patientRows) ? patientRows : [];
+  const wards = Array.isArray(wardRows) ? wardRows : [];
+  const ackRows = Array.isArray(acknowledgements) ? acknowledgements : [];
+  const handoverById = new Map(handovers.map(item => [item.id, item]));
+  const patientsByHandover = new Map();
+  const wardByHandover = new Map();
+  const acknowledgedPatientIds = new Set(ackRows
+    .filter(item => item.acknowledged_at && item.handover_patient_id)
+    .map(item => item.handover_patient_id));
+  const acknowledgedWardIds = new Set(ackRows
+    .filter(item => item.acknowledged_at && item.scope_type === "ward")
+    .map(item => item.handover_id));
+
+  patients.forEach(patient => {
+    const rows = patientsByHandover.get(patient.handover_id) || [];
+    rows.push({ ...patient, acknowledged: acknowledgedPatientIds.has(patient.id) });
+    patientsByHandover.set(patient.handover_id, rows);
+  });
+  wards.forEach(row => wardByHandover.set(row.handover_id, {
+    ...row,
+    acknowledged: acknowledgedWardIds.has(row.handover_id)
+  }));
+
+  const handoverRows = handovers.map(record => ({
+    record,
+    patients: patientsByHandover.get(record.id) || [],
+    ward: wardByHandover.get(record.id) || null
+  }));
+  const wardProgressRows = wards.map(row => ({
+    row,
+    parent: handoverById.get(row.handover_id) || null,
+    acknowledged: acknowledgedWardIds.has(row.handover_id)
+  }));
+  return { handoverRows, wardProgressRows };
+}
