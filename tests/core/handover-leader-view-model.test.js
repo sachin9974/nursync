@@ -53,3 +53,36 @@ test("handles empty and missing collections safely", () => {
   assert.equal(result.pendingHandovers, 0);
   assert.equal(result.pendingPatientRows.length, 0);
 });
+
+
+test("leader monitoring rows group patients and ward data without repeated lookups", async () => {
+  const { buildLeaderMonitoringRows } = await import("../../js/features/nursing-handover/leader-view-model.js");
+  const records = [
+    { id: "h1", handover_date: "2026-12-22", ward: { ward_name: "ICU" } },
+    { id: "h2", handover_date: "2026-12-21", ward: [{ ward_name: "General" }] }
+  ];
+  const patients = [
+    { id: "p1", handover_id: "h1", patient_snapshot: { patient_name: "A" } },
+    { id: "p2", handover_id: "h1", patient_snapshot: { patient_name: "B" } }
+  ];
+  const wards = [{ handover_id: "h1", status: "recorded" }];
+  const acknowledgements = [
+    { handover_id: "h1", scope_type: "patient", handover_patient_id: "p1", acknowledged_at: "2026-12-22T01:00:00Z" },
+    { handover_id: "h1", scope_type: "ward", acknowledged_at: "2026-12-22T01:00:00Z" }
+  ];
+  const view = buildLeaderMonitoringRows(records, patients, wards, acknowledgements);
+  assert.equal(view.handoverRows.length, 2);
+  assert.deepEqual(view.handoverRows[0].patients.map(row => [row.id, row.acknowledged]), [["p1", true], ["p2", false]]);
+  assert.equal(view.handoverRows[0].ward.acknowledged, true);
+  assert.equal(view.handoverRows[1].patients.length, 0);
+  assert.equal(view.wardProgressRows[0].parent.id, "h1");
+  assert.equal(view.wardProgressRows[0].acknowledged, true);
+});
+
+test("leader monitoring rows safely handle missing collections and parents", async () => {
+  const { buildLeaderMonitoringRows } = await import("../../js/features/nursing-handover/leader-view-model.js");
+  const view = buildLeaderMonitoringRows(null, null, [{ handover_id: "missing" }], null);
+  assert.deepEqual(view.handoverRows, []);
+  assert.equal(view.wardProgressRows[0].parent, null);
+  assert.equal(view.wardProgressRows[0].acknowledged, false);
+});
