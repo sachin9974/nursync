@@ -70,6 +70,29 @@ begin
     raise exception 'FAIL: PUBLIC can execute aggregate summary RPC';
   end if;
 
+  -- Catch direct Super Admin grants on EVERY current public/Storage policy,
+  -- not only the sensitive tables explicitly named below. Exclusion predicates
+  -- such as role <> 'super_admin' are intentionally not treated as grants.
+  if exists (
+    select 1
+      from pg_policies
+     where schemaname in ('public', 'storage')
+       and (
+         lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^<>])=[[:space:]]*''super_admin'''
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\\([^)]*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\\([^)]*super_admin'
+       )
+  ) then
+    raise exception 'FAIL: a public/Storage policy directly grants Super Admin row or object access';
+  end if;
+
+  -- Handover access helper must remain Staff Nurse-only; it must never
+  -- become an alternate Super Admin path to handover records.
+  if lower(pg_get_functiondef('public.nms_handover_can_access(uuid, uuid, date)'::regprocedure))
+       not like '%nms_role()=''staff_nurse''%' then
+    raise exception 'FAIL: handover access helper is not restricted to Staff Nurse';
+  end if;
+
   if exists (
     select 1
       from pg_policies
