@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import {getMyAssignedPatients} from "../../js/application/use-cases/my-assigned-patients.js";
+test("non Staff Nurse roles cannot read assigned patient rows",async()=>{let calls=0;const supabase={from(){calls++;}};await assert.rejects(getMyAssignedPatients({supabase,profile:{role:"super_admin",is_active:true,hospital_id:"h1"}}));assert.equal(calls,0);});
