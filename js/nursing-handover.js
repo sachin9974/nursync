@@ -13,7 +13,7 @@ import { buildSbarDraft } from "./features/nursing-handover/sbar-utils.js";
 import { buildAdmissionCardViewModel, buildSelectedPatientViewModel } from "./features/nursing-handover/admission-view-model.js";
 import { buildAlertCardViewModel, buildLeaderAlertSummary } from "./features/nursing-handover/alert-view-model.js";
 import { buildIncomingReviewViewModel } from "./features/nursing-handover/incoming-review-view-model.js";
-import { buildLeaderHandoverViewModel, buildLeaderMonitoringRows } from "./features/nursing-handover/leader-view-model.js";
+import { buildLeaderHandoverViewModel, buildLeaderMonitoringRows, buildNurseDashboardSummary } from "./features/nursing-handover/leader-view-model.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -1193,11 +1193,12 @@ async function loadDashboardSummary() {
   if (alertsResult.error) throw alertsResult.error;
   const handovers = handoversResult.data || [];
   const alerts = alertsResult.data || [];
-  setText("handover-pending-count", handovers.filter(item => item.status === "submitted" || item.status === "partially_acknowledged").length);
-  setText("handover-critical-count", alerts.filter(item => item.severity === "critical" && item.status !== "resolved").length);
-  setText("handover-alert-open-count", alerts.filter(item => item.status === "open").length);
-  setText("handover-alert-escalated-count", alerts.filter(item => item.status === "escalated").length);
-  setText("handover-alert-overdue-count", alerts.filter(item => item.status !== "resolved" && item.due_at && new Date(item.due_at).getTime() < Date.now()).length);
+  const summary = buildNurseDashboardSummary(handovers, alerts);
+  setText("handover-pending-count", summary.pendingHandovers);
+  setText("handover-critical-count", summary.criticalAlerts);
+  setText("handover-alert-open-count", summary.openAlerts);
+  setText("handover-alert-escalated-count", summary.escalatedAlerts);
+  setText("handover-alert-overdue-count", summary.overdueAlerts);
   renderAlerts(alerts);
 }
 
