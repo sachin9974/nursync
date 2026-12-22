@@ -66,7 +66,11 @@ A new `scripts/audit-page-weight.mjs` CI check follows static imports separately
 
 All 21 pages pass these initial source-weight budgets. The numbers are guardrails for regression detection, not performance service-level objectives. They exclude browser runtime cost, image/font payloads, compression, remote dependencies, Supabase latency and data volume.
 
-## 5. What this audit proves — and does not prove
+## 5. Latest CI validation
+
+The latest successful run (https://github.com/sachin9974/nursync/actions/runs/51056232495) passed 223/223 core tests, validated 111 JavaScript modules, checked 169 relative imports and 180 local HTML assets/links, and found 111 reachable modules, zero orphans and zero import cycles. All 21 pages passed source-weight budgets.
+
+## 6. What this audit proves — and does not prove
 
 Proves:
 - The role-specific dashboard modules are no longer static imports.
@@ -80,7 +84,7 @@ Does not prove:
 - Supabase query count, database latency or Storage signed-URL latency has improved.
 - Super Admin aggregate-only RLS is enforced.
 
-## 6. Next safe performance sequence
+## 7. Next safe performance sequence
 
 1. Run authenticated browser regression for all eight roles on the architecture branch, especially dashboard load, sidebar navigation, account forms, HR profile review, logout and staff dashboard.
 2. Measure cold load and repeat navigation on a representative mobile device/network; capture browser performance and network timings.
@@ -88,6 +92,6 @@ Does not prove:
 4. Investigate data-loading waterfalls and duplicate requests using browser network traces; do not guess at query consolidation.
 5. Keep production untouched until the Super Admin aggregate-only RLS blocker is resolved and staging role/two-hospital tests pass.
 
-## 7. Release status
+## 8. Release status
 
 The dashboard lazy-loading change and current source graph are source-validated and CI-tested, but authenticated browser regression has not yet been performed. It is not approved for production deployment. No production code, database policies, Edge Functions or clinical workflow behavior were changed by this audit.
