@@ -43,6 +43,32 @@ begin
     raise exception 'FAIL: authenticated retains TRUNCATE/REFERENCES/TRIGGER/MAINTAIN';
   end if;
 
+  if has_function_privilege('anon', 'public.nms_is_operational_manager()'::regprocedure, 'EXECUTE') then
+    raise exception 'FAIL: anon can directly execute nms_is_operational_manager';
+  end if;
+
+  if not has_function_privilege('authenticated', 'public.nms_is_operational_manager()'::regprocedure, 'EXECUTE') then
+    raise exception 'FAIL: authenticated lost nms_is_operational_manager required by RLS';
+  end if;
+
+  if exists (
+    select 1
+      from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and p.oid in (
+         'public.nms_set_handover_alert_timestamps()'::regprocedure,
+         'public.nms_touch_handover_updated_at()'::regprocedure,
+         'public.nms_update_staff_timestamp()'::regprocedure
+       )
+       and (
+         has_function_privilege('anon', p.oid, 'EXECUTE')
+         or has_function_privilege('authenticated', p.oid, 'EXECUTE')
+       )
+  ) then
+    raise exception 'FAIL: a trigger-only function remains directly executable by browser roles';
+  end if;
+
   for v_creator in select unnest(array['postgres','supabase_admin']) loop
     if not exists (
       select 1 from pg_roles where rolname = v_creator
