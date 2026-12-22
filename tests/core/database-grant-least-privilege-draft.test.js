@@ -78,8 +78,8 @@ test("staging validation checks existing grants and future default ACLs without 
 });
 
 test("future function defaults revoke PUBLIC EXECUTE and validate sequence access", () => {
-  assert.ok(draft.includes("alter default privileges for role postgres in schema public\\n  revoke execute on functions from public;"));
-  assert.ok(draft.includes("alter default privileges for role supabase_admin in schema public\\n  revoke execute on functions from public;"));
+  assert.match(draft, /alter default privileges for role postgres in schema public\\s+revoke execute on functions from public;/i);
+  assert.match(draft, /alter default privileges for role supabase_admin in schema public\\s+revoke execute on functions from public;/i);
   assert.match(draft, /revoke all privileges on all sequences in schema public from anon/i);
   assert.match(validation, /has_sequence_privilege\\('anon'/i);
   assert.ok(validation.includes("a.grantee = 0"));
