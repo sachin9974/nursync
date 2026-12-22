@@ -115,8 +115,12 @@ if (!superAdminModule.includes('section.dashboard-cards[aria-label="Dashboard su
 if (!dashboardHtml.includes('<section class="dashboard-cards" aria-label="Dashboard summary">')) {
   failures.push("Dedicated Dashboard Summary container is missing from dashboard.html.");
 }
-if (!superAdminModule.includes('"nms_super_admin_aggregate_summary"')) {
-  failures.push("Super Admin dashboard must load data through the aggregate-only RPC.");
+const superAdminRepository = readFileSync(join(root, "js/data/super-admin-aggregate-repository.js"), "utf8");
+if (!superAdminRepository.includes('"nms_super_admin_aggregate_summary"')) {
+  failures.push("Super Admin aggregate repository must call the approved aggregate-only RPC.");
+}
+if (!superAdminModule.includes("getSuperAdminAggregateSummary")) {
+  failures.push("Super Admin dashboard must use the aggregate application use case.");
 }
 if (/addMetricCard\(cards/.test(superAdminModule)) {
   failures.push("Super Admin Hospital Overview must not duplicate dashboard metric cards.");
