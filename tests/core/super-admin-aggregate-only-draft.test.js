@@ -93,7 +93,7 @@ test("generic hospital-scoped read policies explicitly exclude Super Admin", () 
     const start = draft.toLowerCase().indexOf('create policy "' + policy.toLowerCase() + '"');
     assert.notEqual(start, -1, "replacement must exist for " + policy);
     const end = draft.indexOf(";", start);
-    assert.match(draft.slice(start, end + 1), /<>\\s*'super_admin'/i, policy);
+    assert.match(draft.slice(start, end + 1), /<>\s*'super_admin'/i, policy);
   }
   assert.match(validation, /generic hospital-scoped SELECT policies must explicitly exclude Super Admin/i);
   assert.match(validation, /lacks an explicit Super Admin exclusion/i);
