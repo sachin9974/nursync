@@ -70,7 +70,7 @@ test("sign-up validates input before calling the repository", async () => {
 
 test("workflow factory requires complete repository dependencies", () => {
   assert.throws(() => createAuthWorkflows(), TypeError);
-  assert.throws(() => createAuthWorkflows({ repository: {} }), /signInWithPassword/);
+  assert.throws(() => createAuthWorkflows({ repository: {} }), /signUp/);
   const { auth } = setup();
   assert.equal(Object.isFrozen(auth), true);
 });
