@@ -54,6 +54,7 @@ Presentation modules remain responsible for DOM rendering and user interaction. 
 
 - [ ] Authenticated eight-role / two-hospital positive and negative matrix against a staging environment.
 - [ ] Complete Super Admin aggregate-only RLS, RPC, Storage, grants/views and SECURITY DEFINER remediation; the new static draft guard does not replace authenticated role/tenant negative tests.
+- [ ] Apply and validate the separate least-privilege grant remediation: remove anonymous public-schema table grants, browser TRUNCATE/TRIGGER/REFERENCES, and permissive future-object defaults for `postgres`/`supabase_admin`.
 - [ ] Apply and validate the candidate atomic Employee ID link and atomic Handover acknowledgement migrations in a cost-approved staging environment; run authenticated concurrency, duplicate-acknowledgement, and role/tenant negative tests.
 - [ ] Browser regression for all role navigation, logout, session restore, forms and uploads.
 - [ ] Performance tests for cold load, repeat navigation and degraded network.
