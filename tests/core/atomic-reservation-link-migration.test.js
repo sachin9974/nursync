@@ -36,7 +36,7 @@ test("temporary Employee ID validation block is complete and the migration has o
   assert.equal((migration.match(/CREATE OR REPLACE FUNCTION public\.nms_link_reserved_employee_id\(/g) || []).length, 1);
   assert.equal((migration.match(/\$function\$/g) || []).length, 2);
   assert.ok(migration.includes("IF v_reservation.temp_employee_id !~ '^TEMP-NUR-[A-Z0-9]+-[0-9]{2}-[0-9]{4}$' THEN"));
-  assert.ok(migration.includes("RAISE EXCEPTION 'Reservation contains an invalid Temporary Employee ID'"));
+  assert.ok(migration.includes("RAISE EXCEPTION 'Reservation contains an invalid Temporary Employee ID'\n      USING ERRCODE = '23514';\n  END IF;"));
   assert.doesNotMatch(migration, /^\s*THEN\s*$/m);
   assert.match(migration.trimEnd(), /TO service_role;$/);
 });
