@@ -3,27 +3,9 @@
 
 const SUMMARY_SELECTOR = 'section.dashboard-cards[aria-label="Dashboard summary"]';
 
-function getLocalDayBounds() {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
-  return {
-    p_day_start: start.toISOString(),
-    p_day_end: end.toISOString()
-  };
-}
-
-async function fetchSuperAdminAggregate(supabase) {
-  const { data, error } = await supabase.rpc(
-    "nms_super_admin_aggregate_summary",
-    getLocalDayBounds()
-  );
-  if (error) throw error;
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    throw new Error("The aggregate summary response was invalid.");
-  }
-  return data;
+async function fetchSuperAdminAggregate(supabase, profile) {
+  const { getSuperAdminAggregateSummary } = await import("../../application/use-cases/get-super-admin-aggregate-summary.js");
+  return getSuperAdminAggregateSummary({ supabase, profile });
 }
 
 function addMetricCard(container, label, value, note) {
@@ -66,7 +48,7 @@ async function loadSuperAdminDashboardSummary({ supabase, profile }) {
 
   grid.replaceChildren();
   try {
-    const summary = await fetchSuperAdminAggregate(supabase);
+    const summary = await fetchSuperAdminAggregate(supabase, profile);
     const metrics = [
       ["Patient Records", summary.patient_total, "Total patient records in the assigned hospital"],
       ["Nursing Staff", summary.nursing_staff_total, "Total nursing staff records"],
