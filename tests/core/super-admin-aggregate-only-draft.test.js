@@ -18,6 +18,10 @@ const superAdminAdminFunction = await readFile(
   new URL("../../supabase/functions/super-admin-manage-hospital-admin/index.ts", import.meta.url),
   "utf8",
 );
+const roleMenuConfig = await readFile(
+  new URL("../../js/components/role-menu-config.js", import.meta.url),
+  "utf8",
+);
 
 const managerFunction = draft.match(/create or replace function public\.nms_is_manager\(\)[\s\S]*?\$function\$;/i)?.[0] ?? "";
 const clinicalFunction = draft.match(/create or replace function public\.nms_is_clinical_leader\(\)[\s\S]*?\$function\$;/i)?.[0] ?? "";
@@ -198,4 +202,16 @@ test("Hospital Admin account management remains a same-hospital Super Admin exce
   assert.match(superAdminAdminFunction, /\.eq\("hospital_id", actor\.hospital_id\)[\s\S]*?maybeSingle\(\)/);
   assert.match(superAdminAdminFunction, /action === "list"/);
   assert.match(superAdminAdminFunction, /action === "create" \|\| action === "replace"/);
+});
+
+
+test("Super Admin navigation exposes only dashboard, assigned-hospital views and account management", () => {
+  const start = roleMenuConfig.indexOf("super_admin: [");
+  const end = roleMenuConfig.indexOf("  ],", start);
+  assert.ok(start >= 0 && end > start);
+  const menu = roleMenuConfig.slice(start, end);
+  assert.match(menu, /Hospital Overview/);
+  assert.match(menu, /User Account Management/);
+  assert.doesNotMatch(menu, /Reports|Settings|Attendance|Patients|Nursing Staff|Duty Roster/);
+  assert.doesNotMatch(superAdminOverview, /"reports", "settings"/);
 });
