@@ -13,6 +13,7 @@ import { buildSbarDraft } from "./features/nursing-handover/sbar-utils.js";
 import { buildAdmissionCardViewModel, buildSelectedPatientViewModel } from "./features/nursing-handover/admission-view-model.js";
 import { buildAlertCardViewModel } from "./features/nursing-handover/alert-view-model.js";
 import { buildIncomingReviewViewModel } from "./features/nursing-handover/incoming-review-view-model.js";
+import { buildLeaderHandoverViewModel } from "./features/nursing-handover/leader-view-model.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -1481,7 +1482,6 @@ async function loadLeaderMonitor() {
     .order("created_at",{ascending:false}).limit(200);
   if (error) throw error;
   const records = handovers || [];
-  const todayRecords = records.filter(item => item.handover_date === today);
   const ids = records.map(item => item.id);
   let patientRows = [], wardRows = [], acknowledgements = [];
   if (ids.length) {
@@ -1500,16 +1500,8 @@ async function loadLeaderMonitor() {
     wardRows = wardResult.data || [];
     acknowledgements = ackResult.data || [];
   }
-  const pendingHandovers = todayRecords.filter(item => ["submitted","partially_acknowledged"].includes(item.status)).length;
-  const completedHandovers = todayRecords.filter(item => item.status === "completed").length;
-  const patientPending = patientRows.filter(row => {
-    const parent = records.find(item => item.id === row.handover_id);
-    return parent?.handover_date === today && ["submitted","partially_acknowledged"].includes(parent.status) && !acknowledgements.some(a => a.handover_patient_id === row.id && a.acknowledged_at);
-  }).length;
-  const wardPending = wardRows.filter(row => {
-    const parent = records.find(item => item.id === row.handover_id);
-    return parent?.handover_date === today && ["submitted","partially_acknowledged"].includes(parent.status) && !acknowledgements.some(a => a.handover_id === row.handover_id && a.scope_type === "ward" && a.acknowledged_at);
-  }).length;
+  const leaderView = buildLeaderHandoverViewModel(records, patientRows, wardRows, acknowledgements, today);
+  const { todayRecords, pendingHandovers, completedHandovers, patientPending, wardPending } = leaderView;
   setText("handover-pending-count",pendingHandovers);
   const overview = document.getElementById("handover-view-overview");
   let summary = document.getElementById("handover-leader-summary");
@@ -1601,16 +1593,7 @@ async function loadLeaderMonitor() {
   const pendingList = document.getElementById("handover-ns-pending-list");
   if (pendingList) {
     pendingList.replaceChildren();
-    const pendingPatientRows = patientRows.filter(row => {
-      const parent = records.find(item => item.id === row.handover_id);
-      return ["submitted","partially_acknowledged"].includes(parent?.status) &&
-        !acknowledgements.some(item => item.handover_patient_id === row.id && item.acknowledged_at);
-    });
-    const pendingWardRows = wardRows.filter(row => {
-      const parent = records.find(item => item.id === row.handover_id);
-      return ["submitted","partially_acknowledged"].includes(parent?.status) &&
-        !acknowledgements.some(item => item.handover_id === row.handover_id && item.scope_type === "ward" && item.acknowledged_at);
-    });
+    const { pendingPatientRows, pendingWardRows } = leaderView;
     if (!pendingPatientRows.length && !pendingWardRows.length) emptyMessage(pendingList,"No pending patient-wise or ward acknowledgements.");
     pendingPatientRows.forEach(row => {
       const parent = records.find(item => item.id === row.handover_id);
