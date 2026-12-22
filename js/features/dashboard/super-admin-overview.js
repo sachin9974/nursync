@@ -3,9 +3,26 @@
 
 const SUMMARY_SELECTOR = 'section.dashboard-cards[aria-label="Dashboard summary"]';
 
+let aggregateSummaryCache = null;
+
 async function fetchSuperAdminAggregate(supabase, profile) {
-  const { getSuperAdminAggregateSummary } = await import("../../application/use-cases/get-super-admin-aggregate-summary.js");
-  return getSuperAdminAggregateSummary({ supabase, profile });
+  const cacheKey = `${profile?.id || ""}:${profile?.hospital_id || ""}`;
+  if (aggregateSummaryCache?.cacheKey === cacheKey) {
+    return aggregateSummaryCache.promise;
+  }
+
+  const promise = (async () => {
+    const { getSuperAdminAggregateSummary } = await import("../../application/use-cases/get-super-admin-aggregate-summary.js");
+    return getSuperAdminAggregateSummary({ supabase, profile });
+  })();
+  aggregateSummaryCache = { cacheKey, promise };
+
+  try {
+    return await promise;
+  } catch (error) {
+    if (aggregateSummaryCache?.promise === promise) aggregateSummaryCache = null;
+    throw error;
+  }
 }
 
 function addMetricCard(container, label, value, note) {
