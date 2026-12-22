@@ -97,13 +97,13 @@ function acknowledgementMock({outgoing="other-staff",patients=[{id:"patient-row-
     nursing_handover_events:[]
   };
   const supabase={from(table){let filters=[];const builder={
-    select(){return this;},eq(k,v){filters.push([k,v]);return this;},order(){return this;},
+    select(){return this;},eq(k,v){filters.push([k,v]);return this;},or(){return this;},limit(){return this;},order(){return this;},
     maybeSingle:async()=>({data:rows[table]??null,error:null}),
     single:async()=>({data:rows[table]??null,error:null}),
     insert(payload){writes.push({table,payload});return Promise.resolve({error:null});},
     update(){return this;},
     then(resolve,reject){return Promise.resolve({data:rows[table]||[],error:null}).then(resolve,reject);}
-  };return builder;}};
+  };return builder;},rpc(name,args){writes.push({rpc:name,args});return Promise.resolve({data:"partially_acknowledged",error:null});}};
   return {supabase,writes};
 }
 test("handover acknowledgement rejects self-acknowledgement",async()=>{
@@ -120,4 +120,13 @@ test("handover acknowledgement rejects drafts and other non-incoming statuses",a
   const {supabase,writes}=acknowledgementMock({status:"draft"});
   await assert.rejects(acknowledgeIncomingHandover({supabase,profile:scopedProfile("staff_nurse"),handoverId:"handover-1",scopeType:"ward",readBack:"Read and understood"}),/Only submitted incoming handovers/);
   assert.equal(writes.length,0);
+});
+
+test("valid patient acknowledgement uses the atomic RPC and derives identity from session",async()=>{
+  const {supabase,writes}=acknowledgementMock();
+  const result=await acknowledgeIncomingHandover({supabase,profile:scopedProfile("staff_nurse"),handoverId:"handover-1",scopeType:"patient",patientId:"patient-row-1",readBack:"Read and understood"});
+  assert.equal(result,"partially_acknowledged");
+  assert.equal(writes.length,1);
+  assert.equal(writes[0].rpc,"nms_acknowledge_nursing_handover");
+  assert.deepEqual(writes[0].args,{p_handover_id:"handover-1",p_scope_type:"patient",p_handover_patient_id:"patient-row-1",p_read_back:"Read and understood"});
 });
