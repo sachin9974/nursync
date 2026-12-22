@@ -2,7 +2,7 @@ import { supabase } from "./supabase.js";
 import { getSession, getProfile, logout } from "./auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 import { localDateString, slugify, toLocalDateTimeValue, buildDueCountdownViewModel } from "./features/nursing-handover/handover-utils.js";
-import { clinicalSuggestions } from "./features/nursing-handover/clinical-suggestions.js";
+import { buildClinicalSuggestionViewModel } from "./features/nursing-handover/clinical-suggestions.js";
 import { buildConditionalHandoverRequirements } from "./features/nursing-handover/clinical-validation.js";
 import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure, getSection } from "./features/nursing-handover/dom-utils.js";
 import { showHandoverView as showHandoverNavigation } from "./features/nursing-handover/navigation.js";
@@ -148,8 +148,8 @@ function updateMedicationRiskColor(control) {
 }
 
 function attachClinicalSuggestions(control, section, fieldKey) {
-  const options = clinicalSuggestions[fieldKey];
-  if (!options) return control;
+  const view = buildClinicalSuggestionViewModel(fieldKey);
+  if (!view) return control;
 
   let select = control;
   if (control.tagName !== "SELECT") {
@@ -163,7 +163,7 @@ function attachClinicalSuggestions(control, section, fieldKey) {
     select.required = control.required;
     select.disabled = control.disabled;
     select.dataset.handoverField = fieldKey;
-    select.setAttribute("aria-label", `${fieldKey.replaceAll("_"," ")} — select an option`);
+    select.setAttribute("aria-label", view.ariaLabel);
     const placeholder = document.createElement("option");
     placeholder.value = "";
     placeholder.textContent = "Select an option";
@@ -177,18 +177,16 @@ function attachClinicalSuggestions(control, section, fieldKey) {
     select.appendChild(placeholder);
   }
 
-  options.forEach(value => {
+  view.options.forEach(optionView => {
     const option = document.createElement("option");
-    const normalized = fieldKey === "risk_category" ? value.toLowerCase() : value;
-    option.value = normalized;
-    option.textContent = value;
+    option.value = optionView.value;
+    option.textContent = optionView.label;
     select.appendChild(option);
   });
   select.dataset.handoverField = fieldKey;
-  select.setAttribute("aria-label", `${fieldKey.replaceAll("_"," ")} — select an option`);
+  select.setAttribute("aria-label", view.ariaLabel);
   return select;
 }
-
 
 const dueCountdownFields = new Set(["next_iv_fluid_change_due","next_blood_monitoring_due","next_line_device_change_or_review_due"]);
 
