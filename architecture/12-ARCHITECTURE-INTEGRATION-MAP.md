@@ -42,7 +42,7 @@ Presentation modules remain responsible for DOM rendering and user interaction. 
 ## 3. Protected product and authorization rules
 
 - Exactly eight approved roles: `super_admin`, `hospital_admin`, `hr_manager`, `nursing_superintendent`, `deputy_superintendent`, `nursing_supervisor`, `ward_incharge`, `staff_nurse`. `quality_manager` is not an application role.
-- Super Admin is read-only and aggregate-only. No individual patient, staff, attendance, document, audit, employment-history, roster, admission or ward-assignment rows; no operational writes or approvals.
+- Super Admin is intended to be read-only and aggregate-only. This is not yet enforced in the live database: the read-only policy audit found broad manager/clinical-leader helper access, an explicit patient-row policy, and staff-document/Storage access. The draft remediation is not deployed. No individual patient, staff, attendance, document, audit, employment-history, roster, admission or ward-assignment rows; no operational writes or approvals.
 - Hospital Admin invites Nursing Superintendent.
 - Nursing Superintendent requests Nursing Supervisor; Hospital Admin reviews the request.
 - Nursing Superintendent directly manages Deputy Superintendent and Ward Incharge.
@@ -53,7 +53,7 @@ Presentation modules remain responsible for DOM rendering and user interaction. 
 ## 4. Activation gates still open
 
 - [ ] Authenticated eight-role / two-hospital positive and negative matrix against a staging environment.
-- [ ] Complete Super Admin aggregate-only RLS, RPC, Storage and SECURITY DEFINER remediation.
+- [ ] Complete Super Admin aggregate-only RLS, RPC, Storage, grants/views and SECURITY DEFINER remediation; the new static draft guard does not replace authenticated role/tenant negative tests.
 - [ ] Apply and validate the candidate atomic Employee ID link and atomic Handover acknowledgement migrations in a cost-approved staging environment; run authenticated concurrency, duplicate-acknowledgement, and role/tenant negative tests.
 - [ ] Browser regression for all role navigation, logout, session restore, forms and uploads.
 - [ ] Performance tests for cold load, repeat navigation and degraded network.
