@@ -24,6 +24,26 @@ const exists = path => {
   try { return statSync(path).isFile(); } catch { return false; }
 };
 
+// Enforce Clean Architecture: presentation/page modules must not call Supabase
+// persistence, RPC, Storage, or Edge Functions directly. Auth bootstrap remains
+// in the dedicated auth boundary; domain operations belong in application/data.
+const persistenceBoundaryExceptions = [
+  "js/application/",
+  "js/data/",
+  "js/core/",
+  "js/auth.js",
+  "js/supabase.js"
+];
+const persistenceCallPattern = /\\bsupabase\\s*\\.\\s*(?:from|rpc)\\s*\\(|\\bsupabase\\s*\\.\\s*functions\\s*\\.\\s*invoke\\s*\\(|\\bsupabase\\s*\\.\\s*storage\\s*\\.\\s*from\\s*\\(/;
+for (const file of uniqueFiles.filter(path => path.endsWith(".js"))) {
+  const relative = file.slice(root.length + 1).replaceAll("\\\\", "/");
+  if (persistenceBoundaryExceptions.some(prefix => relative.startsWith(prefix))) continue;
+  const source = readFileSync(file, "utf8");
+  if (persistenceCallPattern.test(source)) {
+    failures.push("Clean Architecture violation: direct Supabase persistence/invocation in presentation module " + relative + ". Move it behind an application use case and data repository.");
+  }
+}
+
 let checkedImports = 0;
 for (const file of uniqueFiles.filter(path => path.endsWith(".js"))) {
   const source = readFileSync(file, "utf8");
