@@ -60,7 +60,7 @@ export function buildSbarAutofillViewModel(draft, existingValues = {}) {
   let filled = 0;
   let preserved = 0;
   Object.entries(draft || {}).forEach(([key, value]) => {
-    if (!value) return;
+    if (!(key in existingValues) || !value) return;
     if (String(existingValues[key] || "").trim()) {
       preserved += 1;
       return;
