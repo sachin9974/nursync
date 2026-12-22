@@ -7,7 +7,7 @@ import { buildConditionalHandoverRequirements } from "./features/nursing-handove
 import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure, getSection } from "./features/nursing-handover/dom-utils.js";
 import { showHandoverView as showHandoverNavigation } from "./features/nursing-handover/navigation.js";
 import { renderClinicalData as renderClinicalSummary } from "./features/nursing-handover/clinical-renderer.js";
-import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarificationIds, getClarificationState } from "./features/nursing-handover/history-utils.js";
+import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarificationIds, getClarificationState, buildHandoverAuditViewModel } from "./features/nursing-handover/history-utils.js";
 import { searchMedicineCatalog, findMedicineCatalogMatches, getMedicationRiskClass } from "./features/nursing-handover/medicine-utils.js";
 import { buildSbarDraft } from "./features/nursing-handover/sbar-utils.js";
 import { buildAdmissionCardViewModel, buildSelectedPatientViewModel } from "./features/nursing-handover/admission-view-model.js";
@@ -1054,18 +1054,17 @@ function renderHandoverHistory() {
     list.appendChild(row);
   });
   const visibleEvents = selectVisibleHandoverEvents(historyEvents, visible);
-  const answeredClarifications = getAnsweredClarificationIds(visibleEvents);
+  const auditRows = buildHandoverAuditViewModel(visibleEvents, historyHandovers, staffContext);
   audit.replaceChildren();
   if (!visibleEvents.length) emptyMessage(audit, "No audit events match these handover records.");
-  visibleEvents.forEach(event => {
+  auditRows.forEach(({ event, parentHandover, canReply }) => {
     const row = document.createElement("article");
     row.className = "handover-audit-event";
     const body = document.createElement("div");
     addText(body, "strong", "", event.event_type.replaceAll("_", " "));
     addText(body, "p", "", `${new Date(event.created_at).toLocaleString()} · Actor: ${event.actor_id} · Scope: ${event.scope_type || "handover"}${event.target_id ? ` · Target: ${event.target_id}` : ""}`);
     if (event.event_data?.message) addText(body, "p", "", event.event_data.message);
-    const parentHandover = historyHandovers.find(item => item.id === event.handover_id);
-    if (staffContext && event.event_type === "clarification_requested" && !answeredClarifications.has(event.id) && parentHandover?.outgoing_staff_id === staffContext.id) {
+    if (canReply) {
       const reply = document.createElement("textarea");
       reply.rows = 2;
       reply.placeholder = "Reply to this clarification request";
