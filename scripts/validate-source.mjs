@@ -28,10 +28,7 @@ const exists = path => {
 // persistence, RPC, Storage, or Edge Functions directly. Auth bootstrap remains
 // in the dedicated auth boundary; domain operations belong in application/data.
 const persistenceBoundaryExceptions = [
-  "js/application/",
   "js/data/",
-  "js/core/",
-  "js/auth.js",
   "js/supabase.js"
 ];
 const persistenceCallPattern = /\bsupabase\s*\.\s*(?:from|rpc)\s*\(|\bsupabase\s*\.\s*functions\s*\.\s*invoke\s*\(|\bsupabase\s*\.\s*storage\s*\.\s*from\s*\(/;
