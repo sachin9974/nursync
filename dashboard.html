@@ -350,10 +350,10 @@
                        pattern="[0-9]{10}"
                        maxlength="10" required>
 
-                <label for="sr-department">Department ID</label>
-                <input id="sr-department" type="text"
-                       required
-                       placeholder="Enter existing department UUID">
+                <label for="sr-department">Department</label>
+                <select id="sr-department" required>
+                    <option value="">Loading hospital departments...</option>
+                </select>
 
                 <label for="sr-reason">Request Reason</label>
                 <textarea id="sr-reason" rows="4"
