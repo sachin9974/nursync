@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {
   searchMedicineCatalog,
   findMedicineCatalogMatches,
-  getMedicationRiskClass
+  getMedicationRiskClass,
+  buildMedicineCatalogInfo,
+  buildMedicineSearchOptionViewModels
 } from "../../js/features/nursing-handover/medicine-utils.js";
 
 const catalog = [
@@ -40,4 +42,18 @@ test("medication risk maps critical to high styling and ignores unknown values",
   assert.equal(getMedicationRiskClass("low"), "risk-value-low");
   assert.equal(getMedicationRiskClass("critical"), "risk-value-high");
   assert.equal(getMedicationRiskClass(""), "");
+});
+
+test("medicine catalog info formats empty, custom, and matched entries", () => {
+  assert.equal(buildMedicineCatalogInfo(catalog, ""), "Search by generic medicine name or PMBI drug code. If not listed, type a custom medicine name.");
+  assert.match(buildMedicineCatalogInfo(catalog, "Unknown drug"), /^Custom medicine entry/);
+  assert.equal(buildMedicineCatalogInfo(catalog, "Paracetamol", "PMBI-001"), "PMBI code: PMBI-001 · Pack: 10 tablets · MRP: ₹12.00");
+});
+
+test("medicine search option view models retain catalog item and display metadata", () => {
+  const rows = buildMedicineSearchOptionViewModels(catalog, "par");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].item.drug_code, "PMBI-001");
+  assert.equal(rows[0].name, "Paracetamol");
+  assert.equal(rows[0].meta, "PMBI code: PMBI-001 · Pack: 10 tablets · MRP: ₹12.00");
 });
