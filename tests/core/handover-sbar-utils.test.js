@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildSbarDraft } from "../../js/features/nursing-handover/sbar-utils.js";
+import { buildSbarDraft, buildSbarAutofillViewModel } from "../../js/features/nursing-handover/sbar-utils.js";
 
 test("builds SBAR situation from admission and patient snapshot", () => {
   const result = buildSbarDraft({
@@ -59,4 +59,22 @@ test("handles missing admission and input sections without throwing", () => {
     assessment: "",
     recommendation: ""
   });
+});
+
+test("SBAR autofill fills only empty fields and reports preserved entries", () => {
+  const result = buildSbarAutofillViewModel(
+    { situation: "Patient: Asha", background: "Comorbidities: Diabetes", assessment: "", recommendation: "Repeat observations" },
+    { situation: "Existing SBAR", background: "   ", assessment: "", recommendation: "Existing plan" }
+  );
+  assert.deepEqual(result.values, { background: "Comorbidities: Diabetes" });
+  assert.equal(result.filled, 1);
+  assert.equal(result.preserved, 2);
+  assert.equal(result.status, "Auto-Fill complete: 1 section(s) filled from information already entered above. Review and edit before saving. 2 existing section(s) were preserved.");
+});
+
+test("SBAR autofill reports preserved or unavailable data when nothing can be filled", () => {
+  assert.equal(buildSbarAutofillViewModel({ situation: "Generated" }, { situation: "Existing" }).status,
+    "Existing SBAR text was preserved. No empty section had enough entered information to fill.");
+  assert.equal(buildSbarAutofillViewModel({ situation: "" }).status,
+    "No available information to fill SBAR. Enter verified patient details and nursing assessment first.");
 });
