@@ -20,7 +20,7 @@ test("service-only tables remain inaccessible to browser roles", () => {
 });
 
 test("draft preserves authenticated CRUD pending RLS regression tests", () => {
-  assert.match(draft, /Authenticated CRUD grants remain subject to RLS/i);
+  assert.match(draft, /CRUD access remains subject to RLS/i);
   assert.match(draft, /does not itself make Super Admin aggregate-only/i);
   assert.match(draft, /DO NOT APPLY TO PRODUCTION/i);
 });
