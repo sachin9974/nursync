@@ -315,43 +315,12 @@ async function protectPatientsPage() {
     adminName.textContent = profile.full_name || "User";
     adminRole.textContent = ({ staff_nurse: "Staff Nurse", hospital_admin: "Hospital Administrator", nursing_superintendent: "Nursing Superintendent (Temporary Admission Setup)" })[profile.role];
 
-    if (profile.role === "staff_nurse" || profile.role === "super_admin") {
+    if (profile.role === "staff_nurse") {
       const admissionSection = document.getElementById("admission-section");
       const admissionListSection = document.getElementById("admission-list-section");
       if (admissionSection) admissionSection.hidden = true;
       if (admissionListSection) admissionListSection.hidden = true;
     }
-
-    if (profile.role === "nursing_superintendent") {
-      const nav = document.getElementById("patients-sidebar-nav");
-      if (nav) {
-        const menuItems = [
-          ["Dashboard", "dashboard.html"],
-          ["Nursing Staff", "nursing_staff.html"],
-          ["Patients", "patients.html"],
-          ["Departments & Wards", "nursing-department.html"],
-          ["Attendance", "attendance.html"],
-          ["Duty Roster", "duty_roster.html"],
-          ["Leave & Other Work", "dashboard.html#leave-other-work"],
-          ["Nursing Handover", "nursing-handover.html"],
-          ["User Account Management", "dashboard.html#account-management"],
-          ["Reports", "dashboard.html#reports"],
-          ["Profile / Settings", "dashboard.html#settings"]
-        ];
-        nav.replaceChildren();
-        menuItems.forEach(([label, href]) => {
-          const link = document.createElement("a");
-          link.textContent = label;
-          link.href = href;
-          if (href === "patients.html") {
-            link.classList.add("active");
-            link.setAttribute("aria-current", "page");
-          }
-          nav.appendChild(link);
-        });
-      }
-    }
-
 
     if (profile.role === "staff_nurse") {
       const registrationSection = patientForm.closest(".patient-form-section");
@@ -359,28 +328,7 @@ async function protectPatientsPage() {
       const subtitle = document.querySelector(".dashboard-header p");
       if (subtitle) subtitle.textContent = "View and search hospital patient records";
 
-      document.getElementById("staff-profile-page-nav").hidden = false;
-      document.getElementById("nursing-staff-page-nav").hidden = true;
-      document.getElementById("departments-page-nav").hidden = true;
-      document.getElementById("wards-page-nav").textContent = "Wards / Units";
 
-      // Match the approved Staff Nurse menu order without changing other roles.
-      const patientsNav = document.getElementById("patients-sidebar-nav");
-      const staffNurseMenuOrder = [
-        'a[href="dashboard.html"]',
-        "#staff-profile-page-nav",
-        'a[href="attendance.html"]',
-        'a[href="dashboard.html#roster"]',
-        'a[href="patients.html"]',
-        "#wards-page-nav",
-        'a[href="dashboard.html#reports"]',
-        'a[href="dashboard.html#settings"]'
-      ];
-
-      staffNurseMenuOrder.forEach(selector => {
-        const link = patientsNav?.querySelector(selector);
-        if (link) patientsNav.appendChild(link);
-      });
     }
 
     const pageLoads = [loadPatients()];
