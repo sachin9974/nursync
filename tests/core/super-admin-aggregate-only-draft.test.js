@@ -55,6 +55,8 @@ test("aggregate RPC is bound to the active Super Admin hospital and authenticate
   assert.match(draft, /p\.role = 'super_admin'/i);
   assert.match(draft, /p\.is_active is true/i);
   assert.match(draft, /p\.hospital_id = v_hospital_id/i);
+  assert.match(draft, /coalesce\(ns\.employment_status, 'active'\) = 'active'/i);
+  assert.match(draft, /sa\.check_out_at <= now\(\)/i);
   assert.match(draft, /revoke all on function public\.nms_super_admin_aggregate_summary[\s\S]*?from public, anon, authenticated/i);
   assert.match(draft, /grant execute on function public\.nms_super_admin_aggregate_summary[\s\S]*?to authenticated/i);
 });
