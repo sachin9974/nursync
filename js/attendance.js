@@ -15,7 +15,6 @@ let currentLocation = null;
 let openAttendance = null;
 let attendanceRows = [];
 let isManager = false;
-let isSuperAdminViewer = false;
 let isHRViewer = false;
 let canViewHospitalAttendance = false;
 let staffDirectory = [];
@@ -61,29 +60,6 @@ function setupAttendanceSidebar(profile) {
         });
     }
 
-    if (String(profile?.role || "").trim().toLowerCase() === "super_admin") {
-        const menuItems = [
-            ["Dashboard", "dashboard.html"],
-            ["Hospitals", "dashboard.html#hospitals"],
-            ["Hospital Overview", "dashboard.html#hospital-overview"],
-            ["Reports", "dashboard.html#reports"],
-            ["Settings", "dashboard.html#settings"],
-            ["User Account Management", "dashboard.html#account-management"],
-            ["Patients", "patients.html"],
-            ["Nursing Staff", "nursing_staff.html"],
-            ["Attendance", "attendance.html"]
-        ];
-        nav.replaceChildren();
-        menuItems.forEach(([label, href]) => {
-            const link = document.createElement("a");
-            link.textContent = label;
-            link.href = href;
-            if (label === "Attendance") link.classList.add("active");
-            nav.appendChild(link);
-        });
-        const subtitle = document.querySelector(".page-header p");
-        if (subtitle) subtitle.textContent = "View-only attendance records for your assigned hospital";
-    }
 
     if (String(profile?.role || "").trim().toLowerCase() === "hr_manager") {
         const menuItems = [
@@ -228,7 +204,6 @@ async function initializePage() {
         }
 
         isManager = managerRoles.includes(currentProfile.role);
-        isSuperAdminViewer = currentProfile.role === "super_admin";
         isHRViewer = currentProfile.role === "hr_manager";
         canViewHospitalAttendance = isManager || isHRViewer;
         setupAttendanceSidebar(currentProfile);
@@ -258,14 +233,8 @@ async function initializePage() {
             }
         );
 
-        if (isManager || isSuperAdminViewer) {
+        if (isManager) {
             $("manager-approval-section").hidden = false;
-            if (isSuperAdminViewer) {
-                const heading = $("manager-approval-section").querySelector(".section-heading h2");
-                const description = $("manager-approval-section").querySelector(".section-heading p");
-                if (heading) heading.textContent = "Attendance Approval Requests";
-                if (description) description.textContent = "Pending requests for your assigned hospital. View-only access; no approval or rejection actions are available."; 
-            }
         }
 
         if (!isHRViewer) await loadLinkedStaff();
@@ -328,7 +297,7 @@ async function loadAttendance() {
 
     renderAttendance();
 
-    if (isManager || isSuperAdminViewer) {
+    if (isManager) {
         await loadApprovalRequests();
     }
 }
