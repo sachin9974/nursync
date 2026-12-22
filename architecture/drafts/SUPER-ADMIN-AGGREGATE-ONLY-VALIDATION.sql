@@ -11,6 +11,9 @@ declare
   v_aggregate_definition text;
   v_policy record;
   v_table text;
+  v_manager_policy_count integer;
+  v_clinical_policy_count integer;
+  v_operational_policy_count integer;
 begin
   v_manager_definition := pg_get_functiondef('public.nms_is_manager()'::regprocedure);
   v_clinical_definition := pg_get_functiondef('public.nms_is_clinical_leader()'::regprocedure);
@@ -26,6 +29,69 @@ begin
 
   if lower(v_operational_definition) like '%super_admin%' then
     raise exception 'FAIL: nms_is_operational_manager still includes Super Admin';
+  end if;
+
+  -- Preserve the existing operational roles; only Super Admin is removed.
+  if lower(v_manager_definition) not like '%hospital_admin%'
+     or lower(v_manager_definition) not like '%nursing_superintendent%'
+     or lower(v_manager_definition) not like '%deputy_superintendent%'
+     or lower(v_manager_definition) not like '%nursing_supervisor%' then
+    raise exception 'FAIL: nms_is_manager lost an approved nursing leadership role';
+  end if;
+
+  if lower(v_clinical_definition) not like '%hospital_admin%'
+     or lower(v_clinical_definition) not like '%nursing_superintendent%'
+     or lower(v_clinical_definition) not like '%deputy_superintendent%'
+     or lower(v_clinical_definition) not like '%nursing_supervisor%' then
+    raise exception 'FAIL: nms_is_clinical_leader lost an approved nursing leadership role';
+  end if;
+
+  select count(*) into v_manager_policy_count
+    from pg_policies
+   where schemaname in ('public', 'storage')
+     and (coalesce(qual, '') || ' ' || coalesce(with_check, '')) ilike '%nms_is_manager%';
+
+  select count(*) into v_clinical_policy_count
+    from pg_policies
+   where schemaname in ('public', 'storage')
+     and (coalesce(qual, '') || ' ' || coalesce(with_check, '')) ilike '%nms_is_clinical_leader%';
+
+  select count(*) into v_operational_policy_count
+    from pg_policies
+   where schemaname in ('public', 'storage')
+     and (coalesce(qual, '') || ' ' || coalesce(with_check, '')) ilike '%nms_is_operational_manager%';
+
+  if v_manager_policy_count <> 10 then
+    raise exception 'FAIL: expected 10 manager-helper policy paths, found %', v_manager_policy_count;
+  end if;
+  if v_clinical_policy_count <> 3 then
+    raise exception 'FAIL: expected 3 clinical-leader policy paths, found %', v_clinical_policy_count;
+  end if;
+  if v_operational_policy_count <> 10 then
+    raise exception 'FAIL: expected 10 operational-manager policy paths, found %', v_operational_policy_count;
+  end if;
+
+  -- Audit-log access must still flow through the manager helper, and users
+  -- must retain only their own profile row after Super Admin leaves that helper.
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'public'
+       and tablename = 'audit_logs'
+       and policyname = 'NMS read audit logs'
+       and coalesce(qual, '') ilike '%nms_is_manager%'
+  ) then
+    raise exception 'FAIL: audit-log policy no longer uses the manager helper';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'public'
+       and tablename = 'profiles'
+       and policyname = 'NMS read permitted profiles'
+       and coalesce(qual, '') ilike '%auth.uid()%'
+       and coalesce(qual, '') ilike '%nms_is_manager%'
+  ) then
+    raise exception 'FAIL: profile policy must retain own-profile access and manager access';
   end if;
 
   select p.oid, pg_get_functiondef(p.oid)
