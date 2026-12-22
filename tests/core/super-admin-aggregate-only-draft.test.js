@@ -152,3 +152,17 @@ test("Super Admin overview consumes the aggregate RPC department fields without 
   assert.doesNotMatch(superAdminOverview, /summary\.department_total/);
   assert.match(superAdminOverview, /Department-wise Admitted Patient Census/);
 });
+
+
+test("staging validation requires all 21 replacement policies and SECURITY DEFINER RPC guards", () => {
+  assert.match(validation, /expected 21 explicit Super Admin exclusion policies/i);
+  assert.match(validation, /nms_attendance_check_in\(text, double precision/i);
+  assert.match(validation, /nms_attendance_check_out\(double precision/i);
+  assert.match(validation, /nms_get_my_primary_ward\(\)/i);
+  assert.match(validation, /SECURITY DEFINER attendance\/ward RPC is not restricted to Staff Nurse/i);
+  assert.match(validation, /aggregate RPC response does not match the approved seven-field contract/i);
+});
+
+test("today-present uses a strict overlap boundary at local midnight", () => {
+  assert.match(draft, /sa\.check_out_at > p_day_start and sa\.check_out_at <= now\(\)/i);
+});
