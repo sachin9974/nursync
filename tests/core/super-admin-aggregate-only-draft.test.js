@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const draft = await readFile(
+  new URL("../../architecture/drafts/SUPER-ADMIN-AGGREGATE-ONLY-DRAFT.sql", import.meta.url),
+  "utf8",
+);
+
+const managerFunction = draft.match(/create or replace function public\.nms_is_manager\(\)[\s\S]*?\$function\$;/i)?.[0] ?? "";
+const clinicalFunction = draft.match(/create or replace function public\.nms_is_clinical_leader\(\)[\s\S]*?\$function\$;/i)?.[0] ?? "";
+
+test("Super Admin is excluded from both broad role helper functions", () => {
+  assert.ok(managerFunction, "manager helper replacement must be present");
+  assert.ok(clinicalFunction, "clinical-leader helper replacement must be present");
+  assert.doesNotMatch(managerFunction, /super_admin/i);
+  assert.doesNotMatch(clinicalFunction, /super_admin/i);
+  for (const role of ["hospital_admin", "nursing_superintendent", "deputy_superintendent", "nursing_supervisor"]) {
+    assert.ok(managerFunction.includes(role), "manager helper must preserve " + role);
+    assert.ok(clinicalFunction.includes(role), "clinical helper must preserve " + role);
+  }
+});
+
+test("explicit Super Admin patient-row policy is removed", () => {
+  assert.match(draft, /drop policy if exists "NMS super admin read assigned hospital patients"\s+on public\.patients/i);
+});
+
+test("Super Admin is excluded from sensitive document and storage policy paths", () => {
+  assert.match(draft, /create policy "NMS HR read hospital documents"[\s\S]*?array\['hr_manager'::text, 'hospital_admin'::text\]/i);
+  assert.match(draft, /create policy "NMS HR view hospital documents"[\s\S]*?array\['hr_manager'::text, 'hospital_admin'::text\]/i);
+  for (const policy of [
+    "NMS staff view own documents",
+    "NMS authorized users view attendance photos",
+    "NMS authorized users view staff photos",
+    "NMS staff upload own attendance photos",
+    "NMS staff upload own documents",
+    "NMS staff upload own profile photos",
+  ]) {
+    const start = draft.toLowerCase().indexOf('create policy "' + policy.toLowerCase() + '"');
+    assert.notEqual(start, -1, "replacement must exist for " + policy);
+    const end = draft.indexOf(";", start);
+    const definition = draft.slice(start, end + 1);
+    assert.match(definition, /nms_role\(\)\s*<>\s*'super_admin'/i);
+  }
+});
+
+test("aggregate RPC is bound to the active Super Admin hospital and authenticated caller", () => {
+  assert.match(draft, /function public\.nms_super_admin_aggregate_summary\(/i);
+  assert.match(draft, /security definer/i);
+  assert.match(draft, /auth\.uid\(\)/i);
+  assert.match(draft, /p\.role = 'super_admin'/i);
+  assert.match(draft, /p\.is_active is true/i);
+  assert.match(draft, /p\.hospital_id = v_hospital_id/i);
+  assert.match(draft, /revoke all on function public\.nms_super_admin_aggregate_summary[\s\S]*?from public, anon, authenticated/i);
+  assert.match(draft, /grant execute on function public\.nms_super_admin_aggregate_summary[\s\S]*?to authenticated/i);
+});
+
+test("draft remains outside production migrations and carries explicit validation gates", () => {
+  assert.match(draft, /DESIGN DRAFT ONLY/i);
+  assert.match(draft, /Required validation before this draft is promoted/i);
+});
