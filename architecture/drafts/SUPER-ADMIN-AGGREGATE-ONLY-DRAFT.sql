@@ -21,7 +21,6 @@ declare
   v_currently_working bigint;
   v_pending_approval bigint;
   v_completed_shifts bigint;
-  v_department_total bigint;
   v_department_patient_counts jsonb;
 begin
   if auth.uid() is null then
@@ -99,13 +98,9 @@ begin
      and sa.check_out_at < p_day_end
      and sa.check_out_at <= now();
 
-  select count(*)::bigint
-    into v_department_total
-    from public.departments as d
-   where d.hospital_id = v_hospital_id;
-
-  -- Only current admitted-patient counts are grouped by department.
-  -- Patients without an active admission/ward link are not guessed into a department.
+  -- patient_total is the hospital's complete registered-patient count.
+  -- Department breakdown is the current admitted census; include active departments
+  -- with zero admitted patients so the breakdown is complete and unambiguous.
   select coalesce(
            jsonb_agg(
              jsonb_build_object(
@@ -120,16 +115,17 @@ begin
     from (
       select d.name as department_name,
              count(distinct a.patient_id)::bigint as patient_count
-        from public.admissions as a
-        join public.wards as w
-          on w.id = a.ward_id
-         and w.hospital_id = v_hospital_id
-        join public.departments as d
-          on d.id = w.department_id
-         and d.hospital_id = v_hospital_id
-       where a.hospital_id = v_hospital_id
+        from public.departments as d
+        left join public.wards as w
+          on w.department_id = d.id
+         and w.hospital_id = d.hospital_id
+        left join public.admissions as a
+          on a.ward_id = w.id
+         and a.hospital_id = v_hospital_id
          and a.status = 'admitted'
          and a.discharge_date is null
+       where d.hospital_id = v_hospital_id
+         and d.is_active is true
        group by d.id, d.name
     ) as grouped;
 
@@ -140,7 +136,6 @@ begin
     'currently_working', v_currently_working,
     'pending_approval', v_pending_approval,
     'completed_shifts', v_completed_shifts,
-    'department_total', v_department_total,
     'department_patient_counts', v_department_patient_counts
   );
 end;
