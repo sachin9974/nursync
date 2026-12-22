@@ -151,6 +151,8 @@ test("Super Admin overview consumes the aggregate RPC department fields without 
   assert.match(superAdminOverview, /item\.patient_count/);
   assert.doesNotMatch(superAdminOverview, /summary\.department_total/);
   assert.match(superAdminOverview, /Department-wise Admitted Patient Census/);
+  assert.match(superAdminOverview, /departments\.length/);
+  assert.match(superAdminOverview, /Active departments:/);
 });
 
 
