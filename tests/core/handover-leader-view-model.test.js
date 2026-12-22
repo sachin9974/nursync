@@ -86,3 +86,32 @@ test("leader monitoring rows safely handle missing collections and parents", asy
   assert.equal(view.wardProgressRows[0].parent, null);
   assert.equal(view.wardProgressRows[0].acknowledged, false);
 });
+
+test("nurse dashboard summary preserves pending and active alert count rules", async () => {
+  const { buildNurseDashboardSummary } = await import("../../js/features/nursing-handover/leader-view-model.js");
+  const summary = buildNurseDashboardSummary([
+    { status: "submitted" },
+    { status: "partially_acknowledged" },
+    { status: "acknowledged" },
+    { status: "draft" }
+  ], [
+    { severity: "critical", status: "open", due_at: "2026-12-21T23:00:00Z" },
+    { severity: "critical", status: "escalated", due_at: "2026-12-22T02:00:00Z" },
+    { severity: "high", status: "open", due_at: null },
+    { severity: "critical", status: "resolved", due_at: "2026-12-21T20:00:00Z" }
+  ], Date.parse("2026-12-22T00:00:00Z"));
+  assert.deepEqual(summary, {
+    pendingHandovers: 2,
+    criticalAlerts: 2,
+    openAlerts: 2,
+    escalatedAlerts: 1,
+    overdueAlerts: 1
+  });
+});
+
+test("nurse dashboard summary safely handles empty collections", async () => {
+  const { buildNurseDashboardSummary } = await import("../../js/features/nursing-handover/leader-view-model.js");
+  assert.deepEqual(buildNurseDashboardSummary(null, null, 0), {
+    pendingHandovers: 0, criticalAlerts: 0, openAlerts: 0, escalatedAlerts: 0, overdueAlerts: 0
+  });
+});
