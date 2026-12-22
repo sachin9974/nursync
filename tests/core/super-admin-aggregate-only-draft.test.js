@@ -26,6 +26,10 @@ const roleMenuConfig = await readFile(
   new URL("../../js/components/role-menu-config.js", import.meta.url),
   "utf8",
 );
+const releaseGateStatus = await readFile(
+  new URL("../../architecture/RELEASE-GATE-STATUS-2026-12-22.md", import.meta.url),
+  "utf8",
+);
 
 const managerFunction = draft.match(/create or replace function public\.nms_is_manager\(\)[\s\S]*?\$function\$;/i)?.[0] ?? "";
 const clinicalFunction = draft.match(/create or replace function public\.nms_is_clinical_leader\(\)[\s\S]*?\$function\$;/i)?.[0] ?? "";
@@ -242,4 +246,13 @@ test("Super Admin dashboard reuses one in-flight aggregate read across views", (
   assert.match(superAdminOverview, /aggregateSummaryCache\?\.cacheKey === cacheKey/);
   assert.match(superAdminOverview, /aggregateSummaryCache = \{ cacheKey, promise \}/);
   assert.match(superAdminOverview, /aggregateSummaryCache = null/);
+});
+
+
+test("release gate documentation keeps production blocked until live security tests pass", () => {
+  assert.match(releaseGateStatus, /Not approved for production merge or deployment/i);
+  assert.match(releaseGateStatus, /Run #565/);
+  assert.match(releaseGateStatus, /Live Super Admin aggregate-only security: **FAIL/i);
+  assert.match(releaseGateStatus, /Two-hospital isolation: **NOT TESTED/i);
+  assert.match(releaseGateStatus, /Merge\/deploy: **BLOCKED/i);
 });
