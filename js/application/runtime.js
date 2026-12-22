@@ -11,13 +11,14 @@ import { createCellRouter } from "../core/cell-router.js";
 import { assertTenantScope } from "../core/tenant-scope.js";
 import { NURSYNC_ROLE_POLICIES } from "../core/role-policies.js";
 import { createWorkflowCommand } from "./workflows/workflow-contract.js";
+import { createDurableWorkflowEngine } from "./workflows/durable-workflow-engine.js";
 import * as fhirR4 from "../interoperability/fhir-r4-adapter.js";
 import { createApprovedKnowledgeContext } from "../ai/approved-knowledge-context.js";
 
 const APPROVED_ROLES = Object.freeze(["super_admin","hospital_admin","hr_manager","nursing_superintendent","deputy_superintendent","nursing_supervisor","ward_incharge","staff_nurse"]);
 const SAFE_SERVICE_NAMES = new Set(["directory-read","reference-data-read","notification-status-read"]);
 
-export function createNurSyncRuntime({ profile } = {}) {
+export function createNurSyncRuntime({ profile, durableWorkflowStore } = {}) {
   if (!profile || typeof profile !== "object" || Array.isArray(profile)) throw new TypeError("A verified authenticated profile is required.");
   if (!APPROVED_ROLES.includes(profile.role) || profile.is_active !== true) throw new Error("The authenticated profile is not eligible for NurSync runtime.");
 
@@ -58,13 +59,17 @@ export function createNurSyncRuntime({ profile } = {}) {
     catch (error) { breaker.recordFailure(); throw error; }
   }
 
+  const durableWorkflowEngine = durableWorkflowStore
+    ? createDurableWorkflowEngine({ store: durableWorkflowStore })
+    : null;
+
   const capabilities = Object.freeze({
     controlPlane: true, composableModules: true, cleanArchitecture: true,
     pluginMetadataRegistry: true, tenantScopeGuard: true, eventBus: true,
-    cellRouting: false, durableWorkflows: false, policyCatalog: true,
+    cellRouting: false, durableWorkflows: Boolean(durableWorkflowEngine), policyCatalog: true,
     fhirR4Mapping: true, fhirR4Exchange: false, approvedKnowledgeBoundary: true,
     aiAssistance: false, autonomicReadCircuitBreaker: true
   });
   events.emit("application.session.ready", Object.freeze({role:profile.role,tenantScoped:profile.role!=="super_admin"&&Boolean(profile.hospital_id)}));
-  return Object.freeze({controlPlane,assertResourceTenant,pluginRegistry,events,policyCatalog,cellRouter,getServiceBreaker,executeResilientRead,createWorkflowCommand,fhirR4,createApprovedKnowledgeContext,capabilities});
+  return Object.freeze({controlPlane,assertResourceTenant,pluginRegistry,events,policyCatalog,cellRouter,getServiceBreaker,executeResilientRead,createWorkflowCommand,durableWorkflowEngine,fhirR4,createApprovedKnowledgeContext,capabilities});
 }
