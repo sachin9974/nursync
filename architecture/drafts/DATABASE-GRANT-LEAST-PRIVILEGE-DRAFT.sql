@@ -33,6 +33,28 @@ revoke all privileges on table
   public.user_invitations
 from anon, authenticated;
 
+-- Future objects: the live default ACL audit found permissive defaults for
+-- both postgres and supabase_admin creators (anon receives table, sequence
+-- and function privileges; authenticated receives broad table privileges).
+-- Remove those defaults for BOTH observed creator roles.
+alter default privileges for role postgres in schema public
+  revoke all privileges on tables from anon;
+alter default privileges for role postgres in schema public
+  revoke all privileges on sequences from anon;
+alter default privileges for role postgres in schema public
+  revoke all privileges on functions from anon;
+alter default privileges for role postgres in schema public
+  revoke truncate, trigger, references on tables from authenticated;
+
+alter default privileges for role supabase_admin in schema public
+  revoke all privileges on tables from anon;
+alter default privileges for role supabase_admin in schema public
+  revoke all privileges on sequences from anon;
+alter default privileges for role supabase_admin in schema public
+  revoke all privileges on functions from anon;
+alter default privileges for role supabase_admin in schema public
+  revoke truncate, trigger, references on tables from authenticated;
+
 commit;
 
 -- Staging assertions (execute after the draft above, in a separate read-only
