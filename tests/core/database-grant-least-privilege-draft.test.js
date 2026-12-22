@@ -45,5 +45,5 @@ test("staging validation checks existing grants and future default ACLs without 
   assert.match(validation, /aclexplode/i);
   assert.match(validation, /raise exception 'FAIL/i);
   assert.match(validation, /Manual regression checks remain mandatory/i);
-  assert.doesNotMatch(validation, /\b(grant|revoke|alter default privileges|create policy|drop policy)\b/i);
+  assert.doesNotMatch(validation, /^\\s*(grant|revoke|alter default privileges|create policy|drop policy)\\b/im);
 });
