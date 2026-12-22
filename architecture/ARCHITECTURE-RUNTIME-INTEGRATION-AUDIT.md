@@ -2,7 +2,7 @@
 
 Date: 2026-12-22
 Branch: `architecture/nursync-modular-foundation`
-Latest migration batch: feature persistence boundaries and twelve architecture foundations composed in the application runtime.
+Latest migration batch: role/tenant write guards, staff self-read isolation, assigned-ward boundaries, and twelve architecture foundations composed in the application runtime.
 
 ## Runtime composition
 
@@ -20,7 +20,7 @@ Latest migration batch: feature persistence boundaries and twelve architecture f
 
 ## Application and data layer migration
 
-Operational persistence was moved behind use cases and repositories for attendance, duty roster, patient directory/admissions, patient assignment, staff assigned patients, nursing structure, Ward Incharge assignment, HR document/profile review, Staff Nurse onboarding, employee reservations, nursing leadership requests/invitations, dashboard overviews and nursing handover.
+Operational persistence was moved behind use cases and repositories for attendance, duty roster, patient directory/admissions, patient assignment, staff assigned patients, nursing structure, Ward Incharge assignment, HR document/profile review, Staff Nurse onboarding, employee reservations, nursing leadership requests/invitations, dashboard overviews and nursing handover. Recent application-layer guards now bind Staff Nurse attendance and assigned-patient reads to the linked staff record; constrain Ward Incharge roster create/update/delete and staff assignment to active assigned wards; validate Nursing Superintendent ward targets and patient-to-staff ward matching; validate nursing structure parent links and prevent deactivation of occupied beds; validate document/evidence upload paths and file types; and prevent handover event arguments from overriding authenticated tenant/actor identity.
 
 Presentation modules continue to own DOM and interaction. A few Supabase Auth session lifecycle calls remain in page shells as authentication-port usage; all migrated domain persistence and Edge Function invocations route through application/data modules.
 
@@ -40,7 +40,7 @@ Presentation modules continue to own DOM and interaction. A few Supabase Auth se
 
 ## Validation and release blockers
 
-- Latest successful GitHub Actions run: 186 tests passed, 0 failed; 109 JavaScript files validated; 157 relative JS imports and 180 local HTML assets/links checked.
+- Latest successful GitHub Actions run: 221 tests passed, 0 failed; 111 JavaScript files validated; 168 relative JS imports and 180 local HTML assets/links checked; 110 modules reachable, one orphan, zero import cycles. Run: https://github.com/sachin9974/nursync/actions/runs/51055797594
 - Authenticated eight-role / two-hospital negative-access tests have not been executed.
 - Browser UI, camera/GPS, file upload, email delivery and logout regression have not been run end-to-end.
 - Super Admin aggregate-only RLS/RPC/Storage remediation remains unapproved and unapplied.
