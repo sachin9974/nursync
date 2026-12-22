@@ -20,3 +20,21 @@ export function getMedicationRiskClass(value) {
   if (value === "critical") return "risk-value-high";
   return "";
 }
+
+export function buildMedicineCatalogInfo(catalog, value, selectedDrugCode = "") {
+  const normalized = String(value || "").trim();
+  if (!normalized) return "Search by generic medicine name or PMBI drug code. If not listed, type a custom medicine name.";
+  const matches = findMedicineCatalogMatches(catalog, { value: normalized, selectedDrugCode });
+  if (!matches.length) return "Custom medicine entry — verify exact generic name, strength and formulation against the current prescription/MAR.";
+  return matches.map(item =>
+    `PMBI code: ${item.drug_code} · Pack: ${item.unit_size} · MRP: ₹${Number(item.mrp_inr).toFixed(2)}`
+  ).join(" | ");
+}
+
+export function buildMedicineSearchOptionViewModels(catalog, query, limit = 15) {
+  return searchMedicineCatalog(catalog, query, limit).map(item => ({
+    item,
+    name: item.generic_name,
+    meta: `PMBI code: ${item.drug_code} · Pack: ${item.unit_size} · MRP: ₹${Number(item.mrp_inr).toFixed(2)}`
+  }));
+}
