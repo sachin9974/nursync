@@ -71,8 +71,8 @@ BEGIN
     RAISE EXCEPTION 'Staff profile is not eligible for reserved ID linking'
       USING ERRCODE = '23514';
   END IF;
-  IF pg_catalog.lower(pg_catalog.coalesce(v_staff.email, ''))
-     IS DISTINCT FROM pg_catalog.lower(pg_catalog.coalesce(v_reservation.email, '')) THEN
+  IF pg_catalog.lower(COALESCE(v_staff.email, ''))
+     IS DISTINCT FROM pg_catalog.lower(COALESCE(v_reservation.email, '')) THEN
     RAISE EXCEPTION 'Reservation email does not match the existing Staff Nurse record'
       USING ERRCODE = '23514';
   END IF;
@@ -128,8 +128,8 @@ BEGIN
      SET employee_id = v_reservation.temp_employee_id,
          temp_employee_id = v_reservation.temp_employee_id,
          mobile_number = v_reservation.mobile_number,
-         onboarding_status = pg_catalog.coalesce(onboarding_status, 'id_assigned'),
-         id_assigned_by = pg_catalog.coalesce(id_assigned_by, p_actor_id),
+         onboarding_status = COALESCE(onboarding_status, 'id_assigned'),
+         id_assigned_by = COALESCE(id_assigned_by, p_actor_id),
          updated_at = pg_catalog.now()
    WHERE id = v_staff.id
      AND hospital_id = p_hospital_id;
