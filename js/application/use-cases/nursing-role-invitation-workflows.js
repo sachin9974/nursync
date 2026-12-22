@@ -1,0 +1,3 @@
+import {listHospitalAdminNsInvitations,listNsCreatedRoleInvitations} from "../../data/nursing-role-invitation-repository.js";
+export async function getHospitalAdminNsInvitations({supabase,profile}){if(profile?.role!=="hospital_admin"||profile.is_active!==true||!profile.hospital_id)throw new Error("Only an active Hospital Admin can view Nursing Superintendent invitations.");return listHospitalAdminNsInvitations({supabase,hospitalId:profile.hospital_id});}
+export async function getNsCreatedRoleInvitations({supabase,profile}){if(profile?.role!=="nursing_superintendent"||profile.is_active!==true||!profile.hospital_id)throw new Error("Only an active Nursing Superintendent can view their role invitations.");return listNsCreatedRoleInvitations({supabase});}
