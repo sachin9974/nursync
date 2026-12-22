@@ -14,6 +14,10 @@ declare
   v_manager_policy_count integer;
   v_clinical_policy_count integer;
   v_operational_policy_count integer;
+  v_required_exclusion_policy_count integer;
+  v_primary_ward_definition text;
+  v_attendance_check_in_definition text;
+  v_attendance_check_out_definition text;
 begin
   v_manager_definition := pg_get_functiondef('public.nms_is_manager()'::regprocedure);
   v_clinical_definition := pg_get_functiondef('public.nms_is_clinical_leader()'::regprocedure);
@@ -124,6 +128,24 @@ begin
     raise exception 'FAIL: authenticated cannot execute aggregate summary RPC';
   end if;
 
+  -- The public RPC contract is intentionally small: no hospital ID parameter
+  -- and only the seven approved aggregate fields may be returned.
+  if pg_get_function_identity_arguments(v_aggregate_oid)
+       <> 'p_day_start timestamp with time zone, p_day_end timestamp with time zone'
+     or lower(v_aggregate_definition) like '%p_hospital_id%' then
+    raise exception 'FAIL: aggregate RPC accepts an unexpected scope parameter';
+  end if;
+  if lower(v_aggregate_definition) not like '%''patient_total''%'
+     or lower(v_aggregate_definition) not like '%''nursing_staff_total''%'
+     or lower(v_aggregate_definition) not like '%''today_present''%'
+     or lower(v_aggregate_definition) not like '%''currently_working''%'
+     or lower(v_aggregate_definition) not like '%''pending_approval''%'
+     or lower(v_aggregate_definition) not like '%''completed_shifts''%'
+     or lower(v_aggregate_definition) not like '%''department_patient_counts''%'
+     or lower(v_aggregate_definition) like '%''department_total''%' then
+    raise exception 'FAIL: aggregate RPC response does not match the approved seven-field contract';
+  end if;
+
   if exists (
     select 1
       from aclexplode(coalesce(
@@ -150,6 +172,38 @@ begin
        )
   ) then
     raise exception 'FAIL: a public/Storage policy directly grants Super Admin row or object access';
+  end if;
+
+  -- Require every expected replacement policy to exist; a missing policy must
+  -- not silently pass the exclusion loop below.
+  select count(*) into v_required_exclusion_policy_count
+    from pg_policies
+   where (schemaname, policyname) in (
+     ('public', 'NMS read own hospital'),
+     ('public', 'NMS read departments'),
+     ('public', 'NMS read wards'),
+     ('public', 'NMS read nursing beds'),
+     ('public', 'NMS read nursing buildings'),
+     ('public', 'NMS read nursing floors'),
+     ('public', 'NMS read nursing rooms'),
+     ('public', 'NMS read shifts'),
+     ('public', 'NMS authenticated read document types'),
+     ('public', 'NMS read own roster'),
+     ('public', 'NMS read staff'),
+     ('public', 'NMS staff read own attendance'),
+     ('public', 'NMS staff read own documents'),
+     ('public', 'NMS incharge ward assignments read'),
+     ('public', 'Staff Nurse reads own patient assignments'),
+     ('storage', 'NMS staff view own documents'),
+     ('storage', 'NMS authorized users view attendance photos'),
+     ('storage', 'NMS authorized users view staff photos'),
+     ('storage', 'NMS staff upload own attendance photos'),
+     ('storage', 'NMS staff upload own documents'),
+     ('storage', 'NMS staff upload own profile photos')
+   );
+  if v_required_exclusion_policy_count <> 21 then
+    raise exception 'FAIL: expected 21 explicit Super Admin exclusion policies, found %',
+      v_required_exclusion_policy_count;
   end if;
 
   -- Generic hospital-scoped SELECT policies must explicitly exclude Super Admin.
@@ -199,6 +253,29 @@ begin
        and lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) like '%super_admin%'
   ) then
     raise exception 'FAIL: an HR/Admin document policy still names Super Admin';
+  end if;
+
+  -- SECURITY DEFINER attendance and ward-lookup RPCs bypass table RLS.
+  -- Their companion candidate migration is a required part of this release.
+  v_attendance_check_in_definition := pg_get_functiondef(
+    'public.nms_attendance_check_in(text, double precision, double precision, double precision, text, text, text, text)'::regprocedure
+  );
+  v_attendance_check_out_definition := pg_get_functiondef(
+    'public.nms_attendance_check_out(double precision, double precision, double precision, text)'::regprocedure
+  );
+  v_primary_ward_definition := pg_get_functiondef('public.nms_get_my_primary_ward()'::regprocedure);
+
+  if position('nms_role() is distinct from ''staff_nurse''' in lower(v_attendance_check_in_definition)) = 0
+     or position('nms_role() is distinct from ''staff_nurse''' in lower(v_attendance_check_out_definition)) = 0
+     or position('nms_role() = ''staff_nurse''' in lower(v_primary_ward_definition)) = 0 then
+    raise exception 'FAIL: a SECURITY DEFINER attendance/ward RPC is not restricted to Staff Nurse';
+  end if;
+
+  if position('nms_role() is distinct from ''staff_nurse''' in lower(v_attendance_check_in_definition))
+       > position('from public.nursing_staff' in lower(v_attendance_check_in_definition))
+     or position('nms_role() is distinct from ''staff_nurse''' in lower(v_attendance_check_out_definition))
+       > position('from public.nursing_staff' in lower(v_attendance_check_out_definition)) then
+    raise exception 'FAIL: attendance role guard must run before staff lookup';
   end if;
 
   -- Handover access helper must remain Staff Nurse-only; it must never
@@ -275,7 +352,7 @@ begin
     end if;
   end loop;
 
-  raise notice 'PASS: aggregate RPC grants, helper role boundaries, sensitive policies, and RLS table coverage validated.';
+  raise notice 'PASS: aggregate contract/grants, helper roles, 21 policy exclusions, SECURITY DEFINER attendance guards, sensitive policies, and RLS table coverage validated.';
 end;
 $validation$;
 
