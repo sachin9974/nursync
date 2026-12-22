@@ -1,3 +1,4 @@
+import { buildInchargeWardAssignmentChanges } from "./incharge-ward-assignment-utils.js";
 import { createLatestRequestGuard } from "../../core/latest-request-guard.js";
 
 // Nursing Superintendent: assign active hospital wards to a Ward Incharge.
@@ -194,17 +195,19 @@ async function saveInchargeWardAssignments() {
     const inchargeId = inchargeWardAssignee.value;
     const { data: existing, error: existingError } = await supabase
       .from("nursing_incharge_ward_assignments")
-      .select("ward_id")
+      .select("ward_id, is_active")
       .eq("hospital_id", profile.hospital_id)
       .eq("nursing_incharge_id", inchargeId);
 
     if (existingError) throw existingError;
 
-    if (selectedWardIds.length) {
+    const changes = buildInchargeWardAssignmentChanges(existing || [], selectedWardIds);
+
+    if (changes.toActivate.length) {
       const { error } = await supabase
         .from("nursing_incharge_ward_assignments")
         .upsert(
-          selectedWardIds.map(wardId => ({
+          changes.toActivate.map(wardId => ({
             hospital_id: profile.hospital_id,
             nursing_incharge_id: inchargeId,
             ward_id: wardId,
@@ -217,17 +220,13 @@ async function saveInchargeWardAssignments() {
       if (error) throw error;
     }
 
-    const removedWardIds = (existing || [])
-      .map(item => item.ward_id)
-      .filter(wardId => !selectedWardIds.includes(wardId));
-
-    if (removedWardIds.length) {
+    if (changes.toDeactivate.length) {
       const { error } = await supabase
         .from("nursing_incharge_ward_assignments")
         .update({ is_active: false })
         .eq("hospital_id", profile.hospital_id)
         .eq("nursing_incharge_id", inchargeId)
-        .in("ward_id", removedWardIds);
+        .in("ward_id", changes.toDeactivate);
 
       if (error) throw error;
     }
