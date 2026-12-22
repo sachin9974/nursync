@@ -2,30 +2,46 @@
 
 Date: 2026-12-22
 Branch: `architecture/nursync-modular-foundation`
+Latest migration batch: feature persistence boundaries and twelve architecture foundations composed in the application runtime.
 
-## Runtime integration slice added
+## Runtime composition
 
-The application composition root now exists at `js/application/runtime.js` and is initialized by the authenticated dashboard shell only after `getProfile(session)` succeeds.
+`js/application/runtime.js` is initialized by the authenticated dashboard only after `getProfile(session)` succeeds.
 
-- Stable core facades are adopted by the root app and dashboard entry points; the existing Supabase client instance and auth persistence configuration remain unchanged.
-- The composition root creates the Control Plane, metadata-only Plugin Registry, in-process Event Bus, non-authoritative Policy Catalog, and deterministic Circuit Breaker factory.
-- Tenant context is derived from the already-verified authenticated profile. Super Admin is explicitly excluded from hospital tenant context.
-- The initial policy catalog contains only a dashboard visibility hint. It is not authorization and cannot replace RLS or Edge Function checks.
-- The only registered breaker names are non-clinical read adapters. No clinical write, approval, invitation, or handover action is retried.
-- Runtime capability flags explicitly keep cell routing, durable workflows, FHIR exchange, and AI assistance inactive.
+- Control Plane derives tenant context from the verified profile; Super Admin is excluded from hospital tenant context.
+- Role policy catalog contains action-specific entries for all eight approved roles.
+- Plugin Registry registers four trusted built-in metadata definitions. It does not load or execute remote code.
+- Event Bus remains in-process and must not carry clinical payloads or act as a durable queue.
+- Circuit breaker executes only allowlisted non-clinical read operations; it does not retry clinical writes.
+- Cell router is present but has no active cell mappings.
+- Workflow command contract validates identity and allowed transitions; it is not a persistent workflow engine.
+- FHIR R4 mapper exports pure resource constructors for Organization, Location, Practitioner, PractitionerRole and Patient reference.
+- AI knowledge context accepts only approved same-tenant policy/procedure/workflow-guide/FAQ content; no model or PHI integration is enabled.
 
-## Still not an active production capability
+## Application and data layer migration
 
-Cell provisioning/routing, durable workflow persistence/outbox, FHIR R4 exchange, and AI retrieval remain inactive. Enabling them requires hospital-approved operational design, server-side authorization, privacy review, migration and authenticated integration tests. The composition root does not pretend otherwise.
+Operational persistence was moved behind use cases and repositories for attendance, duty roster, patient directory/admissions, patient assignment, staff assigned patients, nursing structure, Ward Incharge assignment, HR document/profile review, Staff Nurse onboarding, employee reservations, nursing leadership requests/invitations, dashboard overviews and nursing handover.
 
-## Existing architecture migration remains in progress
+Presentation modules continue to own DOM and interaction. A few Supabase Auth session lifecycle calls remain in page shells as authentication-port usage; all migrated domain persistence and Edge Function invocations route through application/data modules.
 
-The dashboard and handover feature modules are partially decomposed. Other page-level workflows still call the existing Supabase client directly and must be moved behind application services in separately tested vertical slices. The current runtime composition root is a safe integration seam, not proof that every feature has completed migration.
+## Important authorization correction
 
-## Release blockers
+- Super Admin is redirected away from individual attendance, patient and nursing-staff record pages.
+- Super Admin action policies exclude row-level attendance, patient, staff, document and operational workflows.
+- The Super Admin dashboard still depends on the aggregate-only RPC, which is not yet deployed to production.
 
-- Super Admin aggregate-only RLS remediation is still a draft and has not been applied to live Supabase.
-- No authenticated eight-role / two-hospital negative-access matrix has been run.
-- No browser-based role, navigation, session, or logout regression has been run against this branch.
-- No FHIR, AI, durable workflow, or cell infrastructure is enabled.
-- Production branch and GitHub Pages remain unchanged.
+## Not yet production capabilities
+
+- No active multi-cell deployment or cell provisioning.
+- No generic durable workflow engine, transactional outbox or dead-letter recovery.
+- No FHIR server, endpoint, external exchange or patient synchronization.
+- No AI model, retrieval pipeline or patient/staff data access.
+- No production RLS remediation or branch deployment.
+
+## Validation and release blockers
+
+- Automated syntax, static import/asset integrity and core tests run in GitHub Actions for the feature branch.
+- Authenticated eight-role / two-hospital negative-access tests have not been executed.
+- Browser UI, camera/GPS, file upload, email delivery and logout regression have not been run end-to-end.
+- Super Admin aggregate-only RLS/RPC/Storage remediation remains unapproved and unapplied.
+- Production branch, GitHub Pages and live database remain unchanged.

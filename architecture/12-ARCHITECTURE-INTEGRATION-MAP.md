@@ -1,62 +1,68 @@
 # NurSync 12-Architecture Integration Map
 
-Status: Runtime composition integration in progress — isolated branch only
+Status: **12 foundations composed; feature migration and activation gates still in progress.**
 Product boundary: NurSync is a Nursing Management System (NMS), not an HMS or EHR replacement.
-Production status: No production deployment or runtime activation is authorized by this document.
+Branch: `architecture/nursync-modular-foundation`
+Production: no production deployment, migration application, external integration, or feature activation in this pass.
 
-## 1. The twelve architectures
+## 1. Twelve architecture foundations
 
-| # | Architecture | Current implementation seam | Current status |
+| # | Architecture | Integrated implementation | Honest activation status |
 |---|---|---|---|
-| 1 | Control Plane | `js/core/control-plane.js`, composed by `js/application/runtime.js` | Runtime-composed; client coordination only, not authorization |
-| 2 | Composable Architecture | `js/features/**`, role-specific dynamic imports | Partial; more page workflows need decomposition |
-| 3 | Clean Architecture | `js/core/**`, `js/application/**`, `js/data/**`, compatibility facades | Partial; data access still exists in page/features |
-| 4 | Plugin-Based Architecture | `js/core/plugin-registry.js`, composed by runtime | Metadata registry only; no remote code or executable marketplace |
-| 5 | Multi-Tenant SaaS | Control Plane tenant context + `js/core/tenant-scope.js` | Client consistency only; RLS/backend remain authoritative |
-| 6 | Cell-Based Architecture | Future deployment boundary | Inactive; no cell routing/provisioning |
-| 7 | Event-Driven Architecture | `js/core/event-bus.js`, composed by runtime | In-process UI events only; no PHI or durable delivery |
-| 8 | Durable Workflow Architecture | Existing Supabase workflow/Edge Function seams | Partial domain workflows; no general persisted workflow engine/outbox |
-| 9 | Policy-as-Code | `js/core/policy-catalog.js`, composed by runtime | UI metadata only; database and server policies remain authoritative |
-| 10 | FHIR-Native Interoperability | FHIR R4 adapter boundary | Inactive; no endpoint or patient-data exchange |
-| 11 | AI-Native Assistance | Approved-content assistance boundary | Inactive; no model, retrieval, or PHI integration |
-| 12 | Autonomic / Self-Healing | `js/core/circuit-breaker.js`, composed by runtime | Factory for explicitly allowlisted non-clinical read adapters; no automatic retries |
+| 1 | Control Plane | `js/core/control-plane.js` composed by `js/application/runtime.js` | Active for client tenant/feature coordination only; backend authorization remains authoritative |
+| 2 | Composable Architecture | Role dashboards, feature modules and handover view-model/util modules | Integrated in role entry points; not every page has been fully decomposed |
+| 3 | Clean Architecture | `js/application/use-cases/**`, `js/data/**`, `js/core/**` and core facades | Main operational workflows migrated; residual auth/session adapters and presentation orchestration remain |
+| 4 | Plugin-Based Architecture | `js/core/plugin-registry.js`; four built-in metadata declarations registered by runtime | Metadata/dependency registry only; no remote code execution or marketplace |
+| 5 | Multi-Tenant SaaS | Hospital-scoped repositories/use cases, Control Plane and `tenant-scope.js` | Client consistency and query scoping integrated; Supabase RLS/Edge Functions remain the security boundary |
+| 6 | Cell-Based Architecture | `js/core/cell-router.js` | Fail-closed routing registry integrated; no active cell mappings, provisioning, or multi-database topology |
+| 7 | Event-Driven Architecture | `js/core/event-bus.js` and persisted handover audit events | In-process application events plus domain audit events; not a durable message bus |
+| 8 | Durable Workflow Architecture | `js/application/workflows/workflow-contract.js` plus existing server-side Edge Functions and persisted domain states | Transition/idempotency command contract integrated; no general workflow engine or transactional outbox |
+| 9 | Policy-as-Code | `js/core/role-policies.js` and `policy-catalog.js` | Eight-role action matrix composed as UI metadata; not a replacement for RLS or server checks |
+| 10 | FHIR-Native Interoperability | `js/interoperability/fhir-r4-adapter.js` | Pure FHIR R4 (4.0.1) resource mappers; no FHIR endpoint, exchange, or patient synchronization |
+| 11 | AI-Native Assistance | `js/ai/approved-knowledge-context.js` | Approved same-tenant non-clinical knowledge boundary; no model, retrieval endpoint, or PHI integration |
+| 12 | Autonomic / Self-Healing | `js/core/circuit-breaker.js` and runtime `executeResilientRead` | Circuit breaker connected only to allowlisted non-clinical reads; no automatic retries of clinical writes |
 
-## 2. Dependency sequence
+## 2. Operational workflows migrated behind application/data layers
 
-1. Verified authentication and stable core facades.
-2. Composition root and application service contracts.
-3. Feature-by-feature migration from page-owned Supabase queries to tenant-aware data adapters and application use cases.
-4. Database/RLS/RPC/Storage/Edge Function authorization proof for all eight roles across two hospitals.
-5. Durable workflow/outbox for selected administrative processes, only after schema and idempotency design.
-6. Hospital-approved FHIR R4 profiles and adapters.
-7. Governed AI assistance limited to approved non-clinical use cases.
-8. Cell topology only after operational isolation, backup/restore, observability, and cost ownership are proven.
+- Attendance: linked staff lookup, hospital/own attendance reads, approval queue, check-in/out RPCs, review RPC and photo upload.
+- Duty roster: assigned wards, departments, wards, shifts, staff, roster reads and roster writes.
+- Patient management: patient directory, admission options, patient registration and admission creation.
+- Patient allocation: Ward Incharge workspace, staff/ward/admission reads and assignment RPC.
+- Staff self-service: own assigned patients, onboarding profile/documents, uploads and submission.
+- Nursing structure: floors, departments, rooms, wards, beds, status changes and room/ward relationship maintenance.
+- Ward assignment: Ward Incharge's ward/staff workspace, assignment and unassignment.
+- HR: staff documents, document verification, HR-only Nursing Profile, pending profile review and signed document preview.
+- Employee IDs: reservation, listing and linking existing staff via trusted Edge Functions.
+- Nursing leadership: Nursing Superintendent ward assignment, own supervisor-request history, Hospital Admin request review and role invitation lists.
+- Nursing handover: draft creation, patient/ward save, submit, assigned admissions, incoming review, acknowledgements, progress, alerts, history, leader monitoring and nurse duty context.
+- Dashboard: HR/NS/Staff Nurse/Super Admin overview reads and dashboard Edge Function gateway.
+
+Presentation modules remain responsible for DOM rendering and user interaction. Repositories own persistence calls; use cases own role and tenant preconditions. Supabase RLS, RPC authorization and Edge Function checks must still independently enforce every access.
 
 ## 3. Protected product and authorization rules
 
-- Approved roles remain exactly: `super_admin`, `hospital_admin`, `hr_manager`, `nursing_superintendent`, `deputy_superintendent`, `nursing_supervisor`, `ward_incharge`, `staff_nurse`. `quality_manager` is not an application role.
-- Super Admin remains read-only and aggregate-only for hospital operational data. No individual patient, staff, attendance, document, audit, employment-history, roster, admission or ward-assignment records; no operational writes or approvals.
+- Exactly eight approved roles: `super_admin`, `hospital_admin`, `hr_manager`, `nursing_superintendent`, `deputy_superintendent`, `nursing_supervisor`, `ward_incharge`, `staff_nurse`. `quality_manager` is not an application role.
+- Super Admin is read-only and aggregate-only. No individual patient, staff, attendance, document, audit, employment-history, roster, admission or ward-assignment rows; no operational writes or approvals.
 - Hospital Admin invites Nursing Superintendent.
-- Nursing Superintendent requests Nursing Supervisor; Hospital Admin reviews that request.
+- Nursing Superintendent requests Nursing Supervisor; Hospital Admin reviews the request.
 - Nursing Superintendent directly manages Deputy Superintendent and Ward Incharge.
 - HR employee onboarding and document verification remain separate HR workflows.
 - Nursing handover remains nursing staff handover only.
-- UI policies, feature flags, tenant guards, and hidden navigation never replace server-side authorization.
+- Client policies, feature flags, tenant guards, hidden navigation and circuit breakers never replace backend authorization.
 
-## 4. Activation gates
+## 4. Activation gates still open
 
-- [ ] All page workflows migrated behind application use cases/data adapters without changing business rules.
-- [ ] Eight-role browser regression and session/logout checks.
-- [ ] Two-hospital positive and negative tenant-isolation tests.
-- [ ] Super Admin aggregate-only denial tests across tables, RPCs, and Storage.
-- [ ] Durable workflow duplicate/retry/recovery tests.
-- [ ] FHIR R4 conformance and hospital approval for each exchange profile.
-- [ ] AI privacy, tenant leakage, prompt-injection, and human-review tests.
-- [ ] Cell backup/restore, isolation, observability, failover, and cost plan.
-- [ ] Performance tests on cold load, repeat navigation, and degraded network.
+- [ ] Authenticated eight-role / two-hospital positive and negative matrix against a staging environment.
+- [ ] Complete Super Admin aggregate-only RLS, RPC, Storage and SECURITY DEFINER remediation.
+- [ ] Browser regression for all role navigation, logout, session restore, forms and uploads.
+- [ ] Performance tests for cold load, repeat navigation and degraded network.
+- [ ] Durable workflow persistence/outbox, idempotency, retry and recovery tests.
+- [ ] FHIR implementation guide/profile selection, conformance validation and hospital approval.
+- [ ] AI model/retrieval evaluation, privacy review, prompt-injection tests and human review.
+- [ ] Cell isolation, backup/restore, observability, failover and cost ownership.
 
-## 5. Current known release blockers
+## 5. Release blockers and deployment boundary
 
-The live Supabase policy audit identified Super Admin access to individual operational rows through manager/clinical-leader helpers and explicit table/Storage policies. The remediation draft is not approved for production. A staging environment and authenticated role/two-hospital tests are required before applying the policy remediation.
+The live Supabase policy audit identified Super Admin access to individual operational rows through manager/clinical-leader helpers and explicit table/Storage policies. The remediation remains a candidate draft. The attendance RPC guard migration is also branch-only. Neither is applied to production.
 
-A staging project/branch may incur cost and must not be created without a quote and explicit cost approval. No live database policy changes, production branch merges, or GitHub Pages deployment are part of this migration pass.
+There is only one live Supabase project in the known setup. A staging project/branch may incur cost and must not be created without a quote and explicit cost approval. No live database changes, production branch merge, or GitHub Pages deployment are part of this migration pass.
