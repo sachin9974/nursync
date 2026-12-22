@@ -121,3 +121,14 @@ test("staging validation script checks helper, RPC grants, sensitive policies an
   assert.match(validation, /Manual authenticated JWT tests are still mandatory/i);
   assert.doesNotMatch(validation, /\b(create|alter|drop|grant|revoke|insert|update|delete)\s+(table|policy|function|role|schema|into|set|on|from)/i);
 });
+
+
+test("department census includes every active department, including zero-patient departments", () => {
+  assert.match(draft, /patient_total is the hospital's complete registered-patient count/i);
+  assert.match(draft, /Department breakdown is the current admitted census/i);
+  assert.match(draft, /left join public\.wards as w/i);
+  assert.match(draft, /left join public\.admissions as a/i);
+  assert.match(draft, /d\.is_active is true/i);
+  assert.match(draft, /'department_patient_counts', v_department_patient_counts/i);
+  assert.doesNotMatch(draft, /'department_total'/i);
+});
