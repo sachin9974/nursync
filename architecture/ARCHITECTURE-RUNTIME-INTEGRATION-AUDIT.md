@@ -39,6 +39,12 @@ The live project's `pg_policies` and helper definitions were inspected without c
 
 Therefore, the existing UI action-policy metadata does **not** prove Super Admin is aggregate-only at the database layer. The aggregate summary RPC is not deployed, and direct row access is still a release blocker.
 
+## Live database table-grant verification (read-only)
+
+A fresh read-only query of `information_schema.role_table_grants` confirmed that both `anon` and `authenticated` currently have `TRUNCATE`, `TRIGGER`, and `REFERENCES` privileges on these nine public tables: `nursing_beds`, `nursing_buildings`, `nursing_floors`, `nursing_patient_assignments`, `nursing_rooms`, `nursing_staff_ward_assignments`, `staff_document_types`, `staff_documents`, and `staff_employment_history` (54 role/table/privilege rows total).
+
+This is a confirmed least-privilege grant finding, not proof that anonymous users can currently read or alter rows: RLS is enabled on all inspected public base tables, and table grants, policies, function execution, and actual JWT behavior must be assessed separately. No grant was changed. The earlier proposed remediation remains a candidate and must be validated against application workflows before any migration is promoted.
+
 ## Not yet production capabilities
 
 - No active multi-cell deployment or cell provisioning.
