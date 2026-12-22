@@ -1,5 +1,5 @@
-import { supabase } from "./supabase.js";
-import { getSession, getProfile, logout } from "./auth.js";
+import { supabase } from "./core/supabase.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js";
 import { renderNursingStaffRecordsTable } from "./components/nursing-staff-records-table.js?v=20261220-shared-3";
 import {
