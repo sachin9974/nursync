@@ -34,3 +34,8 @@ export function reportAuditFailure(error) {
   console.error("Nursing Handover audit event could not be saved:", error);
   setText("handover-data-status", "The clinical action was saved, but its audit event could not be recorded. Please notify your Nursing Supervisor.");
 }
+
+export function getSection(title) {
+  return Array.from(document.querySelectorAll("#handover-view-prepare .handover-panel"))
+    .find(section => section.querySelector("h3")?.textContent.trim() === title);
+}
