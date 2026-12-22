@@ -14,6 +14,10 @@ const superAdminOverview = await readFile(
   new URL("../../js/features/dashboard/super-admin-overview.js", import.meta.url),
   "utf8",
 );
+const superAdminAdminFunction = await readFile(
+  new URL("../../supabase/functions/super-admin-manage-hospital-admin/index.ts", import.meta.url),
+  "utf8",
+);
 
 const managerFunction = draft.match(/create or replace function public\.nms_is_manager\(\)[\s\S]*?\$function\$;/i)?.[0] ?? "";
 const clinicalFunction = draft.match(/create or replace function public\.nms_is_clinical_leader\(\)[\s\S]*?\$function\$;/i)?.[0] ?? "";
@@ -167,4 +171,31 @@ test("staging validation requires all 21 replacement policies and SECURITY DEFIN
 
 test("today-present uses a strict overlap boundary at local midnight", () => {
   assert.match(draft, /sa\.check_out_at > p_day_start and sa\.check_out_at <= now\(\)/i);
+});
+
+
+test("Super Admin dashboard renders only the six approved aggregate metrics", () => {
+  for (const field of [
+    "patient_total",
+    "nursing_staff_total",
+    "today_present",
+    "currently_working",
+    "pending_approval",
+    "completed_shifts"
+  ]) {
+    assert.ok(superAdminOverview.includes("summary." + field), "missing aggregate field " + field);
+  }
+  assert.doesNotMatch(superAdminOverview, /\.from\s*\(/);
+  assert.doesNotMatch(superAdminOverview, /\.select\s*\(/);
+  assert.match(superAdminOverview, /nms_super_admin_aggregate_summary/);
+});
+
+test("Hospital Admin account management remains a same-hospital Super Admin exception", () => {
+  assert.match(superAdminAdminFunction, /actor\.role !== "super_admin"/);
+  assert.match(superAdminAdminFunction, /actor\.is_active !== true/);
+  assert.match(superAdminAdminFunction, /\.eq\("role", "hospital_admin"\)/);
+  assert.match(superAdminAdminFunction, /\.eq\("hospital_id", actor\.hospital_id\)/);
+  assert.match(superAdminAdminFunction, /\.eq\("hospital_id", actor\.hospital_id\)[\s\S]*?maybeSingle\(\)/);
+  assert.match(superAdminAdminFunction, /action === "list"/);
+  assert.match(superAdminAdminFunction, /action === "create" \|\| action === "replace"/);
 });
