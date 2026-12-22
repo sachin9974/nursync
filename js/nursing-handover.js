@@ -13,7 +13,7 @@ import { buildSbarDraft } from "./features/nursing-handover/sbar-utils.js";
 import { buildAdmissionCardViewModel, buildSelectedPatientViewModel } from "./features/nursing-handover/admission-view-model.js";
 import { buildAlertCardViewModel, buildLeaderAlertSummary } from "./features/nursing-handover/alert-view-model.js";
 import { buildIncomingReviewViewModel } from "./features/nursing-handover/incoming-review-view-model.js";
-import { buildLeaderHandoverViewModel, buildLeaderMonitoringRows, buildNurseDashboardSummary } from "./features/nursing-handover/leader-view-model.js";
+import { buildLeaderHandoverViewModel, buildLeaderMonitoringRows, buildNurseDashboardSummary, buildTodayHandoverProgress } from "./features/nursing-handover/leader-view-model.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -515,37 +515,18 @@ async function loadTodayHandoverProgress(hospitalId, wardId) {
   if (wardRows.error) throw wardRows.error;
   if (acknowledgements.error) throw acknowledgements.error;
   if (events.error) throw events.error;
-  const handoverById = new Map(handovers.map(item => [item.id,item]));
-  const patientAckIds = new Set((acknowledgements.data || []).filter(item => item.scope_type === "patient").map(item => item.handover_patient_id));
-  const clarificationState = getClarificationState(events.data || []);
-  const pendingTargets = new Set(clarificationState.pendingRequests.map(item => item.target_id));
-  const orderedPatientRows = [...(patientRows.data || [])].sort((a,b) =>
-    new Date(handoverById.get(b.handover_id)?.created_at || 0) - new Date(handoverById.get(a.handover_id)?.created_at || 0)
+  const progressView = buildTodayHandoverProgress(
+    handovers, patientRows.data || [], wardRows.data || [],
+    acknowledgements.data || [], events.data || []
   );
-  orderedPatientRows.forEach(item => {
-    if (patientProgressByAdmission.has(String(item.admission_id))) return;
-    const parent = handoverById.get(item.handover_id);
-    const acknowledged = patientAckIds.has(item.id);
-    patientProgressByAdmission.set(String(item.admission_id), {
-      acknowledged,
-      label: pendingTargets.has(item.id) ? "Clarification pending" : acknowledged ? "Acknowledged" : parent?.status === "draft" ? "Draft saved" : "Awaiting acknowledgement"
+  progressView.patientProgress.forEach(item => {
+    patientProgressByAdmission.set(item.admissionId, {
+      acknowledged: item.acknowledged,
+      label: item.label
     });
   });
-  const wardAckIds = new Set((acknowledgements.data || []).filter(item => item.scope_type === "ward").map(item => item.handover_id));
-  const latestWard = (wardRows.data || []).sort((a,b) =>
-    new Date(handoverById.get(b.handover_id)?.created_at || 0) - new Date(handoverById.get(a.handover_id)?.created_at || 0)
-  )[0];
-  if (latestWard) {
-    const parent = handoverById.get(latestWard.handover_id);
-    wardHandoverProgress = wardAckIds.has(latestWard.handover_id)
-      ? "Common ward handover acknowledged."
-      : parent?.status === "draft"
-        ? "Common ward handover saved as draft; awaiting submission."
-        : "Common ward handover is awaiting acknowledgement.";
-    emptyMessage(target, wardHandoverProgress);
-  } else {
-    emptyMessage(target, "No common ward handover has been saved today.");
-  }
+  wardHandoverProgress = progressView.wardProgress;
+  emptyMessage(target, wardHandoverProgress || "No common ward handover has been saved today.");
   renderAdmissions(Array.from(admissionsById.values()));
 }
 
