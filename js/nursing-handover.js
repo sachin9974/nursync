@@ -5,6 +5,7 @@ import { localDateString, slugify, toLocalDateTimeValue } from "./features/nursi
 import { clinicalSuggestions } from "./features/nursing-handover/clinical-suggestions.js";
 import { buildConditionalHandoverRequirements } from "./features/nursing-handover/clinical-validation.js";
 import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure, getSection } from "./features/nursing-handover/dom-utils.js";
+import { showHandoverView as showHandoverNavigation } from "./features/nursing-handover/navigation.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -28,22 +29,15 @@ let medicineCatalog = [];
 
 
 function showHandoverView(viewName) {
-  const target = panels.find(panel => panel.dataset.panel === viewName);
-  if (!target) return;
-  panels.forEach(panel => {
-    const active = panel === target;
-    panel.hidden = !active;
-    panel.classList.toggle("is-visible", active);
+  showHandoverNavigation({
+    viewName,
+    tabs,
+    panels,
+    onReceive: loadIncomingHandovers,
+    onHistory: loadHandoverHistory,
+    onOverview: loadDashboardSummary,
+    onError: showWorkflowError
   });
-  tabs.forEach(tab => {
-    const active = tab.dataset.view === viewName;
-    tab.classList.toggle("is-active", active);
-    if (active) tab.setAttribute("aria-current", "page");
-    else tab.removeAttribute("aria-current");
-  });
-  if (viewName === "receive") loadIncomingHandovers().catch(showWorkflowError);
-  if (viewName === "history") loadHandoverHistory().catch(showWorkflowError);
-  if (viewName === "overview") loadDashboardSummary().catch(showWorkflowError);
 }
 
 function appendEvent(handoverId, eventType, scopeType = "handover", targetId = null, eventData = {}) {
