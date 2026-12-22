@@ -9,7 +9,7 @@ import { showHandoverView as showHandoverNavigation } from "./features/nursing-h
 import { renderClinicalData as renderClinicalSummary } from "./features/nursing-handover/clinical-renderer.js";
 import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarificationIds, getClarificationState, buildHandoverAuditViewModel, buildHandoverHistoryLookups } from "./features/nursing-handover/history-utils.js";
 import { getMedicationRiskClass, buildMedicineCatalogInfo, buildMedicineSearchOptionViewModels } from "./features/nursing-handover/medicine-utils.js";
-import { buildSbarDraft } from "./features/nursing-handover/sbar-utils.js";
+import { buildSbarDraft, buildSbarAutofillViewModel } from "./features/nursing-handover/sbar-utils.js";
 import { buildAdmissionCardViewModel, buildSelectedPatientViewModel } from "./features/nursing-handover/admission-view-model.js";
 import { buildAlertCardViewModel, buildLeaderAlertSummary } from "./features/nursing-handover/alert-view-model.js";
 import { buildIncomingReviewViewModel } from "./features/nursing-handover/incoming-review-view-model.js";
@@ -244,29 +244,22 @@ function autoFillSBAR() {
     safety: collectSectionData("Patient Safety, Investigations & Events")
   });
   const section = getSection("SBAR Handover");
-  let filled = 0;
-  let preserved = 0;
-  Object.entries(values).forEach(([key, value]) => {
+  const existingValues = {};
+  Object.keys(values).forEach(key => {
     const control = section?.querySelector(`[data-handover-field="${key}"]`);
-    if (!control || !value) return;
-    if (control.value.trim()) {
-      preserved += 1;
-      return;
-    }
+    if (control) existingValues[key] = control.value;
+  });
+  const view = buildSbarAutofillViewModel(values, existingValues);
+  Object.entries(view.values).forEach(([key, value]) => {
+    const control = section?.querySelector(`[data-handover-field="${key}"]`);
+    if (!control) return;
     control.value = value;
     control.dispatchEvent(new Event("input", { bubbles: true }));
     control.dispatchEvent(new Event("change", { bubbles: true }));
-    filled += 1;
   });
 
   const status = section?.querySelector("[data-sbar-autofill-status]");
-  if (status) {
-    status.textContent = filled
-      ? `Auto-Fill complete: ${filled} section(s) filled from information already entered. Review and edit before saving.${preserved ? ` ${preserved} existing section(s) were preserved.` : ""}`
-      : preserved
-        ? "Existing SBAR text was preserved. No empty section had enough entered information to fill."
-        : "No available information to fill SBAR. Enter verified patient details and nursing assessment first.";
-  }
+  if (status) status.textContent = view.status;
 }
 
 function prepareClinicalFields() {
