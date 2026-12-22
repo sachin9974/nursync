@@ -118,3 +118,24 @@ test("clarification state safely handles empty input", () => {
   assert.deepEqual(state.replies, []);
   assert.deepEqual(state.pendingRequests, []);
 });
+
+test("audit view model indexes parent handovers and marks only eligible clarification replies", async () => {
+  const { buildHandoverAuditViewModel } = await import("../../js/features/nursing-handover/history-utils.js");
+  const parent = { id: "h-1", outgoing_staff_id: "staff-1" };
+  const request = { id: "q-1", handover_id: "h-1", event_type: "clarification_requested" };
+  const answered = { id: "q-2", handover_id: "h-1", event_type: "clarification_requested" };
+  const reply = { id: "r-1", handover_id: "h-1", event_type: "clarification_response", event_data: { reply_to: "q-2" } };
+  const other = { id: "q-3", handover_id: "missing", event_type: "clarification_requested" };
+  const rows = buildHandoverAuditViewModel([request, answered, reply, other], [parent], { id: "staff-1" });
+  assert.equal(rows[0].parentHandover, parent);
+  assert.equal(rows[0].canReply, true);
+  assert.equal(rows[1].canReply, false);
+  assert.equal(rows[2].canReply, false);
+  assert.equal(rows[3].parentHandover, null);
+  assert.equal(rows[3].canReply, false);
+});
+
+test("audit view model handles missing collections and staff context", async () => {
+  const { buildHandoverAuditViewModel } = await import("../../js/features/nursing-handover/history-utils.js");
+  assert.deepEqual(buildHandoverAuditViewModel(null, null, null), []);
+});
