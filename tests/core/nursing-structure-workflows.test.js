@@ -2,4 +2,3 @@ import test from "node:test";import assert from "node:assert/strict";import {get
 const profile=(role="nursing_superintendent")=>({id:"u1",role,is_active:true,hospital_id:"h1"});
 test("Super Admin cannot access nursing structure rows",async()=>{let calls=0;const supabase={from(){calls++;}};await assert.rejects(getNursingStructure({supabase,profile:profile("super_admin")}));assert.equal(calls,0);});
 test("structure write is restricted to nursing managers and hospital scope",async()=>{let calls=0;const supabase={from(){calls++;}};await assert.rejects(saveNursingStructure({supabase,profile:profile("staff_nurse"),entity:"ward",payload:{hospital_id:"h1"}}));await assert.rejects(changeNursingStructureStatus({supabase,profile:profile("hr_manager"),entity:"floor",id:"f1",isActive:false}));await assert.rejects(saveNursingStructure({supabase,profile:profile(),entity:"ward",payload:{hospital_id:"h2"}}));assert.equal(calls,0);});
-});
