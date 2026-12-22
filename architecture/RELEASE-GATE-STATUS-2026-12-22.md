@@ -9,9 +9,9 @@
 - Repository: `sachin9974/nursync`
 - Working branch: `architecture/nursync-modular-foundation`
 - Compared with `main`: the working branch is ahead, with no behind commits observed in the comparison.
-- Latest verified source-validation workflow: [Run #565](https://github.com/sachin9974/nursync/actions/runs/51114810352) passed on the current branch head. It completed JavaScript syntax, all 308 core tests, local imports/page assets/approved roles, import graph, Nursing Handover role/tenant checks, and initial page-weight audit.
-- Current branch head at this checkpoint: `c47e7dc4c3dd36a2771d4a271a80fcb926e54546`.
-- The aggregate RPC staging validator now also asserts SECURITY DEFINER, STABLE volatility, jsonb return type, and an empty search_path. This is static/source validation only; it does not execute the SQL against staging.
+- Latest verified source-validation workflow: [Run #582](https://github.com/sachin9974/nursync/actions/runs/51115557245) passed on source-tested commit `76d70e98a04a4aec2a256539048c76c559f3461b`. It completed JavaScript syntax, all core tests, local imports/page assets/approved roles, import graph, Nursing Handover role/tenant checks, and initial page-weight audit.
+- The aggregate RPC staging validator asserts SECURITY DEFINER, STABLE volatility, jsonb return type, and an empty search_path. The atomic handover acknowledgement candidate now rejects duplicate patient acknowledgements and counts distinct patient rows to prevent duplicate acknowledgements from falsely completing a handover.
+- These are source/static checks only; candidate SQL has not been executed against staging.
 - The current branch contains the aggregate-only SQL design draft, its schema validation script, and the Staff Nurse-only attendance RPC candidate migration. These are not production-applied.
 
 ## Live database findings
