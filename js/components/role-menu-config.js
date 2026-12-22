@@ -87,6 +87,7 @@ export const ROLE_MENUS = Object.freeze({
     ["Dashboard", "dashboard.html"],
     ["My Profile", "dashboard.html#staff-onboarding", { id: "staff-profile-nav" }],
     ["Attendance", "attendance.html"],
+    ["Patients", "patients.html"],
     ["Duty Roster", "duty_roster.html"],
     ["My Assigned Patients", "my-assigned-patients.html"],
     ["Nursing Handover", "nursing-handover.html", { id: "nursing-handover-nav" }]
