@@ -12,7 +12,7 @@ Production: no production deployment, migration application, external integratio
 | 1 | Control Plane | `js/core/control-plane.js` composed by `js/application/runtime.js` | Active for client tenant/feature coordination only; backend authorization remains authoritative |
 | 2 | Composable Architecture | Role dashboards, feature modules and handover view-model/util modules | Integrated in role entry points; not every page has been fully decomposed |
 | 3 | Clean Architecture | `js/application/use-cases/**`, `js/data/**`, `js/core/**` and core facades | Main operational workflows migrated; residual auth/session adapters and presentation orchestration remain |
-| 4 | Plugin-Based Architecture | `js/core/plugin-registry.js`; four built-in metadata declarations registered by runtime | Metadata/dependency registry only; no remote code execution or marketplace |
+| 4 | Plugin-Based Architecture | `js/core/plugin-registry.js`, `js/core/plugin-executor.js`; four built-in metadata declarations registered by runtime | Metadata/dependency registry plus allowlisted trusted-local handler execution, declared-capability checks and tenant-scope assertion; no remote code loading or marketplace |
 | 5 | Multi-Tenant SaaS | Hospital-scoped repositories/use cases, Control Plane and `tenant-scope.js` | Client consistency and query scoping integrated; Supabase RLS/Edge Functions remain the security boundary |
 | 6 | Cell-Based Architecture | `js/core/cell-router.js` | Fail-closed routing registry integrated; no active cell mappings, provisioning, or multi-database topology |
 | 7 | Event-Driven Architecture | `js/core/event-bus.js` and persisted handover audit events | In-process application events plus domain audit events; not a durable message bus |
