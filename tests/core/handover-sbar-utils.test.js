@@ -78,3 +78,13 @@ test("SBAR autofill reports preserved or unavailable data when nothing can be fi
   assert.equal(buildSbarAutofillViewModel({ situation: "" }).status,
     "No available information to fill SBAR. Enter verified patient details and nursing assessment first.");
 });
+
+test("SBAR autofill ignores fields that are not present in the form", () => {
+  const result = buildSbarAutofillViewModel(
+    { situation: "Patient: Asha", background: "Comorbidities: Diabetes" },
+    { situation: "" }
+  );
+  assert.deepEqual(result.values, { situation: "Patient: Asha" });
+  assert.equal(result.filled, 1);
+  assert.equal(result.preserved, 0);
+});
