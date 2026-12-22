@@ -26,7 +26,7 @@ Production: no production deployment, migration application, external integratio
 
 - Attendance: linked staff lookup, hospital/own attendance reads, approval queue, check-in/out RPCs, review RPC and photo upload; Staff Nurse reads derive the linked staff ID rather than trusting a caller-supplied ID. The attendance page uses the shared role-menu renderer, and Super Admin is redirected to the aggregate dashboard before any individual attendance query.
 - Duty roster: assigned wards, departments, wards, shifts, staff, roster reads and roster writes; Ward Incharge create/update/delete operations are limited to assigned wards, and an empty assignment scope returns no roster rows.
-- Patient management: patient directory, admission options, patient registration and admission creation.
+- Patient management: patient directory, admission options, patient registration and admission creation. Staff Nurse is exposed to the read-only Patients/search route with registration/admission controls hidden; the shared role-menu renderer is the single navigation source.
 - Patient allocation: Ward Incharge workspace, staff/ward/admission reads and assignment RPC; admission and active staff must resolve to the same assigned ward before the RPC is called.
 - Staff self-service: own assigned patients are filtered by the linked Staff Nurse ID; onboarding profile/documents, uploads and submission include tenant/path/type/file-size checks.
 - Nursing structure: floors, departments, rooms, wards, beds, status changes and room/ward relationship maintenance; parent references and record IDs are validated against the same hospital, and occupied beds cannot be deactivated.
@@ -66,7 +66,7 @@ Presentation modules remain responsible for DOM rendering and user interaction. 
 
 ## 5. Latest source validation
 
-Latest successful CI run: [Run #538](https://github.com/sachin9974/nursync/actions/runs/51109581194) passed JavaScript syntax, core unit tests, local imports/page assets/approved-role checks, import-graph audit, handover role/tenant checks and page-weight audit. Earlier full-count baseline: 254/254 core tests and 15/15 Nursing Handover workflow tests passed; 111 JavaScript modules passed syntax validation; 169 relative imports and 180 local HTML assets/links passed; all 21 page source-weight budgets passed. CI validates source and mocks/static migration guards only; it does not execute candidate SQL migrations against a staging database.
+Latest successful CI run: [Run #545](https://github.com/sachin9974/nursync/actions/runs/51110081434) passed JavaScript syntax, core unit tests, local imports/page assets/approved-role checks, import-graph audit, handover role/tenant checks and page-weight audit. Earlier full-count baseline: 254/254 core tests and 15/15 Nursing Handover workflow tests passed; 111 JavaScript modules passed syntax validation; 169 relative imports and 180 local HTML assets/links passed; all 21 page source-weight budgets passed. CI validates source and mocks/static migration guards only; it does not execute candidate SQL migrations against a staging database.
 
 ## 6. Release blockers and deployment boundary
 
