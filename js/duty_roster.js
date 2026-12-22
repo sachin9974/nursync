@@ -209,11 +209,6 @@ async function checkAccess() {
         periodInput.value = "weekly";
     }
 
-    // Super Admin is always view-only.
-    if (profile.role === "super_admin") {
-        canEdit = false;
-    }
-
     const adminName = $("admin-name");
     const adminRole = $("admin-role");
 
