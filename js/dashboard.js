@@ -3,6 +3,7 @@ import { getSession, getProfile, logout } from "./core/auth.js";
 import { supabase } from "./core/supabase.js";
 import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=hybrid-menu-20261221-3";
 import { createNurSyncRuntime } from "./application/runtime.js";
+import { getStaffDashboardOnboarding } from "./application/use-cases/staff-onboarding-workflows.js";
 
 const adminName = document.getElementById("admin-name");
 const adminRole = document.getElementById("admin-role");
@@ -556,48 +557,7 @@ async function loadStaffOnboarding() {
       );
     }
 
-    // FETCH ONLY THE LOGGED-IN STAFF NURSE'S LINKED RECORD
-    const { data: staff, error: staffError } = await supabase
-      .from("nursing_staff")
-      .select(`
-        id,
-        employee_id,
-        temp_employee_id,
-        permanent_employee_id,
-        onboarding_status,
-        profile_submitted_at,
-        approved_at,
-        rejection_reason
-      `)
-      .eq("user_id", currentProfile.id)
-      .eq("hospital_id", currentProfile.hospital_id)
-      .maybeSingle();
-
-    if (staffError) throw staffError;
-
-    if (!staff) {
-      throw new Error(
-        "Your nursing staff record is not linked to this account yet. Please contact HR."
-      );
-    }
-
-    // FETCH DOCUMENTS LINKED TO THIS STAFF RECORD ONLY
-    const { data: documents, error: documentError } = await supabase
-      .from("staff_documents")
-      .select(`
-        id,
-        document_type,
-        file_name,
-        verification_status,
-        uploaded_at,
-        reviewed_at,
-        review_remarks
-      `)
-      .eq("staff_id", staff.id)
-      .eq("hospital_id", currentProfile.hospital_id)
-      .order("uploaded_at", { ascending: false });
-
-    if (documentError) throw documentError;
+    const { staff, documents } = await getStaffDashboardOnboarding({ supabase, profile: currentProfile });
 
     onboardingTempId.textContent =
       staff.temp_employee_id || staff.employee_id || "Not Assigned";
