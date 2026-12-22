@@ -24,3 +24,13 @@ export function addText(parent, tag, className, value) {
   parent.appendChild(node);
   return node;
 }
+
+export function showWorkflowError(error) {
+  console.error("Nursing Handover workflow error:", error);
+  setText("handover-data-status", "A handover action could not be completed. Please refresh and try again.");
+}
+
+export function reportAuditFailure(error) {
+  console.error("Nursing Handover audit event could not be saved:", error);
+  setText("handover-data-status", "The clinical action was saved, but its audit event could not be recorded. Please notify your Nursing Supervisor.");
+}
