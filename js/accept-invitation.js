@@ -1,5 +1,6 @@
 
 import { supabase } from "./core/supabase.js";
+import { acceptUserInvitation as acceptUserInvitationWorkflow } from "./application/use-cases/accept-user-invitation.js";
 
 const form = document.getElementById("invitation-form");
 const button = document.getElementById("submit-button");
@@ -15,20 +16,7 @@ function showMessage(text, type = "error") {
 }
 
 async function acceptInvitation() {
-  const { data, error } = await supabase.functions.invoke(
-    "accept-user-invitation",
-    {
-      body: { token: invitationToken }
-    }
-  );
-
-  if (error) {
-    throw new Error(error.message || "Invitation acceptance failed.");
-  }
-
-  if (!data?.success) {
-    throw new Error(data?.error || "Invitation acceptance failed.");
-  }
+  await acceptUserInvitationWorkflow({ supabase, token: invitationToken });
 
   showMessage(
     "Invitation accepted successfully! Redirecting to login...",

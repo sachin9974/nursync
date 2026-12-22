@@ -4,6 +4,7 @@ import { supabase } from "./core/supabase.js";
 import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=hybrid-menu-20261221-3";
 import { createNurSyncRuntime } from "./application/runtime.js";
 import { getStaffDashboardOnboarding } from "./application/use-cases/staff-onboarding-workflows.js";
+import { invokeNurSyncEdgeFunction } from "./application/use-cases/invoke-edge-function.js";
 
 const adminName = document.getElementById("admin-name");
 const adminRole = document.getElementById("admin-role");
@@ -72,28 +73,7 @@ function setFormLoading(form, loading, loadingText = "Processing...") {
 }
 
 async function invokeFunction(functionName, body) {
-  const { data, error } = await supabase.functions.invoke(functionName, {
-    body
-  });
-
-  if (error) {
-    let message = error.message || "Request failed";
-
-    if (error.context && typeof error.context.json === "function") {
-      try {
-        const details = await error.context.json();
-        message = details.error || details.message || message;
-      } catch {
-        // Keep original error.
-      }
-    }
-
-    throw new Error(message);
-  }
-
-  if (data?.error) throw new Error(data.error);
-
-  return data;
+  return invokeNurSyncEdgeFunction({ supabase, functionName, body });
 }
 
 // DASHBOARD ACCESS PROTECTION
