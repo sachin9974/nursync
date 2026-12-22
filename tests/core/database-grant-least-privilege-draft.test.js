@@ -67,7 +67,7 @@ test("future-object defaults are hardened for both observed object creators", ()
 
 test("staging validation checks existing grants and future default ACLs without mutation", () => {
   assert.match(validation, /has_table_privilege\('anon'/i);
-  assert.match(validation, /has_sequence_privilege\('anon'/i);
+  assert.ok(validation.includes("has_sequence_privilege('anon'"));
   assert.match(validation, /a\.grantee = 0[\s\S]*?d\.defaclobjtype = 'f'[\s\S]*?a\.privilege_type = 'EXECUTE'/i);
   assert.match(validation, /has_table_privilege\('authenticated'/i);
   assert.match(validation, /pg_default_acl/i);
