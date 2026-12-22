@@ -8,6 +8,7 @@ import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAud
 import { showHandoverView as showHandoverNavigation } from "./features/nursing-handover/navigation.js";
 import { renderClinicalData as renderClinicalSummary } from "./features/nursing-handover/clinical-renderer.js";
 import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarificationIds } from "./features/nursing-handover/history-utils.js";
+import { searchMedicineCatalog, findMedicineCatalogMatches, getMedicationRiskClass } from "./features/nursing-handover/medicine-utils.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -91,16 +92,12 @@ function renderMedicineSearchResults() {
   const input = document.getElementById("handover-medicine-name");
   const results = document.getElementById("pmbjp-medicine-results");
   if (!input || !results) return;
-  const query = input.value.trim().toLocaleLowerCase();
-  if (!query) {
+  const matches = searchMedicineCatalog(medicineCatalog, input.value);
+  if (!input.value.trim()) {
     results.replaceChildren();
     results.hidden = true;
     return;
   }
-  const matches = medicineCatalog.filter(item =>
-    String(item.generic_name || "").toLocaleLowerCase().includes(query) ||
-    String(item.drug_code || "").toLocaleLowerCase().includes(query)
-  ).slice(0, 15);
   results.replaceChildren();
   matches.forEach(item => {
     const option = document.createElement("button");
@@ -139,10 +136,10 @@ function updateMedicineCatalogInfo() {
     details.textContent = "Search by generic medicine name or PMBI drug code. If not listed, type a custom medicine name.";
     return;
   }
-  const code = input.dataset.selectedDrugCode;
-  const matches = code
-    ? medicineCatalog.filter(item => String(item.drug_code) === code && item.generic_name === value)
-    : medicineCatalog.filter(item => item.generic_name === value);
+  const matches = findMedicineCatalogMatches(medicineCatalog, {
+    value,
+    selectedDrugCode: input.dataset.selectedDrugCode || ""
+  });
   if (!matches.length) {
     details.textContent = "Custom medicine entry — verify exact generic name, strength and formulation against the current prescription/MAR.";
     return;
@@ -155,8 +152,8 @@ function updateMedicineCatalogInfo() {
 function updateMedicationRiskColor(control) {
   if (!control || control.dataset.handoverField !== "risk_category") return;
   control.classList.remove("risk-value-high","risk-value-medium","risk-value-low");
-  if (["high","medium","low"].includes(control.value)) control.classList.add(`risk-value-${control.value}`);
-  else if (control.value === "critical") control.classList.add("risk-value-high");
+  const riskClass = getMedicationRiskClass(control.value);
+  if (riskClass) control.classList.add(riskClass);
 }
 
 function attachClinicalSuggestions(control, section, fieldKey) {
