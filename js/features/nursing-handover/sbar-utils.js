@@ -54,3 +54,24 @@ export function buildSbarDraft({ admission, vitals = {}, pending = {}, safety = 
 
   return { situation, background, assessment, recommendation };
 }
+
+export function buildSbarAutofillViewModel(draft, existingValues = {}) {
+  const values = {};
+  let filled = 0;
+  let preserved = 0;
+  Object.entries(draft || {}).forEach(([key, value]) => {
+    if (!value) return;
+    if (String(existingValues[key] || "").trim()) {
+      preserved += 1;
+      return;
+    }
+    values[key] = value;
+    filled += 1;
+  });
+  const status = filled
+    ? `Auto-Fill complete: ${filled} section(s) filled from information already entered above. Review and edit before saving.${preserved ? ` ${preserved} existing section(s) were preserved.` : ""}`
+    : preserved
+      ? "Existing SBAR text was preserved. No empty section had enough entered information to fill."
+      : "No available information to fill SBAR. Enter verified patient details and nursing assessment first.";
+  return { values, filled, preserved, status };
+}
