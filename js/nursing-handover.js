@@ -11,6 +11,7 @@ import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarific
 import { searchMedicineCatalog, findMedicineCatalogMatches, getMedicationRiskClass } from "./features/nursing-handover/medicine-utils.js";
 import { buildSbarDraft } from "./features/nursing-handover/sbar-utils.js";
 import { buildAdmissionCardViewModel, buildSelectedPatientViewModel } from "./features/nursing-handover/admission-view-model.js";
+import { buildAlertCardViewModel } from "./features/nursing-handover/alert-view-model.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -1213,12 +1214,13 @@ function renderAlerts(alerts) {
     return;
   }
   alerts.forEach(alertRecord => {
+    const view = buildAlertCardViewModel(alertRecord, profileContext.id);
     const row = document.createElement("article");
-    row.className = `handover-alert-record ${alertRecord.severity === "high" ? "is-high" : alertRecord.severity === "medium" ? "is-medium" : ""}`;
-    addText(row, "strong", "", `${alertRecord.severity.toUpperCase()} · ${alertRecord.status.toUpperCase()} · ${alertRecord.title}`);
-    addText(row, "p", "", alertRecord.description || `Alert ID: ${alertRecord.id}`);
-    if (alertRecord.due_at) addText(row, "p", "", `Due: ${new Date(alertRecord.due_at).toLocaleString()}`);
-    if (alertRecord.created_by === profileContext.id && alertRecord.status === "open") {
+    row.className = view.className;
+    addText(row, "strong", "", view.heading);
+    addText(row, "p", "", view.description);
+    if (view.dueLabel) addText(row, "p", "", view.dueLabel);
+    if (view.canEscalate) {
       const reason = document.createElement("textarea");
       reason.rows = 2;
       reason.placeholder = "Escalation reason for Nursing Supervisor";
