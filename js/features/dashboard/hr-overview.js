@@ -38,30 +38,17 @@ async function loadHrDashboardOverview({ supabase, profile }) {
   message.textContent = "Loading live staff counts...";
   grid.replaceChildren();
 
-  const hospitalId = profile.hospital_id;
-  const countQuery = (table, configure) => {
-    let query = supabase.from(table).select("id", { count: "exact", head: true }).eq("hospital_id", hospitalId);
-    return configure ? configure(query) : query;
-  };
-
   try {
-    const results = await Promise.all([
-      countQuery("nursing_staff"),
-      countQuery("nursing_staff", query => query.eq("employment_status", "active")),
-      countQuery("nursing_staff", query => query.in("onboarding_status", ["submitted", "under_review"])),
-      countQuery("nursing_staff", query => query.eq("onboarding_status", "approved")),
-      countQuery("staff_documents", query => query.neq("verification_status", "verified"))
-    ]);
-
-    const error = results.find(result => result.error)?.error;
-    if (error) throw error;
+    const { getHrDashboardOverview } = await import("../../application/use-cases/get-hr-dashboard-overview.js");
+    const counts = await getHrDashboardOverview({ supabase, profile });
+    if (!counts) return;
 
     const metrics = [
-      ["Total Staff Records", results[0].count ?? 0, "All nursing staff profiles"],
-      ["Active Staff", results[1].count ?? 0, "Currently marked active"],
-      ["Pending Profile Reviews", results[2].count ?? 0, "Submitted / under review"],
-      ["Approved Profiles", results[3].count ?? 0, "HR-approved profiles"],
-      ["Documents To Verify", results[4].count ?? 0, "Not yet marked verified"]
+      ["Total Staff Records", counts.totalStaffRecords, "All nursing staff profiles"],
+      ["Active Staff", counts.activeStaff, "Currently marked active"],
+      ["Pending Profile Reviews", counts.pendingProfileReviews, "Submitted / under review"],
+      ["Approved Profiles", counts.approvedProfiles, "HR-approved profiles"],
+      ["Documents To Verify", counts.documentsToVerify, "Not yet marked verified"]
     ];
 
     metrics.forEach(([label, count, note]) => {
@@ -85,7 +72,6 @@ async function loadHrDashboardOverview({ supabase, profile }) {
     message.className = "form-message error";
   }
 }
-
 export async function initializeHrDashboardOverview({ supabase, profile }) {
   if (profile?.role !== "hr_manager" || !profile.hospital_id) return;
   createHrDashboardOverview();
