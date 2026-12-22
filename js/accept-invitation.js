@@ -1,6 +1,6 @@
 
-import { supabase } from "./core/supabase.js";
-import { acceptUserInvitation as acceptUserInvitationWorkflow } from "./application/use-cases/accept-user-invitation.js";
+import { getSession, signUp } from "./core/auth.js";
+import { acceptUserInvitation } from "./core/invitations.js";
 
 const form = document.getElementById("invitation-form");
 const button = document.getElementById("submit-button");
@@ -16,7 +16,7 @@ function showMessage(text, type = "error") {
 }
 
 async function acceptInvitation() {
-  await acceptUserInvitationWorkflow({ supabase, token: invitationToken });
+  await acceptUserInvitation(invitationToken);
 
   showMessage(
     "Invitation accepted successfully! Redirecting to login...",
@@ -36,12 +36,7 @@ async function checkConfirmedSession() {
   }
 
   try {
-    const {
-      data: { session },
-      error
-    } = await supabase.auth.getSession();
-
-    if (error) throw error;
+    const session = await getSession();
 
     if (session) {
       button.disabled = true;
@@ -85,17 +80,11 @@ form.addEventListener("submit", async (event) => {
   showMessage("");
 
   try {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo:
-          `${window.location.origin}${window.location.pathname}` +
-          `?token=${encodeURIComponent(invitationToken)}`
-      }
+    const data = await signUp(email, password, {
+      emailRedirectTo:
+        `${window.location.origin}${window.location.pathname}` +
+        `?token=${encodeURIComponent(invitationToken)}`
     });
-
-    if (error) throw error;
 
     if (data.session) {
       button.textContent = "Activating Account...";
