@@ -1,6 +1,6 @@
 # Nursing Handover Safe Module Extraction Plan
 
-Status: Analysis only — no handover source code changed.
+Status: In progress — pure helper/view-model modules have already been extracted and are imported by the page controller; shared context, role-based lazy loading and browser-baselined presentation extraction remain pending.
 Branch: `architecture/nursync-modular-foundation`
 Clinical safety rule: Preserve all current handover data, authorization, validation, acknowledgement, alert, audit and submission behavior.
 
@@ -25,7 +25,11 @@ The bootstrap authenticates the session and profile, then branches:
 
 This existing branch is the safest future lazy-loading boundary. It must not be changed into a new role policy; backend RLS and existing role checks remain authoritative.
 
-## 3. Proposed module boundaries
+## 3. Existing extracted modules and remaining boundaries
+
+The following helper modules are already implemented, imported by `js/nursing-handover.js`, and covered by focused tests: `handover-utils.js`, `due-countdown.js`, `clinical-suggestions.js`, `clinical-validation.js`, `dom-utils.js`, `navigation.js`, `clinical-renderer.js`, `history-utils.js`, `medicine-utils.js`, `sbar-utils.js`, `admission-view-model.js`, `alert-view-model.js`, `incoming-review-view-model.js`, and `leader-view-model.js`. Data access is also separated into `js/application/use-cases/nursing-handover-workflows.js` and `js/data/nursing-handover-repository.js`.
+
+The remaining boundaries below are proposals for further safe extraction; they must not duplicate the existing helpers.
 
 | Module | Responsibility | State/dependencies |
 |---|---|---|
@@ -49,8 +53,8 @@ The exact file names may be adjusted after dependency mapping. Do not create the
 - Test Staff Nurse and all three leader roles with authenticated accounts.
 - Record current handover save, submit, receive, acknowledgement, history, alerts and logout outcomes.
 
-### Step 1 — Pure helpers
-Extract only pure formatting/date/string helpers and static suggestion catalogs. Add unit tests. No Supabase calls or DOM side effects in this step.
+### Step 1 — Pure helpers (substantially complete)
+The existing helper/view-model modules above cover date/string utilities, static suggestions, validation, clinical rendering models, history lookups, medication metadata and leader/alert view models, with unit tests. Only extract additional pure helpers when a concrete duplication or testability gap is found. No Supabase calls or DOM side effects in this step.
 
 ### Step 2 — Shared context and UI adapters
 Create a single context instance and pass it to modules. Avoid circular imports by injecting callbacks for view switching and error reporting. Do not create a second Supabase client or another auth listener.
@@ -63,8 +67,8 @@ After authenticated profile validation:
 
 Do not change the role allowlist or role permissions. Do not make hidden UI controls the authorization boundary.
 
-### Step 4 — Data access extraction
-Only after behavior-preserving module tests, move repeated query construction into named adapters. Preserve every existing hospital/ward/staff filter, selected column, limit, ordering, error path and write payload. Do not combine queries or alter RLS in this step.
+### Step 4 — Data access extraction (partially complete)
+The current handover use-case and repository boundaries already contain the main persistence operations. Only after behavior-preserving module tests, move remaining repeated query construction into named adapters. Preserve every existing hospital/ward/staff filter, selected column, limit, ordering, error path and write payload. Do not combine queries or alter RLS in this step.
 
 ### Step 5 — Timer and rendering profile
 Profile `refreshDueCountdowns` before changing its cadence. If optimized, keep the same displayed due-time semantics and ensure timers are cleaned up when the view/page is no longer active. Avoid repeated whole-list DOM updates.
