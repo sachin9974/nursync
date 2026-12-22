@@ -1,6 +1,74 @@
-import test from "node:test";import assert from "node:assert/strict";import {NURSYNC_ROLE_POLICIES} from "../../js/core/role-policies.js";import {createPolicyCatalog} from "../../js/core/policy-catalog.js";
-const catalog=createPolicyCatalog(NURSYNC_ROLE_POLICIES);
-const roles=["super_admin","hospital_admin","hr_manager","nursing_superintendent","deputy_superintendent","nursing_supervisor","ward_incharge","staff_nurse"];
-test("policy catalog contains exactly the eight approved roles",()=>{const declared=[...new Set(NURSYNC_ROLE_POLICIES.flatMap(p=>p.allowedRoles))].sort();assert.deepEqual(declared,[...roles].sort());assert.equal(declared.includes("quality_manager"),false);});
-test("Super Admin receives aggregate-only policy and no operational row permissions",()=>{assert.equal(catalog.evaluate("super-admin.aggregate.read",{role:"super_admin"}),true);for(const key of ["patients.read","patients.write","attendance.self.read","attendance.hospital.read","attendance.check-in","attendance.review","staff.documents.manage","staff.profile.read","patient-assignment.manage","duty-roster.write","handover.create","handover.leadership.read"])assert.equal(catalog.evaluate(key,{role:"super_admin"}),false,key);});
-test("role ownership matches approved NurSync workflows",()=>{assert.equal(catalog.evaluate("employee-reservations.manage",{role:"hr_manager"}),true);assert.equal(catalog.evaluate("patients.write",{role:"nursing_superintendent"}),true);assert.equal(catalog.evaluate("patient-assignment.manage",{role:"ward_incharge"}),true);assert.equal(catalog.evaluate("staff-ward-assignment.manage",{role:"ward_incharge"}),true);assert.equal(catalog.evaluate("handover.create",{role:"staff_nurse"}),true);assert.equal(catalog.evaluate("attendance.review",{role:"nursing_supervisor"}),true);assert.equal(catalog.evaluate("attendance.review",{role:"staff_nurse"}),false);});
+import test from "node:test";
+import assert from "node:assert/strict";
+import { NURSYNC_ROLE_POLICIES } from "../../js/core/role-policies.js";
+import { createPolicyCatalog } from "../../js/core/policy-catalog.js";
+
+const catalog = createPolicyCatalog(NURSYNC_ROLE_POLICIES);
+const roles = [
+  "super_admin",
+  "hospital_admin",
+  "hr_manager",
+  "nursing_superintendent",
+  "deputy_superintendent",
+  "nursing_supervisor",
+  "ward_incharge",
+  "staff_nurse"
+];
+
+test("policy catalog contains exactly the eight approved roles", () => {
+  const declared = [...new Set(NURSYNC_ROLE_POLICIES.flatMap(policy => policy.allowedRoles))].sort();
+  assert.deepEqual(declared, [...roles].sort());
+  assert.equal(declared.includes("quality_manager"), false);
+});
+
+test("every policy allows exactly its declared approved roles", () => {
+  for (const policy of NURSYNC_ROLE_POLICIES) {
+    for (const role of roles) {
+      assert.equal(
+        catalog.evaluate(policy.id, { role }),
+        policy.allowedRoles.includes(role),
+        `${policy.id} must ${policy.allowedRoles.includes(role) ? "allow" : "deny"} ${role}`
+      );
+    }
+    assert.equal(catalog.evaluate(policy.id, { role: "quality_manager" }), false);
+    assert.equal(catalog.evaluate(policy.id, { role: "unknown_role" }), false);
+  }
+});
+
+test("policy identifiers are unique and every role list is duplicate-free", () => {
+  const ids = NURSYNC_ROLE_POLICIES.map(policy => policy.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const policy of NURSYNC_ROLE_POLICIES) {
+    assert.equal(new Set(policy.allowedRoles).size, policy.allowedRoles.length, policy.id);
+  }
+});
+
+test("Super Admin receives aggregate-only policy and no operational row permissions", () => {
+  assert.equal(catalog.evaluate("super-admin.aggregate.read", { role: "super_admin" }), true);
+  for (const key of [
+    "patients.read",
+    "patients.write",
+    "attendance.self.read",
+    "attendance.hospital.read",
+    "attendance.check-in",
+    "attendance.review",
+    "staff.documents.manage",
+    "staff.profile.read",
+    "patient-assignment.manage",
+    "duty-roster.write",
+    "handover.create",
+    "handover.leadership.read"
+  ]) {
+    assert.equal(catalog.evaluate(key, { role: "super_admin" }), false, key);
+  }
+});
+
+test("role ownership matches approved NurSync workflows", () => {
+  assert.equal(catalog.evaluate("employee-reservations.manage", { role: "hr_manager" }), true);
+  assert.equal(catalog.evaluate("patients.write", { role: "nursing_superintendent" }), true);
+  assert.equal(catalog.evaluate("patient-assignment.manage", { role: "ward_incharge" }), true);
+  assert.equal(catalog.evaluate("staff-ward-assignment.manage", { role: "ward_incharge" }), true);
+  assert.equal(catalog.evaluate("handover.create", { role: "staff_nurse" }), true);
+  assert.equal(catalog.evaluate("attendance.review", { role: "nursing_supervisor" }), true);
+  assert.equal(catalog.evaluate("attendance.review", { role: "staff_nurse" }), false);
+});
