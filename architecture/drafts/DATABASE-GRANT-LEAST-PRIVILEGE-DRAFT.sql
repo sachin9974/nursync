@@ -62,7 +62,10 @@ alter default privileges for role postgres in schema public
   revoke all privileges on sequences from anon;
 alter default privileges for role postgres in schema public
   revoke all privileges on functions from anon;
-alter default privileges for role postgres in schema public
+-- PUBLIC function EXECUTE is a global PostgreSQL default; a schema-scoped
+-- revoke cannot cancel it. This intentionally hardens future functions
+-- created by this owner in every schema, so review non-public schema callers.
+alter default privileges for role postgres
   revoke execute on functions from public;
 alter default privileges for role postgres in schema public
   revoke truncate, trigger, references, maintain on tables from authenticated;
@@ -73,7 +76,7 @@ alter default privileges for role supabase_admin in schema public
   revoke all privileges on sequences from anon;
 alter default privileges for role supabase_admin in schema public
   revoke all privileges on functions from anon;
-alter default privileges for role supabase_admin in schema public
+alter default privileges for role supabase_admin
   revoke execute on functions from public;
 alter default privileges for role supabase_admin in schema public
   revoke truncate, trigger, references, maintain on tables from authenticated;
