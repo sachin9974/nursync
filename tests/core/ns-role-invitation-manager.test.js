@@ -41,7 +41,7 @@ test("NS invitation status maps invitation and delivery states without exposing 
 });
 
 test("NS can retry only failed, unexpired invitation delivery below retry cap", () => {
-  const base = { invitation_id: "id-1", invitation_status: "invited", email_status: "failed", email_attempts: 2 };
+  const base = { invitation_id: "id-1", invitation_status: "invited", email_status: "failed", email_attempts: 2, expires_at: "2099-01-01T00:00:00Z" };
   assert.equal(canRetryNsInvitation(base), true);
   assert.equal(canRetryNsInvitation({ ...base, email_attempts: 5 }), false);
   assert.equal(canRetryNsInvitation({ ...base, invitation_status: "accepted" }), false);
