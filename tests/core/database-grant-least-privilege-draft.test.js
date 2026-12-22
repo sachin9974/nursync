@@ -35,7 +35,7 @@ test("direct browser execution is removed from trigger-only helpers", () => {
   ]) {
     assert.match(
       draft,
-      new RegExp("revoke all on function public\\." + name + "\\\\(\\\\)[\\s\\S]*?from public, anon, authenticated", "i"),
+      new RegExp("revoke all on function public\\." + name + "\\(\\)[\\s\\S]*?from public, anon, authenticated", "i"),
     );
   }
   assert.match(validation, /anon can directly execute nms_is_operational_manager/i);
