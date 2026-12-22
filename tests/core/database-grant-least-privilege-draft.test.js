@@ -13,6 +13,7 @@ const validation = await readFile(
 
 test("database grant draft removes all anonymous table privileges", () => {
   assert.match(draft, /revoke all privileges on all tables in schema public from anon/i);
+  assert.match(draft, /revoke all privileges on all sequences in schema public from anon/i);
 });
 
 test("database grant draft removes RLS-bypassing and schema-mutating browser privileges", () => {
@@ -57,11 +58,17 @@ test("future-object defaults are hardened for both observed object creators", ()
       draft,
       new RegExp("alter default privileges for role " + owner + "[\\s\\S]*?revoke truncate, trigger, references, maintain on tables from authenticated", "i"),
     );
+    assert.match(
+      draft,
+      new RegExp("alter default privileges for role " + owner + "[\\s\\S]*?revoke execute on functions from public", "i"),
+    );
   }
 });
 
 test("staging validation checks existing grants and future default ACLs without mutation", () => {
   assert.match(validation, /has_table_privilege\('anon'/i);
+  assert.match(validation, /has_sequence_privilege\('anon'/i);
+  assert.match(validation, /a\.grantee = 0[\s\S]*?d\.defaclobjtype = 'f'[\s\S]*?a\.privilege_type = 'EXECUTE'/i);
   assert.match(validation, /has_table_privilege\('authenticated'/i);
   assert.match(validation, /pg_default_acl/i);
   assert.match(validation, /aclexplode/i);
