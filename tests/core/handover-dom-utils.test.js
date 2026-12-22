@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure } from "../../js/features/nursing-handover/dom-utils.js";
+import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure, getSection } from "../../js/features/nursing-handover/dom-utils.js";
 
 function withDocument(elements, callback) {
   const original = globalThis.document;
@@ -92,4 +92,24 @@ test("audit failures clearly distinguish saved clinical action from missing audi
   }
   assert.match(status.textContent, /clinical action was saved/);
   assert.match(status.textContent, /audit event could not be recorded/);
+});
+
+test("getSection returns the matching clinical panel and safely handles missing headings", () => {
+  const first = { querySelector: () => ({ textContent: "Medication Handover " }) };
+  const second = { querySelector: () => ({ textContent: "IV Fluids" }) };
+  const noHeading = { querySelector: () => null };
+  const original = globalThis.document;
+  globalThis.document = {
+    querySelectorAll(selector) {
+      assert.equal(selector, "#handover-view-prepare .handover-panel");
+      return [noHeading, first, second];
+    }
+  };
+  try {
+    assert.equal(getSection("Medication Handover"), first);
+    assert.equal(getSection("Not a section"), undefined);
+  } finally {
+    if (original === undefined) delete globalThis.document;
+    else globalThis.document = original;
+  }
 });
