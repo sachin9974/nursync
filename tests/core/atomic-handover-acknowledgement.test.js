@@ -35,7 +35,7 @@ test("client repository delegates acknowledgement persistence to the RPC", () =>
 
 test("handover RPC rejects duplicate patient acknowledgements and counts distinct patient rows", () => {
   assert.match(migration, /This patient handover has already been acknowledged/i);
-  assert.match(migration, /scope_type = 'patient'[\\s\\S]*?handover_patient_id = v_patient_id[\\s\\S]*?RAISE EXCEPTION/i);
-  assert.match(migration, /count\\(DISTINCT handover_patient_id\\)[\\s\\S]*?INTO v_patient_ack_count/i);
-  assert.match(migration, /nursing_handovers[\\s\\S]*?FOR UPDATE[\\s\\S]*?This patient handover has already been acknowledged/i);
+  assert.match(migration, /scope_type = 'patient'[\s\\S]*?handover_patient_id = v_patient_id[\s\\S]*?RAISE EXCEPTION/i);
+  assert.match(migration, /count\(DISTINCT handover_patient_id\)[\s\\S]*?INTO v_patient_ack_count/i);
+  assert.match(migration, /nursing_handovers[\s\\S]*?FOR UPDATE[\s\\S]*?This patient handover has already been acknowledged/i);
 });
