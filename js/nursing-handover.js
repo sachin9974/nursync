@@ -12,6 +12,7 @@ import { searchMedicineCatalog, findMedicineCatalogMatches, getMedicationRiskCla
 import { buildSbarDraft } from "./features/nursing-handover/sbar-utils.js";
 import { buildAdmissionCardViewModel, buildSelectedPatientViewModel } from "./features/nursing-handover/admission-view-model.js";
 import { buildAlertCardViewModel } from "./features/nursing-handover/alert-view-model.js";
+import { buildIncomingReviewViewModel } from "./features/nursing-handover/incoming-review-view-model.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -875,26 +876,21 @@ function renderIncomingReview(wardRecord, acknowledgements, events = []) {
   }
   panel.replaceChildren();
   addText(panel, "h3", "", "Selected Handover — Patient-wise Review");
-  const acknowledgedIds = new Set(acknowledgements.filter(a => a.scope_type === "patient").map(a => a.handover_patient_id));
-  incomingPatients.forEach(record => {
+  const review = buildIncomingReviewViewModel(incomingPatients, acknowledgements, events);
+  review.patients.forEach(({ record, snapshot, acknowledged, clarificationState, pendingClarifications }) => {
     const card = document.createElement("article");
     card.className = "handover-history-record";
-    const snapshot = record.patient_snapshot || {};
     const info = document.createElement("div");
-    addText(info, "strong", "", snapshot.patient_name || "Patient");
-    addText(info, "small", "", `Patient ID: ${snapshot.patient_number || "—"} · Bed: ${snapshot.bed_number || "—"}`);
+    addText(info, "strong", "", snapshot.patient_name);
+    addText(info, "small", "", `Patient ID: ${snapshot.patient_number} · Bed: ${snapshot.bed_number}`);
     renderClinicalData(info, record.clinical_data);
-    card.appendChild(info);
-    const patientEvents = events.filter(item => item.target_id === record.id);
-    const clarificationState = getClarificationState(patientEvents);
-    const pendingClarifications = clarificationState.pendingRequests;
     clarificationState.requests.forEach(request => {
       addText(card, "p", "handover-clarification-note", `Clarification requested: ${request.event_data?.message || "Details requested"}`);
       const reply = clarificationState.replies.find(item => item.event_data?.reply_to === request.id);
       if (reply) addText(card, "p", "handover-clarification-reply", `Outgoing nurse reply: ${reply.event_data?.message || "Reply recorded"}`);
     });
     card.appendChild(info);
-    if (acknowledgedIds.has(record.id)) {
+    if (acknowledged) {
       addText(card, "span", "handover-status-label status-pending", "Acknowledged");
     } else {
       const checklist = document.createElement("div");
@@ -964,7 +960,7 @@ function renderIncomingReview(wardRecord, acknowledgements, events = []) {
   addText(wardCard, "h4", "", "Common Ward Handover");
   if (wardRecord) renderClinicalData(wardCard, { ward_information: wardRecord.ward_data });
   else addText(wardCard, "p", "handover-muted", "No common ward handover saved.");
-  if (acknowledgements.some(a => a.scope_type === "ward")) {
+  if (review.wardAcknowledged) {
     addText(wardCard, "span", "handover-status-label status-pending", "Ward handover acknowledged");
   } else if (wardRecord) {
     const checklist = document.createElement("div");
