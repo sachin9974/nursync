@@ -40,7 +40,7 @@ Presentation modules continue to own DOM and interaction. A few Supabase Auth se
 
 ## Validation and release blockers
 
-- Latest successful GitHub Actions run: 227 tests passed, 0 failed; 111 JavaScript files validated; 169 relative JS imports and 180 local HTML assets/links checked; 111 modules reachable, zero orphans, zero import cycles. Run: https://github.com/sachin9974/nursync/actions/runs/51057097764
+- Latest successful GitHub Actions run: 229 tests passed, 0 failed; 111 JavaScript files validated; 169 relative JS imports and 180 local HTML assets/links checked; 111 modules reachable, zero orphans, zero import cycles. Run: https://github.com/sachin9974/nursync/actions/runs/51057546728
 - Authenticated eight-role / two-hospital negative-access tests have not been executed.
 - Browser UI, camera/GPS, file upload, email delivery and logout regression have not been run end-to-end.
 - Super Admin aggregate-only RLS/RPC/Storage remediation remains unapproved and unapplied.
