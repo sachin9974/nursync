@@ -7,6 +7,7 @@ import { buildConditionalHandoverRequirements } from "./features/nursing-handove
 import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure, getSection } from "./features/nursing-handover/dom-utils.js";
 import { showHandoverView as showHandoverNavigation } from "./features/nursing-handover/navigation.js";
 import { renderClinicalData as renderClinicalSummary } from "./features/nursing-handover/clinical-renderer.js";
+import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarificationIds } from "./features/nursing-handover/history-utils.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -1099,17 +1100,15 @@ function renderHandoverHistory() {
   const selects = filters?.querySelectorAll("select") || [];
   const status = selects[0]?.value || "All statuses";
   const selectedStaffId = selects[1]?.value || "";
-  const visible = historyHandovers.filter(item => {
-    const ward = Array.isArray(item.ward) ? item.ward[0] : item.ward;
-    const outgoing = historyStaffLabels.get(item.outgoing_staff_id) || "";
-    const incoming = historyStaffLabels.get(item.incoming_staff_id) || "";
-    const haystack = [item.id,item.handover_date,ward?.ward_name,historyPatientLabels.get(item.id) || "",outgoing,incoming].join(" ").toLowerCase();
-    const staffMatch = !selectedStaffId || item.outgoing_staff_id === selectedStaffId || item.incoming_staff_id === selectedStaffId;
-    return (!search || haystack.includes(search))
-      && staffMatch
-      && (!from || item.handover_date >= from)
-      && (!to || item.handover_date <= to)
-      && (status === "All statuses" || item.status === status.toLowerCase().replaceAll(" ","_"));
+  const visible = filterHandoverHistory({
+    handovers: historyHandovers,
+    search,
+    from,
+    to,
+    status,
+    selectedStaffId,
+    staffLabels: historyStaffLabels,
+    patientLabels: historyPatientLabels
   });
   list.replaceChildren();
   if (!visible.length) emptyMessage(list, "No handover records match these filters.");
@@ -1121,11 +1120,8 @@ function renderHandoverHistory() {
     addText(row, "small", "", `Record: ${item.id} · Patients: ${historyPatientLabels.get(item.id) || "Not listed"} · Status: ${item.status}`);
     list.appendChild(row);
   });
-  const visibleIds = new Set(visible.map(item => item.id));
-  const visibleEvents = historyEvents.filter(event => visibleIds.has(event.handover_id));
-  const answeredClarifications = new Set(visibleEvents
-    .filter(event => event.event_type === "clarification_response")
-    .map(event => event.event_data?.reply_to).filter(Boolean));
+  const visibleEvents = selectVisibleHandoverEvents(historyEvents, visible);
+  const answeredClarifications = getAnsweredClarificationIds(visibleEvents);
   audit.replaceChildren();
   if (!visibleEvents.length) emptyMessage(audit, "No audit events match these handover records.");
   visibleEvents.forEach(event => {
