@@ -30,7 +30,7 @@ BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
-  IF p_scope_type NOT IN ('patient', 'ward')
+  IF p_scope_type IS NULL OR p_scope_type NOT IN ('patient', 'ward')
      OR pg_catalog.btrim(COALESCE(p_read_back, '')) = '' THEN
     RAISE EXCEPTION 'Valid acknowledgement scope and read-back are required'
       USING ERRCODE = '22023';
