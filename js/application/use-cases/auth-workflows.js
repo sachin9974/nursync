@@ -17,10 +17,17 @@ export function createAuthWorkflows({ repository } = {}) {
   if (!repository || typeof repository !== "object") {
     throw new TypeError("An authentication repository is required.");
   }
-  for (const method of ["signInWithPassword", "signOut", "readSession", "readProfileByUserId"]) {
+  for (const method of ["signUp", "signInWithPassword", "signOut", "readSession", "readProfileByUserId"]) {
     if (typeof repository[method] !== "function") {
       throw new TypeError("Authentication repository is missing " + method + ".");
     }
+  }
+
+  async function signUp(email, password, options = {}) {
+    if (typeof email !== "string" || !email.trim()) throw new TypeError("Email is required.");
+    if (typeof password !== "string" || password.length < 8) throw new TypeError("Password must contain at least 8 characters.");
+    if (!options || typeof options !== "object" || Array.isArray(options)) throw new TypeError("Sign-up options must be an object.");
+    return repository.signUp(email.trim(), password, options);
   }
 
   async function login(email, password) {
@@ -55,5 +62,5 @@ export function createAuthWorkflows({ repository } = {}) {
     return profile;
   }
 
-  return Object.freeze({ login, logout, getSession, getProfile });
+  return Object.freeze({ signUp, login, logout, getSession, getProfile });
 }
