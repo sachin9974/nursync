@@ -21,6 +21,7 @@ begin
         or has_table_privilege('anon', c.oid, 'TRUNCATE')
         or has_table_privilege('anon', c.oid, 'REFERENCES')
         or has_table_privilege('anon', c.oid, 'TRIGGER')
+        or has_table_privilege('anon', c.oid, 'MAINTAIN')
       )
   ) then
     raise exception 'FAIL: anon retains a public-schema table privilege';
@@ -36,9 +37,10 @@ begin
         has_table_privilege('authenticated', c.oid, 'TRUNCATE')
         or has_table_privilege('authenticated', c.oid, 'REFERENCES')
         or has_table_privilege('authenticated', c.oid, 'TRIGGER')
+        or has_table_privilege('authenticated', c.oid, 'MAINTAIN')
       )
   ) then
-    raise exception 'FAIL: authenticated retains TRUNCATE/REFERENCES/TRIGGER';
+    raise exception 'FAIL: authenticated retains TRUNCATE/REFERENCES/TRIGGER/MAINTAIN';
   end if;
 
   for v_creator in select unnest(array['postgres','supabase_admin']) loop
@@ -60,7 +62,7 @@ begin
         and (
           (r.rolname = 'anon' and d.defaclobjtype in ('r','S','f'))
           or (r.rolname = 'authenticated' and d.defaclobjtype = 'r'
-              and a.privilege_type in ('TRUNCATE','TRIGGER','REFERENCES'))
+              and a.privilege_type in ('TRUNCATE','TRIGGER','REFERENCES','MAINTAIN'))
         )
     loop
       raise exception 'FAIL: unsafe default privilege remains for creator %, object type %, grantee %, privilege %',
@@ -68,7 +70,7 @@ begin
     end loop;
   end loop;
 
-  raise notice 'PASS: current anonymous grants, authenticated dangerous table grants, and future-object defaults are hardened.';
+  raise notice 'PASS: current anonymous grants, authenticated dangerous table grants (including MAINTAIN), and future-object defaults are hardened.';
 end;
 $validation$;
 
