@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";import {getOwnNursingStaff,uploadOwnDocument,submitOwnOnboarding} from "../../js/application/use-cases/staff-onboarding-workflows.js";
+const profile=(role="staff_nurse")=>({id:"u1",role,is_active:true,hospital_id:"h1"});
+test("HR and Super Admin cannot use Staff Nurse self-onboarding workflows",async()=>{let calls=0;const supabase={from(){calls++;},functions:{invoke(){calls++;}}};await assert.rejects(getOwnNursingStaff({supabase,profile:profile("super_admin")}));await assert.rejects(submitOwnOnboarding({supabase,profile:profile("hr_manager"),body:{}}));assert.equal(calls,0);});
+test("document uploads must remain inside the caller hospital and staff folder",async()=>{let calls=0;const supabase={storage:{from(){calls++;}}};await assert.rejects(uploadOwnDocument({supabase,profile:profile(),staffId:"s1",type:"identity_document",file:{},path:"h2/s1/doc.pdf"}));assert.equal(calls,0);});
