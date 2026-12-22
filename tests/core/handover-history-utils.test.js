@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   filterHandoverHistory,
   selectVisibleHandoverEvents,
-  getAnsweredClarificationIds
+  getAnsweredClarificationIds,
+  getClarificationState
 } from "../../js/features/nursing-handover/history-utils.js";
 
 const staffLabels = new Map([
