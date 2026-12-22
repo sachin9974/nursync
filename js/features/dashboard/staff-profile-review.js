@@ -42,16 +42,6 @@ async function loadPendingStaffProfiles() {
       return;
     }
 
-    const staffIds = staff.map((record) => record.id);
-    const { data: documents, error: documentsError } = await supabase
-      .from("staff_documents")
-      .select("id, staff_id, document_type, file_name, file_path, verification_status, uploaded_at")
-      .eq("hospital_id", profile.hospital_id)
-      .in("staff_id", staffIds)
-      .order("uploaded_at", { ascending: false });
-
-    if (documentsError) throw documentsError;
-
     pendingStaffProfilesList.replaceChildren();
     showMessage(
       staffProfileReviewMessage,
