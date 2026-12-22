@@ -18,7 +18,6 @@ export const ROLE_MENUS = Object.freeze({
     ["Staff Profile Verification", "dashboard.html#staff-profile-review", { id: "staff-profile-review-nav" }],
     ["User Account Management", "dashboard.html#account-management", { id: "account-nav" }],
     ["Nursing Staff", "nursing_staff.html"],
-    ["Nursing Profile", "nursing_profile.html"],
     ["Departments & Wards", "nursing-department.html"]
   ],
   hr_manager: [
@@ -53,7 +52,6 @@ export const ROLE_MENUS = Object.freeze({
     ["Reports", "dashboard.html#reports"],
     ["Settings", "dashboard.html#settings"],
     ["Nursing Staff", "nursing_staff.html"],
-    ["Nursing Profile", "nursing_profile.html"],
     ["Departments & Wards", "nursing-department.html"]
   ],
   nursing_supervisor: [
@@ -66,7 +64,6 @@ export const ROLE_MENUS = Object.freeze({
     ["Reports", "dashboard.html#reports"],
     ["Settings", "dashboard.html#settings"],
     ["Nursing Staff", "nursing_staff.html"],
-    ["Nursing Profile", "nursing_profile.html"],
     ["Departments & Wards", "nursing-department.html"]
   ],
   ward_incharge: [
@@ -78,7 +75,6 @@ export const ROLE_MENUS = Object.freeze({
     ["Reports", "dashboard.html#reports"],
     ["Settings", "dashboard.html#settings"],
     ["Nursing Staff", "nursing_staff.html"],
-    ["Nursing Profile", "nursing_profile.html"],
     ["Departments & Wards", "nursing-department.html"],
     ["Staff Ward Assignment", "staff-ward-assignment.html", { id: "staff-ward-assignment-nav" }],
     ["Patient Assignment", "patient-assignment.html", { id: "patient-assignment-nav" }]
