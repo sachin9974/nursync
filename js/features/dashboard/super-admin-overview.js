@@ -81,7 +81,7 @@ async function loadSuperAdminHospitalOverview({ supabase, profile }) {
   breakdown.replaceChildren();
 
   try {
-    const summary = await fetchSuperAdminAggregate(supabase);
+    const summary = await fetchSuperAdminAggregate(supabase, profile);
     const departmentSummary = document.createElement("p");
     departmentSummary.textContent = String(Number(summary.department_total) || 0) + " departments in the assigned hospital.";
     breakdown.appendChild(departmentSummary);
