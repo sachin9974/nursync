@@ -29,6 +29,21 @@ revoke truncate, trigger, references, maintain
   on all tables in schema public
   from anon, authenticated;
 
+-- Existing helper/trigger function grants found in the live catalog audit.
+-- The operational-manager helper is needed by authenticated RLS policies,
+-- but anonymous callers do not need to invoke it directly.
+revoke execute on function public.nms_is_operational_manager()
+  from anon;
+
+-- These functions are invoked by table triggers, not by browser RPC calls.
+-- Trigger execution does not require the caller to hold EXECUTE on the function.
+revoke all on function public.nms_set_handover_alert_timestamps()
+  from public, anon, authenticated;
+revoke all on function public.nms_touch_handover_updated_at()
+  from public, anon, authenticated;
+revoke all on function public.nms_update_staff_timestamp()
+  from public, anon, authenticated;
+
 -- Explicitly keep sensitive service-only tables inaccessible to browser roles.
 revoke all privileges on table
   public.notification_outbox,
