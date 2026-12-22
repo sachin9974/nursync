@@ -7,7 +7,7 @@ import { buildConditionalHandoverRequirements } from "./features/nursing-handove
 import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure, getSection } from "./features/nursing-handover/dom-utils.js";
 import { showHandoverView as showHandoverNavigation } from "./features/nursing-handover/navigation.js";
 import { renderClinicalData as renderClinicalSummary } from "./features/nursing-handover/clinical-renderer.js";
-import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarificationIds, getClarificationState, buildHandoverAuditViewModel } from "./features/nursing-handover/history-utils.js";
+import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarificationIds, getClarificationState, buildHandoverAuditViewModel, buildHandoverHistoryLookups } from "./features/nursing-handover/history-utils.js";
 import { searchMedicineCatalog, findMedicineCatalogMatches, getMedicationRiskClass } from "./features/nursing-handover/medicine-utils.js";
 import { buildSbarDraft } from "./features/nursing-handover/sbar-utils.js";
 import { buildAdmissionCardViewModel, buildSelectedPatientViewModel } from "./features/nursing-handover/admission-view-model.js";
@@ -1089,11 +1089,7 @@ async function loadHandoverHistory() {
   historyPatientLabels = new Map();
   const staffRows = staffResult.data || [];
   historyStaffRows = staffRows;
-  historyStaffLabels = new Map(historyStaffRows.map(staff => [
-    staff.id,
-    [staff.full_name,staff.permanent_employee_id,staff.employee_id,staff.temp_employee_id,staff.employment_status]
-      .filter(Boolean).join(" · ")
-  ]));
+  historyStaffLabels = buildHandoverHistoryLookups(historyStaffRows, []).staffLabels;
   const ids = historyHandovers.map(item => item.id);
   if (ids.length) {
     const [patientResult, eventsResult] = await Promise.all([
@@ -1106,11 +1102,7 @@ async function loadHandoverHistory() {
     ]);
     if (patientResult.error) throw patientResult.error;
     if (eventsResult.error) throw eventsResult.error;
-    (patientResult.data || []).forEach(row => {
-      const snapshot = row.patient_snapshot || {};
-      const label = [snapshot.patient_name,snapshot.patient_number,snapshot.bed_number].filter(Boolean).join(" · ");
-      if (label) historyPatientLabels.set(row.handover_id,[historyPatientLabels.get(row.handover_id),label].filter(Boolean).join(" | "));
-    });
+    historyPatientLabels = buildHandoverHistoryLookups([], patientResult.data || []).patientLabels;
     historyEvents = eventsResult.data || [];
   } else {
     historyEvents = [];
