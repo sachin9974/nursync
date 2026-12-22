@@ -78,19 +78,20 @@ for (const file of uniqueFiles.filter(path => path.endsWith(".html"))) {
   }
 }
 
-const auth = readFileSync(join(root, "js/auth.js"), "utf8");
+const authUseCase = readFileSync(join(root, "js/application/use-cases/auth-workflows.js"), "utf8");
 const menu = readFileSync(join(root, "js/components/role-menu-config.js"), "utf8");
 const expectedRoles = ["super_admin","hospital_admin","hr_manager","nursing_superintendent","deputy_superintendent","nursing_supervisor","ward_incharge","staff_nurse"];
-const allowedRoles = [...auth.matchAll(/"([a-z_]+)"/g)].map(match => match[1])
+const roleBlock = authUseCase.match(/APPROVED_NURSYNC_ROLES\s*=\s*Object\.freeze\(\[([\s\S]*?)\]\)/)?.[1] || "";
+const allowedRoles = [...roleBlock.matchAll(/"([a-z_]+)"/g)].map(match => match[1])
   .filter(role => expectedRoles.includes(role));
 const menuRoles = [...menu.matchAll(/^\s{2}([a-z_]+): \[/gm)].map(match => match[1]);
 if (JSON.stringify([...new Set(allowedRoles)].sort()) !== JSON.stringify([...expectedRoles].sort())) {
-  failures.push("Auth role allowlist does not match the eight approved NurSync roles.");
+  failures.push("Application authentication use case role allowlist does not match the eight approved NurSync roles.");
 }
 if (JSON.stringify([...new Set(menuRoles)].sort()) !== JSON.stringify([...expectedRoles].sort())) {
   failures.push("Role menu configuration does not define exactly the eight approved NurSync roles.");
 }
-if (/quality_manager/.test(auth + menu)) failures.push("Removed role quality_manager reappears in auth/menu configuration.");
+if (/quality_manager/.test(authUseCase + menu)) failures.push("Removed role quality_manager reappears in auth/menu configuration.");
 
 const superAdminStart = menu.indexOf("  super_admin: [");
 const superAdminEnd = menu.indexOf("\n  ],", superAdminStart);
