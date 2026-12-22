@@ -420,13 +420,16 @@ function createRosterData() {
                 item.duty_date === dateKey
             );
 
+            const staffWardIds = profile.role === "ward_incharge"
+                ? (staff.assigned_ward_ids || []).filter(id => assignedWardIds.includes(id))
+                : (staff.assigned_ward_ids || [staff.ward_id].filter(Boolean));
+            const selectedWardId = wardInput.value !== "all" && staffWardIds.includes(wardInput.value)
+                ? wardInput.value
+                : null;
             staffRoster[dateKey] = {
                 shift: record ? getShiftName(record.shift_id) : "",
                 recordId: record?.id || null,
-                wardId: record?.ward_id ||
-                    (wardInput.value !== "all" && (staff.assigned_ward_ids || []).includes(wardInput.value)
-                        ? wardInput.value
-                        : staff.ward_id || staff.assigned_ward_ids?.[0] || null)
+                wardId: record?.ward_id || selectedWardId || staffWardIds[0] || null
             };
         });
 
@@ -762,7 +765,7 @@ async function saveShift(event) {
 
         if (!shiftName) {
             if (assignment.recordId) {
-                await saveDutyRosterWorkflow({ supabase, profile, recordId: assignment.recordId, payload: null });
+                await saveDutyRosterWorkflow({ supabase, profile, recordId: assignment.recordId, payload: null, wardIds: assignedWardIds });
             }
         } else {
             const selectedShift = shifts.find(s => s.shift_name === shiftName);
@@ -776,7 +779,7 @@ async function saveShift(event) {
                 status: shiftName === "OFF" ? "weekly_off" : "scheduled"
             };
             assignment.recordId = await saveDutyRosterWorkflow({
-                supabase, profile, recordId: assignment.recordId, payload
+                supabase, profile, recordId: assignment.recordId, payload, wardIds: assignedWardIds
             });
         }
 
