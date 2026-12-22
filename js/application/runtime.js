@@ -1,90 +1,64 @@
 /**
  * NurSync application composition root.
- *
- * Composes client-side architecture primitives after the authenticated
- * profile has been loaded. These primitives coordinate UI modules only:
- * Supabase RLS and trusted Edge Functions remain the authorization boundary.
+ * Client orchestration only; Supabase RLS and trusted Edge Functions remain authoritative.
  */
 import { createControlPlane } from "../core/control-plane.js";
 import { createPluginRegistry } from "../core/plugin-registry.js";
 import { createEventBus } from "../core/event-bus.js";
 import { createPolicyCatalog } from "../core/policy-catalog.js";
 import { createCircuitBreaker } from "../core/circuit-breaker.js";
+import { createCellRouter } from "../core/cell-router.js";
+import { NURSYNC_ROLE_POLICIES } from "../core/role-policies.js";
+import { createWorkflowCommand } from "./workflows/workflow-contract.js";
+import * as fhirR4 from "../interoperability/fhir-r4-adapter.js";
+import { createApprovedKnowledgeContext } from "../ai/approved-knowledge-context.js";
 
-const APPROVED_ROLES = Object.freeze([
-  "super_admin",
-  "hospital_admin",
-  "hr_manager",
-  "nursing_superintendent",
-  "deputy_superintendent",
-  "nursing_supervisor",
-  "ward_incharge",
-  "staff_nurse"
-]);
-
-const SAFE_SERVICE_NAMES = new Set([
-  "directory-read",
-  "reference-data-read",
-  "notification-status-read"
-]);
+const APPROVED_ROLES = Object.freeze(["super_admin","hospital_admin","hr_manager","nursing_superintendent","deputy_superintendent","nursing_supervisor","ward_incharge","staff_nurse"]);
+const SAFE_SERVICE_NAMES = new Set(["directory-read","reference-data-read","notification-status-read"]);
 
 export function createNurSyncRuntime({ profile } = {}) {
-  if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
-    throw new TypeError("A verified authenticated profile is required.");
-  }
-  if (!APPROVED_ROLES.includes(profile.role) || profile.is_active !== true) {
-    throw new Error("The authenticated profile is not eligible for NurSync runtime.");
-  }
+  if (!profile || typeof profile !== "object" || Array.isArray(profile)) throw new TypeError("A verified authenticated profile is required.");
+  if (!APPROVED_ROLES.includes(profile.role) || profile.is_active !== true) throw new Error("The authenticated profile is not eligible for NurSync runtime.");
 
   const controlPlane = createControlPlane({
     resolveTenantContext: async () => {
-      if (profile.role === "super_admin" || !profile.hospital_id) {
-        throw new Error("This account does not have a hospital tenant context.");
-      }
+      if (profile.role === "super_admin" || !profile.hospital_id) throw new Error("This account does not have a hospital tenant context.");
       return { tenantId: profile.hospital_id, status: "active" };
     },
-    // No client-side feature flag can activate a server capability.
     resolveFeatureFlags: async () => Object.freeze({})
   });
-
-  const policyCatalog = createPolicyCatalog([
-    { id: "dashboard.view", allowedRoles: APPROVED_ROLES }
-  ]);
+  const policyCatalog = createPolicyCatalog(NURSYNC_ROLE_POLICIES);
   const pluginRegistry = createPluginRegistry();
-  const events = createEventBus();
-  const serviceBreakers = new Map();
+  [
+    {id:"nursync.core",version:"1.0.0",name:"NurSync Core",capabilities:["authentication","tenant-context","policy-metadata"]},
+    {id:"nursync.nursing-operations",version:"1.0.0",name:"Nursing Operations",dependencies:["nursync.core"],capabilities:["attendance","duty-roster","handover","patient-assignment"]},
+    {id:"nursync.fhir-r4",version:"1.0.0",name:"FHIR R4 Interoperability Boundary",dependencies:["nursync.core"],capabilities:["fhir-r4-mapping"]},
+    {id:"nursync.ai-assistance",version:"1.0.0",name:"Approved Knowledge Assistance Boundary",dependencies:["nursync.core"],capabilities:["approved-knowledge-context"]}
+  ].forEach(definition => pluginRegistry.register(definition));
 
+  const events = createEventBus();
+  const cellRouter = createCellRouter([]);
+  const serviceBreakers = new Map();
   function getServiceBreaker(serviceName) {
-    if (!SAFE_SERVICE_NAMES.has(serviceName)) {
-      throw new Error("No resilience adapter is registered for this service.");
-    }
-    if (!serviceBreakers.has(serviceName)) {
-      serviceBreakers.set(serviceName, createCircuitBreaker({
-        failureThreshold: 3,
-        resetTimeoutMs: 30000
-      }));
-    }
+    if (!SAFE_SERVICE_NAMES.has(serviceName)) throw new Error("No resilience adapter is registered for this service.");
+    if (!serviceBreakers.has(serviceName)) serviceBreakers.set(serviceName, createCircuitBreaker({failureThreshold:3,resetTimeoutMs:30000}));
     return serviceBreakers.get(serviceName);
+  }
+  async function executeResilientRead(serviceName, operation) {
+    if (!SAFE_SERVICE_NAMES.has(serviceName) || typeof operation !== "function") throw new Error("Only allowlisted non-clinical read operations may use this resilience adapter.");
+    const breaker = getServiceBreaker(serviceName);
+    if (!breaker.canAttempt()) throw new Error("Read service circuit is open; retry after the reset window.");
+    try { const result = await operation(); breaker.recordSuccess(); return result; }
+    catch (error) { breaker.recordFailure(); throw error; }
   }
 
   const capabilities = Object.freeze({
-    cellRouting: false,
-    durableWorkflows: false,
-    fhirR4Exchange: false,
-    aiAssistance: false
+    controlPlane: true, composableModules: true, cleanArchitecture: true,
+    pluginMetadataRegistry: true, tenantScopeGuard: true, eventBus: true,
+    cellRouting: false, durableWorkflows: false, policyCatalog: true,
+    fhirR4Mapping: true, fhirR4Exchange: false, approvedKnowledgeBoundary: true,
+    aiAssistance: false, autonomicReadCircuitBreaker: true
   });
-
-  events.emit("application.session.ready", Object.freeze({
-    role: profile.role,
-    tenantScoped: profile.role !== "super_admin" && Boolean(profile.hospital_id)
-  }));
-
-  return Object.freeze({
-    controlPlane,
-    pluginRegistry,
-    events,
-    policyCatalog,
-    getServiceBreaker,
-    capabilities
-  });
+  events.emit("application.session.ready", Object.freeze({role:profile.role,tenantScoped:profile.role!=="super_admin"&&Boolean(profile.hospital_id)}));
+  return Object.freeze({controlPlane,pluginRegistry,events,policyCatalog,cellRouter,getServiceBreaker,executeResilientRead,createWorkflowCommand,fhirR4,createApprovedKnowledgeContext,capabilities});
 }

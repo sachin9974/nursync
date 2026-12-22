@@ -20,6 +20,11 @@ test("runtime composes client-side architecture primitives for a verified role",
   });
   assert.equal(runtime.capabilities.durableWorkflows, false);
   assert.equal(runtime.capabilities.fhirR4Exchange, false);
+  assert.equal(runtime.capabilities.fhirR4Mapping, true);
+  assert.equal(runtime.capabilities.approvedKnowledgeBoundary, true);
+  assert.equal(runtime.policyCatalog.evaluate("attendance.check-in", { role: "staff_nurse" }), true);
+  assert.equal(runtime.policyCatalog.evaluate("attendance.review", { role: "super_admin" }), false);
+  assert.equal(runtime.pluginRegistry.list().length, 4);
 });
 
 test("runtime rejects unknown, inactive, and unverified profiles", () => {
@@ -39,4 +44,13 @@ test("only explicitly approved non-clinical read adapters get circuit breakers",
   const runtime = createNurSyncRuntime({ profile: profile() });
   assert.equal(runtime.getServiceBreaker("directory-read").snapshot().state, "closed");
   assert.throws(() => runtime.getServiceBreaker("clinical-write"), /No resilience adapter/);
+});
+
+test("resilience adapter executes only allowlisted reads and records failures", async () => {
+  const runtime = createNurSyncRuntime({ profile: profile() });
+  assert.equal(await runtime.executeResilientRead("directory-read", async () => "ok"), "ok");
+  await assert.rejects(runtime.executeResilientRead("clinical-write", async () => "unsafe"), /allowlisted/);
+  const breaker = runtime.getServiceBreaker("reference-data-read");
+  for (let i = 0; i < 3; i += 1) await assert.rejects(runtime.executeResilientRead("reference-data-read", async () => { throw new Error("offline"); }));
+  assert.equal(breaker.snapshot().state, "open");
 });
