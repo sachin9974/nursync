@@ -519,10 +519,12 @@ function renderTableBody() {
         idCell.textContent = staff.employee_id || "—";
 
         const wardCell = document.createElement("td");
-        const displayWardId = wardInput.value !== "all" &&
-            (staff.assigned_ward_ids || []).includes(wardInput.value)
-                ? wardInput.value
-                : staff.ward_id || staff.assigned_ward_ids?.[0];
+        const visibleStaffWardIds = profile.role === "ward_incharge"
+            ? (staff.assigned_ward_ids || []).filter(id => assignedWardIds.includes(id))
+            : (staff.assigned_ward_ids || [staff.ward_id].filter(Boolean));
+        const displayWardId = wardInput.value !== "all" && visibleStaffWardIds.includes(wardInput.value)
+            ? wardInput.value
+            : visibleStaffWardIds[0];
         const ward = wards.find(w => w.id === displayWardId);
         wardCell.textContent = ward?.ward_name || "Not Assigned";
 
