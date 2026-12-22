@@ -229,3 +229,10 @@ test("Super Admin navigation exposes only dashboard, assigned-hospital views and
   assert.doesNotMatch(menu, /Reports|Settings|Attendance|Patients|Nursing Staff|Duty Roster/);
   assert.doesNotMatch(superAdminOverview, /"reports", "settings"/);
 });
+
+test("Super Admin dashboard reuses one in-flight aggregate read across views", () => {
+  assert.match(superAdminOverview, /let aggregateSummaryCache = null/);
+  assert.match(superAdminOverview, /aggregateSummaryCache\?\.cacheKey === cacheKey/);
+  assert.match(superAdminOverview, /aggregateSummaryCache = \{ cacheKey, promise \}/);
+  assert.match(superAdminOverview, /aggregateSummaryCache = null/);
+});
