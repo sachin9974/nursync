@@ -635,7 +635,7 @@ async function checkOut() {
 async function loadApprovalRequests() {
     const body = $("approval-table-body");
 
-    if (!isManager && !isSuperAdminViewer) return;
+    if (!isManager) return;
 
     let requests = [];
     try {
