@@ -8,6 +8,7 @@ function setup({ session = { user: { id: "user-1" } }, profile = {
 } } = {}) {
   const calls = [];
   const repository = {
+    signUp: async (email, password, options) => { calls.push(["signup", email, password, options]); return { user: { id: "user-1" } }; },
     signInWithPassword: async (email, password) => { calls.push(["login", email, password]); return { user: { id: "user-1" } }; },
     signOut: async () => { calls.push(["logout"]); },
     readSession: async () => session,
@@ -18,9 +19,14 @@ function setup({ session = { user: { id: "user-1" } }, profile = {
 
 test("authentication workflows trim email and delegate sign-in and sign-out", async () => {
   const { auth, calls } = setup();
+  assert.deepEqual(await auth.signUp(" user@example.com ", "password123", { redirect: "/confirm" }), { user: { id: "user-1" } });
   assert.deepEqual(await auth.login(" user@example.com ", "password"), { user: { id: "user-1" } });
   await auth.logout();
-  assert.deepEqual(calls, [["login", "user@example.com", "password"], ["logout"]]);
+  assert.deepEqual(calls, [
+    ["signup", "user@example.com", "password123", { redirect: "/confirm" }],
+    ["login", "user@example.com", "password"],
+    ["logout"]
+  ]);
 });
 
 test("profile validation accepts all eight approved roles with required tenant context", async () => {
@@ -53,6 +59,13 @@ test("profile validation fails closed for missing, mismatched, inactive, and unk
       profile.is_active !== true ? /ACCOUNT_INACTIVE/ :
       profile.role === "quality_manager" ? /INVALID_USER_ROLE/ : /HOSPITAL_NOT_ASSIGNED/);
   }
+});
+
+test("sign-up validates input before calling the repository", async () => {
+  const { auth, calls } = setup();
+  await assert.rejects(auth.signUp("", "password123"), /Email is required/);
+  await assert.rejects(auth.signUp("user@example.com", "short"), /at least 8 characters/);
+  assert.equal(calls.length, 0);
 });
 
 test("workflow factory requires complete repository dependencies", () => {
