@@ -102,28 +102,11 @@ async function saveEntity(entity,event){
  if(entity==="floor"||entity==="department"||entity==="room"||entity==="ward"||entity==="bed"){
   if(!Object.values(payload).some(v=>v===null)){} 
  }
- const table={floor:"nursing_floors",department:"departments",room:"nursing_rooms",ward:"wards",bed:"nursing_beds"}[entity];
  const btn=$("save-"+entity); btn.disabled=true;
  try{
-  let savedId=id;
-  if(id){
-   const result=await supabase.from(table).update(payload).eq("id",id).eq("hospital_id",h);
-   if(result.error)throw result.error;
-  }else{
-   const result=await supabase.from(table).insert(payload).select("id").single();
-   if(result.error)throw result.error;
-   savedId=result.data.id;
-  }
-  // Keep the legacy room.ward_id mirror populated for older patient/admission screens.
-  if(entity==="ward"){
-   const previous=wards.find(x=>x.id===savedId);
-   if(previous?.room_id && previous.room_id!==payload.room_id){
-    const cleared=await supabase.from("nursing_rooms").update({ward_id:null}).eq("id",previous.room_id).eq("hospital_id",h);
-    if(cleared.error)throw cleared.error;
-   }
-   const linked=await supabase.from("nursing_rooms").update({ward_id:savedId}).eq("id",payload.room_id).eq("hospital_id",h);
-   if(linked.error)throw linked.error;
-  }
+  const previousRoomId=entity==="ward"&&id?wards.find(x=>x.id===id)?.room_id:null;
+  await saveNursingStructure({supabase,profile,entity,id:id||null,payload,previousRoomId});
+
   resetForm(entity); await loadRecords(); msg((id?"Updated ":"Added ")+entity+".","success");
  }catch(e){console.error(e);msg(e.message||"Unable to save "+entity+".","error");}
  finally{btn.disabled=false;}
@@ -133,7 +116,7 @@ async function toggleEntity(entity,id){
  const [table,rows]=tables[entity],x=rows.find(r=>r.id===id);if(!x)return;
  if(entity==="bed"&&x.is_active&&occupiedBedIds.has(x.id)){msg("Bed has an active admission. It cannot be deactivated.","error");return;}
  if(!confirm((x.is_active?"Deactivate ":"Activate ")+entity+"?"))return;
- try{const {error}=await supabase.from(table).update({is_active:!x.is_active}).eq("id",id).eq("hospital_id",profile.hospital_id);if(error)throw error;await loadRecords();msg(entity+" status updated.","success");}
+ try{await changeNursingStructureStatus({supabase,profile,entity,id,isActive:!x.is_active});await loadRecords();msg(entity+" status updated.","success");}
  catch(e){msg(e.message||"Unable to update status.","error");}
 }
 ["floor","department","room","ward","bed"].forEach(entity=>{
