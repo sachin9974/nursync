@@ -1,9 +1,8 @@
 /**
- * Lightweight in-process event bus for decoupling NurSync feature modules.
+ * Lightweight synchronous in-process event bus.
  *
- * This bus is synchronous and memory-only. Do not use it for persistence,
- * cross-tab messaging, clinical record transport, or durable workflows.
- * Event names should be namespaced (for example: "staff.profile.updated").
+ * Memory-only: not a durable queue, cross-tab transport, clinical record
+ * transport, or substitute for the transactional outbox.
  */
 
 function assertEventName(eventName) {
@@ -24,13 +23,11 @@ export function createEventBus() {
   function on(eventName, listener) {
     assertEventName(eventName);
     assertListener(listener);
-
     let eventListeners = listeners.get(eventName);
     if (!eventListeners) {
       eventListeners = new Set();
       listeners.set(eventName, eventListeners);
     }
-
     eventListeners.add(listener);
     return () => off(eventName, listener);
   }
@@ -38,13 +35,11 @@ export function createEventBus() {
   function once(eventName, listener) {
     assertEventName(eventName);
     assertListener(listener);
-
     let unsubscribe;
     const onceListener = payload => {
       unsubscribe();
       return listener(payload);
     };
-
     unsubscribe = on(eventName, onceListener);
     return unsubscribe;
   }
@@ -52,10 +47,8 @@ export function createEventBus() {
   function off(eventName, listener) {
     assertEventName(eventName);
     assertListener(listener);
-
     const eventListeners = listeners.get(eventName);
     if (!eventListeners) return false;
-
     const removed = eventListeners.delete(listener);
     if (eventListeners.size === 0) listeners.delete(eventName);
     return removed;
@@ -63,19 +56,14 @@ export function createEventBus() {
 
   function emit(eventName, payload) {
     assertEventName(eventName);
-
     const eventListeners = listeners.get(eventName);
     if (!eventListeners?.size) return 0;
 
-    // Snapshot protects iteration when listeners subscribe/unsubscribe mid-event.
     const currentListeners = [...eventListeners];
     const errors = [];
     let delivered = 0;
-
     for (const listener of currentListeners) {
-      // A listener removed earlier in this same emission must not run.
       if (!listeners.get(eventName)?.has(listener)) continue;
-
       try {
         listener(payload);
         delivered += 1;
@@ -83,11 +71,9 @@ export function createEventBus() {
         errors.push(error);
       }
     }
-
     if (errors.length) {
       throw new AggregateError(errors, `One or more listeners failed for "${eventName}".`);
     }
-
     return delivered;
   }
 
@@ -96,12 +82,20 @@ export function createEventBus() {
       listeners.clear();
       return;
     }
-
     assertEventName(eventName);
     listeners.delete(eventName);
   }
 
-  return Object.freeze({ on, once, off, emit, clear });
+  function listenerCount(eventName) {
+    assertEventName(eventName);
+    return listeners.get(eventName)?.size ?? 0;
+  }
+
+  function eventNames() {
+    return Object.freeze([...listeners.keys()]);
+  }
+
+  return Object.freeze({ on, once, off, emit, clear, listenerCount, eventNames });
 }
 
 export const nursyncEvents = createEventBus();
