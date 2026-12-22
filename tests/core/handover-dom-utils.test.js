@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { setText, setNotice, emptyMessage, addText } from "../../js/features/nursing-handover/dom-utils.js";
+import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure } from "../../js/features/nursing-handover/dom-utils.js";
 
 function withDocument(elements, callback) {
   const original = globalThis.document;
@@ -66,4 +66,30 @@ test("addText creates a text-only node and appends it", () => {
     assert.equal(node.className, "heading");
     assert.equal(node.textContent, "Verified");
   });
+});
+
+test("workflow errors show a safe recovery message", () => {
+  const status = { textContent: "" };
+  const originalError = console.error;
+  console.error = () => {};
+  try {
+    withDocument({ "handover-data-status": status }, () => showWorkflowError(new Error("internal detail")));
+  } finally {
+    console.error = originalError;
+  }
+  assert.equal(status.textContent, "A handover action could not be completed. Please refresh and try again.");
+  assert.equal(status.textContent.includes("internal detail"), false);
+});
+
+test("audit failures clearly distinguish saved clinical action from missing audit event", () => {
+  const status = { textContent: "" };
+  const originalError = console.error;
+  console.error = () => {};
+  try {
+    withDocument({ "handover-data-status": status }, () => reportAuditFailure(new Error("audit unavailable")));
+  } finally {
+    console.error = originalError;
+  }
+  assert.match(status.textContent, /clinical action was saved/);
+  assert.match(status.textContent, /audit event could not be recorded/);
 });
