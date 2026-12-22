@@ -8,8 +8,8 @@
 
 - Repository: `sachin9974/nursync`
 - Working branch: `architecture/nursync-modular-foundation`
-- Compared with `main`: 543 commits ahead before this status-note commit; 544 commits ahead and 0 behind after it.
-- Latest recorded source-validation workflow: run #490 — success. The status-note commit is documentation-only and did not trigger another workflow run.
+- Compared with `main`: the working branch is ahead, with no behind commits observed in the comparison.
+- Latest recorded source-validation workflow: run #490 — success. The two release-status commits are documentation-only; no new workflow run was triggered for them.
 - Its JavaScript syntax, core tests, local imports/page assets/approved roles, import graph, handover role/tenant checks, and initial asset-weight audit all completed successfully.
 - The current branch contains the aggregate-only SQL design draft, its schema validation script, and the Staff Nurse-only attendance RPC candidate migration. These are not production-applied.
 
