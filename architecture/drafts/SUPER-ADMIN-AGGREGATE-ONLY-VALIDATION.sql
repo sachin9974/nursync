@@ -114,6 +114,23 @@ begin
     raise exception 'FAIL: aggregate summary RPC must be SECURITY DEFINER';
   end if;
 
+  if (select p.provolatile from pg_proc p where p.oid = v_aggregate_oid) <> 's' then
+    raise exception 'FAIL: aggregate summary RPC must be STABLE';
+  end if;
+
+  if pg_get_function_result(v_aggregate_oid) <> 'jsonb' then
+    raise exception 'FAIL: aggregate summary RPC must return jsonb only';
+  end if;
+
+  if not exists (
+    select 1
+      from pg_proc p
+     where p.oid = v_aggregate_oid
+       and coalesce(p.proconfig, '{}'::text[]) @> array['search_path=""']::text[]
+  ) then
+    raise exception 'FAIL: aggregate summary RPC must pin an empty search_path';
+  end if;
+
   if lower(v_aggregate_definition) not like '%auth.uid()%'
      or lower(v_aggregate_definition) not like '%p.role = ''super_admin''%'
      or lower(v_aggregate_definition) not like '%p.is_active is true%' then
