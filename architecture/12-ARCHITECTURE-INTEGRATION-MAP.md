@@ -24,17 +24,17 @@ Production: no production deployment, migration application, external integratio
 
 ## 2. Operational workflows migrated behind application/data layers
 
-- Attendance: linked staff lookup, hospital/own attendance reads, approval queue, check-in/out RPCs, review RPC and photo upload.
-- Duty roster: assigned wards, departments, wards, shifts, staff, roster reads and roster writes.
+- Attendance: linked staff lookup, hospital/own attendance reads, approval queue, check-in/out RPCs, review RPC and photo upload; Staff Nurse reads derive the linked staff ID rather than trusting a caller-supplied ID.
+- Duty roster: assigned wards, departments, wards, shifts, staff, roster reads and roster writes; Ward Incharge create/update/delete operations are limited to assigned wards, and an empty assignment scope returns no roster rows.
 - Patient management: patient directory, admission options, patient registration and admission creation.
-- Patient allocation: Ward Incharge workspace, staff/ward/admission reads and assignment RPC.
-- Staff self-service: own assigned patients, onboarding profile/documents, uploads and submission.
-- Nursing structure: floors, departments, rooms, wards, beds, status changes and room/ward relationship maintenance.
-- Ward assignment: Ward Incharge's ward/staff workspace, assignment and unassignment.
-- HR: staff documents, document verification, HR-only Nursing Profile, pending profile review and signed document preview.
+- Patient allocation: Ward Incharge workspace, staff/ward/admission reads and assignment RPC; admission and active staff must resolve to the same assigned ward before the RPC is called.
+- Staff self-service: own assigned patients are filtered by the linked Staff Nurse ID; onboarding profile/documents, uploads and submission include tenant/path/type/file-size checks.
+- Nursing structure: floors, departments, rooms, wards, beds, status changes and room/ward relationship maintenance; parent references and record IDs are validated against the same hospital, and occupied beds cannot be deactivated.
+- Ward assignment: Ward Incharge's ward/staff workspace, assignment and unassignment; Nursing Superintendent target incharges and ward IDs are validated against the hospital.
+- HR: staff documents, document verification, HR-only Nursing Profile, pending profile review and signed document preview; preview paths are checked for tenant and traversal boundaries.
 - Employee IDs: reservation, listing and linking existing staff via trusted Edge Functions.
 - Nursing leadership: Nursing Superintendent ward assignment, own supervisor-request history, Hospital Admin request review and role invitation lists.
-- Nursing handover: draft creation, patient/ward save, submit, assigned admissions, incoming review, acknowledgements, progress, alerts, history, leader monitoring and nurse duty context.
+- Nursing handover: draft creation, patient/ward save, submit, assigned admissions, incoming review, acknowledgements, progress, alerts, history, leader monitoring and nurse duty context; event actor and hospital IDs are pinned to the authenticated profile.
 - Dashboard: HR/NS/Staff Nurse/Super Admin overview reads and dashboard Edge Function gateway.
 
 Presentation modules remain responsible for DOM rendering and user interaction. Repositories own persistence calls; use cases own role and tenant preconditions. Supabase RLS, RPC authorization and Edge Function checks must still independently enforce every access.
@@ -61,7 +61,11 @@ Presentation modules remain responsible for DOM rendering and user interaction. 
 - [ ] AI model/retrieval evaluation, privacy review, prompt-injection tests and human review.
 - [ ] Cell isolation, backup/restore, observability, failover and cost ownership.
 
-## 5. Release blockers and deployment boundary
+## 5. Latest source validation
+
+Latest successful CI run: 221/221 core tests passed; 111 JavaScript modules passed syntax validation; 168 relative imports and 180 local HTML assets/links passed; 110 modules reachable, one orphan, zero import cycles. [View run](https://github.com/sachin9974/nursync/actions/runs/51055797594).
+
+## 6. Release blockers and deployment boundary
 
 The live Supabase policy audit identified Super Admin access to individual operational rows through manager/clinical-leader helpers and explicit table/Storage policies. The remediation remains a candidate draft. The attendance RPC guard migration is also branch-only. Neither is applied to production.
 
