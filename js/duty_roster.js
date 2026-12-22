@@ -305,6 +305,7 @@ async function loadRosterRecords() {
         supabase,
         profile,
         staffId: ownStaffId,
+        wardIds: assignedWardIds,
         startDate: firstDate,
         endDate: lastDate
     });
