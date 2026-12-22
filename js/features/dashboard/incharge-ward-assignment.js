@@ -1,3 +1,5 @@
+import { createLatestRequestGuard } from "../../core/latest-request-guard.js";
+
 // Nursing Superintendent: assign active hospital wards to a Ward Incharge.
 // State is local to this feature; the page injects its authenticated dependencies.
 export function initializeInchargeWardAssignment({ supabase, profile, accountSection, showMessage }) {
@@ -9,6 +11,7 @@ export function initializeInchargeWardAssignment({ supabase, profile, accountSec
   let inchargeWardAssignmentMessage = null;
   let inchargeWardProfiles = [];
   let inchargeWardList = [];
+  const assignmentLoadGuard = createLatestRequestGuard();
 
 // NURSING SUPERINTENDENT: ASSIGN MULTIPLE WARDS TO A WARD INCHARGE
 function createInchargeWardAssignmentPanel() {
@@ -126,6 +129,7 @@ async function loadInchargeWardAssignmentOptions() {
 }
 
 async function loadSelectedInchargeWardAssignments() {
+  const requestId = assignmentLoadGuard.next();
   if (!inchargeWardAssignee?.value || !inchargeWardOptions) {
     inchargeWardOptions?.replaceChildren();
     return;
@@ -142,6 +146,7 @@ async function loadSelectedInchargeWardAssignments() {
       .eq("nursing_incharge_id", inchargeWardAssignee.value);
 
     if (error) throw error;
+    if (!assignmentLoadGuard.isCurrent(requestId)) return;
 
     const activeWardIds = new Set((data || [])
       .filter(item => item.is_active)
@@ -166,6 +171,7 @@ async function loadSelectedInchargeWardAssignments() {
     showMessage(inchargeWardAssignmentMessage, String(activeWardIds.size) + " Ward / Unit assignment(s) currently active.", "info");
 
   } catch (error) {
+    if (!assignmentLoadGuard.isCurrent(requestId)) return;
     console.error("Loading selected Ward Incharge assignments failed:", error);
     showMessage(inchargeWardAssignmentMessage, error.message || "Unable to load current assignments.", "error");
   }
