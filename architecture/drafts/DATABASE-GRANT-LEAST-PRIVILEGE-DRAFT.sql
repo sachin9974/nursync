@@ -22,6 +22,7 @@ begin;
 -- Anonymous clients have no direct operational-table access. The app's
 -- public login and invitation pages do not require anonymous table access.
 revoke all privileges on all tables in schema public from anon;
+revoke all privileges on all sequences in schema public from anon;
 
 -- Browser clients must never be able to truncate/maintain operational data
 -- or create triggers / foreign-key references. CRUD remains subject to RLS.
@@ -62,6 +63,8 @@ alter default privileges for role postgres in schema public
 alter default privileges for role postgres in schema public
   revoke all privileges on functions from anon;
 alter default privileges for role postgres in schema public
+  revoke execute on functions from public;
+alter default privileges for role postgres in schema public
   revoke truncate, trigger, references, maintain on tables from authenticated;
 
 alter default privileges for role supabase_admin in schema public
@@ -71,14 +74,15 @@ alter default privileges for role supabase_admin in schema public
 alter default privileges for role supabase_admin in schema public
   revoke all privileges on functions from anon;
 alter default privileges for role supabase_admin in schema public
+  revoke execute on functions from public;
+alter default privileges for role supabase_admin in schema public
   revoke truncate, trigger, references, maintain on tables from authenticated;
 
 commit;
 
 -- Staging assertions (execute after the draft above, in a separate read-only
 -- validation run):
--- 1. has_table_privilege('anon', table_oid, 'SELECT/INSERT/UPDATE/DELETE')
---    is false for every public table.
+-- 1. anon has no table or sequence privileges in the public schema.
 -- 2. has_table_privilege('authenticated', table_oid, 'TRUNCATE') is false
 --    for every public table.
 -- 3. has_table_privilege('authenticated', table_oid, 'TRIGGER') is false
@@ -87,7 +91,7 @@ commit;
 --    for every public table.
 -- 4. Existing authenticated CRUD workflows still pass role/tenant tests.
 -- 5. Recheck default privileges for every role that owns/creates public tables;
---    future objects must not silently reintroduce anon or dangerous grants.
+--    future objects must not silently reintroduce anon or PUBLIC function EXECUTE.
 -- 6. Recheck Supabase-managed API exposure and PostgREST schema cache.
 --
 -- Important: this privilege draft is separate from the Super Admin aggregate
