@@ -34,7 +34,7 @@ const persistenceBoundaryExceptions = [
   "js/auth.js",
   "js/supabase.js"
 ];
-const persistenceCallPattern = /\\bsupabase\\s*\\.\\s*(?:from|rpc)\\s*\\(|\\bsupabase\\s*\\.\\s*functions\\s*\\.\\s*invoke\\s*\\(|\\bsupabase\\s*\\.\\s*storage\\s*\\.\\s*from\\s*\\(/;
+const persistenceCallPattern = /\bsupabase\s*\.\s*(?:from|rpc)\s*\(|\bsupabase\s*\.\s*functions\s*\.\s*invoke\s*\(|\bsupabase\s*\.\s*storage\s*\.\s*from\s*\(/;
 for (const file of uniqueFiles.filter(path => path.endsWith(".js"))) {
   const relative = file.slice(root.length + 1).replaceAll("\\\\", "/");
   if (persistenceBoundaryExceptions.some(prefix => relative.startsWith(prefix))) continue;
