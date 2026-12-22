@@ -34,3 +34,13 @@ test("attendance page redirects Super Admin before any individual attendance que
   assert.doesNotMatch(source, /isSuperAdminViewer/);
   assert.doesNotMatch(source, /menuItems/);
 });
+
+test("duty roster redirects Super Admin before loading individual roster rows", () => {
+  const source = readFileSync(new URL("js/duty_roster.js", root), "utf8");
+  const redirect = source.indexOf('if (profile?.role === "super_admin")');
+  const rosterRead = source.indexOf("await loadRosterRecords();");
+  assert.notEqual(redirect, -1);
+  assert.notEqual(rosterRead, -1);
+  assert.ok(redirect < rosterRead);
+  assert.doesNotMatch(source, /Super Admin is always view-only/);
+});
