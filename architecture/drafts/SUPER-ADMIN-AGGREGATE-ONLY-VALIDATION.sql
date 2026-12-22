@@ -86,6 +86,58 @@ begin
     raise exception 'FAIL: a public/Storage policy directly grants Super Admin row or object access';
   end if;
 
+  -- Generic hospital-scoped SELECT policies must explicitly exclude Super Admin.
+  -- These policies otherwise expose individual hospital structure/reference rows
+  -- even though they do not name Super Admin directly.
+  for v_policy in
+    select schemaname, tablename, policyname, qual, with_check
+      from pg_policies
+     where (schemaname, policyname) in (
+       ('public', 'NMS read own hospital'),
+       ('public', 'NMS read departments'),
+       ('public', 'NMS read wards'),
+       ('public', 'NMS read nursing beds'),
+       ('public', 'NMS read nursing buildings'),
+       ('public', 'NMS read nursing floors'),
+       ('public', 'NMS read nursing rooms'),
+       ('public', 'NMS read shifts'),
+       ('public', 'NMS authenticated read document types'),
+       ('public', 'NMS read own roster'),
+       ('public', 'NMS read staff'),
+       ('public', 'NMS staff read own attendance'),
+       ('public', 'NMS staff read own documents'),
+       ('public', 'NMS incharge ward assignments read'),
+       ('public', 'Staff Nurse reads own patient assignments'),
+       ('storage', 'NMS staff view own documents'),
+       ('storage', 'NMS authorized users view attendance photos'),
+       ('storage', 'NMS authorized users view staff photos'),
+       ('storage', 'NMS staff upload own attendance photos'),
+       ('storage', 'NMS staff upload own documents'),
+       ('storage', 'NMS staff upload own profile photos')
+     )
+  loop
+    if v_policy.qual is null
+       or lower(v_policy.qual) not like '%<>%super_admin%'
+       and lower(v_policy.qual) not like '%!=%super_admin%'
+       and lower(coalesce(v_policy.with_check, '')) not like '%<>%super_admin%'
+       and lower(coalesce(v_policy.with_check, '')) not like '%!=%super_admin%' then
+      raise exception 'FAIL: policy %.% lacks an explicit Super Admin exclusion',
+        v_policy.tablename, v_policy.policyname;
+    end if;
+  end loop;
+
+  -- Ensure the three HR/Admin-only document read policies do not include Super Admin.
+  if exists (
+    select 1 from pg_policies
+     where (schemaname, policyname) in (
+       ('public', 'NMS HR read hospital documents'),
+       ('storage', 'NMS HR view hospital documents')
+     )
+       and lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) like '%super_admin%'
+  ) then
+    raise exception 'FAIL: an HR/Admin document policy still names Super Admin';
+  end if;
+
   -- Handover access helper must remain Staff Nurse-only; it must never
   -- become an alternate Super Admin path to handover records.
   if lower(pg_get_functiondef('public.nms_handover_can_access(uuid, uuid, date)'::regprocedure))
