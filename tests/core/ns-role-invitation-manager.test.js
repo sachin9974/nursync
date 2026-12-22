@@ -47,3 +47,33 @@ test("NS can retry only failed, unexpired invitation delivery below retry cap", 
   assert.equal(canRetryNsInvitation({ ...base, invitation_status: "accepted" }), false);
   assert.equal(canRetryNsInvitation({ ...base, email_status: "sent" }), false);
 });
+
+test("NS invitation expiry is reflected in the displayed status", () => {
+  const now = Date.parse("2026-12-22T12:00:00Z");
+  assert.deepEqual(formatNsInvitationStatus({
+    invitation_status: "invited",
+    email_status: "failed",
+    expires_at: "2026-12-22T11:59:00Z"
+  }, now), {
+    invitationLabel: "Expired",
+    emailLabel: "Email failed"
+  });
+});
+
+test("NS cannot retry an expired invitation even if the stored status is still invited", () => {
+  const now = Date.parse("2026-12-22T12:00:00Z");
+  assert.equal(canRetryNsInvitation({
+    invitation_id: "id-2",
+    invitation_status: "invited",
+    email_status: "failed",
+    email_attempts: 1,
+    expires_at: "2026-12-22T11:59:00Z"
+  }, now), false);
+  assert.equal(canRetryNsInvitation({
+    invitation_id: "id-3",
+    invitation_status: "invited",
+    email_status: "failed",
+    email_attempts: 1,
+    expires_at: "2026-12-22T12:01:00Z"
+  }, now), true);
+});

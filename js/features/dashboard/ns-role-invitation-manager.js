@@ -43,8 +43,11 @@ export function getNsInvitationFeedback(result, roleLabel) {
   };
 }
 
-export function formatNsInvitationStatus(row) {
-  const status = String(row?.invitation_status || "unknown").toLowerCase();
+export function formatNsInvitationStatus(row, now = Date.now()) {
+  const expired = row?.expires_at && new Date(row.expires_at).getTime() <= now;
+  const status = expired && row?.invitation_status === "invited"
+    ? "expired"
+    : String(row?.invitation_status || "unknown").toLowerCase();
   const email = String(row?.email_status || "not_queued").toLowerCase();
   const invitationLabel = ({
     invited: "Invitation pending",
@@ -64,8 +67,10 @@ export function formatNsInvitationStatus(row) {
   return { invitationLabel, emailLabel };
 }
 
-export function canRetryNsInvitation(row) {
+export function canRetryNsInvitation(row, now = Date.now()) {
+  const expiresAt = row?.expires_at ? new Date(row.expires_at).getTime() : 0;
   return row?.invitation_status === "invited" &&
+    expiresAt > now &&
     row?.email_status === "failed" &&
     Number(row?.email_attempts || 0) < 5 &&
     Boolean(row?.invitation_id);
