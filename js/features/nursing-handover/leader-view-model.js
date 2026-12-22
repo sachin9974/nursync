@@ -1,3 +1,5 @@
+import { getClarificationState } from "./history-utils.js";
+
 const ACTIVE_HANDOVER_STATUSES = new Set(["submitted", "partially_acknowledged"]);
 
 export function buildLeaderHandoverViewModel(records, patientRows, wardRows, acknowledgements, today) {
