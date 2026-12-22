@@ -54,7 +54,7 @@ test("aggregate RPC is bound to the active Super Admin hospital and authenticate
   assert.match(draft, /auth\.uid\(\)/i);
   assert.match(draft, /p\.role = 'super_admin'/i);
   assert.match(draft, /p\.is_active is true/i);
-  assert.match(draft, /p\.hospital_id = v_hospital_id/i);
+  assert.match(draft, /select p\.hospital_id\s+into v_hospital_id[\s\S]*?where p\.id = auth\.uid\(\)/i);
   assert.match(draft, /coalesce\(ns\.employment_status, 'active'\) = 'active'/i);
   assert.match(draft, /sa\.check_out_at <= now\(\)/i);
   assert.match(draft, /revoke all on function public\.nms_super_admin_aggregate_summary[\s\S]*?from public, anon, authenticated/i);
@@ -131,4 +131,11 @@ test("department census includes every active department, including zero-patient
   assert.match(draft, /d\.is_active is true/i);
   assert.match(draft, /'department_patient_counts', v_department_patient_counts/i);
   assert.doesNotMatch(draft, /'department_total'/i);
+});
+
+
+test("aggregate reporting window rejects future start dates and oversized ranges", () => {
+  assert.match(draft, /p_day_start > now\(\)/i);
+  assert.match(draft, /p_day_end > p_day_start \+ interval '26 hours'/i);
+  assert.match(draft, /Invalid reporting window/i);
 });
