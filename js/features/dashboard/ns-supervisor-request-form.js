@@ -1,3 +1,4 @@
+import { getNsRequestDepartments, getOwnSupervisorRequests } from "../../application/use-cases/nursing-leadership-workflows.js";
 // Nursing Superintendent: choose a real active department from the current hospital.
 export function buildNsDepartmentOptions(rows) {
   return (Array.isArray(rows) ? rows : [])
@@ -64,14 +65,8 @@ export function initializeNsSupervisorRequestForm({ supabase, profile, form }) {
     status.textContent = "Loading active departments for your hospital...";
 
     try {
-      const { data, error } = await supabase
-        .from("departments")
-        .select("id, name, is_active")
-        .eq("hospital_id", profile.hospital_id)
-        .eq("is_active", true)
-        .order("name");
+      const data = await getNsRequestDepartments({ supabase, profile });
 
-      if (error) throw error;
       const options = buildNsDepartmentOptions(data);
 
       select.replaceChildren();
@@ -133,8 +128,7 @@ export function initializeNsSupervisorRequestForm({ supabase, profile, form }) {
     historyStatus.textContent = "Loading your requests...";
     refreshHistory.disabled = true;
     try {
-      const { data, error } = await supabase.rpc("nms_list_own_supervisor_requests");
-      if (error) throw error;
+      const data = await getOwnSupervisorRequests({ supabase, profile });
       const rows = buildNsSupervisorRequestRows(data);
       historyList.replaceChildren();
       if (!rows.length) {

@@ -1,3 +1,4 @@
+import { getPendingSupervisorRequests } from "../../application/use-cases/nursing-leadership-workflows.js";
 // Hospital Admin: review Nursing Supervisor requests submitted by Nursing Superintendent.
 // Existing approval/rejection edge function, hospital scope and rejection validation are retained.
 export function initializeSupervisorRequestReview({ supabase, profile, invokeFunction, showMessage, requestsList, requestsMessage, refreshRequestsButton }) {
@@ -10,14 +11,7 @@ async function loadSupervisorRequests() {
   showMessage(requestsMessage, "Loading pending requests...");
 
   try {
-    const { data, error } = await supabase
-      .from("nursing_role_requests")
-      .select("id, full_name, email, mobile, department_id, request_reason, status, created_at")
-      .eq("hospital_id", profile.hospital_id)
-      .eq("status", "pending")
-      .order("created_at", { ascending: true });
-
-    if (error) throw error;
+    const data = await getPendingSupervisorRequests({ supabase, profile });
 
     if (!data || data.length === 0) {
       showMessage(requestsMessage, "No pending supervisor requests.");

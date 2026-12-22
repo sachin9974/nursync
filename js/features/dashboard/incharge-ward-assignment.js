@@ -1,3 +1,4 @@
+import { getInchargeWardOptions, getInchargeWardAssignments, saveInchargeWardAssignments } from "../../application/use-cases/nursing-leadership-workflows.js";
 import { buildInchargeWardAssignmentChanges } from "./incharge-ward-assignment-utils.js";
 import { createLatestRequestGuard } from "../../core/latest-request-guard.js";
 
@@ -73,25 +74,9 @@ async function loadInchargeWardAssignmentOptions() {
   inchargeWardAssignee.disabled = true;
 
   try {
-    const [profilesResult, wardsResult] = await Promise.all([
-      supabase.from("profiles")
-        .select("id, full_name, email")
-        .eq("hospital_id", profile.hospital_id)
-        .eq("role", "ward_incharge")
-        .eq("is_active", true)
-        .order("full_name"),
-      supabase.from("wards")
-        .select("id, ward_name, department_id")
-        .eq("hospital_id", profile.hospital_id)
-        .eq("is_active", true)
-        .order("ward_name")
-    ]);
-
-    if (profilesResult.error) throw profilesResult.error;
-    if (wardsResult.error) throw wardsResult.error;
-
-    inchargeWardProfiles = profilesResult.data || [];
-    inchargeWardList = wardsResult.data || [];
+    const options = await getInchargeWardOptions({ supabase, profile });
+    inchargeWardProfiles = options.profiles;
+    inchargeWardList = options.wards;
 
     inchargeWardAssignee.replaceChildren();
     const placeholder = document.createElement("option");
@@ -140,13 +125,7 @@ async function loadSelectedInchargeWardAssignments() {
   showMessage(inchargeWardAssignmentMessage, "Loading current assignments...");
 
   try {
-    const { data, error } = await supabase
-      .from("nursing_incharge_ward_assignments")
-      .select("ward_id, is_active")
-      .eq("hospital_id", profile.hospital_id)
-      .eq("nursing_incharge_id", inchargeWardAssignee.value);
-
-    if (error) throw error;
+    const data = await getInchargeWardAssignments({ supabase, profile, inchargeId: inchargeWardAssignee.value });
     if (!assignmentLoadGuard.isCurrent(requestId)) return;
 
     const activeWardIds = new Set((data || [])
@@ -193,43 +172,9 @@ async function saveInchargeWardAssignments() {
 
   try {
     const inchargeId = inchargeWardAssignee.value;
-    const { data: existing, error: existingError } = await supabase
-      .from("nursing_incharge_ward_assignments")
-      .select("ward_id, is_active")
-      .eq("hospital_id", profile.hospital_id)
-      .eq("nursing_incharge_id", inchargeId);
-
-    if (existingError) throw existingError;
-
-    const changes = buildInchargeWardAssignmentChanges(existing || [], selectedWardIds);
-
-    if (changes.toActivate.length) {
-      const { error } = await supabase
-        .from("nursing_incharge_ward_assignments")
-        .upsert(
-          changes.toActivate.map(wardId => ({
-            hospital_id: profile.hospital_id,
-            nursing_incharge_id: inchargeId,
-            ward_id: wardId,
-            assigned_by: profile.id,
-            is_active: true
-          })),
-          { onConflict: "hospital_id,nursing_incharge_id,ward_id" }
-        );
-
-      if (error) throw error;
-    }
-
-    if (changes.toDeactivate.length) {
-      const { error } = await supabase
-        .from("nursing_incharge_ward_assignments")
-        .update({ is_active: false })
-        .eq("hospital_id", profile.hospital_id)
-        .eq("nursing_incharge_id", inchargeId)
-        .in("ward_id", changes.toDeactivate);
-
-      if (error) throw error;
-    }
+    const existing = await getInchargeWardAssignments({ supabase, profile, inchargeId });
+    const changes = buildInchargeWardAssignmentChanges(existing, selectedWardIds);
+    await saveInchargeWardAssignments({ supabase, profile, inchargeId, changes });
 
     showMessage(inchargeWardAssignmentMessage, "Saved successfully. " + selectedWardIds.length + " Ward / Unit(s) assigned.", "success");
     await loadSelectedInchargeWardAssignments();
