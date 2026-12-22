@@ -116,11 +116,8 @@ begin
        ('storage', 'NMS staff upload own profile photos')
      )
   loop
-    if v_policy.qual is null
-       or lower(v_policy.qual) not like '%<>%super_admin%'
-       and lower(v_policy.qual) not like '%!=%super_admin%'
-       and lower(coalesce(v_policy.with_check, '')) not like '%<>%super_admin%'
-       and lower(coalesce(v_policy.with_check, '')) not like '%!=%super_admin%' then
+    if lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%<>%super_admin%'
+       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%!=%super_admin%' then
       raise exception 'FAIL: policy %.% lacks an explicit Super Admin exclusion',
         v_policy.tablename, v_policy.policyname;
     end if;
