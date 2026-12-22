@@ -82,3 +82,23 @@ export function buildLeaderMonitoringRows(records, patientRows, wardRows, acknow
   }));
   return { handoverRows, wardProgressRows };
 }
+
+export function buildNurseDashboardSummary(handovers, alerts, now = Date.now()) {
+  const handoverRows = Array.isArray(handovers) ? handovers : [];
+  const alertRows = Array.isArray(alerts) ? alerts : [];
+  return {
+    pendingHandovers: handoverRows.filter(item =>
+      item.status === "submitted" || item.status === "partially_acknowledged"
+    ).length,
+    criticalAlerts: alertRows.filter(item =>
+      item.severity === "critical" && item.status !== "resolved"
+    ).length,
+    openAlerts: alertRows.filter(item => item.status === "open").length,
+    escalatedAlerts: alertRows.filter(item => item.status === "escalated").length,
+    overdueAlerts: alertRows.filter(item =>
+      item.status !== "resolved"
+      && item.due_at
+      && new Date(item.due_at).getTime() < now
+    ).length
+  };
+}
