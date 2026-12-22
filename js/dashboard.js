@@ -413,7 +413,7 @@ async function configureAccountManagement(role) {
     const { initializeNsSupervisorRequestForm } = await import("./features/dashboard/ns-supervisor-request-form.js");
     initializeNsSupervisorRequestForm({ supabase, profile: currentProfile, form: supervisorRequestForm });
     const { initializeNsRoleInvitationManager } = await import("./features/dashboard/ns-role-invitation-manager.js");
-    initializeNsRoleInvitationManager({ profile: currentProfile, accountSection, invokeFunction, showMessage });
+    initializeNsRoleInvitationManager({ supabase, profile: currentProfile, accountSection, invokeFunction, showMessage });
     const { initializeInchargeWardAssignment } = await import("./features/dashboard/incharge-ward-assignment.js");
     initializeInchargeWardAssignment({
       supabase,
