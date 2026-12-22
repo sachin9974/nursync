@@ -1,6 +1,7 @@
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
+import { getNursingStructure, saveNursingStructure, changeNursingStructureStatus } from "./application/use-cases/nursing-structure-workflows.js";
 
 const $ = id => document.getElementById(id);
 const MANAGE_ROLES = ["hospital_admin","nursing_superintendent","deputy_superintendent","nursing_supervisor"];
@@ -18,20 +19,13 @@ function panelForms(){
 }
 async function loadRecords(){
  msg("Loading floor, department, room, ward and bed records...");
- const q=[
-  supabase.from("nursing_floors").select("id,name,description,is_active").eq("hospital_id",profile.hospital_id).order("name"),
-  supabase.from("departments").select("id,floor_id,name,description,is_active").eq("hospital_id",profile.hospital_id).order("name"),
-  supabase.from("nursing_rooms").select("id,floor_id,department_id,name,description,is_active").eq("hospital_id",profile.hospital_id).order("name"),
-  supabase.from("wards").select("id,room_id,department_id,ward_name,bed_capacity,description,is_active").eq("hospital_id",profile.hospital_id).order("ward_name"),
-  supabase.from("nursing_beds").select("id,ward_id,room_id,bed_name,bed_type,is_active").eq("hospital_id",profile.hospital_id).order("bed_name"),
-  supabase.from("admissions").select("bed_id").eq("hospital_id",profile.hospital_id).eq("status","admitted").is("discharge_date",null).not("bed_id","is",null)
- ];
- const rs=await Promise.all(q); for(const r of rs) if(r.error) throw r.error;
- [floors,departments,rooms,wards,beds]=rs.slice(0,5).map(r=>r.data||[]);
- occupiedBedIds=new Set((rs[5].data||[]).map(x=>x.bed_id).filter(Boolean));
+ const result=await getNursingStructure({supabase,profile});
+ floors=result.floors;departments=result.departments;rooms=result.rooms;wards=result.wards;beds=result.beds;
+ occupiedBedIds=new Set(result.occupiedBedIds);
  renderAll();
  msg("Loaded "+floors.length+" floors · "+departments.length+" departments · "+rooms.length+" rooms · "+wards.length+" wards · "+beds.length+" beds.","success");
 }
+
 function tableRows(id, rows, cols, entity){
  const body=$(id); body.replaceChildren();
  if(!rows.length){body.innerHTML='<tr><td colspan="'+cols.length+'">No records added yet.</td></tr>';return;}
