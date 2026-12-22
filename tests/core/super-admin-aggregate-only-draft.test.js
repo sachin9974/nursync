@@ -6,6 +6,10 @@ const draft = await readFile(
   new URL("../../architecture/drafts/SUPER-ADMIN-AGGREGATE-ONLY-DRAFT.sql", import.meta.url),
   "utf8",
 );
+const validation = await readFile(
+  new URL("../../architecture/drafts/SUPER-ADMIN-AGGREGATE-ONLY-VALIDATION.sql", import.meta.url),
+  "utf8",
+);
 
 const managerFunction = draft.match(/create or replace function public\.nms_is_manager\(\)[\s\S]*?\$function\$;/i)?.[0] ?? "";
 const clinicalFunction = draft.match(/create or replace function public\.nms_is_clinical_leader\(\)[\s\S]*?\$function\$;/i)?.[0] ?? "";
@@ -58,4 +62,15 @@ test("aggregate RPC is bound to the active Super Admin hospital and authenticate
 test("draft remains outside production migrations and carries explicit validation gates", () => {
   assert.match(draft, /DESIGN DRAFT ONLY/i);
   assert.match(draft, /Required validation before this draft is promoted/i);
+});
+
+test("staging validation script checks helper, RPC grants, sensitive policies and RLS", () => {
+  assert.match(validation, /pg_get_functiondef/i);
+  assert.match(validation, /has_function_privilege\('anon'/i);
+  assert.match(validation, /has_function_privilege\('authenticated'/i);
+  assert.match(validation, /aclexplode/i);
+  assert.match(validation, /pg_policies/i);
+  assert.match(validation, /relrowsecurity/i);
+  assert.match(validation, /Manual authenticated JWT tests are still mandatory/i);
+  assert.doesNotMatch(validation, /\b(create|alter|drop|grant|revoke|insert|update|delete)\s+(table|policy|function|role|schema|into|set|on|from)/i);
 });
