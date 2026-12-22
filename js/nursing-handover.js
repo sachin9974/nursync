@@ -10,7 +10,7 @@ import { renderClinicalData as renderClinicalSummary } from "./features/nursing-
 import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarificationIds, getClarificationState } from "./features/nursing-handover/history-utils.js";
 import { searchMedicineCatalog, findMedicineCatalogMatches, getMedicationRiskClass } from "./features/nursing-handover/medicine-utils.js";
 import { buildSbarDraft } from "./features/nursing-handover/sbar-utils.js";
-import { buildAdmissionCardViewModel } from "./features/nursing-handover/admission-view-model.js";
+import { buildAdmissionCardViewModel, buildSelectedPatientViewModel } from "./features/nursing-handover/admission-view-model.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -429,19 +429,9 @@ function clearPatientFields() {
 function renderSelectedPatient() {
   const target = document.getElementById("handover-selected-patient");
   if (!target) return;
-  if (!selectedAdmission) {
-    target.className = "handover-empty-inline";
-    target.textContent = "Select a patient above to prepare their handover.";
-    return;
-  }
-  const patient = Array.isArray(selectedAdmission.patient) ? selectedAdmission.patient[0] : selectedAdmission.patient;
-  const details = [
-    patient?.patient_number ? `Patient ID: ${patient.patient_number}` : "",
-    selectedAdmission.bed_number ? `Bed: ${selectedAdmission.bed_number}` : "",
-    patient?.gender || ""
-  ].filter(Boolean);
-  target.className = "handover-selected-patient-details";
-  target.textContent = [patient?.full_name || "Patient name unavailable", ...details].join(" · ");
+  const view = buildSelectedPatientViewModel(selectedAdmission);
+  target.className = view.className;
+  target.textContent = view.text;
 }
 
 function renderAdmissions(admissions) {
