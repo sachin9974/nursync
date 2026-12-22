@@ -11,7 +11,7 @@ import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarific
 import { searchMedicineCatalog, findMedicineCatalogMatches, getMedicationRiskClass } from "./features/nursing-handover/medicine-utils.js";
 import { buildSbarDraft } from "./features/nursing-handover/sbar-utils.js";
 import { buildAdmissionCardViewModel, buildSelectedPatientViewModel } from "./features/nursing-handover/admission-view-model.js";
-import { buildAlertCardViewModel } from "./features/nursing-handover/alert-view-model.js";
+import { buildAlertCardViewModel, buildLeaderAlertSummary } from "./features/nursing-handover/alert-view-model.js";
 import { buildIncomingReviewViewModel } from "./features/nursing-handover/incoming-review-view-model.js";
 import { buildLeaderHandoverViewModel, buildLeaderMonitoringRows } from "./features/nursing-handover/leader-view-model.js";
 
@@ -1622,10 +1622,11 @@ async function loadLeaderAlerts() {
     .order("created_at",{ascending:false}).limit(200);
   if (error) throw error;
   const rows = alerts || [];
-  setText("handover-critical-count", rows.filter(item => item.severity === "critical").length);
-  setText("handover-alert-open-count", rows.filter(item => item.status === "open").length);
-  setText("handover-alert-escalated-count", rows.filter(item => item.status === "escalated").length);
-  setText("handover-alert-overdue-count", rows.filter(item => item.due_at && new Date(item.due_at).getTime() < Date.now()).length);
+  const alertSummary = buildLeaderAlertSummary(rows);
+  setText("handover-critical-count", alertSummary.critical);
+  setText("handover-alert-open-count", alertSummary.open);
+  setText("handover-alert-escalated-count", alertSummary.escalated);
+  setText("handover-alert-overdue-count", alertSummary.overdue);
   container.replaceChildren();
   if (!rows.length) emptyMessage(container,"No unresolved nursing alerts for this hospital.");
   rows.forEach(record => {
