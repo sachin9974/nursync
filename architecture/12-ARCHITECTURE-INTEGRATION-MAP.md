@@ -16,7 +16,7 @@ Production: no production deployment, migration application, external integratio
 | 5 | Multi-Tenant SaaS | Hospital-scoped repositories/use cases, Control Plane and `tenant-scope.js` | Client consistency and query scoping integrated; Supabase RLS/Edge Functions remain the security boundary |
 | 6 | Cell-Based Architecture | `js/core/cell-router.js` | Fail-closed routing registry integrated; no active cell mappings, provisioning, or multi-database topology |
 | 7 | Event-Driven Architecture | `js/core/event-bus.js` and persisted handover audit events | In-process application events plus domain audit events; not a durable message bus |
-| 8 | Durable Workflow Architecture | `js/application/workflows/workflow-contract.js` plus existing server-side Edge Functions and persisted domain states | Command identity, required idempotency-key field and allowed-transition validation are integrated; duplicate suppression, durable execution, retries and transactional outbox are not implemented by this client contract |
+| 8 | Durable Workflow Architecture | `js/application/workflows/workflow-contract.js` + `js/application/workflows/durable-workflow-engine.js` composed by runtime when a trusted store adapter is supplied | Transaction orchestration, idempotency replay handling, locked-state validation and transactional outbox contract implemented; production database adapter, unique constraints, retry/recovery worker and authenticated concurrency tests remain pending |
 | 9 | Policy-as-Code | `js/core/role-policies.js` and `policy-catalog.js` | Eight-role action matrix composed as UI metadata; not a replacement for RLS or server checks |
 | 10 | FHIR-Native Interoperability | `js/interoperability/fhir-r4-adapter.js` | Pure FHIR R4 (4.0.1) resource mappers; no FHIR endpoint, exchange, or patient synchronization |
 | 11 | AI-Native Assistance | `js/ai/approved-knowledge-context.js` | Approved same-tenant non-clinical knowledge boundary; no model, retrieval endpoint, or PHI integration |
@@ -58,7 +58,7 @@ Presentation modules remain responsible for DOM rendering and user interaction. 
 - [ ] Apply and validate the candidate atomic Employee ID link and atomic Handover acknowledgement migrations in a cost-approved staging environment; run authenticated concurrency, duplicate-acknowledgement, and role/tenant negative tests.
 - [ ] Browser regression for all role navigation, logout, session restore, forms and uploads.
 - [ ] Performance tests for cold load, repeat navigation and degraded network.
-- [ ] Durable workflow persistence/outbox, idempotency, retry and recovery tests.
+- [ ] Production transactional workflow-store adapter, database uniqueness/locking, outbox dispatcher, idempotency, retry and recovery tests.
 - [ ] FHIR implementation guide/profile selection, conformance validation and hospital approval.
 - [ ] AI model/retrieval evaluation, privacy review, prompt-injection tests and human review.
 - [ ] Cell isolation, backup/restore, observability, failover and cost ownership.
