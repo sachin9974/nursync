@@ -32,7 +32,7 @@ Production: no production deployment, migration application, external integratio
 - Nursing structure: floors, departments, rooms, wards, beds, status changes and room/ward relationship maintenance; parent references and record IDs are validated against the same hospital, and occupied beds cannot be deactivated.
 - Ward assignment: Ward Incharge's ward/staff workspace, assignment and unassignment; Nursing Superintendent target incharges and ward IDs are validated against the hospital.
 - HR: staff documents, document verification, HR-only Nursing Profile, pending profile review and signed document preview; preview paths are checked for tenant and traversal boundaries.
-- Employee IDs: reservation, listing and linking existing staff via trusted Edge Functions.
+- Employee IDs: reservation and listing via trusted Edge Functions; linking an existing staff account now delegates both staff-row and reservation-row writes to a row-locked, service-role-only atomic database RPC. The RPC and Edge Function integration are branch-only and have not been applied to production.
 - Nursing leadership: Nursing Superintendent ward assignment, own supervisor-request history, Hospital Admin request review and role invitation lists.
 - Nursing handover: draft creation, patient/ward save, submit, assigned admissions, incoming review, acknowledgements, progress, alerts, history, leader monitoring and nurse duty context; event actor and hospital IDs are pinned to the authenticated profile.
 - Dashboard: HR/NS/Staff Nurse/Super Admin overview reads and dashboard Edge Function gateway.
