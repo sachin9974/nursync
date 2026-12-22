@@ -13,7 +13,7 @@ import { buildSbarDraft } from "./features/nursing-handover/sbar-utils.js";
 import { buildAdmissionCardViewModel, buildSelectedPatientViewModel } from "./features/nursing-handover/admission-view-model.js";
 import { buildAlertCardViewModel } from "./features/nursing-handover/alert-view-model.js";
 import { buildIncomingReviewViewModel } from "./features/nursing-handover/incoming-review-view-model.js";
-import { buildLeaderHandoverViewModel } from "./features/nursing-handover/leader-view-model.js";
+import { buildLeaderHandoverViewModel, buildLeaderMonitoringRows } from "./features/nursing-handover/leader-view-model.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -1501,6 +1501,7 @@ async function loadLeaderMonitor() {
     acknowledgements = ackResult.data || [];
   }
   const leaderView = buildLeaderHandoverViewModel(records, patientRows, wardRows, acknowledgements, today);
+  const monitoringRows = buildLeaderMonitoringRows(records, patientRows, wardRows, acknowledgements);
   const { todayRecords, pendingHandovers, completedHandovers, patientPending, wardPending } = leaderView;
   setText("handover-pending-count",pendingHandovers);
   const overview = document.getElementById("handover-view-overview");
@@ -1535,17 +1536,16 @@ async function loadLeaderMonitor() {
   if (patientContainer) {
     patientContainer.replaceChildren();
     if (!records.length) emptyMessage(patientContainer,"No handover records have been submitted in this hospital yet.");
-    records.forEach(record => {
+    monitoringRows.handoverRows.forEach(({ record, patients: children, ward: wardRow }) => {
       const ward = Array.isArray(record.ward) ? record.ward[0] : record.ward;
       const card = document.createElement("article");
       card.className = "handover-history-record";
       addText(card,"strong","",`${ward?.ward_name || "Ward"} · ${record.handover_date}`);
-      addText(card,"p","",`Handover status: ${record.status.replaceAll("_"," ")} · Patient records: ${patientRows.filter(p => p.handover_id === record.id).length}`);
-      const children = patientRows.filter(p => p.handover_id === record.id);
+      addText(card,"p","",`Handover status: ${record.status.replaceAll("_"," ")} · Patient records: ${children.length}`);
       children.forEach(patient => {
         const snapshot = patient.patient_snapshot || {};
         const patientName = [snapshot.patient_name,snapshot.patient_number,snapshot.bed_number].filter(Boolean).join(" · ") || "Patient details not recorded";
-        const ack = acknowledgements.find(a => a.handover_patient_id === patient.id && a.acknowledged_at);
+        const ack = patient.acknowledged;
         const detail = document.createElement("details");
         const summaryLine = document.createElement("summary");
         summaryLine.textContent = `${patientName} · ${ack ? "Acknowledged" : "Pending acknowledgement"}`;
@@ -1558,9 +1558,8 @@ async function loadLeaderMonitor() {
         detail.append(summaryLine,detailBody);
         card.appendChild(detail);
       });
-      const wardRow = wardRows.find(row => row.handover_id === record.id);
       if (wardRow) {
-        const wardAck = acknowledgements.find(a => a.handover_id === record.id && a.scope_type === "ward" && a.acknowledged_at);
+        const wardAck = wardRow.acknowledged;
         addText(card,"p","",`Common ward handover: ${wardRow.status || "Recorded"} · ${wardAck ? "Acknowledged" : "Pending acknowledgement"}`);
         const wardDetail = document.createElement("details");
         const wardSummary = document.createElement("summary");
@@ -1579,10 +1578,8 @@ async function loadLeaderMonitor() {
   if (wardProgress) {
     wardProgress.replaceChildren();
     if (!wardRows.length) emptyMessage(wardProgress,"No common ward handover records found.");
-    wardRows.forEach(row => {
-      const parent = records.find(item => item.id === row.handover_id);
+    monitoringRows.wardProgressRows.forEach(({ row, parent, acknowledged: ack }) => {
       const ward = Array.isArray(parent?.ward) ? parent.ward[0] : parent?.ward;
-      const ack = acknowledgements.find(item => item.handover_id === row.handover_id && item.scope_type === "ward" && item.acknowledged_at);
       const card = document.createElement("article");
       card.className = "handover-history-record";
       addText(card,"strong","",`${ward?.ward_name || "Ward"} · ${parent?.handover_date || "Date unavailable"}`);
@@ -1596,7 +1593,7 @@ async function loadLeaderMonitor() {
     const { pendingPatientRows, pendingWardRows } = leaderView;
     if (!pendingPatientRows.length && !pendingWardRows.length) emptyMessage(pendingList,"No pending patient-wise or ward acknowledgements.");
     pendingPatientRows.forEach(row => {
-      const parent = records.find(item => item.id === row.handover_id);
+      const parent = row.parent;
       const snapshot = row.patient_snapshot || {};
       const card = document.createElement("article");
       card.className = "handover-history-record";
@@ -1605,7 +1602,7 @@ async function loadLeaderMonitor() {
       pendingList.appendChild(card);
     });
     pendingWardRows.forEach(row => {
-      const parent = records.find(item => item.id === row.handover_id);
+      const parent = row.parent;
       const card = document.createElement("article");
       card.className = "handover-history-record";
       addText(card,"strong","","Common ward handover acknowledgement pending");
