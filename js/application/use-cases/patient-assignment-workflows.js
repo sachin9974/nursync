@@ -1,0 +1,5 @@
+import {fetchPatientAssignmentWorkspace,fetchAdditionalAssignmentStaff,savePatientAssignment} from "../../data/patient-assignment-repository.js";
+function requireIncharge(profile){if(profile?.role!=="ward_incharge"||profile.is_active!==true||!profile.hospital_id||!profile.id)throw new Error("Only an active Ward Incharge with hospital scope can manage patient assignments.");}
+export async function getPatientAssignmentWorkspace({supabase,profile}){requireIncharge(profile);return fetchPatientAssignmentWorkspace({supabase,hospitalId:profile.hospital_id,inchargeId:profile.id});}
+export async function getAdditionalAssignmentStaff({supabase,profile,staffIds}){requireIncharge(profile);if(!Array.isArray(staffIds)||!staffIds.length)return [];return fetchAdditionalAssignmentStaff({supabase,hospitalId:profile.hospital_id,staffIds});}
+export async function assignPatientToStaff({supabase,profile,admissionId,staffId}){requireIncharge(profile);if(!admissionId||!staffId)throw new Error("Admission and Staff Nurse are required.");await savePatientAssignment({supabase,admissionId,staffId});}
