@@ -96,6 +96,12 @@ test("generic hospital-scoped read policies explicitly exclude Super Admin", () 
     assert.match(draft.slice(start, end + 1), /<>\s*'super_admin'/i, policy);
   }
   assert.match(validation, /generic hospital-scoped SELECT policies must explicitly exclude Super Admin/i);
+  assert.match(validation, /expected 10 manager-helper policy paths/i);
+  assert.match(validation, /expected 3 clinical-leader policy paths/i);
+  assert.match(validation, /expected 10 operational-manager policy paths/i);
+  assert.match(validation, /audit-log policy no longer uses the manager helper/i);
+  assert.match(validation, /profile policy must retain own-profile access and manager access/i);
+  assert.match(validation, /lost an approved nursing leadership role/i);
   assert.match(validation, /lacks an explicit Super Admin exclusion/i);
 });
 
