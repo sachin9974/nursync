@@ -69,8 +69,9 @@ A read-only live inventory of public SECURITY DEFINER functions executable by au
 
 - nms_attendance_check_in(...) created an attendance row after confirming an authenticated user had exactly one active linked nursing_staff record, but did not verify the profile role.
 - nms_attendance_check_out(...) updated an open attendance row using the linked staff record, but likewise did not verify the profile role.
+- nms_get_my_primary_ward() returned a linked Staff Nurse's ward ID/name without checking the profile role; the UI caller is the Staff Nurse dashboard.
 
-Both functions are SECURITY DEFINER, so table RLS alone cannot enforce the product rule for these calls. A candidate branch migration, 20261222073000_restrict_attendance_rpc_to_staff_nurse.sql, adds an explicit nms_role() IS DISTINCT FROM 'staff_nurse' rejection before any staff lookup or write, and keeps EXECUTE limited to authenticated. A static regression test checks the guards, order, SECURITY DEFINER/search_path settings, and grants.
+Both functions are SECURITY DEFINER, so table RLS alone cannot enforce the product rule for these calls. A candidate branch migration, 20261222073000_restrict_attendance_rpc_to_staff_nurse.sql, adds an explicit nms_role() IS DISTINCT FROM 'staff_nurse' rejection before attendance staff lookups/writes, and makes nms_get_my_primary_ward() return no rows unless the caller is Staff Nurse. EXECUTE remains limited to authenticated. A static regression test checks the guards, order, SECURITY DEFINER/search_path settings, and grants.
 
 This candidate migration is branch-only and has not been applied to the live project. It must be tested with Staff Nurse, Super Admin (including a Super Admin account linked to a staff row), all other six roles, and cross-hospital accounts before deployment. The same authenticated SECURITY DEFINER inventory must be re-run after the full remediation to catch any remaining write/read RPC paths that bypass RLS.
 

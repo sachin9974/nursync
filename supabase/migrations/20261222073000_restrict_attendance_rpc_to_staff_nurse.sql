@@ -83,4 +83,59 @@ revoke all on function public.nms_attendance_check_in(text,double precision,doub
 grant execute on function public.nms_attendance_check_in(text,double precision,double precision,double precision,text,text,text,text) to authenticated;
 revoke all on function public.nms_attendance_check_out(double precision,double precision,double precision,text) from public,anon,authenticated;
 grant execute on function public.nms_attendance_check_out(double precision,double precision,double precision,text) to authenticated;
+create or replace function public.nms_get_my_primary_ward()
+returns table(ward_id uuid, ward_name text, assignment_source text)
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  with local_clock as (
+    select (now() at time zone 'Asia/Kolkata')::date as local_date
+  ),
+  my_staff as (
+    select ns.id, ns.hospital_id, ns.ward_id as legacy_ward_id
+    from public.nursing_staff ns
+    where public.nms_role() = 'staff_nurse'
+      and ns.user_id = (select auth.uid())
+      and ns.hospital_id = public.nms_hospital_id()
+      and ns.employment_status = 'active'
+    order by ns.created_at desc
+    limit 1
+  ),
+  chosen as (
+    select a.ward_id, 'permanent_assignment'::text as source
+    from my_staff s
+    join public.nursing_staff_ward_assignments a
+      on a.nursing_staff_id = s.id
+     and a.hospital_id = s.hospital_id
+    cross join local_clock c
+    where a.assignment_type = 'primary'
+      and a.is_active = true
+      and a.effective_from <= c.local_date
+      and (a.effective_to is null or a.effective_to >= c.local_date)
+    order by a.effective_from desc, a.created_at desc
+    limit 1
+  ),
+  resolved as (
+    select c.ward_id, c.source from chosen c
+    union all
+    select s.legacy_ward_id, 'legacy_staff_record'::text
+    from my_staff s
+    where s.legacy_ward_id is not null
+      and not exists (select 1 from chosen)
+    limit 1
+  )
+  select r.ward_id, w.ward_name, r.source
+  from resolved r
+  join public.wards w
+    on w.id = r.ward_id
+   and w.hospital_id = public.nms_hospital_id()
+   and w.is_active = true
+  limit 1;
+$function$;
+
+revoke all on function public.nms_get_my_primary_ward() from public, anon, authenticated;
+grant execute on function public.nms_get_my_primary_ward() to authenticated;
+
 commit;

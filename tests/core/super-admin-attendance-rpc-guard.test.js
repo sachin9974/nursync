@@ -25,3 +25,14 @@ test("attendance RPC grants are authenticated-only", () => {
  assert.ok(sql.includes("from public,anon,authenticated;"));
  assert.ok(sql.includes("to authenticated;"));
 });
+
+test("primary ward lookup returns no ward for non-Staff-Nurse roles", () => {
+ const start = sql.indexOf("create or replace function public.nms_get_my_primary_ward()");
+ assert.notEqual(start, -1);
+ const block = sql.slice(start);
+ const staffLookup = block.indexOf("from public.nursing_staff ns");
+ const roleGate = block.indexOf("where public.nms_role() = 'staff_nurse'");
+ assert.ok(roleGate > 0 && staffLookup > roleGate);
+ assert.ok(block.includes("revoke all on function public.nms_get_my_primary_ward() from public, anon, authenticated;"));
+ assert.ok(block.includes("grant execute on function public.nms_get_my_primary_ward() to authenticated;"));
+});
