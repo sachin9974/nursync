@@ -16,7 +16,10 @@ test("database grant draft removes all anonymous table privileges", () => {
 });
 
 test("database grant draft removes RLS-bypassing and schema-mutating browser privileges", () => {
-  assert.match(draft, /revoke truncate,\s*trigger,\s*references\s+on all tables in schema public\s+from anon, authenticated/i);
+  assert.match(
+    draft,
+    /revoke truncate,\s*trigger,\s*references,\s*maintain\s+on all tables in schema public\s+from anon, authenticated/i,
+  );
 });
 
 test("service-only tables remain inaccessible to browser roles", () => {
@@ -24,7 +27,7 @@ test("service-only tables remain inaccessible to browser roles", () => {
 });
 
 test("draft preserves authenticated CRUD pending RLS regression tests", () => {
-  assert.match(draft, /CRUD access remains subject to RLS/i);
+  assert.match(draft, /CRUD (?:access )?remains subject to RLS/i);
   assert.match(draft, /does not itself make Super Admin aggregate-only/i);
   assert.match(draft, /DO NOT APPLY TO PRODUCTION/i);
 });
@@ -34,7 +37,10 @@ test("future-object defaults are hardened for both observed object creators", ()
     assert.match(draft, new RegExp("alter default privileges for role " + owner + "[\\s\\S]*?revoke all privileges on tables from anon", "i"));
     assert.match(draft, new RegExp("alter default privileges for role " + owner + "[\\s\\S]*?revoke all privileges on sequences from anon", "i"));
     assert.match(draft, new RegExp("alter default privileges for role " + owner + "[\\s\\S]*?revoke all privileges on functions from anon", "i"));
-    assert.match(draft, new RegExp("alter default privileges for role " + owner + "[\\s\\S]*?revoke truncate, trigger, references on tables from authenticated", "i"));
+    assert.match(
+      draft,
+      new RegExp("alter default privileges for role " + owner + "[\\s\\S]*?revoke truncate, trigger, references, maintain on tables from authenticated", "i"),
+    );
   }
 });
 
