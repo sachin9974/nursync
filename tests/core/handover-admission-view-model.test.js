@@ -39,3 +39,18 @@ test("marks only the matching admission as selected", () => {
   assert.equal(buildAdmissionCardViewModel({ id: "same" }, null, "same").isSelected, true);
   assert.equal(buildAdmissionCardViewModel({ id: "other" }, null, "same").isSelected, false);
 });
+
+test("builds selected patient empty state and patient summary", async () => {
+  const { buildSelectedPatientViewModel } = await import("../../js/features/nursing-handover/admission-view-model.js");
+  assert.deepEqual(buildSelectedPatientViewModel(null), {
+    className: "handover-empty-inline",
+    text: "Select a patient above to prepare their handover."
+  });
+  assert.deepEqual(buildSelectedPatientViewModel({
+    patient: { full_name: "Meera Shah", patient_number: "P-202", gender: "Female" },
+    bed_number: "W-12"
+  }), {
+    className: "handover-selected-patient-details",
+    text: "Meera Shah · Patient ID: P-202 · Bed: W-12 · Female"
+  });
+});
