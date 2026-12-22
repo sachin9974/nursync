@@ -184,7 +184,7 @@ function setupSuperAdminNavigation({ supabase, profile }) {
   });
 
   const initial = window.location.hash.slice(1);
-  showSection(["hospitals", "hospital-overview", "reports", "settings", "account-management"].includes(initial)
+  showSection(["hospitals", "hospital-overview", "account-management"].includes(initial)
     ? initial
     : "dashboard");
 }
