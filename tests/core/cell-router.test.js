@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import {createCellRouter} from "../../js/core/cell-router.js";
+test("cell router requires an explicit active tenant mapping",()=>{const r=createCellRouter([{tenantId:"h1",cellId:"cell-a",status:"active"}]);assert.equal(r.resolve("h1").cellId,"cell-a");assert.throws(()=>r.resolve("h2"),/No active cell/);assert.throws(()=>r.resolve(""),/Authenticated tenant/);});
