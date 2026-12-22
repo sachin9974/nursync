@@ -455,25 +455,6 @@ create policy "NMS staff view own documents"
     )
   );
 
--- The staff-documents row policy does not replace Storage object authorization.
--- Close the independent own-file download path for Super Admin as well.
-drop policy if exists "NMS staff view own documents" on storage.objects;
-create policy "NMS staff view own documents"
-  on storage.objects
-  for select
-  to authenticated
-  using (
-    bucket_id = 'staff-documents'
-    and (storage.foldername(name))[1] = (select public.nms_hospital_id())::text
-    and (select public.nms_role()) <> 'super_admin'
-    and exists (
-      select 1
-        from public.nursing_staff ns
-       where ns.id::text = (storage.foldername(objects.name))[2]
-         and ns.hospital_id = (select public.nms_hospital_id())
-         and ns.user_id = (select auth.uid())
-    )
-  );
 
 drop policy if exists "NMS authorized users view attendance photos" on storage.objects;
 create policy "NMS authorized users view attendance photos"
