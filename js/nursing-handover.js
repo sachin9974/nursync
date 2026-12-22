@@ -10,6 +10,7 @@ import { renderClinicalData as renderClinicalSummary } from "./features/nursing-
 import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarificationIds, getClarificationState } from "./features/nursing-handover/history-utils.js";
 import { searchMedicineCatalog, findMedicineCatalogMatches, getMedicationRiskClass } from "./features/nursing-handover/medicine-utils.js";
 import { buildSbarDraft } from "./features/nursing-handover/sbar-utils.js";
+import { buildAdmissionCardViewModel } from "./features/nursing-handover/admission-view-model.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -458,31 +459,30 @@ function renderAdmissions(admissions) {
       return;
     }
     admissions.forEach(admission => {
-      const patient = Array.isArray(admission.patient) ? admission.patient[0] : admission.patient;
+      const view = buildAdmissionCardViewModel(
+        admission,
+        patientProgressByAdmission.get(String(admission.id)),
+        selectedAdmission?.id
+      );
       const card = document.createElement("article");
       card.className = "handover-patient-card";
       const heading = document.createElement("strong");
-      heading.textContent = patient?.full_name || "Patient name unavailable";
+      heading.textContent = view.patientName;
       const details = document.createElement("p");
-      details.textContent = [
-        patient?.patient_number ? `Patient ID: ${patient.patient_number}` : "",
-        admission.bed_number ? `Bed: ${admission.bed_number}` : "",
-        patient?.gender || ""
-      ].filter(Boolean).join(" · ");
+      details.textContent = view.details;
       const status = document.createElement("span");
       status.className = "handover-patient-status";
-      status.textContent = admission.status || "Admitted";
-      const progress = patientProgressByAdmission.get(String(admission.id));
+      status.textContent = view.admissionStatus;
       const handoverProgress = document.createElement("span");
-      handoverProgress.className = `handover-patient-status ${progress?.acknowledged ? "is-acknowledged" : "is-pending"}`;
-      handoverProgress.textContent = progress?.label || "No handover saved yet";
+      handoverProgress.className = view.progressClassName;
+      handoverProgress.textContent = view.progressLabel;
       const select = document.createElement("button");
       select.type = "button";
       select.className = "handover-select-patient";
       select.dataset.selectAdmission = admission.id;
-      select.textContent = selectedAdmission?.id === admission.id ? "Selected" : "Select patient";
-      select.setAttribute("aria-pressed", String(selectedAdmission?.id === admission.id));
-      card.classList.toggle("is-selected", selectedAdmission?.id === admission.id);
+      select.textContent = view.isSelected ? "Selected" : "Select patient";
+      select.setAttribute("aria-pressed", String(view.isSelected));
+      card.classList.toggle("is-selected", view.isSelected);
       card.append(heading, details, status, handoverProgress, select);
       container.appendChild(card);
     });
