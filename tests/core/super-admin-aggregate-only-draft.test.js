@@ -10,6 +10,10 @@ const validation = await readFile(
   new URL("../../architecture/drafts/SUPER-ADMIN-AGGREGATE-ONLY-VALIDATION.sql", import.meta.url),
   "utf8",
 );
+const superAdminOverview = await readFile(
+  new URL("../../js/features/dashboard/super-admin-overview.js", import.meta.url),
+  "utf8",
+);
 
 const managerFunction = draft.match(/create or replace function public\.nms_is_manager\(\)[\s\S]*?\$function\$;/i)?.[0] ?? "";
 const clinicalFunction = draft.match(/create or replace function public\.nms_is_clinical_leader\(\)[\s\S]*?\$function\$;/i)?.[0] ?? "";
@@ -138,4 +142,13 @@ test("aggregate reporting window rejects future start dates and oversized ranges
   assert.match(draft, /p_day_start > now\(\)/i);
   assert.match(draft, /p_day_end > p_day_start \+ interval '26 hours'/i);
   assert.match(draft, /Invalid reporting window/i);
+});
+
+
+test("Super Admin overview consumes the aggregate RPC department fields without removed totals", () => {
+  assert.match(superAdminOverview, /summary\.department_patient_counts/);
+  assert.match(superAdminOverview, /item\.department_name/);
+  assert.match(superAdminOverview, /item\.patient_count/);
+  assert.doesNotMatch(superAdminOverview, /summary\.department_total/);
+  assert.match(superAdminOverview, /Department-wise Admitted Patient Census/);
 });
