@@ -11,7 +11,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
 
   try {
-    const { profile, adminClient } = await authorizeUser(req, ["super_admin", "hospital_admin"]);
+    const { profile, adminClient } = await authorizeUser(req, ["hospital_admin"]);
     const body = await req.json();
     const invitationId = String(body.invitation_id || "").trim();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(invitationId)) {
