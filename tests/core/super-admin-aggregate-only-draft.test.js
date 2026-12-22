@@ -70,6 +70,9 @@ test("staging validation script checks helper, RPC grants, sensitive policies an
   assert.match(validation, /has_function_privilege\('authenticated'/i);
   assert.match(validation, /aclexplode/i);
   assert.match(validation, /pg_policies/i);
+  assert.match(validation, /directly grants Super Admin row or object access/i);
+  assert.match(validation, /nms_handover_can_access\(uuid, uuid, date\)/i);
+  assert.match(validation, /handover access helper is not restricted to Staff Nurse/i);
   assert.match(validation, /relrowsecurity/i);
   assert.match(validation, /Manual authenticated JWT tests are still mandatory/i);
   assert.doesNotMatch(validation, /\b(create|alter|drop|grant|revoke|insert|update|delete)\s+(table|policy|function|role|schema|into|set|on|from)/i);
