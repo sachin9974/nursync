@@ -23,6 +23,11 @@ test("record-level pages deny Super Admin and route to aggregate dashboard", () 
   }
 });
 
+test("nursing staff sidebar has no Super Admin record-level mode", () => {
+  const source = readFileSync(new URL("js/components/nursing-staff-sidebar.js", root), "utf8");
+  assert.doesNotMatch(source, /super_admin/);
+});
+
 test("attendance page redirects Super Admin before any individual attendance query", () => {
   const source = readFileSync(new URL("js/attendance.js", root), "utf8");
   const redirect = source.indexOf('if (currentProfile?.role === "super_admin")');
