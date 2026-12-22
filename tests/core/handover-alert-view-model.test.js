@@ -32,3 +32,19 @@ test("formats due time when present", () => {
   });
   assert.match(view.dueLabel, /^Due: /);
 });
+
+test("leader alert summary calculates status and overdue counts from one snapshot", async () => {
+  const { buildLeaderAlertSummary } = await import("../../js/features/nursing-handover/alert-view-model.js");
+  const summary = buildLeaderAlertSummary([
+    { severity: "critical", status: "open", due_at: "2026-12-21T23:00:00Z" },
+    { severity: "critical", status: "escalated", due_at: "2026-12-22T02:00:00Z" },
+    { severity: "high", status: "open", due_at: null },
+    { severity: "medium", status: "resolved", due_at: "invalid-date" }
+  ], Date.parse("2026-12-22T00:00:00Z"));
+  assert.deepEqual(summary, { critical: 2, open: 2, escalated: 1, overdue: 1 });
+});
+
+test("leader alert summary safely handles empty collections", async () => {
+  const { buildLeaderAlertSummary } = await import("../../js/features/nursing-handover/alert-view-model.js");
+  assert.deepEqual(buildLeaderAlertSummary(null, 0), { critical: 0, open: 0, escalated: 0, overdue: 0 });
+});
