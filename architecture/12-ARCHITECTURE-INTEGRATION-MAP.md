@@ -15,7 +15,7 @@ Production: no production deployment, migration application, external integratio
 | 4 | Plugin-Based Architecture | `js/core/plugin-registry.js`, `js/core/plugin-executor.js`; four built-in metadata declarations registered by runtime | Metadata/dependency registry plus allowlisted trusted-local handler execution, declared-capability checks and tenant-scope assertion; no remote code loading or marketplace |
 | 5 | Multi-Tenant SaaS | Hospital-scoped repositories/use cases, Control Plane and `tenant-scope.js` | Client consistency and query scoping integrated; Supabase RLS/Edge Functions remain the security boundary |
 | 6 | Cell-Based Architecture | `js/core/cell-router.js` | Fail-closed tenant mapping with validated active/inactive/maintenance states and immutable snapshots; no active production mappings, provisioning, or multi-database topology |
-| 7 | Event-Driven Architecture | `js/core/event-bus.js` and persisted handover audit events | In-process application events with listener diagnostics plus domain audit events; still not a durable message bus or transactional outbox dispatcher |
+| 7 | Event-Driven Architecture | `js/core/event-bus.js` and persisted handover audit events | In-process application events with listener diagnostics; handover audit persistence now propagates write failures to callers; still not a durable message bus or transactional outbox dispatcher |
 | 8 | Durable Workflow Architecture | `js/application/workflows/workflow-contract.js` + `js/application/workflows/durable-workflow-engine.js` composed by runtime when a trusted store adapter is supplied | Transaction orchestration, idempotency replay handling, locked-state validation and transactional outbox contract implemented; production database adapter, unique constraints, retry/recovery worker and authenticated concurrency tests remain pending |
 | 9 | Policy-as-Code | `js/core/role-policies.js` and `policy-catalog.js` | Eight-role action matrix with strict policy/role identifier validation, immutable snapshots and exhaustive allow/deny tests across all eight approved roles; UI metadata only, not a replacement for RLS or server checks |
 | 10 | FHIR-Native Interoperability | `js/interoperability/fhir-r4-adapter.js` | Pure FHIR R4 (4.0.1) resource mappers; no FHIR endpoint, exchange, or patient synchronization |
@@ -24,7 +24,7 @@ Production: no production deployment, migration application, external integratio
 
 ## 2. Operational workflows migrated behind application/data layers
 
-- Attendance: linked staff lookup, hospital/own attendance reads, approval queue, check-in/out RPCs, review RPC and photo upload; Staff Nurse reads derive the linked staff ID rather than trusting a caller-supplied ID.
+- Attendance: linked staff lookup, hospital/own attendance reads, approval queue, check-in/out RPCs, review RPC and photo upload; Staff Nurse reads derive the linked staff ID rather than trusting a caller-supplied ID. The attendance page uses the shared role-menu renderer, and Super Admin is redirected to the aggregate dashboard before any individual attendance query.
 - Duty roster: assigned wards, departments, wards, shifts, staff, roster reads and roster writes; Ward Incharge create/update/delete operations are limited to assigned wards, and an empty assignment scope returns no roster rows.
 - Patient management: patient directory, admission options, patient registration and admission creation.
 - Patient allocation: Ward Incharge workspace, staff/ward/admission reads and assignment RPC; admission and active staff must resolve to the same assigned ward before the RPC is called.
@@ -66,7 +66,7 @@ Presentation modules remain responsible for DOM rendering and user interaction. 
 
 ## 5. Latest source validation
 
-Latest successful CI run: 254/254 core tests and 15/15 Nursing Handover workflow tests passed; 111 JavaScript modules passed syntax validation; 169 relative imports and 180 local HTML assets/links passed; all 21 page source-weight budgets passed. [View run](https://github.com/sachin9974/nursync/actions/runs/51062498255). This includes static guards for the Super Admin aggregate-only draft and its read-only staging validation script. This run validates source and mocks/static migration guards only; it does not execute the candidate SQL migrations against a staging database.
+Latest successful CI run: [Run #538](https://github.com/sachin9974/nursync/actions/runs/51109581194) passed JavaScript syntax, core unit tests, local imports/page assets/approved-role checks, import-graph audit, handover role/tenant checks and page-weight audit. Earlier full-count baseline: 254/254 core tests and 15/15 Nursing Handover workflow tests passed; 111 JavaScript modules passed syntax validation; 169 relative imports and 180 local HTML assets/links passed; all 21 page source-weight budgets passed. CI validates source and mocks/static migration guards only; it does not execute candidate SQL migrations against a staging database.
 
 ## 6. Release blockers and deployment boundary
 
