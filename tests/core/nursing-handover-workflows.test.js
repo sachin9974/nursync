@@ -47,3 +47,35 @@ test("inactive leadership profiles cannot update handover alerts", async () => {
   const supabase = { from() { throw new Error("Repository must not be reached"); } };
   await assert.rejects(updateLeaderHandoverAlert({ supabase, profile: scopedProfile("nursing_superintendent", { is_active: false }), alertId: "alert-a", status: "acknowledged" }), /cannot manage leader handover alerts/);
 });
+
+
+import { fetchLeaderHandoverAlerts } from "../../js/data/nursing-handover-repository.js";
+
+test("leader alert event history is explicitly filtered by hospital", async () => {
+  const calls = [];
+  const supabase = {
+    from(table) {
+      const filters = [];
+      const rows = table === "nursing_handover_alerts"
+        ? [{ id: "alert-a", handover_id: "handover-a" }]
+        : [{ id: "event-a" }];
+      const builder = {
+        select() { return this; },
+        eq(column, value) { filters.push(["eq", column, value]); return this; },
+        neq(column, value) { filters.push(["neq", column, value]); return this; },
+        in(column, value) { filters.push(["in", column, value]); return this; },
+        order() { return this; },
+        limit() { return this; },
+        then(resolve, reject) {
+          calls.push({ table, filters });
+          return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
+        }
+      };
+      return builder;
+    }
+  };
+  await fetchLeaderHandoverAlerts({ supabase, hospitalId: "hospital-a" });
+  const eventQuery = calls.find(call => call.table === "nursing_handover_events");
+  assert.ok(eventQuery);
+  assert.ok(eventQuery.filters.some(([kind, column, value]) => kind === "eq" && column === "hospital_id" && value === "hospital-a"));
+});
