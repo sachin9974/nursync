@@ -89,7 +89,7 @@ import {acknowledgeIncomingHandover} from "../../js/application/use-cases/nursin
 function acknowledgementMock({outgoing="other-staff",patients=[{id:"patient-row-1"}],status="submitted"}={}) {
   const writes=[];
   const rows={
-    nursing_staff:{id:"linked-staff-1",employment_status:"active"},
+    nursing_staff:{id:"linked-staff-1",employment_status:"active",ward_id:"ward-a"},
     nursing_handovers:{id:"handover-1",hospital_id:"hospital-a",ward_id:"ward-a",handover_date:"2026-12-22",status,outgoing_staff_id:outgoing},
     nursing_handover_patients:patients,
     nursing_handover_ward:null,
