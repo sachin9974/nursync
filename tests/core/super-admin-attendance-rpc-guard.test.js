@@ -30,9 +30,12 @@ test("primary ward lookup returns no ward for non-Staff-Nurse roles", () => {
  const start = sql.indexOf("create or replace function public.nms_get_my_primary_ward()");
  assert.notEqual(start, -1);
  const block = sql.slice(start);
- const staffLookup = block.indexOf("from public.nursing_staff ns");
- const roleGate = block.indexOf("where public.nms_role() = 'staff_nurse'");
- assert.ok(roleGate > 0 && staffLookup > roleGate);
+ const cteStart = block.indexOf("my_staff as (");
+ const staffLookup = block.indexOf("from public.nursing_staff ns", cteStart);
+ const roleGate = block.indexOf("where public.nms_role() = 'staff_nurse'", staffLookup);
+ const cteEnd = block.indexOf("),", cteStart);
+ assert.ok(cteStart >= 0 && staffLookup > cteStart);
+ assert.ok(roleGate > staffLookup && (cteEnd < 0 || roleGate < cteEnd));
  assert.ok(block.includes("revoke all on function public.nms_get_my_primary_ward() from public, anon, authenticated;"));
  assert.ok(block.includes("grant execute on function public.nms_get_my_primary_ward() to authenticated;"));
 });
