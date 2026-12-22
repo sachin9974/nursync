@@ -93,6 +93,7 @@ for (const modulePath of [
   "hr-overview.js",
   "super-admin-overview.js",
   "nursing-superintendent-overview.js",
+  "ns-role-invitation-manager.js",
   "incharge-ward-assignment.js",
   "staff-profile-review.js",
   "ns-invitation-manager.js",

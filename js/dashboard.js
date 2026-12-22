@@ -410,6 +410,8 @@ async function configureAccountManagement(role) {
 
   if (role === "nursing_superintendent") {
     supervisorRequestForm.hidden = false;
+    const { initializeNsRoleInvitationManager } = await import("./features/dashboard/ns-role-invitation-manager.js");
+    initializeNsRoleInvitationManager({ profile: currentProfile, accountSection, invokeFunction, showMessage });
     const { initializeInchargeWardAssignment } = await import("./features/dashboard/incharge-ward-assignment.js");
     initializeInchargeWardAssignment({
       supabase,
