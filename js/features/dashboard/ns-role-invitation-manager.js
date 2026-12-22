@@ -14,7 +14,7 @@ export function buildNsRoleInvitationPayload({ fullName, email, targetRole }) {
   }
   if (
     normalizedEmail.length > 254 ||
-    !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
   ) {
     throw new Error("Enter a valid email address.");
   }
