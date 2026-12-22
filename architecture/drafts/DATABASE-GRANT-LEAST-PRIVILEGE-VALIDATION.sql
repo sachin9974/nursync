@@ -91,16 +91,20 @@ begin
       raise exception 'FAIL: expected default-privilege owner % is missing', v_creator;
     end if;
 
-    -- Global default ACLs use defaclnamespace = 0. PUBLIC EXECUTE
-    -- must be absent here; schema-scoped ACL checks cannot detect it.
+    -- Global default ACLs use defaclnamespace = 0. If no explicit row exists,
+    -- PostgreSQL's built-in function default is PUBLIC EXECUTE; acldefault()
+    -- makes that implicit privilege visible to this validation.
     if exists (
       select 1
-        from pg_default_acl d
-        cross join lateral aclexplode(d.defaclacl) a
-        join pg_roles owner on owner.oid = d.defaclrole
-       where d.defaclnamespace = 0
-         and owner.rolname = v_creator
+        from pg_roles owner
+        left join pg_default_acl d
+          on d.defaclrole = owner.oid
+         and d.defaclnamespace = 0
          and d.defaclobjtype = 'f'
+        cross join lateral aclexplode(
+          COALESCE(d.defaclacl, acldefault('f', owner.oid))
+        ) a
+       where owner.rolname = v_creator
          and a.grantee = 0
          and a.privilege_type = 'EXECUTE'
     ) then
