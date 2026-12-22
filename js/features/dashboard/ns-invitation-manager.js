@@ -1,3 +1,4 @@
+import { getHospitalAdminNsInvitations } from "../../application/use-cases/nursing-role-invitation-workflows.js";
 // Hospital Admin: view active Nursing Superintendent invitations and retry delivery.
 // Retry uses the existing edge function and never creates a duplicate invitation.
 export function initializeNsInvitationManager({ supabase, profile, showMessage, invokeFunction, supervisorRequestsPanel }) {
@@ -56,16 +57,7 @@ async function loadNsInvitations() {
   showMessage(nsInvitationMessage, "Loading invitations...");
 
   try {
-    const { data, error } = await supabase
-      .from("user_invitations")
-      .select("id, full_name, email, status, expires_at, created_at")
-      .eq("hospital_id", profile.hospital_id)
-      .eq("role", "nursing_superintendent")
-      .eq("status", "invited")
-      .order("created_at", { ascending: false })
-      .limit(10);
-
-    if (error) throw error;
+    const data = await getHospitalAdminNsInvitations({ supabase, profile });
 
     if (!data || data.length === 0) {
       showMessage(

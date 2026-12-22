@@ -1,3 +1,4 @@
+import { getNsCreatedRoleInvitations } from "../../application/use-cases/nursing-role-invitation-workflows.js";
 // NS invitation management: safe status visibility and controlled retry.
 export const NS_INVITABLE_ROLES = Object.freeze([
   "deputy_superintendent",
@@ -122,8 +123,7 @@ export function initializeNsRoleInvitationManager({
     appendText(list, "p", "Loading invitations...");
     refresh.disabled = true;
     try {
-      const { data, error } = await supabase.rpc("nms_list_superintendent_invitations");
-      if (error) throw error;
+      const data = await getNsCreatedRoleInvitations({ supabase, profile });
       list.replaceChildren();
       if (!data?.length) {
         appendText(list, "p", "No Deputy Superintendent or Ward Incharge invitations created yet.");
