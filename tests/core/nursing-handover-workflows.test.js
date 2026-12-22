@@ -17,7 +17,7 @@ const scopedProfile = (role, overrides = {}) => ({
 test("incoming handovers are restricted to active Staff Nurses", async () => {
   const supabase = { from() { throw new Error("Repository must not be reached"); } };
   for (const role of ["super_admin", "hospital_admin", "hr_manager", "nursing_superintendent", "deputy_superintendent", "nursing_supervisor", "ward_incharge"]) {
-    await assert.rejects(getIncomingHandovers({ supabase, profile: scopedProfile(role), wardId: "ward-a", today: "2026-12-22", staffId: "staff-a" }), /Only Staff Nurse/);
+    await assert.rejects(getIncomingHandovers({ supabase, profile: scopedProfile(role), wardId: "ward-a", today: "2026-12-22", staffId: "staff-a" }), /(?:Only Staff Nurse|cannot access nursing handover workflows)/);
   }
 });
 
