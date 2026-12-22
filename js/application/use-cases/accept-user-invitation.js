@@ -1,0 +1,2 @@
+import {invokeEdgeFunction} from "../../data/edge-function-repository.js";
+export async function acceptUserInvitation({supabase,token}){if(typeof token!=="string"||!token.trim())throw new Error("Invitation token is missing or invalid.");const data=await invokeEdgeFunction({supabase,functionName:"accept-user-invitation",body:{token}});if(!data?.success)throw new Error(data?.error||"Invitation acceptance failed.");return data;}
