@@ -8,7 +8,7 @@ import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAud
 import { showHandoverView as showHandoverNavigation } from "./features/nursing-handover/navigation.js";
 import { renderClinicalData as renderClinicalSummary } from "./features/nursing-handover/clinical-renderer.js";
 import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarificationIds, getClarificationState, buildHandoverAuditViewModel, buildHandoverHistoryLookups } from "./features/nursing-handover/history-utils.js";
-import { searchMedicineCatalog, findMedicineCatalogMatches, getMedicationRiskClass } from "./features/nursing-handover/medicine-utils.js";
+import { searchMedicineCatalog, findMedicineCatalogMatches, getMedicationRiskClass, buildMedicineCatalogInfo, buildMedicineSearchOptionViewModels } from "./features/nursing-handover/medicine-utils.js";
 import { buildSbarDraft } from "./features/nursing-handover/sbar-utils.js";
 import { buildAdmissionCardViewModel, buildSelectedPatientViewModel } from "./features/nursing-handover/admission-view-model.js";
 import { buildAlertCardViewModel, buildLeaderAlertSummary } from "./features/nursing-handover/alert-view-model.js";
@@ -97,22 +97,23 @@ function renderMedicineSearchResults() {
   const input = document.getElementById("handover-medicine-name");
   const results = document.getElementById("pmbjp-medicine-results");
   if (!input || !results) return;
-  const matches = searchMedicineCatalog(medicineCatalog, input.value);
+  const matches = buildMedicineSearchOptionViewModels(medicineCatalog, input.value);
   if (!input.value.trim()) {
     results.replaceChildren();
     results.hidden = true;
     return;
   }
   results.replaceChildren();
-  matches.forEach(item => {
+  matches.forEach(view => {
+    const item = view.item;
     const option = document.createElement("button");
     option.type = "button";
     option.className = "medicine-search-option";
     option.setAttribute("role", "option");
     const name = document.createElement("strong");
-    name.textContent = item.generic_name;
+    name.textContent = view.name;
     const meta = document.createElement("small");
-    meta.textContent = `PMBI code: ${item.drug_code} · Pack: ${item.unit_size} · MRP: ₹${Number(item.mrp_inr).toFixed(2)}`;
+    meta.textContent = view.meta;
     option.append(name, meta);
     option.addEventListener("click", () => {
       input.value = item.generic_name;
@@ -136,22 +137,7 @@ function updateMedicineCatalogInfo() {
   const input = document.getElementById("handover-medicine-name");
   const details = document.getElementById("handover-medicine-catalog-details");
   if (!input || !details) return;
-  const value = input.value.trim();
-  if (!value) {
-    details.textContent = "Search by generic medicine name or PMBI drug code. If not listed, type a custom medicine name.";
-    return;
-  }
-  const matches = findMedicineCatalogMatches(medicineCatalog, {
-    value,
-    selectedDrugCode: input.dataset.selectedDrugCode || ""
-  });
-  if (!matches.length) {
-    details.textContent = "Custom medicine entry — verify exact generic name, strength and formulation against the current prescription/MAR.";
-    return;
-  }
-  details.textContent = matches.map(item =>
-    `PMBI code: ${item.drug_code} · Pack: ${item.unit_size} · MRP: ₹${Number(item.mrp_inr).toFixed(2)}`
-  ).join(" | ");
+  details.textContent = buildMedicineCatalogInfo(medicineCatalog, input.value, input.dataset.selectedDrugCode || "");
 }
 
 function updateMedicationRiskColor(control) {
