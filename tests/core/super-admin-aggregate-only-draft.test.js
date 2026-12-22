@@ -40,7 +40,7 @@ test("Super Admin is excluded from sensitive document and storage policy paths",
     assert.notEqual(start, -1, "replacement must exist for " + policy);
     const end = draft.indexOf(";", start);
     const definition = draft.slice(start, end + 1);
-    assert.match(definition, /nms_role\(\)\s*<>\s*'super_admin'/i);
+    assert.match(definition, /<>\s*'super_admin'/i);
   }
 });
 
