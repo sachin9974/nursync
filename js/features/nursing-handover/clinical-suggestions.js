@@ -20,3 +20,15 @@ export const clinicalSuggestions = {
   mobility_assistance: ["Independent","Supervision required","One-person assistance","Two-person assistance","Transfer aid required","Bed-bound","On bed rest as prescribed","Other — document"],
   patient_isolation_precautions: ["Standard precautions","Contact precautions","Droplet precautions","Airborne precautions","Protective isolation","Combined precautions — specify","No additional isolation documented","Other — verify current order"],
 };
+
+export function buildClinicalSuggestionViewModel(fieldKey) {
+  const options = clinicalSuggestions[fieldKey];
+  if (!Array.isArray(options) || !options.length) return null;
+  return {
+    ariaLabel: `${String(fieldKey).replaceAll("_", " ")} — select an option`,
+    options: options.map(label => ({
+      label,
+      value: fieldKey === "risk_category" ? label.toLowerCase() : label
+    }))
+  };
+}
