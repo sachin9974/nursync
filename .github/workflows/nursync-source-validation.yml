@@ -41,5 +41,7 @@ jobs:
         run: node scripts/validate-source.mjs
       - name: Audit local JavaScript import graph
         run: node scripts/analyze-import-graph.mjs
+      - name: Verify handover role and tenant boundaries
+        run: node --experimental-default-type=module --test tests/core/nursing-handover-workflows.test.js
       - name: Audit initial page asset weight
         run: node scripts/audit-page-weight.mjs
