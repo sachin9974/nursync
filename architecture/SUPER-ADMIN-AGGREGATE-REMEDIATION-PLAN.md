@@ -63,6 +63,17 @@ A further read-only scan covered all public-schema policies whose predicates ref
 
 This is a policy-definition review, not a successful authenticated API penetration test. It cannot prove behavior for every JWT, signed URL, role, or cross-hospital account. Those release tests remain mandatory.
 
+## Additional SECURITY DEFINER RPC review (2026-12-22)
+
+A read-only live inventory of public SECURITY DEFINER functions executable by authenticated found 19 functions. Two attendance write RPCs were a separate Super Admin bypass path:
+
+- nms_attendance_check_in(...) created an attendance row after confirming an authenticated user had exactly one active linked nursing_staff record, but did not verify the profile role.
+- nms_attendance_check_out(...) updated an open attendance row using the linked staff record, but likewise did not verify the profile role.
+
+Both functions are SECURITY DEFINER, so table RLS alone cannot enforce the product rule for these calls. A candidate branch migration, 20261222073000_restrict_attendance_rpc_to_staff_nurse.sql, adds an explicit nms_role() IS DISTINCT FROM 'staff_nurse' rejection before any staff lookup or write, and keeps EXECUTE limited to authenticated. A static regression test checks the guards, order, SECURITY DEFINER/search_path settings, and grants.
+
+This candidate migration is branch-only and has not been applied to the live project. It must be tested with Staff Nurse, Super Admin (including a Super Admin account linked to a staff row), all other six roles, and cross-hospital accounts before deployment. The same authenticated SECURITY DEFINER inventory must be re-run after the full remediation to catch any remaining write/read RPC paths that bypass RLS.
+
 ## Existing non-Super-Admin policies to preserve
 
 - `nursing_staff`: the self-row condition in NMS read staff must remain for non-Super-Admin linked staff only.
