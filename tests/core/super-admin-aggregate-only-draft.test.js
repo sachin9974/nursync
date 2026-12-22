@@ -254,5 +254,5 @@ test("release gate documentation keeps production blocked until live security te
   assert.match(releaseGateStatus, /Run #565/);
   assert.ok(releaseGateStatus.includes("Live Super Admin aggregate-only security: **FAIL"));
   assert.ok(releaseGateStatus.includes("Two-hospital isolation: **NOT TESTED"));
-  assert.match(releaseGateStatus, /Merge\/deploy: **BLOCKED/i);
+  assert.ok(releaseGateStatus.includes("Merge/deploy: **BLOCKED"));
 });
