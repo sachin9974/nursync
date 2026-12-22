@@ -115,3 +115,33 @@ test("nurse dashboard summary safely handles empty collections", async () => {
     pendingHandovers: 0, criticalAlerts: 0, openAlerts: 0, escalatedAlerts: 0, overdueAlerts: 0
   });
 });
+
+test("today handover progress selects newest patient records and latest ward handover", async () => {
+  const { buildTodayHandoverProgress } = await import("../../js/features/nursing-handover/leader-view-model.js");
+  const handovers = [
+    { id: "old", status: "submitted", created_at: "2026-12-21T08:00:00Z" },
+    { id: "new", status: "draft", created_at: "2026-12-22T08:00:00Z" }
+  ];
+  const patients = [
+    { id: "p-old", handover_id: "old", admission_id: "ad-1" },
+    { id: "p-new", handover_id: "new", admission_id: "ad-1" },
+    { id: "p-other", handover_id: "old", admission_id: "ad-2" }
+  ];
+  const wards = [{ handover_id: "old" }, { handover_id: "new" }];
+  const acks = [{ scope_type: "patient", handover_patient_id: "p-new" }, { scope_type: "ward", handover_id: "new" }];
+  const events = [{ id: "q1", target_id: "p-new", event_type: "clarification_requested" }];
+  const view = buildTodayHandoverProgress(handovers, patients, wards, acks, events);
+  assert.deepEqual(view.patientProgress, [
+    { admissionId: "ad-1", acknowledged: true, label: "Clarification pending" },
+    { admissionId: "ad-2", acknowledged: false, label: "Awaiting acknowledgement" }
+  ]);
+  assert.equal(view.latestWard.handover_id, "new");
+  assert.equal(view.wardProgress, "Common ward handover acknowledged.");
+});
+
+test("today handover progress safely handles empty data", async () => {
+  const { buildTodayHandoverProgress } = await import("../../js/features/nursing-handover/leader-view-model.js");
+  assert.deepEqual(buildTodayHandoverProgress(null, null, null, null, null), {
+    patientProgress: [], wardProgress: null, latestWard: null
+  });
+});
