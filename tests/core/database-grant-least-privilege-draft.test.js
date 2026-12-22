@@ -92,6 +92,8 @@ test("future function defaults revoke PUBLIC EXECUTE and validate sequence acces
   assert.ok(draft.includes("revoke all privileges on all sequences in schema public from anon;"));
   assert.ok(validation.includes("has_sequence_privilege('anon'"));
   assert.ok(validation.includes("d.defaclnamespace = 0"));
+  assert.ok(validation.includes("acldefault('f', owner.oid)"));
+  assert.ok(validation.includes("COALESCE(d.defaclacl, acldefault('f', owner.oid))"));
   assert.ok(validation.includes("global default PUBLIC EXECUTE remains"));
   assert.ok(validation.includes("a.grantee = 0"));
   assert.ok(validation.includes("d.defaclobjtype = 'f'"));
