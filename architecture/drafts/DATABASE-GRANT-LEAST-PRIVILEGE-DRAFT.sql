@@ -6,9 +6,12 @@
 -- * No anon/PUBLIC RLS policies were found on public tables.
 -- * anon nevertheless has broad table privileges on nursing structure,
 --   patient assignments, staff documents, staff history and document types.
--- * authenticated has TRUNCATE, TRIGGER and REFERENCES on several
---   operational tables. TRUNCATE is not governed by row-level security.
+-- * authenticated has TRUNCATE, TRIGGER, REFERENCES and MAINTAIN on
+--   operational tables; anon has MAINTAIN on its nine broadly-granted tables.
+--   These privileges are not constrained by row-level security.
 -- * No public views/materialized views/foreign tables were present.
+-- * Live catalog privilege checks found anon MAINTAIN on 9 tables and
+--   authenticated MAINTAIN on 10 tables (one additional table).
 --
 -- This draft narrows database privileges without changing authenticated
 -- SELECT/INSERT/UPDATE/DELETE grants. RLS policies remain the row-level gate.
@@ -64,7 +67,8 @@ commit;
 -- 2. has_table_privilege('authenticated', table_oid, 'TRUNCATE') is false
 --    for every public table.
 -- 3. has_table_privilege('authenticated', table_oid, 'TRIGGER') is false
--- 3a. has_table_privilege('anon/authenticated', table_oid, 'MAINTAIN') is false
+-- 3. has_table_privilege('authenticated', table_oid, 'REFERENCES') is false.
+-- 4. has_table_privilege('anon/authenticated', table_oid, 'MAINTAIN') is false
 --    for every public table.
 -- 4. Existing authenticated CRUD workflows still pass role/tenant tests.
 -- 5. Recheck default privileges for every role that owns/creates public tables;
