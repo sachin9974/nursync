@@ -69,7 +69,7 @@ begin
      and sa.check_in_at <= now()
      and (
        sa.check_out_at is null
-       or (sa.check_out_at >= p_day_start and sa.check_out_at <= now())
+       or (sa.check_out_at > p_day_start and sa.check_out_at <= now())
      );
 
   select count(distinct sa.nursing_staff_id)::bigint
