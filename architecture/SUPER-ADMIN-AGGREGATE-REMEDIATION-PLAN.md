@@ -131,3 +131,27 @@ A function helper's removal affects every policy that invokes it. The manager he
 - No Super Admin RLS/function change has been applied to production.
 - No branch merge or production deployment has occurred.
 - Authenticated multi-role browser/API tests are not yet available, so the production release remains blocked.
+
+## Consolidated implementation review (2026-12-22)
+
+The branch-only implementation and source checks now cover the following:
+
+- The aggregate RPC accepts only local-day start/end bounds; it derives the active Super Admin's hospital from `auth.uid()` and returns only seven approved fields: patient total, active nursing staff total, today's present, currently working, pending approval, completed shifts, and department-wise admitted patient counts.
+- Department census is derived through hospital-scoped admissions → wards → departments joins. Every active department is returned, including departments with zero admitted patients. The dashboard derives the active department total from the returned array rather than requiring a separate RPC field.
+- Today's present uses a strict overlap boundary at local midnight and includes overnight attendance. Completed shifts are attributed to the checkout day. India-local date bounds are covered by an Asia/Kolkata regression test.
+- The Super Admin dashboard uses the aggregate repository only; it does not query operational tables directly. It renders exactly six approved summary cards. Hospital Overview displays the department count as plain text and the department census without duplicate cards.
+- Super Admin navigation is restricted to Dashboard, assigned-hospital views, and User Account Management. Reports, Settings, Attendance, Patients, Duty Roster, and staff pages are not in the Super Admin menu.
+- The separately approved Hospital Admin account-management exception remains available only to an active Super Admin and is scoped by the actor's assigned hospital in the trusted Edge Function.
+- The candidate attendance hardening migration requires the Staff Nurse role for attendance check-in/check-out and primary-ward lookup. The staging validation script now checks these SECURITY DEFINER paths, the seven-field aggregate contract, and the existence of all 21 explicit Super Admin exclusion policies.
+- Source regression tests cover these boundaries. GitHub Actions run #486 on commit `68c87b2958c3d9d15d23166a6f2a31574bf0b180` passed: JavaScript syntax, all 268 core tests, source/import/role validation, import-graph audit, Nursing Handover role/tenant checks, and page-weight audit.
+
+### Production state remains unchanged
+
+A read-only check of the live Supabase project after this branch work confirmed:
+
+- `nms_super_admin_aggregate_summary` does not exist in the live database.
+- Live `nms_is_manager()` and `nms_is_clinical_leader()` still include `super_admin`.
+- The direct Super Admin patient policy and the Super Admin branches in staff-document and Storage-document read policies still exist.
+
+Therefore the production database is **not yet aggregate-only**. The branch contains candidate code and passing source CI, not a production security fix. No migration was applied, no branch merge was made, and no live deployment occurred. Do not promote this work until a staging environment is available and the authenticated eight-role / two-hospital API, RLS, Storage, and cross-hospital regression matrix passes. Source CI does not replace those tests.
+
