@@ -118,6 +118,21 @@ BEGIN
       RAISE EXCEPTION 'Patient acknowledgement must reference a patient in this handover'
         USING ERRCODE = '23503';
     END IF;
+
+    -- A handover row lock serializes acknowledgements for this handover.
+    -- Reject duplicate patient acknowledgements before inserting so repeated
+    -- clicks/retries cannot inflate the completion count.
+    IF EXISTS (
+      SELECT 1
+        FROM public.nursing_handover_acknowledgements
+       WHERE handover_id = v_handover.id
+         AND hospital_id = v_profile.hospital_id
+         AND scope_type = 'patient'
+         AND handover_patient_id = v_patient_id
+    ) THEN
+      RAISE EXCEPTION 'This patient handover has already been acknowledged'
+        USING ERRCODE = '23505';
+    END IF;
   END IF;
 
   INSERT INTO public.nursing_handover_acknowledgements (
@@ -153,7 +168,7 @@ BEGIN
    WHERE handover_id = v_handover.id
      AND hospital_id = v_profile.hospital_id;
 
-  SELECT pg_catalog.count(*)
+  SELECT pg_catalog.count(DISTINCT handover_patient_id)
     INTO v_patient_ack_count
     FROM public.nursing_handover_acknowledgements
    WHERE handover_id = v_handover.id
