@@ -2,7 +2,8 @@ import { supabase } from "./core/supabase.js";
 import { recordHandoverEvent, getWardHandoverProgress, getAssignedWardAdmissionsForHandover, getOrCreateStaffDraftHandover, saveStaffPatientHandover, saveStaffWardHandover, submitStaffHandover, getIncomingHandovers, getIncomingHandoverDetails, getHandoverHistory, getStaffHandoverDashboard, escalateStaffHandoverAlert, createStaffHandoverAlert, getLeaderHandoverMonitor, getLeaderHandoverAlerts, updateLeaderHandoverAlert, getStaffHandoverContext, getStaffPatientHandoverDraft, acknowledgeIncomingHandover, getHandoverPatientRowId } from "./application/use-cases/nursing-handover-workflows.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
-import { localDateString, slugify, toLocalDateTimeValue, buildDueCountdownViewModel } from "./features/nursing-handover/handover-utils.js";
+import { localDateString, slugify, toLocalDateTimeValue } from "./features/nursing-handover/handover-utils.js";
+import { attachDueCountdown, startDueCountdownRefresh } from "./features/nursing-handover/due-countdown.js";
 import { buildClinicalSuggestionViewModel } from "./features/nursing-handover/clinical-suggestions.js";
 import { buildConditionalHandoverRequirements } from "./features/nursing-handover/clinical-validation.js";
 import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure, getSection } from "./features/nursing-handover/dom-utils.js";
@@ -184,33 +185,6 @@ function attachClinicalSuggestions(control, section, fieldKey) {
 }
 
 const dueCountdownFields = new Set(["next_iv_fluid_change_due","next_blood_monitoring_due","next_line_device_change_or_review_due"]);
-
-function updateDueCountdown(element) {
-  const view = buildDueCountdownViewModel(element.dataset.dueCountdown || "");
-  element.classList.remove("is-due-soon","is-overdue");
-  if (view.className) element.classList.add(view.className);
-  element.textContent = view.text;
-}
-
-function refreshDueCountdowns() {
-  document.querySelectorAll("[data-due-countdown]").forEach(updateDueCountdown);
-}
-
-function attachDueCountdown(control) {
-  if (control.dataset.dueTimerAttached === "true") return;
-  const timer = document.createElement("span");
-  timer.className = "handover-due-countdown";
-  timer.dataset.dueCountdown = control.value || "";
-  control.insertAdjacentElement("afterend", timer);
-  control.dataset.dueTimerAttached = "true";
-  const refresh = () => {
-    timer.dataset.dueCountdown = control.value || "";
-    updateDueCountdown(timer);
-  };
-  control.addEventListener("input", refresh);
-  control.addEventListener("change", refresh);
-  refresh();
-}
 
 function attachAutoTimestamp(control) {
   if (control.dataset.autoNowAttached === "true") return;
@@ -1524,5 +1498,4 @@ loadNurseWardContext().catch(showWorkflowError);
 
 
 // Refresh patient-specific due timers while this page is open.
-setInterval(refreshDueCountdowns, 1000);
-refreshDueCountdowns();
+startDueCountdownRefresh();
