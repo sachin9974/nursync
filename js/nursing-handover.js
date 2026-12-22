@@ -8,7 +8,7 @@ import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAud
 import { showHandoverView as showHandoverNavigation } from "./features/nursing-handover/navigation.js";
 import { renderClinicalData as renderClinicalSummary } from "./features/nursing-handover/clinical-renderer.js";
 import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarificationIds, getClarificationState, buildHandoverAuditViewModel, buildHandoverHistoryLookups } from "./features/nursing-handover/history-utils.js";
-import { searchMedicineCatalog, findMedicineCatalogMatches, getMedicationRiskClass, buildMedicineCatalogInfo, buildMedicineSearchOptionViewModels } from "./features/nursing-handover/medicine-utils.js";
+import { getMedicationRiskClass, buildMedicineCatalogInfo, buildMedicineSearchOptionViewModels } from "./features/nursing-handover/medicine-utils.js";
 import { buildSbarDraft } from "./features/nursing-handover/sbar-utils.js";
 import { buildAdmissionCardViewModel, buildSelectedPatientViewModel } from "./features/nursing-handover/admission-view-model.js";
 import { buildAlertCardViewModel, buildLeaderAlertSummary } from "./features/nursing-handover/alert-view-model.js";
