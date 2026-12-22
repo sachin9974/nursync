@@ -1,0 +1,45 @@
+export function filterHandoverHistory({
+  handovers,
+  search = "",
+  from = "",
+  to = "",
+  status = "All statuses",
+  selectedStaffId = "",
+  staffLabels,
+  patientLabels
+}) {
+  const query = String(search || "").trim().toLowerCase();
+  return (handovers || []).filter(item => {
+    const ward = Array.isArray(item.ward) ? item.ward[0] : item.ward;
+    const outgoing = staffLabels.get(item.outgoing_staff_id) || "";
+    const incoming = staffLabels.get(item.incoming_staff_id) || "";
+    const haystack = [
+      item.id,
+      item.handover_date,
+      ward?.ward_name,
+      patientLabels.get(item.id) || "",
+      outgoing,
+      incoming
+    ].join(" ").toLowerCase();
+    const staffMatch = !selectedStaffId
+      || item.outgoing_staff_id === selectedStaffId
+      || item.incoming_staff_id === selectedStaffId;
+    return (!query || haystack.includes(query))
+      && staffMatch
+      && (!from || item.handover_date >= from)
+      && (!to || item.handover_date <= to)
+      && (status === "All statuses" || item.status === status.toLowerCase().replaceAll(" ", "_"));
+  });
+}
+
+export function selectVisibleHandoverEvents(events, visibleHandovers) {
+  const visibleIds = new Set((visibleHandovers || []).map(item => item.id));
+  return (events || []).filter(event => visibleIds.has(event.handover_id));
+}
+
+export function getAnsweredClarificationIds(events) {
+  return new Set((events || [])
+    .filter(event => event.event_type === "clarification_response")
+    .map(event => event.event_data?.reply_to)
+    .filter(Boolean));
+}
