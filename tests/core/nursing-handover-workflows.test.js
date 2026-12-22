@@ -2,3 +2,48 @@ import test from "node:test";import assert from "node:assert/strict";import {get
 const profile=(role="staff_nurse")=>({id:"u1",role,is_active:true,hospital_id:"h1"});
 test("only Staff Nurse may create or submit a handover",async()=>{let calls=0;const supabase={from(){calls++;}};await assert.rejects(getOrCreateStaffDraftHandover({supabase,profile:profile("super_admin"),wardId:"w1",today:"2026-12-22",staffId:"s1"}));await assert.rejects(submitStaffHandover({supabase,profile:profile("ward_incharge"),handoverId:"ho1"}));assert.equal(calls,0);});
 test("incoming handover detail is rejected across hospital boundaries",async()=>{const supabase={from(){return {select(){return this;},eq(){return this;},order(){return this;},single(){return Promise.resolve({data:{hospital_id:"h2"},error:null});},then(resolve,reject){return Promise.resolve({data:[],error:null}).then(resolve,reject);},maybeSingle(){return Promise.resolve({data:null,error:null});}};}};await assert.rejects(getIncomingHandoverDetails({supabase,profile:profile(),handoverId:"ho2"}),/another hospital/);});
+
+
+import {
+  getIncomingHandovers,
+  getHandoverHistory,
+  updateLeaderHandoverAlert
+} from "../../js/application/use-cases/nursing-handover-workflows.js";
+
+const scopedProfile = (role, overrides = {}) => ({
+  id: "profile-1", hospital_id: "hospital-a", role, is_active: true, ...overrides
+});
+
+test("incoming handovers are restricted to active Staff Nurses", async () => {
+  const supabase = { from() { throw new Error("Repository must not be reached"); } };
+  for (const role of ["super_admin", "hospital_admin", "hr_manager", "nursing_superintendent", "deputy_superintendent", "nursing_supervisor", "ward_incharge"]) {
+    await assert.rejects(getIncomingHandovers({ supabase, profile: scopedProfile(role), wardId: "ward-a", today: "2026-12-22", staffId: "staff-a" }), /Only Staff Nurse/);
+  }
+});
+
+test("handover history denies Super Admin, HR Manager, and Staff Nurse", async () => {
+  const supabase = { from() { throw new Error("Repository must not be reached"); } };
+  for (const role of ["super_admin", "hr_manager", "staff_nurse"]) {
+    await assert.rejects(getHandoverHistory({ supabase, profile: scopedProfile(role) }), /cannot view hospital handover history/);
+  }
+});
+
+test("leader alert management denies Hospital Admin and non-leader roles", async () => {
+  const supabase = { from() { throw new Error("Repository must not be reached"); } };
+  for (const role of ["super_admin", "hospital_admin", "hr_manager", "staff_nurse"]) {
+    await assert.rejects(updateLeaderHandoverAlert({ supabase, profile: scopedProfile(role), alertId: "alert-a", status: "acknowledged" }), /cannot manage leader handover alerts/);
+  }
+});
+
+test("leader alert updates always apply the active profile hospital filter", async () => {
+  const filters = [];
+  const builder = { update() { return this; }, eq(column, value) { filters.push([column, value]); return this; } };
+  const supabase = { from(table) { assert.equal(table, "nursing_handover_alerts"); return builder; } };
+  await updateLeaderHandoverAlert({ supabase, profile: scopedProfile("nursing_superintendent"), alertId: "alert-a", status: "acknowledged" });
+  assert.deepEqual(filters, [["id", "alert-a"], ["hospital_id", "hospital-a"]]);
+});
+
+test("inactive leadership profiles cannot update handover alerts", async () => {
+  const supabase = { from() { throw new Error("Repository must not be reached"); } };
+  await assert.rejects(updateLeaderHandoverAlert({ supabase, profile: scopedProfile("nursing_superintendent", { is_active: false }), alertId: "alert-a", status: "acknowledged" }), /cannot manage leader handover alerts/);
+});
