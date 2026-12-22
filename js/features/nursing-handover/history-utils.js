@@ -75,3 +75,21 @@ export function buildHandoverAuditViewModel(events, handovers, staffContext) {
     };
   });
 }
+
+export function buildHandoverHistoryLookups(staffRows, patientRows) {
+  const staffLabels = new Map((Array.isArray(staffRows) ? staffRows : []).map(staff => [
+    staff.id,
+    [staff.full_name, staff.permanent_employee_id, staff.employee_id, staff.temp_employee_id, staff.employment_status]
+      .filter(Boolean).join(" · ")
+  ]));
+  const patientLabels = new Map();
+  (Array.isArray(patientRows) ? patientRows : []).forEach(row => {
+    const snapshot = row.patient_snapshot || {};
+    const label = [snapshot.patient_name, snapshot.patient_number, snapshot.bed_number]
+      .filter(Boolean).join(" · ");
+    if (label) {
+      patientLabels.set(row.handover_id, [patientLabels.get(row.handover_id), label].filter(Boolean).join(" | "));
+    }
+  });
+  return { staffLabels, patientLabels };
+}
