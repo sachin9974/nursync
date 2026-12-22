@@ -76,3 +76,15 @@ test("staging validation checks existing grants and future default ACLs without 
   assert.match(validation, /Manual regression checks remain mandatory/i);
   assert.doesNotMatch(validation, /^\s*(grant|revoke|alter default privileges|create policy|drop policy)\b/im);
 });
+
+test("future function defaults revoke PUBLIC EXECUTE and validate sequence access", () => {
+  for (const owner of ["postgres", "supabase_admin"]) {
+    assert.match(
+      draft,
+      new RegExp("alter default privileges for role " + owner + "[\\\\s\\\\S]*?revoke execute on functions from public", "i"),
+    );
+  }
+  assert.match(draft, /revoke all privileges on all sequences in schema public from anon/i);
+  assert.match(validation, /has_sequence_privilege\('anon'/i);
+  assert.match(validation, /a\.grantee = 0[\\s\\S]*?d\.defaclobjtype = 'f'[\\s\\S]*?a\.privilege_type = 'EXECUTE'/i);
+});
