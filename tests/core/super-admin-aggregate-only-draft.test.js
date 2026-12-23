@@ -168,6 +168,10 @@ test("permissive policy audit covers profile and nursing handover records", () =
   assert.match(validation, /cmd in \('SELECT', 'ALL'\)/i);
   assert.match(validation, /permissive = 'PERMISSIVE'/i);
   assert.match(validation, /PostgreSQL combines permissive policies with OR/i);
+  assert.match(validation, /Do not infer safety from a role\/helper substring/i);
+  assert.match(validation, /lacks an explicit Super Admin exclusion/i);
+  assert.doesNotMatch(validation, /not like '%nms_role\(\) = %'/i);
+  assert.doesNotMatch(validation, /not like '%nms_is_manager\(\)%'/i);
 });
 
 test("department census includes every active department, including zero-patient departments", () => {
