@@ -1,5 +1,71 @@
-import test from "node:test";import assert from "node:assert/strict";import {getPatientDirectory,getAdmissionWorkspace,registerPatient,admitPatient} from "../../js/application/use-cases/patient-workflows.js";
-const profile=(role="staff_nurse")=>({id:"u1",role,is_active:true,hospital_id:"h1"});
-test("Super Admin is denied patient directory and admission workspace",async()=>{let calls=0;const supabase={from(){calls++;}};await assert.rejects(getPatientDirectory({supabase,profile:profile("super_admin")}));await assert.rejects(getAdmissionWorkspace({supabase,profile:profile("super_admin")}));assert.equal(calls,0);});
-test("Staff Nurse can read patient directory but cannot register or admit",async()=>{let called=false;const supabase={from(){called=true;}};await assert.rejects(registerPatient({supabase,profile:profile(),payload:{hospital_id:"h1"}}));await assert.rejects(admitPatient({supabase,profile:profile(),payload:{hospital_id:"h1"}}));assert.equal(called,false);});
-test("patient writes reject cross-hospital payloads",async()=>{let calls=0;const supabase={from(){calls++;}};await assert.rejects(registerPatient({supabase,profile:profile("hospital_admin"),payload:{hospital_id:"h2"}}),/scope mismatch/);assert.equal(calls,0);});
+import test from "node:test";
+import assert from "node:assert/strict";
+import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient } from "../../js/application/use-cases/patient-workflows.js";
+
+const profile = (role = "staff_nurse") => ({ id: "u1", role, is_active: true, hospital_id: "h1" });
+
+function assignedPatientsClient() {
+  const calls = [];
+  const rows = {
+    nursing_staff: [{ id: "staff-1", employment_status: "active" }],
+    nursing_patient_assignments: [{ admission_id: "adm-1", ward_id: "ward-1", assigned_at: "2026-12-23" }],
+    admissions: [{
+      id: "adm-1",
+      ward_id: "ward-1",
+      patient: { id: "patient-1", patient_number: "P-1", full_name: "Assigned Patient", date_of_birth: "2000-01-01", gender: "Female" }
+    }],
+    wards: [{ id: "ward-1", ward_name: "Ward 1" }]
+  };
+  const supabase = {
+    from(table) {
+      const query = {
+        table,
+        filters: [],
+        select() { return this; },
+        eq(key, value) { this.filters.push([key, value]); return this; },
+        limit() { return this; },
+        order() { return this; },
+        in(key, value) { this.filters.push([key, value]); return this; },
+        is(key, value) { this.filters.push([key, value]); return this; },
+        then(resolve, reject) {
+          calls.push({ table, filters: this.filters });
+          return Promise.resolve({ data: rows[table] || [], error: null }).then(resolve, reject);
+        }
+      };
+      return query;
+    }
+  };
+  return { supabase, calls };
+}
+
+test("Super Admin is denied patient directory and admission workspace", async () => {
+  let calls = 0;
+  const supabase = { from() { calls++; } };
+  await assert.rejects(getPatientDirectory({ supabase, profile: profile("super_admin") }));
+  await assert.rejects(getAdmissionWorkspace({ supabase, profile: profile("super_admin") }));
+  assert.equal(calls, 0);
+});
+
+test("Staff Nurse patient directory returns only their active assigned patients", async () => {
+  const { supabase, calls } = assignedPatientsClient();
+  const patients = await getPatientDirectory({ supabase, profile: profile() });
+  assert.deepEqual(patients.map(patient => patient.id), ["patient-1"]);
+  assert.ok(calls.every(call => call.filters.some(([key, value]) => key === "hospital_id" && value === "h1")));
+  assert.equal(calls.some(call => call.table === "patients"), false);
+  assert.ok(calls.some(call => call.table === "nursing_patient_assignments"));
+});
+
+test("Staff Nurse cannot register or admit patients", async () => {
+  let called = false;
+  const supabase = { from() { called = true; } };
+  await assert.rejects(registerPatient({ supabase, profile: profile(), payload: { hospital_id: "h1" } }));
+  await assert.rejects(admitPatient({ supabase, profile: profile(), payload: { hospital_id: "h1" } }));
+  assert.equal(called, false);
+});
+
+test("patient writes reject cross-hospital payloads", async () => {
+  let calls = 0;
+  const supabase = { from() { calls++; } };
+  await assert.rejects(registerPatient({ supabase, profile: profile("hospital_admin"), payload: { hospital_id: "h2" } }), /scope mismatch/);
+  assert.equal(calls, 0);
+});
