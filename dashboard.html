@@ -92,11 +92,18 @@
                 <p>Quick access to requests and records that may need your review.</p>
             </div>
             <div class="dashboard-module-grid ns-pending-grid">
-                <a href="dashboard.html#account-management" class="dashboard-module-card"><h3>Account Requests</h3><p>Request Assistant Nursing Superintendent accounts and manage Ward Incharge assignments.</p><span>Open Account Management →</span></a>
+                <a href="dashboard.html#account-management" class="dashboard-module-card"><h3>Account Requests</h3><p>Request Assistant Nursing Superintendent accounts and track request status.</p><span>Open Account Management →</span></a>
+                <a href="dashboard.html#ns-ward-assignments" class="dashboard-module-card"><h3>Ward Incharge Assignments</h3><p>Assign active hospital wards and units to Ward Incharge accounts.</p><span>Open Ward Assignments →</span></a>
                 <a href="nursing-handover.html" class="dashboard-module-card"><h3>Handover Acknowledgements</h3><p>Review pending patient-wise and ward-wise acknowledgements.</p><span>Open Handover →</span></a>
                 <a href="attendance.html" class="dashboard-module-card"><h3>Attendance Review</h3><p>Open attendance records for nursing staff monitoring.</p><span>Open Attendance →</span></a>
                 <div class="dashboard-module-card ns-pending-unavailable" id="leave-other-work"><h3>Leave &amp; Other Work</h3><p>This workflow will be added in a later phase. No request count is shown yet.</p><span>Coming in a later phase</span></div>
             </div>
+        </section>
+
+        <!-- NURSING SUPERINTENDENT: WARD INCHARGE ASSIGNMENT WORKSPACE -->
+        <section class="dashboard-content" id="ns-ward-assignments" hidden>
+            <h2>Ward Incharge Ward / Unit Assignments</h2>
+            <p class="section-description">Manage ward assignments separately from account requests and invitations.</p>
         </section>
 
         <!-- STAFF NURSE DASHBOARD OVERVIEW -->
@@ -486,6 +493,6 @@
     </main>
 </div>
 
-<script type="module" src="js/dashboard.js?v=assistant-ns-20261223-1"></script>
+<script type="module" src="js/dashboard.js?v=ns-workspaces-20261223-1"></script>
 </body>
 </html>
