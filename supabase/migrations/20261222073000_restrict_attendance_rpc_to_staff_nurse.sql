@@ -105,15 +105,19 @@ as $function$
   with local_clock as (
     select (now() at time zone 'Asia/Kolkata')::date as local_date
   ),
-  my_staff as (
+  my_staff_candidates as (
     select ns.id, ns.hospital_id, ns.ward_id as legacy_ward_id
     from public.nursing_staff ns
     where public.nms_role() = 'staff_nurse'
       and ns.user_id = (select auth.uid())
       and ns.hospital_id = public.nms_hospital_id()
       and ns.employment_status = 'active'
-    order by ns.created_at desc
-    limit 1
+  ),
+  my_staff as (
+    -- Fail closed when a user has zero or multiple active staff profiles.
+    select candidate.*
+    from my_staff_candidates as candidate
+    where (select count(*) from my_staff_candidates) = 1
   ),
   chosen as (
     select a.ward_id, 'permanent_assignment'::text as source
