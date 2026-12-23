@@ -302,14 +302,13 @@ begin
          or roles @> array['public']::name[]
        )
   loop
+    -- Do not infer safety from a role/helper substring: PostgreSQL OR semantics
+    -- can make an otherwise guarded expression permissive. Every applicable
+    -- policy must carry an explicit Super Admin exclusion in its own predicate.
     if lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%<>%super_admin%'
        and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%!=%super_admin%'
-       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%is distinct from%super_admin%'
-       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%nms_role() = %'
-       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%nms_is_manager()%'
-       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%nms_is_clinical_leader()%'
-       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%nms_is_operational_manager()%' then
-      raise exception 'FAIL: unguarded permissive policy %.% (%) may expose operational rows to Super Admin',
+       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%is distinct from%super_admin%' then
+      raise exception 'FAIL: permissive policy %.% (%) lacks an explicit Super Admin exclusion',
         v_policy.tablename, v_policy.policyname, v_policy.cmd;
     end if;
   end loop;
