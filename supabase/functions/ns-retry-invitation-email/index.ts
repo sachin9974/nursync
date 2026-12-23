@@ -114,6 +114,7 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({
           hospital_id: profile.hospital_id,
           invitation_id: invitationId,
+          outbox_id: outbox.id,
         }),
       },
     );
