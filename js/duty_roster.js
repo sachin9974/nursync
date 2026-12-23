@@ -2,7 +2,7 @@
 import { supabase } from "./core/supabase.js";
 import { getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
-import { getAssignedWardIds, getRosterDepartments, getRosterWards, getRosterShifts, getRosterStaff, getDutyRosterEntries, saveDutyRosterWorkflow, getStaffRosterWards } from "./application/use-cases/duty-roster-workflows.js";
+import { getAssignedWardIds, getRosterDepartments, getRosterWards, getRosterShifts, getRosterStaff, getDutyRosterEntries, saveDutyRosterWorkflow, getStaffRosterWards } from "./application/use-cases/duty-roster-workflows.js?v=staff-nurse-roster-repair-20261223-1";
 
 const $ = (id) => document.getElementById(id);
 
