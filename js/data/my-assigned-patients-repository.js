@@ -19,7 +19,7 @@ export async function fetchMyAssignedPatients({ supabase, hospitalId, staffId })
   const admissionIds = [...new Set(assignments.map(item => item.admission_id).filter(Boolean))];
   if (!admissionIds.length) return { assignments: [], admissions: [], wards: [] };
   const { data: admissions, error: admissionError } = await supabase.from("admissions")
-    .select("id, ward_id, bed_number, admission_date, patient:patients!admissions_patient_hospital_fkey(patient_number, full_name, gender)")
+    .select("id, ward_id, bed_number, admission_date, patient:patients!admissions_patient_hospital_fkey(id, patient_number, full_name, date_of_birth, gender, created_at)")
     .eq("hospital_id", hospitalId).in("id", admissionIds).is("discharge_date", null);
   if (admissionError) throw admissionError;
 
