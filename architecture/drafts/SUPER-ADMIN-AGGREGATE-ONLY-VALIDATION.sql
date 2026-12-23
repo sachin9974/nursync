@@ -299,7 +299,8 @@ begin
   loop
     if lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%<>%super_admin%'
        and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%!=%super_admin%'
-       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%nms_role()%'
+       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%is distinct from%super_admin%'
+       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%nms_role() = %'
        and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%nms_is_manager()%'
        and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%nms_is_clinical_leader()%'
        and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%nms_is_operational_manager()%' then
