@@ -1,5 +1,5 @@
 import { supabase } from "./core/supabase.js";
-import { recordHandoverEvent, getWardHandoverProgress, getAssignedWardAdmissionsForHandover, getOrCreateStaffDraftHandover, saveStaffPatientHandover, saveStaffWardHandover, submitStaffHandover, getIncomingHandovers, getIncomingHandoverDetails, getHandoverHistory, getStaffHandoverDashboard, escalateStaffHandoverAlert, createStaffHandoverAlert, getLeaderHandoverMonitor, getLeaderHandoverAlerts, updateLeaderHandoverAlert, getStaffHandoverContext, getStaffPatientHandoverDraft, acknowledgeIncomingHandover, getHandoverPatientRowId } from "./application/use-cases/nursing-handover-workflows.js?v=20261223-staff-handover-fix-1";
+import { recordHandoverEvent, getWardHandoverProgress, getAssignedWardAdmissionsForHandover, getOrCreateStaffDraftHandover, saveStaffPatientHandover, saveStaffWardHandover, submitStaffHandover, getIncomingHandovers, getIncomingHandoverDetails, getHandoverHistory, getStaffHandoverDashboard, escalateStaffHandoverAlert, createStaffHandoverAlert, getLeaderHandoverMonitor, getLeaderHandoverAlerts, updateLeaderHandoverAlert, getStaffHandoverContext, getStaffPatientHandoverDraft, acknowledgeIncomingHandover, getHandoverPatientRowId } from "./application/use-cases/nursing-handover-workflows.js?v=20261223-overview-loading-fix-1";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 import { localDateString, slugify, toLocalDateTimeValue } from "./features/nursing-handover/handover-utils.js";
@@ -896,8 +896,18 @@ async function loadHandoverHistory() {
 }
 
 async function loadDashboardSummary() {
-  if (!staffContext || !dutyContext?.ward_id) return;
-  const result = await getStaffHandoverDashboard({ supabase, profile: profileContext, wardId: dutyContext.ward_id, today });
+  if (!staffContext) return;
+  const wardId = dutyContext?.ward_id || staffContext.ward_id || null;
+  if (!wardId) {
+    setText("handover-pending-count", "0");
+    setText("handover-critical-count", "0");
+    setText("handover-alert-open-count", "0");
+    setText("handover-alert-escalated-count", "0");
+    setText("handover-alert-overdue-count", "0");
+    renderAlerts([]);
+    return;
+  }
+  const result = await getStaffHandoverDashboard({ supabase, profile: profileContext, wardId, today });
   const summary = buildNurseDashboardSummary(result.handovers, result.alerts);
   setText("handover-pending-count", summary.pendingHandovers);
   setText("handover-critical-count", summary.criticalAlerts);
@@ -1497,7 +1507,18 @@ document.querySelectorAll("[data-open-view]").forEach(button => button.addEventL
 
 setupHandoverShell();
 showHandoverView("overview");
-loadNurseWardContext().catch(showWorkflowError);
+loadNurseWardContext().catch(error => {
+  console.error("Staff Nurse handover overview could not load:", error);
+  setText("handover-data-status", `Overview could not load: ${error?.message || "Please refresh and try again."}`);
+  setText("handover-today-ward", "Unavailable");
+  setText("handover-current-duty", "Unavailable");
+  setText("handover-pending-count", "—");
+  setText("handover-critical-count", "—");
+  setText("handover-alert-open-count", "—");
+  setText("handover-alert-escalated-count", "—");
+  setText("handover-alert-overdue-count", "—");
+  showWorkflowError(error);
+});
 
 
 // Refresh patient-specific due timers while this page is open.
