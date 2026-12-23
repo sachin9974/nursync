@@ -108,19 +108,29 @@ Deno.serve(async (req) => {
         );
         if (authUpdateError) return reply({ error: authUpdateError.message }, 400);
 
-        const { error: profileUpdateError } = await adminClient
+        const { data: updatedProfile, error: profileUpdateError } = await adminClient
           .from("profiles")
           .update({ email })
           .eq("id", targetUserId)
-          .eq("hospital_id", actor.hospital_id);
-        if (profileUpdateError) {
+          .eq("role", "hospital_admin")
+          .eq("hospital_id", actor.hospital_id)
+          .eq("is_active", true)
+          .select("id")
+          .maybeSingle();
+        if (profileUpdateError || !updatedProfile) {
+          let rollbackError = null;
           if (target.email) {
-            await adminClient.auth.admin.updateUserById(targetUserId, {
+            const rollback = await adminClient.auth.admin.updateUserById(targetUserId, {
               email: target.email,
               email_confirm: true,
             });
+            rollbackError = rollback.error;
           }
-          return reply({ error: "Email update failed in profile; Auth email rollback was attempted" }, 500);
+          return reply({
+            error: rollbackError
+              ? "Profile email update failed and Auth email rollback also failed; manual reconciliation is required"
+              : "Profile email update failed; Auth email rollback was attempted",
+          }, 500);
         }
         return reply({ success: true, action, user_id: targetUserId, email });
       }
@@ -137,22 +147,35 @@ Deno.serve(async (req) => {
         return reply({ success: true, action, user_id: targetUserId, message: "Password reset successfully." });
       }
 
-      const { error: deactivateError } = await adminClient
+      const { data: deactivatedProfile, error: deactivateError } = await adminClient
         .from("profiles")
         .update({ is_active: false })
         .eq("id", targetUserId)
         .eq("role", "hospital_admin")
-        .eq("hospital_id", actor.hospital_id);
+        .eq("hospital_id", actor.hospital_id)
+        .eq("is_active", true)
+        .select("id")
+        .maybeSingle();
       if (deactivateError) return reply({ error: "Could not deactivate Hospital Admin profile" }, 500);
+      if (!deactivatedProfile) {
+        return reply({ error: "Hospital Admin is already inactive or changed; refresh before retrying" }, 409);
+      }
 
       const { error: banError } = await adminClient.auth.admin.updateUserById(
         targetUserId,
         { ban_duration: "876000h" },
       );
       if (banError) {
-        await adminClient.from("profiles").update({ is_active: true }).eq("id", targetUserId)
-          .eq("hospital_id", actor.hospital_id);
-        return reply({ error: "Deactivation rolled back because account blocking failed" }, 500);
+        // Fail closed: keep the profile inactive rather than risk reactivating an
+        // account after a concurrent administrative change.
+        console.error("Hospital Admin profile is inactive but Auth blocking failed", {
+          target_user_id: targetUserId,
+          error: banError.message,
+        });
+        return reply({
+          error: "Profile deactivated, but Auth session blocking failed. Keep the account inactive and reconcile Auth access before any reactivation.",
+          code: "DEACTIVATED_AUTH_BLOCK_FAILED",
+        }, 500);
       }
       return reply({ success: true, action, user_id: targetUserId, message: "Hospital Admin deactivated." });
     }
