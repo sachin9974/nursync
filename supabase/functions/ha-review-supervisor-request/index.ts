@@ -225,13 +225,13 @@ Deno.serve(async (req) => {
         full_name: request.full_name,
         email: request.email,
         invitation_url: invitationUrl.toString(),
-        role: "nursing_supervisor",
+        role: "assistant_nursing_superintendent",
         invitation_type: "approved_request",
       });
     }
 
     const { data: invitationId, error: reviewError } =
-      await adminClient.rpc("nms_review_supervisor_request", {
+      await adminClient.rpc("nms_review_assistant nursing superintendent_request", {
         p_request_id: requestId,
         p_actor_id: profile.id,
         p_hospital_id: profile.hospital_id,
@@ -302,7 +302,7 @@ Deno.serve(async (req) => {
       email_sent: emailSent,
       email_delivery_status: decision !== "approved" ? "not_required" : emailSent ? "sent" : emailFailed ? "failed" : "pending",
       message: decision !== "approved"
-        ? "Supervisor request rejected."
+        ? "Assistant Nursing Superintendent request rejected."
         : emailSent
           ? "Request approved and invitation email sent."
           : emailFailed
