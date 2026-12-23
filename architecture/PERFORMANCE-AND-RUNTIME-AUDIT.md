@@ -7,7 +7,7 @@ Production: Unchanged; no merge or deployment.
 
 ## 1. Verified repository graph
 
-Latest successful CI audit on current branch HEAD: [Run #663](https://github.com/sachin9974/nursync/actions/runs/51225658581) passed the complete source-validation workflow. The detailed graph metrics below were recorded by the immediately preceding audit [Run #651](https://github.com/sachin9974/nursync/actions/runs/51224789076):
+Latest successful CI audit on current branch HEAD: [Run #703](https://github.com/sachin9974/nursync/actions/runs/51329823074) passed the complete source-validation workflow. The detailed graph metrics below were recorded by the immediately preceding audit [Run #651](https://github.com/sachin9974/nursync/actions/runs/51224789076):
 
 - 117 JavaScript modules.
 - 21 HTML module entrypoints plus one explicitly declared standalone compatibility entrypoint.
@@ -68,7 +68,7 @@ All 21 pages pass these initial source-weight budgets. The numbers are guardrail
 
 ## 5. Latest CI validation
 
-The latest successful current-head run ([Run #663](https://github.com/sachin9974/nursync/actions/runs/51225658581)) passed all workflow steps. The detailed prior run #651 recorded 315/315 core tests, validated 117 JavaScript files, checked 178 relative imports and 180 local HTML assets/links, and found 117 reachable modules, zero orphans and zero import cycles. All page source-weight budgets passed. The policy validator includes a conservative tripwire for common OR tautologies; it is not a SQL parser and does not replace authenticated staging tests.
+The latest successful current-head run ([Run #703](https://github.com/sachin9974/nursync/actions/runs/51329823074)) passed all workflow steps. The detailed prior run #651 recorded 321/321 core tests, validated 117 JavaScript files, checked 178 relative imports and 180 local HTML assets/links, and found 117 reachable modules, zero orphans and zero import cycles. All page source-weight budgets passed. The policy validator includes a conservative tripwire for common OR tautologies; it is not a SQL parser and does not replace authenticated staging tests.
 
 ## 6. What this audit proves — and does not prove
 
