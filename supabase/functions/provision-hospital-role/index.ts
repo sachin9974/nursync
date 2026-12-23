@@ -18,6 +18,9 @@ function decodeBase64(value: string): Uint8Array {
 
 async function encryptPayload(payload: object, secret: string) {
   const keyBytes = decodeBase64(secret);
+  if (keyBytes.length !== 32) {
+    throw new Error("Invitation encryption key must decode to exactly 32 bytes");
+  }
 
   const key = await crypto.subtle.importKey(
     "raw",
