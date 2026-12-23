@@ -28,3 +28,12 @@ test("Invitation worker scopes manual retry to the exact outbox row", () => {
   assert.match(workerSource, /\.limit\(outboxId \? 1 : 10\)/);
   assert.match(workerSource, /\.eq\("hospital_id", hospitalId\)[\s\S]*?\.eq\("invitation_id", invitationId\)[\s\S]*?\.in\("status", \["pending", "failed"\]\)/);
 });
+
+test("Nursing Superintendent retry passes only its selected outbox row to worker", () => {
+  const nsRetryPath = fileURLToPath(new URL("../../supabase/functions/ns-retry-invitation-email/index.ts", import.meta.url));
+  const nsRetrySource = readFileSync(nsRetryPath, "utf8");
+  assert.match(nsRetrySource, /\.eq\("invited_by",\s*authData\.user\.id\)/);
+  assert.match(nsRetrySource, /\.eq\("hospital_id",\s*profile\.hospital_id\)/);
+  assert.match(nsRetrySource, /\.eq\("status",\s*"failed"\)[\s\S]*?\.lt\("attempts",\s*5\)/);
+  assert.match(nsRetrySource, /outbox_id:\s*outbox\.id/);
+});
