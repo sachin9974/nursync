@@ -311,6 +311,18 @@ begin
       raise exception 'FAIL: permissive policy %.% (%) lacks an explicit Super Admin exclusion',
         v_policy.tablename, v_policy.policyname, v_policy.cmd;
     end if;
+
+    -- This is a deliberately conservative tautology tripwire, not a SQL parser.
+    -- Reject common unconditional-true OR branches even when an exclusion
+    -- substring is also present. Arbitrary expression equivalence still needs
+    -- authenticated staging tests; this static check must never be called proof.
+    if lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) ~
+         '(^|[[:space:](])or[[:space:]]*\(*[[:space:]]*(true|1[[:space:]]*=[[:space:]]*1|''[^'']*''[[:space:]]*=[[:space:]]*''[^'']*'')'
+       or lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) ~
+         '(^|[[:space:](])or[[:space:]]*\(*[[:space:]]*''[^'']*''[[:space:]]*<>[[:space:]]*''[^'']*''[[:space:]]*\)*[[:space:]]*(::boolean)?([[:space:])]|$)' then
+      raise exception 'FAIL: permissive policy %.% (%) contains a suspicious OR tautology',
+        v_policy.tablename, v_policy.policyname, v_policy.cmd;
+    end if;
   end loop;
 
   -- Ensure the three HR/Admin-only document read policies do not include Super Admin.
