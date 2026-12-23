@@ -40,3 +40,29 @@ This is a source-level review of selected high-impact functions and their visibl
 ## Release decision
 
 **No production merge/deploy approval.** Continue GitHub-side source review and test coverage. Promote candidate SQL only after isolated staging validation and the complete eight-role/two-hospital security matrix.
+
+
+## Invitation acceptance and delivery review — 2026-12-23
+
+### Invitation acceptance Edge Function
+
+- `accept-user-invitation` validates the bearer token with Supabase Auth, hashes the supplied invitation token with SHA-256, and looks up a single `user_invitations` row by token hash and `status = invited`.
+- It delegates the final state transition to `nms_complete_invitation_acceptance` with the invitation ID, authenticated Auth user ID, and token hash. This RPC must be the authoritative atomic check for expiry, invitee email identity, active/used state, role/hospital binding, and one-time consumption.
+- The SQL definition and effective grants for `nms_complete_invitation_acceptance` are not present in the tracked migration set reviewed here. Therefore those critical invariants cannot be certified from this repository snapshot. Do not weaken or duplicate the transaction logic in the Edge Function as a substitute for reviewing the authoritative RPC.
+- The Edge Function's preliminary lookup filters status but does not itself filter expiry or invitee email. This is safe only if the RPC rechecks both within its transaction; verify that before release.
+- Acceptance currently returns HTTP 400 for any RPC error, including potential stale/expired/consumed invitation conflicts. Consider mapping known SQLSTATEs to 409/400 after the authoritative RPC contract is available.
+
+### Invitation email worker
+
+- Worker access is protected by a constant-time-unverified shared-secret string comparison in the request header; no user JWT is accepted.
+- The worker scopes queue reads and claims by hospital and invitation, and when an `outbox_id` is supplied also scopes to that exact row. Manual retry paths pass the selected exact outbox ID.
+- Initial invitation triggers omit `outbox_id`; the worker consequently processes up to ten eligible pending/failed rows for that invitation. Confirm that multiple outbox rows per invitation are intentional and that the initial trigger is expected to batch them.
+- The claim uses a conditional status update to `processing`, preventing two concurrent workers from claiming the same still-pending/failed row. A durable lease/recovery mechanism for rows stranded in `processing` is not established by this function; operational recovery remains a separate release requirement.
+- Resend delivery can succeed while the subsequent outbox status update fails. In that case, a later retry could send a duplicate email. Provider idempotency or a durable delivery receipt is needed to close this ambiguity; do not claim exactly-once email delivery.
+
+### Provisioning model alignment
+
+- `authorizeUser` permits platform Super Admin without a hospital assignment, but `super-admin-manage-hospital-admin` currently rejects a Super Admin profile without `hospital_id`. This is an unresolved model mismatch and needs an explicit platform-versus-hospital assignment decision.
+- The tracked migration set does not contain authoritative definitions for `nms_create_role_invitation`, `nms_create_superintendent_role_invitation`, or `nms_review_supervisor_request`. Their concurrency locks, duplicate active-role constraints, token lifecycle and transactional outbox guarantees remain unverified.
+- No speculative SQL or production change was made. Resolve the authoritative database contract first, then add tests against the real transaction semantics.
+
