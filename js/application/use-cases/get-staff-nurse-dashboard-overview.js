@@ -1,10 +1,10 @@
-import { fetchStaffNurseDashboardData } from "../../data/staff-nurse-dashboard-repository.js?v=20261223-staff-nurse-dashboard-fix-1";
+import { fetchStaffNurseDashboardData } from "../../data/staff-nurse-dashboard-repository.js?v=20261223-staff-nurse-dashboard-repair-2";
 
 /** Staff Nurse self-service dashboard use case. */
 export async function getStaffNurseDashboardOverview({ supabase, profile, now = new Date() } = {}) {
   if (profile?.role !== "staff_nurse" || profile.is_active !== true || !profile.id || !profile.hospital_id) return null;
   const data = await fetchStaffNurseDashboardData({ supabase, profile, now });
-  if (!data.staff) return Object.freeze({ linked: false });
+  if (!data.staff) return Object.freeze({ linked: false, linkState: data.linkState || "missing" });
 
   const staff = data.staff;
   const profileStatus = {
@@ -43,29 +43,30 @@ export async function getStaffNurseDashboardOverview({ supabase, profile, now = 
   }
 
   let dutySummary;
-  if (data.roster.error) {
-    dutySummary = { state: "unavailable", value: "Unavailable", note: "Today's roster could not be loaded." };
+  if (data.roster.error || data.shifts.error) {
+    dutySummary = { state: "unavailable", value: "Unavailable", note: "Today's roster or shift details could not be loaded." };
   } else if (!data.roster.data) {
     dutySummary = { state: "none", value: "No duty Assigned", note: "No duty assigned for today." };
   } else {
     const roster = data.roster.data;
     const shift = (data.shifts.data || []).find(item => item.id === roster.shift_id);
-    const isOff = ["off", "weekly_off"].includes(String(roster.status || "").toLowerCase());
+    const isOff = [ "off", "weekly_off" ].includes(String(roster.status || "").toLowerCase()) ||
+      String(shift?.shift_name || "").toLowerCase() === "off";
     const shiftName = isOff ? "Weekly Off" : (shift?.shift_name || "Duty Assigned");
     const shiftTime = shift
       ? [shift.start_time, shift.end_time].filter(Boolean).map(value => String(value).slice(0, 5)).join(" – ") || "Today's schedule"
       : "Shift timing unavailable";
     dutySummary = {
       state: isOff ? "none" : "assigned",
-      value: isOff ? "Weekly Off" : "Duty Assigned",
+      value: isOff ? "Weekly Off" : "DUTY ASSIGNED",
       note: "Duty assigned for today · " + shiftName + " · " + shiftTime
     };
   }
 
   const myWard = data.ward?.data || null;
   const wardId = myWard?.id || staff.ward_id || data.roster.data?.ward_id;
-  const wardSummary = data.ward?.error
-    ? { value: "Unavailable", note: "Ward details could not be loaded. Please contact your Ward Incharge." }
+  const wardSummary = data.wardAssignmentError || data.ward?.error
+    ? { value: "Unavailable", note: "Ward assignment could not be loaded. Please contact your Ward Incharge." }
     : !wardId
       ? { value: "Not Assigned", note: "Ward / Unit assignment is pending from your Ward Incharge." }
       : {

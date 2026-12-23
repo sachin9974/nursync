@@ -12,15 +12,15 @@ export async function loadStaffDashboardOverview({ supabase, profile }) {
   };
 
   try {
-    const { getStaffNurseDashboardOverview } = await import("../../application/use-cases/get-staff-nurse-dashboard-overview.js?v=20261223-staff-nurse-attendance-fix-2");
+    const { getStaffNurseDashboardOverview } = await import("../../application/use-cases/get-staff-nurse-dashboard-overview.js?v=20261223-staff-nurse-dashboard-repair-2");
     const result = await getStaffNurseDashboardOverview({ supabase, profile });
     if (!result) return;
 
     if (!result.linked) {
-      setCard("staff-overview-profile", "Not Linked", "Please contact your hospital HR team.");
-      setCard("staff-overview-duty", "Not Available", "Staff record is not linked.");
-      setCard("staff-overview-ward", "Not Assigned", "Staff record is not linked.");
-      setCard("staff-overview-attendance", "Not Available", "Staff record is not linked.");
+      setCard("staff-overview-profile", "Not Linked", result.linkState === "ambiguous" ? "More than one active staff record is linked. Please contact HR." : "Please contact your hospital HR team.");
+      setCard("staff-overview-duty", "Not Available", result.linkState === "ambiguous" ? "HR must resolve the duplicate staff link." : "Staff record is not linked.");
+      setCard("staff-overview-ward", "Not Assigned", result.linkState === "ambiguous" ? "HR must resolve the duplicate staff link." : "Staff record is not linked.");
+      setCard("staff-overview-attendance", "Not Available", result.linkState === "ambiguous" ? "HR must resolve the duplicate staff link." : "Staff record is not linked.");
       return;
     }
 

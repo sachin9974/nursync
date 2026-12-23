@@ -90,7 +90,7 @@ export function setupStaffNurseModuleNavigation() {
   const modules = {
     "attendance.html": { title: "Attendance", subtitle: "Staff attendance and shift records." },
     "duty_roster.html": { title: "Duty Roster", subtitle: "Your nursing duty schedule." },
-    "patients.html": { title: "Patients", subtitle: "View and search hospital patient records." },
+    "my-assigned-patients.html": { title: "My Assigned Patients", subtitle: "Patients currently assigned to you by your Ward Incharge." },
     "nursing-handover.html": { title: "Nursing Handover", subtitle: "Patient-wise and ward-wise shift handover." }
   };
 
