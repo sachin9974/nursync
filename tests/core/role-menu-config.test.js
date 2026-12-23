@@ -29,7 +29,7 @@ test("Ward Incharge menu contains only assigned-ward operational workflows", () 
   for (const forbidden of ["Attendance", "Nursing Staff", "Departments & Wards", "Wards / Units", "Reports", "Settings", "Nursing Profile"]) assert.equal(labels.includes(forbidden), false, forbidden);
 });
 
-test("Assistant Nursing Superintendent receives the converted Nursing Supervisor menu", () => {
+test("Assistant Nursing Superintendent receives the approved Assistant Nursing Superintendent menu", () => {
   const labels = getRoleMenu("assistant_nursing_superintendent").map(item => item[0]);
   for (const expected of ["Dashboard", "Attendance", "Duty Roster", "Patients", "Nursing Handover", "Wards / Units", "Reports", "Settings", "Nursing Staff", "Departments & Wards"]) {
     assert.ok(labels.includes(expected), expected);
