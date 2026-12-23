@@ -313,7 +313,7 @@ async function protectPatientsPage() {
     currentProfile = profile;
   applyRoleSidebar(profile);
     adminName.textContent = profile.full_name || "User";
-    adminRole.textContent = ({ staff_nurse: "Staff Nurse", hospital_admin: "Hospital Administrator", nursing_superintendent: "Nursing Superintendent (Temporary Admission Setup)" })[profile.role];
+    adminRole.textContent = ({ staff_nurse: "Staff Nurse", ward_incharge: "Ward Incharge", hospital_admin: "Hospital Administrator", nursing_superintendent: "Nursing Superintendent (Temporary Admission Setup)" })[profile.role] || profile.role.replaceAll("_", " ");
 
     if (["staff_nurse", "ward_incharge"].includes(profile.role)) {
       const admissionSection = document.getElementById("admission-section");
