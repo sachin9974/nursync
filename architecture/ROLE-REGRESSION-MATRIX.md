@@ -87,7 +87,7 @@ Rule: do not use production patient data for destructive or mutation tests.
 
 ## Branch-level automated architecture coverage (2026-12-23)
 
-Latest successful GitHub Actions run for this branch: [Run #604](https://github.com/sachin9974/nursync/actions/runs/51210787614) passed **310 automated tests, 0 failed**. Static validation checked 117 JavaScript files, 178 relative JavaScript imports, and 180 local HTML assets/links. The import graph confirmed 117/117 modules reachable, 0 unapproved orphans, and 0 import cycles; all page-weight budgets passed.
+Latest successful GitHub Actions run for this branch: [Run #657](https://github.com/sachin9974/nursync/actions/runs/51224933665) passed **315 automated tests, 0 failed**. Static validation checked 117 JavaScript files, 178 relative JavaScript imports, and 180 local HTML assets/links. The import graph confirmed 117/117 modules reachable, 0 unapproved orphans, and 0 import cycles; all page-weight budgets passed.
 
 The automated suite includes:
 - Eight approved role policy matrix and Super Admin aggregate-only policy exclusions.
