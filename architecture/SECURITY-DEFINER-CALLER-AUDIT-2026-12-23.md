@@ -66,3 +66,20 @@ This is a source-level review of selected high-impact functions and their visibl
 - The tracked migration set does not contain authoritative definitions for `nms_create_role_invitation`, `nms_create_superintendent_role_invitation`, or `nms_review_supervisor_request`. Their concurrency locks, duplicate active-role constraints, token lifecycle and transactional outbox guarantees remain unverified.
 - No speculative SQL or production change was made. Resolve the authoritative database contract first, then add tests against the real transaction semantics.
 
+
+
+### Additional queue and RPC contract checks — 2026-12-23
+
+- The worker writes `next_attempt_at` when delivery fails, but its queue read selects rows using only `status IN ('pending','failed')`; it does not filter by `next_attempt_at <= now()`. The visible worker therefore does not enforce its own 15-minute retry delay. Any effective backoff would have to be enforced by a separate caller/database guard, which was not established in the tracked source reviewed here.
+- The worker's `processing` claim has no visible lease timestamp, lease owner, expiry, heartbeat, or stale-processing reclamation. A process crash after claim can leave a row stuck indefinitely unless an external recovery mechanism exists; none was found in the tracked migration/function inventory reviewed for this pass.
+- The worker compares `x-worker-secret` and `NURSYNC_SECRET_KEY` with ordinary string equality. Constant-time comparison is not implemented in this source. Because this is an internal server-to-server endpoint, retain network/secret controls and consider a constant-time verifier; do not treat this source review as proof of exploitability.
+- The Resend request does not send a provider idempotency key. The worker records `provider_message_id` only after the provider responds and the database update succeeds. A provider-success/database-failure window can therefore result in duplicate delivery on retry.
+- Repository migration inventory and source search did not locate tracked SQL definitions for `nms_complete_invitation_acceptance`, `nms_create_role_invitation`, `nms_create_superintendent_role_invitation`, or `nms_review_supervisor_request`. GitHub code search is default-branch scoped, so its empty results are not treated as branch proof; the branch migration inventory is the basis for this finding. These definitions may exist in dashboard-applied SQL or another untracked source. Obtain the authoritative definitions and ACLs before release.
+- The current manual retry paths are intentionally narrow: Hospital Admin retries only an invitation in the caller's hospital and pass an exact outbox ID; Nursing Superintendent retries only their own eligible Deputy Superintendent/Ward Incharge invitation and pass an exact outbox ID. The NS retry chooses the latest outbox row first and then checks its status/attempt count; it will conservatively refuse if the latest row is not retryable, even if an older row is failed. This avoids silently retrying stale history but should be treated as a product behavior, not an automatic recovery path.
+
+### Required follow-up before release
+
+1. Export authoritative definitions and grants for all four invitation/request RPCs from the intended staging database; verify expiry, email identity, role/hospital binding, duplicate active-role prevention, one-time token consumption, transactional outbox creation, and concurrency behavior.
+2. Define queue retry semantics: enforce `next_attempt_at`, cap attempts, reclaim expired processing leases, and make provider delivery idempotent where supported. Add crash-window and concurrent-worker tests.
+3. Verify worker-secret rotation and constant-time comparison; document which trusted callers can invoke the worker.
+4. Add integration tests against the authoritative RPC SQL and queue schema before changing any Edge Function behavior. No production migration or secret change is authorized by this audit.
