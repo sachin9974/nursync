@@ -269,6 +269,7 @@ begin
       from pg_policies
      where schemaname = 'public'
        and tablename = any (array[
+         'profiles',
          'patients',
          'admissions',
          'nursing_staff',
@@ -288,7 +289,11 @@ begin
          'nursing_floors',
          'nursing_rooms',
          'shifts',
-         'staff_document_types'
+         'staff_document_types',
+         'nursing_handovers',
+         'nursing_handover_patients',
+         'nursing_handover_ward',
+         'nursing_handover_acknowledgements'
        ])
        and cmd in ('SELECT', 'ALL')
        and permissive = 'PERMISSIVE'
