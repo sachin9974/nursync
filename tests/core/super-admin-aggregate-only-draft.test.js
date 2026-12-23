@@ -284,7 +284,7 @@ test("release gate documentation keeps production blocked until live security te
 test("policy audit rejects common OR tautologies even when an exclusion substring exists", () => {
   assert.match(validation, /conservative tautology tripwire/i);
   assert.match(validation, /suspicious OR tautology/i);
-  assert.match(validation, /or\\s*true/i);
-  assert.match(validation, /1\\s*=\\s*1/i);
+  assert.match(validation, /true\|1\[/i);
+  assert.match(validation, /<>\[/i);
   assert.match(validation, /authenticated staging tests/i);
 });
