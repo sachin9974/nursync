@@ -1,6 +1,6 @@
 
 import { supabase } from "./core/supabase.js";
-import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient } from "./application/use-cases/patient-workflows.js";
+import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient } from "./application/use-cases/patient-workflows.js?v=20261223-ward-patient-read-1";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 
