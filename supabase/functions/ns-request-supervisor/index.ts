@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: requestId, error } = await adminClient.rpc(
-      "nms_create_assistant nursing superintendent_request",
+      "nms_create_supervisor_request",
       {
         p_actor_id: profile.id,
         p_hospital_id: profile.hospital_id,
@@ -100,7 +100,7 @@ Deno.serve(async (req: Request) => {
 
     return response({
       success: true,
-      message: "Supervisor account request submitted successfully",
+      message: "Assistant Nursing Superintendent account request submitted successfully",
       request_id: requestId,
       status: "pending",
     });
