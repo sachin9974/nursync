@@ -16,10 +16,10 @@ const accountMessage = document.getElementById("account-message");
 
 const hospitalAdminForm = document.getElementById("hospital-admin-form");
 const superintendentForm = document.getElementById("superintendent-form");
-const supervisorRequestForm = document.getElementById("assistant-nursing-superintendent-request-form");
-const supervisorRequestsPanel = document.getElementById("assistant-nursing-superintendent-requests-panel");
+const supervisorRequestForm = document.getElementById("supervisor-request-form");
+const supervisorRequestsPanel = document.getElementById("supervisor-requests-panel");
 
-const requestsList = document.getElementById("assistant-nursing-superintendent-requests-list");
+const requestsList = document.getElementById("supervisor-requests-list");
 const requestsMessage = document.getElementById("requests-message");
 const refreshRequestsButton = document.getElementById("refresh-requests");
 
