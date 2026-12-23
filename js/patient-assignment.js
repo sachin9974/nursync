@@ -1,7 +1,7 @@
 import { supabase } from "./core/supabase.js";
 import { getPatientAssignmentWorkspace, getAdditionalAssignmentStaff, assignPatientToStaff } from "./application/use-cases/patient-assignment-workflows.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
+import { applyRoleSidebar } from "./role-sidebar.js?v=ward-incharge-fix-20261223-1";
 
 const $ = id => document.getElementById(id);
 const sidebarToggle = document.querySelector(".sidebar-toggle");
@@ -284,7 +284,7 @@ async function initialize() {
   currentStage = "Loading authenticated user profile";
   profile = await getProfile(session);
   applyRoleSidebar(profile);
-  if (!profile || !profile.hospital_id || profile.role !== "ward_incharge") {
+  if (!profile || profile.is_active !== true || !profile.hospital_id || profile.role !== "ward_incharge") {
     message("This page is available only to an authorized Ward Incharge.", "error");
     $("admin-role").textContent = "Access restricted";
     return;

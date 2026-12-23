@@ -1,4 +1,4 @@
-import { getRoleMenu } from "./role-menu-config.js?v=staff-nurse-menu-repair-20261223-1";
+import { getRoleMenu } from "./role-menu-config.js?v=ward-incharge-fix-20261223-1";
 
 export function renderRoleSidebar(nav, role) {
   const menuItems = getRoleMenu(role);

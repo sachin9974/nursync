@@ -1,6 +1,7 @@
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
+import { applyRoleSidebar } from "./role-sidebar.js?v=ward-incharge-fix-20261223-1";
+import { getIndiaDateKey } from "./core/india-date.js";
 import { getStaffWardWorkspace, assignStaffToWard, unassignStaffFromWard } from "./application/use-cases/staff-ward-assignment-workflows.js";
 
 const $ = id => document.getElementById(id);
@@ -44,10 +45,7 @@ function emptyRow(body, colspan, text) {
   tr.appendChild(td);
   body.replaceChildren(tr);
 }
-function dateToday() {
-  const d = new Date();
-  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
-}
+function dateToday() { return getIndiaDateKey(); }
 function currentWardId() { return $("ward-select").value; }
 
 async function loadData() {
@@ -188,7 +186,7 @@ async function initialize() {
     if (!session) { window.location.replace("login.html"); return; }
     profile = await getProfile(session);
   applyRoleSidebar(profile);
-    if (!profile || profile.is_active === false) { await logout(); window.location.replace("login.html"); return; }
+    if (!profile || profile.is_active !== true) { await logout(); window.location.replace("login.html"); return; }
     if (profile.role !== "ward_incharge" || !profile.hospital_id) { window.location.replace("dashboard.html"); return; }
     $("admin-name").textContent = profile.full_name || "Ward Incharge";
     $("admin-role").textContent = "Ward Incharge";
