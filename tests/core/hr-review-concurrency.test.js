@@ -7,7 +7,8 @@ const sourcePath = fileURLToPath(new URL("../../supabase/functions/hr-review-sta
 const source = readFileSync(sourcePath, "utf8");
 
 test("HR profile review uses a tenant-scoped compare-and-set update", () => {
-  const update = source.match(/\.from\("nursing_staff"\)[\s\S]*?\.maybeSingle\(\)/)?.[0] || "";
+  const reviewSection = source.slice(source.indexOf("// Compare-and-set the review state"));
+  const update = reviewSection.match(/\.from\("nursing_staff"\)[\s\S]*?\.maybeSingle\(\)/)?.[0] || "";
   assert.match(update, /\.update\(update\)/);
   assert.match(update, /\.eq\("id",\s*staffId\)/);
   assert.match(update, /\.eq\("hospital_id",\s*profile\.hospital_id\)/);
