@@ -156,15 +156,25 @@ Deno.serve(async (req: Request) => {
           rejection_reason: remarks,
         };
 
-    const { error: updateError } = await adminClient
+    // Compare-and-set the review state so two HR decisions cannot overwrite
+    // each other after both read the same submitted profile.
+    const { data: updatedStaff, error: updateError } = await adminClient
       .from("nursing_staff")
       .update(update)
       .eq("id", staffId)
-      .eq("hospital_id", profile.hospital_id);
+      .eq("hospital_id", profile.hospital_id)
+      .in("onboarding_status", ["submitted", "under_review"])
+      .select("id")
+      .maybeSingle();
 
     if (updateError) {
       console.error("Staff profile review update failed:", updateError);
-      return respond({ error: "Unable to save profile review" }, 400);
+      return respond({ error: "Unable to save profile review" }, 500);
+    }
+    if (!updatedStaff) {
+      return respond({
+        error: "This profile was reviewed or changed by another HR user. Refresh before taking another action.",
+      }, 409);
     }
 
     return respond({
