@@ -7,11 +7,11 @@ Production: Unchanged; no merge or deployment.
 
 ## 1. Verified repository graph
 
-Latest successful CI audit (run 51056223807) found:
+Latest successful CI audit: [Run #604](https://github.com/sachin9974/nursync/actions/runs/51210787614) found:
 
-- 111 JavaScript modules.
-- 21 HTML module entrypoints.
-- 111 modules reachable from page entrypoints (static or dynamic imports).
+- 117 JavaScript modules.
+- 21 HTML module entrypoints plus one explicitly declared standalone compatibility entrypoint.
+- 117/117 modules reachable from an approved entrypoint.
 - 0 unreachable/orphan modules.
 - 0 local JavaScript import cycles.
 
@@ -37,10 +37,10 @@ The CI asset audit compares the old static-import baseline with the new role-laz
 
 | Dashboard asset graph | Current source weight |
 |---|---:|
-| Initial JS source | 66,184 B across 23 modules |
+| Initial JS source | 76,711 B across 26 modules |
 | Initial CSS source | 28,526 B across 3 files |
-| Initial JS + CSS | 94,710 B |
-| Lazy role-module pool (potential) | 100,752 B across 30 modules |
+| Initial JS + CSS | 105,237 B |
+| Lazy role-module pool (potential) | 101,215 B across 30 modules |
 
 The lazy pool is an upper bound across all dynamically imported modules; a real role visit loads only the modules requested by that role. These are uncompressed source-graph estimates, not measured network or browser speed results.
 
@@ -48,13 +48,13 @@ The lazy pool is an upper bound across all dynamically imported modules; a real 
 
 `nursing-handover.html` remains the largest initial page source graph:
 
-- JavaScript: 137,847 B across 24 modules.
+- JavaScript: 143,711 B across 25 modules.
 - CSS: 44,642 B across 3 files.
-- Combined JS + CSS source: 182,489 B.
+- Combined JS + CSS source: 188,353 B.
 
 The handover feature remains the highest-weight page and contains clinical workflow orchestration plus role-specific views. It also contains a one-second due-countdown refresh. This warrants a separate carefully scoped profiling/refactor pass. Do not split or alter clinical handover logic without role-based browser tests and a clinical workflow regression review.
 
-Other notable source graphs include duty roster at 88,728 B combined, Attendance at 76,858 B, HR Document Verification at 75,442 B and Nursing Staff at 74,157 B combined.
+All other audited pages also remain within the CI source-weight budgets; see Run #604 for the full per-page report.
 
 ## 4. CI page-weight budgets
 
@@ -68,7 +68,7 @@ All 21 pages pass these initial source-weight budgets. The numbers are guardrail
 
 ## 5. Latest CI validation
 
-The latest successful run (https://github.com/sachin9974/nursync/actions/runs/51057546728) passed 229/229 core tests, validated 111 JavaScript modules, checked 169 relative imports and 180 local HTML assets/links, and found 111 reachable modules, zero orphans and zero import cycles. All 21 pages passed source-weight budgets.
+The latest successful run ([Run #604](https://github.com/sachin9974/nursync/actions/runs/51210787614)) passed 310/310 core tests, validated 117 JavaScript files, checked 178 relative imports and 180 local HTML assets/links, and found 117 reachable modules, zero orphans and zero import cycles. All page source-weight budgets passed.
 
 ## 6. What this audit proves — and does not prove
 
@@ -88,7 +88,7 @@ Does not prove:
 
 1. Run authenticated browser regression for all eight roles on the architecture branch, especially dashboard load, sidebar navigation, account forms, HR profile review, logout and staff dashboard.
 2. Measure cold load and repeat navigation on a representative mobile device/network; capture browser performance and network timings.
-3. Profile the Nursing Handover page before splitting its 106 KB entry module. Keep patient handover, common ward handover, acknowledgements, alerts and audit flows behavior-identical.
+3. Profile the Nursing Handover page before splitting its approximately 144 KB initial JavaScript source graph. Keep patient handover, common ward handover, acknowledgements, alerts and audit flows behavior-identical.
 4. Investigate data-loading waterfalls and duplicate requests using browser network traces; do not guess at query consolidation.
 5. Keep production untouched until the Super Admin aggregate-only RLS blocker is resolved and staging role/two-hospital tests pass.
 
