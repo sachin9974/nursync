@@ -32,8 +32,8 @@ Deno.serve(async (req) => {
     }
 
     // A single invitation can have multiple historical outbox rows. Select
-    // the newest currently retryable row deterministically; the worker then
-    // claims eligible rows atomically for this invitation.
+    // the newest retryable row and pass its exact ID so manual retry cannot
+    // accidentally resend older queue entries for the same invitation.
     const { data: outbox, error: outboxError } = await adminClient.from("notification_outbox")
       .select("id, status")
       .eq("hospital_id", invitation.hospital_id)
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     const response = await fetch(`${supabaseUrl}/functions/v1/send-invitation-email`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-worker-secret": workerSecret },
-      body: JSON.stringify({ hospital_id: invitation.hospital_id, invitation_id: invitation.id }),
+      body: JSON.stringify({ hospital_id: invitation.hospital_id, invitation_id: invitation.id, outbox_id: outbox.id }),
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || Number(result.failed || 0) > 0) {
