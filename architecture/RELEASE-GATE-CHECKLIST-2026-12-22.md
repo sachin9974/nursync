@@ -7,9 +7,9 @@ Status: BLOCKED — safe branch checks may continue; production promotion is not
 
 ## What is verified
 
-- Latest branch head verified by PR Run #663 and push Run #662: `39d798fa39b551d6aca519f97a9e7f3648750d15`. Both workflows completed successfully after the release-status documentation update.
+- Latest branch head verified by PR Run #703 and push Run #702: `3ade1fb06462ae279c962fd38ab79092be1af9e1`. Both workflows completed successfully after the release-status documentation update.
 
-- Latest source-validation workflow passed on current branch head `39d798fa39b551d6aca519f97a9e7f3648750d15` ([PR Run #663](https://github.com/sachin9974/nursync/actions/runs/51225658581); [push Run #662](https://github.com/sachin9974/nursync/actions/runs/51225654705)). Both completed all workflow steps successfully, including core tests, syntax, imports/assets/roles, import graph, handover role/tenant checks and page-weight budgets. The previous detailed run #657 recorded 315/315 core tests, 117 JavaScript files, 178 imports, 180 local assets/links and 117/117 reachable modules. The policy validator checks explicit Super Admin exclusions and trips on common OR tautologies, but is not a SQL parser and cannot prove live policy semantics.
+- Latest source-validation workflow passed on current branch head `3ade1fb06462ae279c962fd38ab79092be1af9e1` ([PR Run #703](https://github.com/sachin9974/nursync/actions/runs/51329823074); [push Run #702](https://github.com/sachin9974/nursync/actions/runs/51329811650)). Both completed all workflow steps successfully, including core tests, syntax, imports/assets/roles, import graph, handover role/tenant checks and page-weight budgets. The previous detailed run #657 recorded 315/315 core tests, 117 JavaScript files, 178 imports, 180 local assets/links and 117/117 reachable modules. The policy validator checks explicit Super Admin exclusions and trips on common OR tautologies, but is not a SQL parser and cannot prove live policy semantics.
 - This is branch/static validation only; it does not prove live RLS, signed-JWT REST/Storage behavior, staging migration execution, or browser runtime behavior.
 - The current production project is ACTIVE_HEALTHY.
 - The live profile inventory currently contains one active profile each for: hospital_admin, hr_manager, nursing_superintendent, staff_nurse, super_admin, and ward_incharge.
