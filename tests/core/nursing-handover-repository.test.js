@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { appendHandoverEvent } from "../../js/data/nursing-handover-repository.js";
+import { appendHandoverEvent, submitHandoverRecord } from "../../js/data/nursing-handover-repository.js";
 
 function fakeSupabase(result) {
   const calls = [];
@@ -55,3 +55,4 @@ test("handover audit event repository propagates persistence failures", async ()
     eventType: "submitted"
   }), error => error === failure);
 });
+\n\ntest("handover submission uses a draft-only compare-and-set update",async()=>{\n  const updates=[];\n  const supabase={from(table){const builder={select(){return this;},eq(column,value){if(table==="nursing_handovers")updates.push(["filter",column,value]);return this;},update(value){updates.push(["update",value]);return this;},maybeSingle:async()=>({data:{id:"handover-1"},error:null}),then(resolve,reject){return Promise.resolve({count:1,error:null}).then(resolve,reject);}};return builder;}};\n  const result=await submitHandoverRecord({supabase,hospitalId:"hospital-1",handoverId:"handover-1"});\n  assert.deepEqual(result,{id:"handover-1"});\n  assert.ok(updates.some(item=>item[0]==="filter"&&item[1]==="status"&&item[2]==="draft"));\n});\n
