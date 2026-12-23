@@ -17,7 +17,7 @@ begin
  if public.nms_role() is distinct from 'staff_nurse' then
   raise exception 'Only active Staff Nurse accounts can record attendance' using errcode = '42501';
  end if;
- if p_duty_type not in ('hospital','patient_care','field','other_outside') then raise exception 'Invalid duty type'; end if;
+ if p_duty_type is null or p_duty_type not in ('hospital','patient_care','field','other_outside') then raise exception 'Invalid duty type'; end if;
  if p_latitude is null or p_latitude not between -90 and 90
     or p_longitude is null or p_longitude not between -180 and 180
     or p_accuracy_meters is null or p_accuracy_meters <= 0 or p_accuracy_meters > 10000 then
