@@ -4,8 +4,8 @@ import { createLatestRequestGuard } from "../../core/latest-request-guard.js";
 
 // Nursing Superintendent: assign active hospital wards to a Ward Incharge.
 // State is local to this feature; the page injects its authenticated dependencies.
-export function initializeInchargeWardAssignment({ supabase, profile, accountSection, showMessage }) {
-  if (profile?.role !== "nursing_superintendent" || !profile.hospital_id || !accountSection) return;
+export function initializeInchargeWardAssignment({ supabase, profile, workspaceSection, showMessage }) {
+  if (profile?.role !== "nursing_superintendent" || !profile.hospital_id || !workspaceSection) return;
 
   let inchargeWardAssignmentPanel = null;
   let inchargeWardAssignee = null;
@@ -64,7 +64,7 @@ function createInchargeWardAssignmentPanel() {
     inchargeWardAssignmentMessage
   );
 
-  accountSection.appendChild(inchargeWardAssignmentPanel);
+  workspaceSection.appendChild(inchargeWardAssignmentPanel);
 }
 
 async function loadInchargeWardAssignmentOptions() {

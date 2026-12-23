@@ -88,6 +88,22 @@ if (JSON.stringify([...new Set(allowedRoles)].sort()) !== JSON.stringify([...exp
 if (JSON.stringify([...new Set(menuRoles)].sort()) !== JSON.stringify([...expectedRoles].sort())) {
   failures.push("Role menu configuration does not define exactly the eight approved NurSync roles.");
 }
+
+const nsMenuStart = menu.indexOf("  nursing_superintendent: [");
+const nsMenuEnd = menu.indexOf("\n  ],", nsMenuStart);
+const nsMenu = nsMenuStart >= 0 && nsMenuEnd > nsMenuStart ? menu.slice(nsMenuStart, nsMenuEnd) : "";
+const nsMenuLabels = [...nsMenu.matchAll(/\["([^"]+)"/g)].map(match => match[1]);
+if (JSON.stringify(nsMenuLabels) !== JSON.stringify(["Dashboard", "Nursing Staff", "User Account Management"])) {
+  failures.push("Nursing Superintendent menu must contain only Dashboard, Nursing Staff and User Account Management.");
+}
+const attendanceWorkflows = readFileSync(join(root, "js/application/use-cases/attendance-workflows.js"), "utf8");
+if (!attendanceWorkflows.includes('"assistant_nursing_superintendent"') || /"nursing_supervisor"/.test(attendanceWorkflows)) {
+  failures.push("Attendance manager roles must use Assistant Nursing Superintendent and exclude the retired Nursing Supervisor role.");
+}
+const inchargeAssignmentModule = readFileSync(join(root, "js/features/dashboard/incharge-ward-assignment.js"), "utf8");
+if (!inchargeAssignmentModule.includes("workspaceSection.appendChild(inchargeWardAssignmentPanel)") || /accountSection/.test(inchargeAssignmentModule)) {
+  failures.push("Nursing Superintendent Ward Incharge assignments must be outside User Account Management.");
+}
 if (/quality_manager/.test(authUseCase + menu)) failures.push("Removed role quality_manager reappears in auth/menu configuration.");
 
 const superAdminStart = menu.indexOf("  super_admin: [");

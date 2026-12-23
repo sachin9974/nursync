@@ -1,6 +1,6 @@
 import { assertRolePolicy } from "../../core/authorization.js";
 import {findLinkedStaff,listAttendanceStaff,listAttendanceRows,listPendingAttendanceReviews,submitAttendanceCheckIn,submitAttendanceCheckOut,reviewAttendanceRequest,uploadAttendancePhotoFile} from "../../data/attendance-repository.js";
-const MANAGER_ROLES=["hospital_admin","nursing_superintendent","deputy_superintendent","nursing_supervisor"];
+const MANAGER_ROLES=["hospital_admin","nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent"];
 function requireHospitalProfile(p){if(!p?.id||p.is_active!==true||!p.hospital_id)throw new Error("An active hospital-linked profile is required.");}
 export async function getLinkedAttendanceStaff({supabase,profile}){requireHospitalProfile(profile);assertRolePolicy("attendance.self.read",profile);return findLinkedStaff({supabase,hospitalId:profile.hospital_id,userId:profile.id});}
 export async function getAttendanceStaffDirectory({supabase,profile}){requireHospitalProfile(profile);assertRolePolicy("attendance.hospital.read",profile);return listAttendanceStaff({supabase,hospitalId:profile.hospital_id});}
