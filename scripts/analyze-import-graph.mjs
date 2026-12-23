@@ -97,4 +97,4 @@ for (const path of orphans) console.log("ORPHAN " + relative(root, path));
 for (const cycle of cycles) console.log("CYCLE " + cycle);
 for (const item of missing) console.error("MISSING " + item);
 
-if (missing.length) process.exit(1);
+if (missing.length || orphans.length || cycles.length) process.exit(1);
