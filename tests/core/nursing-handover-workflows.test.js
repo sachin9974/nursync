@@ -130,4 +130,15 @@ test("valid patient acknowledgement uses the atomic RPC and derives identity fro
   assert.equal(writes[0].rpc,"nms_acknowledge_nursing_handover");
   assert.deepEqual(writes[0].args,{p_handover_id:"handover-1",p_scope_type:"patient",p_handover_patient_id:"patient-row-1",p_read_back:"Read and understood"});
 });
-\n\ntest("Staff Nurse history is limited to the linked staff member",async()=>{\n  const calls=[];\n  const staff={id:"staff-a",employment_status:"active",ward_id:"ward-a",full_name:"Nurse A",employee_id:"NUR-1"};\n  const supabase={from(table){const builder={select(){return this;},eq(column,value){calls.push([table,"eq",column,value]);return this;},or(value){calls.push([table,"or",value]);return this;},order(){return this;},limit(){return this;},in(){return this;},maybeSingle:async()=>({data:staff,error:null}),then(resolve,reject){const data=table==="nursing_handovers"?[{id:"handover-a",outgoing_staff_id:"staff-a",handover_date:"2026-12-22",status:"submitted"}]:[];return Promise.resolve({data,error:null}).then(resolve,reject);}};return builder;}};\n  const result=await getHandoverHistory({supabase,profile:scopedProfile("staff_nurse")});\n  assert.equal(result.handovers.length,1);\n  assert.deepEqual(result.staff,[staff]);\n  assert.ok(calls.some(call=>call[0]==="nursing_handovers"&&call[1]==="or"&&call[2].includes("outgoing_staff_id.eq.staff-a")));\n  assert.equal(calls.some(call=>call[0]==="nursing_staff"&&call[1]==="eq"&&call[2]==="hospital_id"),false);\n});\n
+
+
+test("Staff Nurse history is limited to the linked staff member",async()=>{
+  const calls=[];
+  const staff={id:"staff-a",employment_status:"active",ward_id:"ward-a",full_name:"Nurse A",employee_id:"NUR-1"};
+  const supabase={from(table){const builder={select(){return this;},eq(column,value){calls.push([table,"eq",column,value]);return this;},or(value){calls.push([table,"or",value]);return this;},order(){return this;},limit(){return this;},in(){return this;},maybeSingle:async()=>({data:staff,error:null}),then(resolve,reject){const data=table==="nursing_handovers"?[{id:"handover-a",outgoing_staff_id:"staff-a",handover_date:"2026-12-22",status:"submitted"}]:[];return Promise.resolve({data,error:null}).then(resolve,reject);}};return builder;}};
+  const result=await getHandoverHistory({supabase,profile:scopedProfile("staff_nurse")});
+  assert.equal(result.handovers.length,1);
+  assert.deepEqual(result.staff,[staff]);
+  assert.ok(calls.some(call=>call[0]==="nursing_handovers"&&call[1]==="or"&&call[2].includes("outgoing_staff_id.eq.staff-a")));
+  assert.equal(calls.some(call=>call[0]==="nursing_staff"&&call[1]==="eq"&&call[2]==="hospital_id"),false);
+});
