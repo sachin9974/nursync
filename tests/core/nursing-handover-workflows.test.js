@@ -140,5 +140,5 @@ test("Staff Nurse history is limited to the linked staff member",async()=>{
   assert.equal(result.handovers.length,1);
   assert.deepEqual(result.staff,[staff]);
   assert.ok(calls.some(call=>call[0]==="nursing_handovers"&&call[1]==="or"&&call[2].includes("outgoing_staff_id.eq.staff-a")));
-  assert.equal(calls.some(call=>call[0]==="nursing_staff"&&call[1]==="eq"&&call[2]==="hospital_id"),false);
+  assert.ok(calls.some(call=>call[0]==="nursing_staff"&&call[1]==="eq"&&call[2]==="hospital_id"&&call[3]==="hospital-a"));\n  assert.ok(calls.some(call=>call[0]==="nursing_staff"&&call[1]==="eq"&&call[2]==="user_id"&&call[3]==="profile-1"));
 });
