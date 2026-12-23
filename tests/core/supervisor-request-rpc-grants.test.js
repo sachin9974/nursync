@@ -10,13 +10,16 @@ const edgeFunction = await readFile(
   new URL("../../supabase/functions/ns-request-supervisor/index.ts", import.meta.url),
   "utf8",
 );
-const signature = String.raw`public.nms_create_supervisor_request(
-  uuid, uuid, text, text, text, uuid, text
-)`;
 
 test("supervisor request RPC is unavailable to public, anonymous and authenticated clients", () => {
-  assert.match(migration, new RegExp("REVOKE ALL ON FUNCTION " + signature.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s+FROM PUBLIC, anon, authenticated", "i"));
-  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.nms_create_supervisor_request\([\s\S]*?\) TO service_role/i);
+  assert.match(
+    migration,
+    /REVOKE ALL ON FUNCTION public\.nms_create_supervisor_request\(\s*uuid, uuid, text, text, text, uuid, text\s*\) FROM PUBLIC, anon, authenticated/i,
+  );
+  assert.match(
+    migration,
+    /GRANT EXECUTE ON FUNCTION public\.nms_create_supervisor_request\([\s\S]*?\) TO service_role/i,
+  );
 });
 
 test("supervisor request Edge Function verifies role before invoking the service-role RPC", () => {
