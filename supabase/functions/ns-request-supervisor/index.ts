@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: requestId, error } = await adminClient.rpc(
-      "nms_create_supervisor_request",
+      "nms_create_assistant nursing superintendent_request",
       {
         p_actor_id: profile.id,
         p_hospital_id: profile.hospital_id,
@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
     );
 
     if (error) {
-      console.error("Supervisor request RPC failed:", error);
+      console.error("Assistant Nursing Superintendent request RPC failed:", error);
 
       if (error.code === "23505") {
         return response(
@@ -93,7 +93,7 @@ Deno.serve(async (req: Request) => {
       }
 
       return response(
-        { error: "Unable to submit supervisor request" },
+        { error: "Unable to submit assistant nursing superintendent request" },
         400,
       );
     }
@@ -105,7 +105,7 @@ Deno.serve(async (req: Request) => {
       status: "pending",
     });
   } catch (error) {
-    console.error("Supervisor request error:", error);
+    console.error("Assistant Nursing Superintendent request error:", error);
 
     const message = error instanceof Error
       ? error.message
