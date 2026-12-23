@@ -1,5 +1,5 @@
 import { supabase } from "./core/supabase.js";
-import { recordHandoverEvent, getWardHandoverProgress, getAssignedWardAdmissionsForHandover, getOrCreateStaffDraftHandover, saveStaffPatientHandover, saveStaffWardHandover, submitStaffHandover, getIncomingHandovers, getIncomingHandoverDetails, getHandoverHistory, getStaffHandoverDashboard, escalateStaffHandoverAlert, createStaffHandoverAlert, getLeaderHandoverMonitor, getLeaderHandoverAlerts, updateLeaderHandoverAlert, getStaffHandoverContext, getStaffPatientHandoverDraft, acknowledgeIncomingHandover, getHandoverPatientRowId } from "./application/use-cases/nursing-handover-workflows.js?v=20261223-overview-loading-fix-1";
+import { recordHandoverEvent, getWardHandoverProgress, getAssignedWardAdmissionsForHandover, getOrCreateStaffDraftHandover, saveStaffPatientHandover, saveStaffWardHandover, submitStaffHandover, getIncomingHandovers, getIncomingHandoverDetails, getHandoverHistory, getStaffHandoverDashboard, escalateStaffHandoverAlert, createStaffHandoverAlert, getLeaderHandoverMonitor, getLeaderHandoverAlerts, updateLeaderHandoverAlert, getStaffHandoverContext, getStaffPatientHandoverDraft, acknowledgeIncomingHandover, getHandoverPatientRowId } from "./application/use-cases/nursing-handover-workflows.js?v=20261223-overview-auth-init-fix-2";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 import { localDateString, slugify, toLocalDateTimeValue } from "./features/nursing-handover/handover-utils.js";
@@ -1507,18 +1507,38 @@ document.querySelectorAll("[data-open-view]").forEach(button => button.addEventL
 
 setupHandoverShell();
 showHandoverView("overview");
-loadNurseWardContext().catch(error => {
-  console.error("Staff Nurse handover overview could not load:", error);
-  setText("handover-data-status", `Overview could not load: ${error?.message || "Please refresh and try again."}`);
-  setText("handover-today-ward", "Unavailable");
-  setText("handover-current-duty", "Unavailable");
-  setText("handover-pending-count", "—");
-  setText("handover-critical-count", "—");
-  setText("handover-alert-open-count", "—");
-  setText("handover-alert-escalated-count", "—");
-  setText("handover-alert-overdue-count", "—");
-  showWorkflowError(error);
-});
+async function initializeNursingHandoverPage() {
+  try {
+    const session = await getSession();
+    if (!session) {
+      window.location.replace("login.html");
+      return;
+    }
+    profileContext = await getProfile(session);
+    const allowedRoles = ["staff_nurse", "nursing_supervisor", "deputy_superintendent", "nursing_superintendent"];
+    if (!profileContext || profileContext.is_active !== true || !allowedRoles.includes(profileContext.role)) {
+      setText("handover-data-status", "Your account is not authorized to access Nursing Handover.");
+      await logout();
+      window.location.replace("login.html");
+      return;
+    }
+    configureHandoverNavigation(profileContext);
+    applyRoleSidebar(profileContext);
+    await loadNurseWardContext();
+  } catch (error) {
+    console.error("Nursing Handover page initialization failed:", error);
+    setText("handover-data-status", `Overview could not load: ${error?.message || "Please sign in again and retry."}`);
+    setText("handover-today-ward", "Unavailable");
+    setText("handover-current-duty", "Unavailable");
+    setText("handover-pending-count", "—");
+    setText("handover-critical-count", "—");
+    setText("handover-alert-open-count", "—");
+    setText("handover-alert-escalated-count", "—");
+    setText("handover-alert-overdue-count", "—");
+    showWorkflowError(error);
+  }
+}
+initializeNursingHandoverPage();
 
 
 // Refresh patient-specific due timers while this page is open.
