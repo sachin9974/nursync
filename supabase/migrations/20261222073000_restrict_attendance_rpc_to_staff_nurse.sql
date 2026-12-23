@@ -29,10 +29,14 @@ begin
    or nullif(pg_catalog.btrim(p_destination),'') is null
  ) then raise exception 'Other outside duty requires reason and destination'; end if;
  select count(*)::integer into v_staff_count from public.nursing_staff ns
- where ns.user_id=v_user_id and coalesce(ns.employment_status,'active')='active';
+ where ns.user_id=v_user_id
+   and ns.hospital_id = public.nms_hospital_id()
+   and coalesce(ns.employment_status,'active')='active';
  if v_staff_count <> 1 then raise exception 'Exactly one active linked staff profile is required'; end if;
  select ns.id,ns.hospital_id into v_staff_id,v_hospital_id from public.nursing_staff ns
- where ns.user_id=v_user_id and coalesce(ns.employment_status,'active')='active';
+ where ns.user_id=v_user_id
+   and ns.hospital_id = public.nms_hospital_id()
+   and coalesce(ns.employment_status,'active')='active';
  insert into public.staff_attendance (
   hospital_id,nursing_staff_id,duty_type,duty_reason,destination,duty_description,
   check_in_latitude,check_in_longitude,check_in_accuracy_meters,check_in_photo_path,approval_status
@@ -65,9 +69,17 @@ begin
   raise exception 'Invalid GPS information';
  end if;
  if nullif(pg_catalog.btrim(p_photo_path),'') is null then raise exception 'Checkout photo is required'; end if;
- select pg_catalog.count(*)::integer into v_staff_count from public.nursing_staff ns where ns.user_id=v_user_id;
- if v_staff_count <> 1 then raise exception 'Exactly one linked staff profile is required'; end if;
- select ns.id,ns.hospital_id into v_staff_id,v_hospital_id from public.nursing_staff ns where ns.user_id=v_user_id;
+ select pg_catalog.count(*)::integer into v_staff_count
+ from public.nursing_staff ns
+ where ns.user_id=v_user_id
+   and ns.hospital_id = public.nms_hospital_id()
+   and coalesce(ns.employment_status,'active')='active';
+ if v_staff_count <> 1 then raise exception 'Exactly one active hospital-linked staff profile is required'; end if;
+ select ns.id,ns.hospital_id into v_staff_id,v_hospital_id
+ from public.nursing_staff ns
+ where ns.user_id=v_user_id
+   and ns.hospital_id = public.nms_hospital_id()
+   and coalesce(ns.employment_status,'active')='active';
  update public.staff_attendance a
  set check_out_at=pg_catalog.now(),check_out_latitude=p_latitude,
      check_out_longitude=p_longitude,check_out_accuracy_meters=p_accuracy_meters,
