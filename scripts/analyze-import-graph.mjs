@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, extname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -33,6 +33,10 @@ for (const name of readdirSync(root)) {
 
 for (const file of jsFiles) {
   const source = readFileSync(file, "utf8");
+  // A standalone entrypoint is intentionally importable by external/legacy
+  // pages even when no current HTML page references it directly.
+  if (source.startsWith("// @nursync-standalone-entrypoint")) entrypoints.add(file);
+
   const edges = new Set();
   const patterns = [
     /(?:import|export)\s+(?:[^"'\n]*?\s+from\s+)?["']([^"']+)["']/g,
@@ -85,7 +89,7 @@ for (const file of jsFiles) detectCycles(file);
 
 console.log("NurSync local import graph");
 console.log("JavaScript modules: " + jsFiles.length);
-console.log("HTML module entrypoints: " + entrypoints.size);
+console.log("HTML and declared standalone entrypoints: " + entrypoints.size);
 console.log("Reachable modules: " + reachable.size);
 console.log("Unreachable/orphan modules: " + orphans.length);
 console.log("Import cycles: " + cycles.length);
