@@ -16,10 +16,10 @@ const accountMessage = document.getElementById("account-message");
 
 const hospitalAdminForm = document.getElementById("hospital-admin-form");
 const superintendentForm = document.getElementById("superintendent-form");
-const supervisorRequestForm = document.getElementById("supervisor-request-form");
-const supervisorRequestsPanel = document.getElementById("supervisor-requests-panel");
+const supervisorRequestForm = document.getElementById("assistant-nursing-superintendent-request-form");
+const supervisorRequestsPanel = document.getElementById("assistant-nursing-superintendent-requests-panel");
 
-const requestsList = document.getElementById("supervisor-requests-list");
+const requestsList = document.getElementById("assistant-nursing-superintendent-requests-list");
 const requestsMessage = document.getElementById("requests-message");
 const refreshRequestsButton = document.getElementById("refresh-requests");
 
@@ -47,7 +47,7 @@ const roleNames = {
   hr_manager: "HR Manager",
   nursing_superintendent: "Nursing Superintendent",
   deputy_superintendent: "Deputy Nursing Superintendent",
-  nursing_supervisor: "Nursing Supervisor",
+  assistant_nursing_superintendent: "Assistant Nursing Superintendent",
   ward_incharge: "Ward Incharge",
   staff_nurse: "Staff Nurse"
 };
@@ -121,7 +121,7 @@ async function protectDashboard() {
     const patientAssignmentNav = document.getElementById("patient-assignment-nav");
     if (patientAssignmentNav) patientAssignmentNav.hidden = profile.role !== "ward_incharge";
     const nursingHandoverNav = document.getElementById("nursing-handover-nav");
-    if (nursingHandoverNav) nursingHandoverNav.hidden = !["staff_nurse", "nursing_supervisor", "deputy_superintendent", "nursing_superintendent"].includes(profile.role);
+    if (nursingHandoverNav) nursingHandoverNav.hidden = !["staff_nurse", "assistant_nursing_superintendent", "deputy_superintendent", "nursing_superintendent"].includes(profile.role);
     if (staffOnboardingPanel) {
       staffOnboardingPanel.hidden = true;
     }
@@ -282,7 +282,7 @@ function configureRoleDashboard(role) {
   }
 
   const roleKey = String(role || "").trim().toLowerCase();
-  if (["hospital_admin", "deputy_superintendent", "nursing_supervisor", "ward_incharge", "staff_nurse"].includes(roleKey)) {
+  if (["hospital_admin", "deputy_superintendent", "assistant_nursing_superintendent", "ward_incharge", "staff_nurse"].includes(roleKey)) {
     renderRoleSidebar(nav, roleKey);
   }
 }
@@ -388,7 +388,7 @@ async function configureAccountManagement(role) {
       supervisorRequestsPanel
     });
 
-    const { initializeSupervisorRequestReview } = await import("./features/dashboard/supervisor-request-review.js");
+    const { initializeSupervisorRequestReview } = await import("./features/dashboard/assistant-nursing-superintendent-request-review.js");
     initializeSupervisorRequestReview({
       supabase,
       profile: currentProfile,
@@ -402,7 +402,7 @@ async function configureAccountManagement(role) {
 
   if (role === "nursing_superintendent") {
     supervisorRequestForm.hidden = false;
-    const { initializeNsSupervisorRequestForm } = await import("./features/dashboard/ns-supervisor-request-form.js");
+    const { initializeNsSupervisorRequestForm } = await import("./features/dashboard/ns-assistant-nursing-superintendent-request-form.js");
     refreshNsSupervisorRequests = initializeNsSupervisorRequestForm({ supabase, profile: currentProfile, form: supervisorRequestForm });
     const { initializeNsRoleInvitationManager } = await import("./features/dashboard/ns-role-invitation-manager.js");
     initializeNsRoleInvitationManager({ supabase, profile: currentProfile, accountSection, invokeFunction, showMessage });
