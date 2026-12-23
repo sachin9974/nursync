@@ -2,7 +2,7 @@
 import { supabase } from "./core/supabase.js";
 import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient } from "./application/use-cases/patient-workflows.js?v=20261223-staff-patient-scope-2";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
+import { applyRoleSidebar } from "./role-sidebar.js?v=ward-incharge-fix-20261223-1";
 
 const adminName = document.getElementById("admin-name");
 const adminRole = document.getElementById("admin-role");
@@ -323,7 +323,7 @@ async function protectPatientsPage() {
       const registrationSection = patientForm.closest(".patient-form-section");
       if (registrationSection) registrationSection.hidden = true;
       const subtitle = document.querySelector(".dashboard-header p");
-      if (subtitle) subtitle.textContent = "View and search hospital patient records";
+      if (subtitle) subtitle.textContent = profile.role === "ward_incharge" ? "View and search patients in your assigned wards only" : "View and search your assigned patients only";
     }
 
     const pageLoads = [loadPatients()];
