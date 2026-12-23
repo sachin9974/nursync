@@ -12,7 +12,7 @@ export async function loadStaffDashboardOverview({ supabase, profile }) {
   };
 
   try {
-    const { getStaffNurseDashboardOverview } = await import("../../application/use-cases/get-staff-nurse-dashboard-overview.js?v=20261223-staff-nurse-dashboard-fix-1");
+    const { getStaffNurseDashboardOverview } = await import("../../application/use-cases/get-staff-nurse-dashboard-overview.js?v=20261223-staff-nurse-attendance-fix-2");
     const result = await getStaffNurseDashboardOverview({ supabase, profile });
     if (!result) return;
 
