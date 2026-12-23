@@ -129,10 +129,11 @@ Deno.serve(async (req: Request) => {
 
     const { data: documents, error: documentsError } = await adminClient
       .from("staff_documents")
-      .select("document_type,verification_status,uploaded_at")
+      .select("id,document_type,verification_status,uploaded_at")
       .eq("staff_id", staff.id)
       .eq("hospital_id", profile.hospital_id)
-      .order("uploaded_at", { ascending: false });
+      .order("uploaded_at", { ascending: false })
+      .order("id", { ascending: false });
 
     if (documentsError) {
       console.error("Required document lookup failed:", documentsError);
