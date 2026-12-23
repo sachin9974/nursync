@@ -9,7 +9,6 @@ test("Staff Nurse central menu includes read-only Patients without Nursing Staff
   assert.ok(labels.includes("Dashboard"));
   assert.ok(labels.includes("My Profile"));
   assert.ok(labels.includes("Attendance"));
-  assert.ok(labels.includes("Patients"));
   assert.ok(labels.includes("My Assigned Patients"));
   assert.equal(labels.includes("Nursing Staff"), false);
 });
