@@ -9,7 +9,7 @@
 - Repository: `sachin9974/nursync`
 - Working branch: `architecture/nursync-modular-foundation`
 - Compared with `main`: the working branch is ahead, with no behind commits observed in the comparison.
-- Latest completed source-validation workflow on code/test head `a9988553aab8c641b7afddb261776446a5c0d85d`: [PR Run #692](https://github.com/sachin9974/nursync/actions/runs/51324797509) and matching [push Run #691](https://github.com/sachin9974/nursync/actions/runs/51324791129) both **PASS**. The suite passed 321/321 core tests and 15/15 Handover role/tenant checks. JavaScript syntax, local imports/assets/roles, import graph, handover boundaries, and page-weight checks all passed.
+- Latest completed source-validation workflows on exact PR head `bfcb1a04789464077956617d86498c3b56995f34`: [PR Run #694](https://github.com/sachin9974/nursync/actions/runs/51324914768) and matching [push Run #693](https://github.com/sachin9974/nursync/actions/runs/51324905791) both **PASS**. Both workflow jobs completed every step successfully: 321/321 core tests, 15/15 Handover role/tenant checks, JavaScript syntax, local imports/assets/roles, import graph, and page-weight checks.
 - The source audit covered 117 JavaScript files, 178 relative imports, 180 local HTML assets/links, 117/117 reachable modules, zero orphans, and zero import cycles. Handover initial JS+CSS assets total 188,353 bytes (86% of the configured combined budget).
 - Handover RPC requires exactly one active linked Staff Nurse row; duplicate patient acknowledgements are rejected and completion counts distinct patient acknowledgements. Super Admin policy validator rejects common unconditional-true OR patterns, but is a conservative text tripwire—not a SQL parser or proof of expression safety.
 - Candidate SQL has not been executed against staging. Browser runtime profiling and authenticated browser/API tests remain outstanding.
@@ -58,7 +58,7 @@ Observed results:
 
 ## Current release status
 
-- Branch CI: **PASS on HEAD `9b1df9f0...` (PR Run #687 / push Run #686); 320/320 core tests; 15/15 Handover role/tenant checks; all workflow steps passed.**
+- Branch CI: **PASS on exact HEAD `bfcb1a04789464077956617d86498c3b56995f34` (PR Run #694 / push Run #693); 321/321 core tests; 15/15 Handover role/tenant checks; all workflow steps passed.**
 - Live Super Admin aggregate-only security: **FAIL — direct operational reads remain**
 - Live attendance RPC Staff Nurse guard: **NOT APPLIED**
 - Two-hospital isolation: **NOT TESTED — only one live hospital**
