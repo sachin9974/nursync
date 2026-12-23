@@ -60,3 +60,13 @@ test("attendance check-in rejects a null duty type explicitly", () => {
  const block = sql.slice(start, end);
  assert.match(block, /p_duty_type\s+is\s+null\s+or\s+p_duty_type\s+not\s+in/i);
 });
+
+test("primary ward RPC fails closed unless exactly one active same-hospital staff profile exists", () => {
+ const start = sql.indexOf("create or replace function public.nms_get_my_primary_ward");
+ const block = sql.slice(start);
+ assert.match(block, /my_staff_candidates\s+as\s*\(/i);
+ assert.match(block, /ns\.hospital_id\s*=\s*public\.nms_hospital_id\(\)/i);
+ assert.match(block, /ns\.employment_status\s*=\s*'active'/i);
+ assert.match(block, /select\s+count\(\*\)\s+from\s+my_staff_candidates\)\s*=\s*1/i);
+ assert.doesNotMatch(block, /order\s+by\s+ns\.created_at\s+desc\s+limit\s+1/i);
+});
