@@ -26,7 +26,7 @@ async function loadSupervisorRequests() {
 
     data.forEach((request) => {
       const card = document.createElement("article");
-      card.className = "assistant-nursing-superintendent-request-card";
+      card.className = "supervisor-request-card";
 
       const heading = document.createElement("h4");
       heading.textContent = request.full_name || "Unnamed applicant";
@@ -108,7 +108,7 @@ async function reviewSupervisorRequest(
   });
 
   try {
-    const result = await invokeFunction("ha-review-assistant-nursing-superintendent-request", {
+    const result = await invokeFunction("ha-review-supervisor-request", {
       request_id: requestId,
       decision,
       decision_reason: reason
