@@ -1,4 +1,4 @@
-# NurSync Release Gate Status — 2026-12-22
+# NurSync Release Gate Status — 2026-12-23
 
 ## Decision
 
@@ -9,9 +9,9 @@
 - Repository: `sachin9974/nursync`
 - Working branch: `architecture/nursync-modular-foundation`
 - Compared with `main`: the working branch is ahead, with no behind commits observed in the comparison.
-- Latest verified source-validation workflow: [Run #589](https://github.com/sachin9974/nursync/actions/runs/51115793060) passed on source-tested commit `273044fb0d99d1541d0ccb5226708760e48dbb65`. It completed JavaScript syntax, all 310 core tests, local imports/page assets/approved roles, import graph, Nursing Handover role/tenant checks, and initial page-weight audit.
+- Latest verified source-validation workflow: [Run #604](https://github.com/sachin9974/nursync/actions/runs/51210787614) passed on source-tested commit `21255c05b2e990b397bd33aaec507cb76d4f2244`. It completed syntax validation for 117 JavaScript files, all 310 core tests, 178 relative imports, 180 local HTML assets/links, 117/117 reachable modules, zero orphans, zero import cycles, Nursing Handover role/tenant checks, and all page-weight budgets.
 - The aggregate RPC staging validator asserts SECURITY DEFINER, STABLE volatility, jsonb return type, and an empty search_path. The atomic handover acknowledgement candidate rejects duplicate patient acknowledgements and counts distinct patient rows to prevent duplicate acknowledgements from falsely completing a handover.
-- These are source/static checks only; candidate SQL has not been executed against staging.
+- The same run confirms source/static checks only; candidate SQL has not been executed against staging. Browser runtime profiling and authenticated browser/API tests are still outstanding.
 - The current branch contains the aggregate-only SQL design draft, its schema validation script, and the Staff Nurse-only attendance RPC candidate migration. These are not production-applied.
 
 ## Live database findings
@@ -55,7 +55,7 @@ Observed results:
 
 ## Current release status
 
-- Branch CI: **PASS**
+- Branch CI: **PASS — Run #604, 310/310 tests; 117/117 modules reachable; 0 orphans; 0 import cycles**
 - Live Super Admin aggregate-only security: **FAIL — direct operational reads remain**
 - Live attendance RPC Staff Nurse guard: **NOT APPLIED**
 - Two-hospital isolation: **NOT TESTED — only one live hospital**
