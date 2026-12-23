@@ -388,7 +388,7 @@ async function configureAccountManagement(role) {
       supervisorRequestsPanel
     });
 
-    const { initializeSupervisorRequestReview } = await import("./features/dashboard/assistant-nursing-superintendent-request-review.js");
+    const { initializeSupervisorRequestReview } = await import("./features/dashboard/supervisor-request-review.js");
     initializeSupervisorRequestReview({
       supabase,
       profile: currentProfile,
@@ -402,7 +402,7 @@ async function configureAccountManagement(role) {
 
   if (role === "nursing_superintendent") {
     supervisorRequestForm.hidden = false;
-    const { initializeNsSupervisorRequestForm } = await import("./features/dashboard/ns-assistant-nursing-superintendent-request-form.js");
+    const { initializeNsSupervisorRequestForm } = await import("./features/dashboard/ns-supervisor-request-form.js");
     refreshNsSupervisorRequests = initializeNsSupervisorRequestForm({ supabase, profile: currentProfile, form: supervisorRequestForm });
     const { initializeNsRoleInvitationManager } = await import("./features/dashboard/ns-role-invitation-manager.js");
     initializeNsRoleInvitationManager({ supabase, profile: currentProfile, accountSection, invokeFunction, showMessage });
