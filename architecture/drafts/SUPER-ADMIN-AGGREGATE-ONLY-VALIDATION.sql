@@ -260,6 +260,54 @@ begin
     end if;
   end loop;
 
+  -- Audit every permissive SELECT/ALL policy on operational and clinical
+  -- tables, including policy names that this draft did not anticipate.
+  -- PostgreSQL combines permissive policies with OR, so one unguarded policy
+  -- is enough to bypass an otherwise-correct replacement policy.
+  for v_policy in
+    select schemaname, tablename, policyname, qual, with_check, roles, cmd, permissive
+      from pg_policies
+     where schemaname = 'public'
+       and tablename = any (array[
+         'patients',
+         'admissions',
+         'nursing_staff',
+         'staff_attendance',
+         'staff_documents',
+         'staff_employment_history',
+         'duty_rosters',
+         'nursing_staff_ward_assignments',
+         'nursing_incharge_ward_assignments',
+         'nursing_patient_assignments',
+         'audit_logs',
+         'hospitals',
+         'departments',
+         'wards',
+         'nursing_beds',
+         'nursing_buildings',
+         'nursing_floors',
+         'nursing_rooms',
+         'shifts',
+         'staff_document_types'
+       ])
+       and cmd in ('SELECT', 'ALL')
+       and permissive = 'PERMISSIVE'
+       and (
+         roles @> array['authenticated']::name[]
+         or roles @> array['public']::name[]
+       )
+  loop
+    if lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%<>%super_admin%'
+       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%!=%super_admin%'
+       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%nms_role()%'
+       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%nms_is_manager()%'
+       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%nms_is_clinical_leader()%'
+       and lower(coalesce(v_policy.qual, '') || ' ' || coalesce(v_policy.with_check, '')) not like '%nms_is_operational_manager()%' then
+      raise exception 'FAIL: unguarded permissive policy %.% (%) may expose operational rows to Super Admin',
+        v_policy.tablename, v_policy.policyname, v_policy.cmd;
+    end if;
+  end loop;
+
   -- Ensure the three HR/Admin-only document read policies do not include Super Admin.
   if exists (
     select 1 from pg_policies
