@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNsDepartmentOptions, buildNsSupervisorRequestRows } from "../../js/features/dashboard/ns-assistant-nursing-superintendent-request-form.js";
+import { buildNsDepartmentOptions, buildNsSupervisorRequestRows } from "../../js/features/dashboard/ns-supervisor-request-form.js";
 
 test("NS department choices include active named departments only", () => {
   assert.deepEqual(buildNsDepartmentOptions([
