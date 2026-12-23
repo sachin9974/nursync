@@ -1,7 +1,7 @@
 
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
+import { applyRoleSidebar } from "./role-sidebar.js?v=ward-incharge-fix-20261223-1";
 import { getLinkedAttendanceStaff, getAttendanceStaffDirectory, getAttendanceRows, getPendingAttendanceReviews, checkInAttendance, checkOutAttendance, decideAttendanceReview, uploadStaffAttendancePhoto } from "./application/use-cases/attendance-workflows.js";
 
 const $ = (id) => document.getElementById(id);
