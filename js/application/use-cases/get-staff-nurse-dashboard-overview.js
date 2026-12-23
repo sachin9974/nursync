@@ -23,13 +23,22 @@ export async function getStaffNurseDashboardOverview({ supabase, profile, now = 
     attendanceSummary = { value: "Unavailable", note: "Attendance details could not be loaded." };
   } else {
     const latest = data.attendance.data?.[0];
-    const openShift = latest && !latest.check_out_at;
     const latestIsToday = latest && new Date(latest.check_in_at) >= new Date(data.dayStart);
+    const openShiftToday = Boolean(latestIsToday && !latest.check_out_at);
+    const previousShiftStillOpen = Boolean(latest && !latestIsToday && !latest.check_out_at);
     attendanceSummary = {
-      value: openShift ? "Checked In" : latestIsToday ? "Checked Out" : "Not Checked In",
-      note: latest?.check_in_at
-        ? "Last check-in: " + new Date(latest.check_in_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })
-        : "No attendance entry found yet today"
+      value: openShiftToday
+        ? "Checked In"
+        : previousShiftStillOpen
+          ? "Previous Shift Open"
+          : latestIsToday
+            ? "Checked Out"
+            : "Not Checked In",
+      note: previousShiftStillOpen
+        ? "A previous attendance entry is still open. Please contact your manager before checking in."
+        : latest?.check_in_at
+          ? "Last check-in: " + new Date(latest.check_in_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })
+          : "No attendance entry found yet today"
     };
   }
 
