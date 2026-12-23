@@ -19,6 +19,7 @@ DECLARE
   v_user_id uuid := auth.uid();
   v_profile record;
   v_staff record;
+  v_staff_count integer;
   v_handover record;
   v_patient_id uuid;
   v_patient_count bigint;
@@ -53,14 +54,28 @@ BEGIN
     RAISE EXCEPTION 'Active Staff Nurse profile required' USING ERRCODE = '42501';
   END IF;
 
+  -- Fail closed if the login is linked to zero or multiple active staff rows.
+  SELECT pg_catalog.count(*)::integer
+    INTO v_staff_count
+    FROM public.nursing_staff
+   WHERE user_id = v_user_id
+     AND hospital_id = v_profile.hospital_id
+     AND employment_status = 'active';
+
+  IF v_staff_count <> 1 THEN
+    RAISE EXCEPTION 'Exactly one active linked Staff Nurse record is required'
+      USING ERRCODE = '42501';
+  END IF;
+
   SELECT id, hospital_id, user_id, employment_status, ward_id
     INTO v_staff
     FROM public.nursing_staff
    WHERE user_id = v_user_id
      AND hospital_id = v_profile.hospital_id
+     AND employment_status = 'active'
    FOR SHARE;
 
-  IF NOT FOUND OR v_staff.employment_status IS DISTINCT FROM 'active' THEN
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'Active linked Staff Nurse record required' USING ERRCODE = '42501';
   END IF;
 
