@@ -107,7 +107,7 @@ export function initializeNsSupervisorRequestForm({ supabase, profile, form }) {
   loadDepartments();
 
   const history = document.createElement("section");
-  history.className = "account-form ns-assistant-nursing-superintendent-request-history";
+  history.className = "account-form ns-supervisor-request-history";
   const historyHeading = document.createElement("h3");
   historyHeading.textContent = "Your Assistant Nursing Superintendent Requests";
   const historyStatus = document.createElement("p");
@@ -115,7 +115,7 @@ export function initializeNsSupervisorRequestForm({ supabase, profile, form }) {
   historyStatus.setAttribute("role", "status");
   historyStatus.setAttribute("aria-live", "polite");
   const historyList = document.createElement("div");
-  historyList.className = "ns-assistant-nursing-superintendent-request-list";
+  historyList.className = "ns-supervisor-request-list";
   const refreshHistory = document.createElement("button");
   refreshHistory.type = "button";
   refreshHistory.className = "secondary-button";
@@ -138,7 +138,7 @@ export function initializeNsSupervisorRequestForm({ supabase, profile, form }) {
       historyStatus.textContent = rows.length + " recent request(s).";
       rows.forEach(row => {
         const card = document.createElement("article");
-        card.className = "ns-assistant-nursing-superintendent-request-row";
+        card.className = "ns-supervisor-request-row";
         const heading = document.createElement("h4");
         heading.textContent = row.name;
         const detail = document.createElement("p");
