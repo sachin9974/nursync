@@ -5,6 +5,13 @@ function fake(){const calls=[];const supabase={from(table){const q={table,filter
 test("attendance reads are hospital and staff scoped",async()=>{const {supabase,calls}=fake();await getLinkedAttendanceStaff({supabase,profile:profile(),userId:"attacker"});await getAttendanceRows({supabase,profile:profile(),staffId:"attacker-staff"});assert.ok(calls.every(c=>c.filters.some(([k,v])=>k==="hospital_id"&&v==="h1")));assert.ok(calls[0].filters.some(([k,v])=>k==="user_id"&&v==="u1"));assert.ok(calls[2].filters.some(([k,v])=>k==="nursing_staff_id"&&v==="own-staff"));});
 test("Super Admin cannot read individual attendance or review queues",async()=>{const {supabase,calls}=fake();await assert.rejects(getAttendanceRows({supabase,profile:profile("super_admin")}));assert.deepEqual(await getPendingAttendanceReviews({supabase,profile:profile("super_admin")}),[]);assert.equal(calls.length,0);});
 test("only Staff Nurse may check in or out",async()=>{const {supabase,calls}=fake();await assert.rejects(checkInAttendance({supabase,profile:profile("hr_manager"),payload:{}}));await assert.rejects(checkOutAttendance({supabase,profile:profile("super_admin"),payload:{}}));assert.equal(calls.length,0);await checkInAttendance({supabase,profile:profile(),payload:{}});await checkOutAttendance({supabase,profile:profile(),payload:{}});assert.deepEqual(calls.map(x=>x.rpc),["nms_attendance_check_in","nms_attendance_check_out"]);});
+test("Assistant Nursing Superintendent and Nursing Superintendent receive pending attendance review rows",async()=>{
+ const {supabase,calls}=fake();
+ assert.deepEqual(await getPendingAttendanceReviews({supabase,profile:profile("nursing_superintendent")}),[]);
+ assert.deepEqual(await getPendingAttendanceReviews({supabase,profile:profile("assistant_nursing_superintendent")}),[]);
+ assert.equal(calls.length,2);
+ assert.ok(calls.every(call=>call.table==="staff_attendance"&&call.filters.some(([key,value])=>key==="hospital_id"&&value==="h1")));
+});
 test("only operational managers can review attendance",async()=>{const {supabase,calls}=fake();await assert.rejects(decideAttendanceReview({supabase,profile:profile("super_admin"),payload:{}}));await decideAttendanceReview({supabase,profile:profile("nursing_superintendent"),payload:{}});assert.equal(calls.length,1);});
 
 import {uploadStaffAttendancePhoto} from "../../js/application/use-cases/attendance-workflows.js";
