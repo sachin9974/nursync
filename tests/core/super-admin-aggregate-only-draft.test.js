@@ -150,6 +150,26 @@ test("staging validation script checks helper, RPC grants, sensitive policies an
 });
 
 
+
+test("permissive policy audit covers profile and nursing handover records", () => {
+  for (const table of [
+    "profiles",
+    "nursing_handovers",
+    "nursing_handover_patients",
+    "nursing_handover_ward",
+    "nursing_handover_acknowledgements",
+  ]) {
+    assert.match(
+      validation,
+      new RegExp("'" + table + "'"),
+      "staging policy audit must include " + table,
+    );
+  }
+  assert.match(validation, /cmd in \('SELECT', 'ALL'\)/i);
+  assert.match(validation, /permissive = 'PERMISSIVE'/i);
+  assert.match(validation, /PostgreSQL combines permissive policies with OR/i);
+});
+
 test("department census includes every active department, including zero-patient departments", () => {
   assert.match(draft, /patient_total is the hospital's complete registered-patient count/i);
   assert.match(draft, /Department breakdown is the current admitted census/i);
