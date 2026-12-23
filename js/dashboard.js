@@ -1,7 +1,7 @@
 
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { supabase } from "./core/supabase.js";
-import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=assistant-ns-20261223-1";
+import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=ns-workspaces-20261223-1";
 import { createNurSyncRuntime } from "./application/runtime.js";
 import { getStaffDashboardOnboarding } from "./application/use-cases/staff-onboarding-workflows.js";
 import { invokeNurSyncEdgeFunction } from "./application/use-cases/invoke-edge-function.js";
@@ -231,13 +231,13 @@ function configureRoleDashboard(role) {
   }
 
   if (String(role || "").trim().toLowerCase() === "nursing_superintendent") {
-    // NS sees only the three agreed dashboard sections; other roles remain unchanged.
+    // NS dashboard exposes only the overview and its pending-action shortcuts.
     document.querySelector(".welcome-section")?.removeAttribute("hidden");
     document.querySelector(".dashboard-cards")?.setAttribute("hidden", "");
     document.querySelectorAll(".dashboard-main > .dashboard-content").forEach(section => {
       if (section.id !== "account-management") section.hidden = true;
     });
-    ["ns-dashboard-overview", "ns-nursing-operations", "ns-pending-actions"].forEach(id => {
+    ["ns-dashboard-overview", "ns-pending-actions"].forEach(id => {
       const section = document.getElementById(id);
       if (section) section.hidden = false;
     });
@@ -294,6 +294,7 @@ function setupNsDashboardVisibility() {
   const overview = document.getElementById("ns-dashboard-overview");
   const pending = document.getElementById("ns-pending-actions");
   const account = document.getElementById("account-management");
+  const assignments = document.getElementById("ns-ward-assignments");
   const overviewGrid = document.getElementById("ns-overview-cards");
 
   document.querySelectorAll(".dashboard-main .dashboard-cards").forEach(grid => {
@@ -304,6 +305,7 @@ function setupNsDashboardVisibility() {
   const showHome = () => {
     if (welcome) welcome.hidden = false;
     if (account) account.hidden = true;
+    if (assignments) assignments.hidden = true;
     [overview, pending].forEach(section => {
       if (section) section.hidden = false;
     });
@@ -317,12 +319,24 @@ function setupNsDashboardVisibility() {
     [overview, pending].forEach(section => {
       if (section) section.hidden = true;
     });
+    if (assignments) assignments.hidden = true;
     if (account) account.hidden = false;
     account?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const accountLink = document.querySelector('#main-sidebar-nav a[href="dashboard.html#account-management"]');
   const dashboardLink = document.querySelector('#main-sidebar-nav a[href="dashboard.html"]');
+  const assignmentsLink = document.querySelector('a[href="dashboard.html#ns-ward-assignments"]');
+
+  const showAssignments = () => {
+    if (welcome) welcome.hidden = true;
+    [overview, pending].forEach(section => {
+      if (section) section.hidden = true;
+    });
+    if (account) account.hidden = true;
+    if (assignments) assignments.hidden = false;
+    assignments?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   if (accountLink && !accountLink.dataset.nsNavigationReady) {
     accountLink.dataset.nsNavigationReady = "true";
@@ -331,6 +345,17 @@ function setupNsDashboardVisibility() {
       history.replaceState(null, "", "dashboard.html#account-management");
       showAccounts();
       accountLink.classList.add("active");
+      dashboardLink?.classList.remove("active");
+    });
+  }
+
+  if (assignmentsLink && !assignmentsLink.dataset.nsNavigationReady) {
+    assignmentsLink.dataset.nsNavigationReady = "true";
+    assignmentsLink.addEventListener("click", event => {
+      event.preventDefault();
+      history.replaceState(null, "", "dashboard.html#ns-ward-assignments");
+      showAssignments();
+      accountLink?.classList.remove("active");
       dashboardLink?.classList.remove("active");
     });
   }
@@ -347,6 +372,7 @@ function setupNsDashboardVisibility() {
   }
 
   if (window.location.hash === "#account-management") showAccounts();
+  else if (window.location.hash === "#ns-ward-assignments") showAssignments();
   else showHome();
 }
 
@@ -410,7 +436,7 @@ async function configureAccountManagement(role) {
     initializeInchargeWardAssignment({
       supabase,
       profile: currentProfile,
-      accountSection,
+      workspaceSection: document.getElementById("ns-ward-assignments"),
       showMessage
     });
   }
