@@ -191,7 +191,7 @@ async function protectDashboard() {
     }
 
     if (profile.role === "staff_nurse") {
-      const { loadStaffDashboardOverview } = await import("./features/dashboard/staff-nurse-overview.js");
+      const { loadStaffDashboardOverview } = await import("./features/dashboard/staff-nurse-overview.js?v=20261223-staff-nurse-dashboard-fix-1");
       staffNavigation.hideStaffNurseDashboardCards();
       loadStaffDashboardOverview({ supabase, profile: currentProfile });
       staffNavigation.setupStaffProfileNavigation({ staffOnboardingPanel, staffProfileNav, dashboardNav });

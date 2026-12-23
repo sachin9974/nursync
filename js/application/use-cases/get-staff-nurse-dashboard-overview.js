@@ -1,4 +1,4 @@
-import { fetchStaffNurseDashboardData } from "../../data/staff-nurse-dashboard-repository.js";
+import { fetchStaffNurseDashboardData } from "../../data/staff-nurse-dashboard-repository.js?v=20261223-staff-nurse-dashboard-fix-1";
 
 /** Staff Nurse self-service dashboard use case. */
 export async function getStaffNurseDashboardOverview({ supabase, profile, now = new Date() } = {}) {
