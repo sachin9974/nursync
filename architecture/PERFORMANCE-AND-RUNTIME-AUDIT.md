@@ -7,7 +7,7 @@ Production: Unchanged; no merge or deployment.
 
 ## 1. Verified repository graph
 
-Latest successful CI audit: [Run #651](https://github.com/sachin9974/nursync/actions/runs/51224789076) found:
+Latest successful CI audit on current branch HEAD: [Run #663](https://github.com/sachin9974/nursync/actions/runs/51225658581) passed the complete source-validation workflow. The detailed graph metrics below were recorded by the immediately preceding audit [Run #651](https://github.com/sachin9974/nursync/actions/runs/51224789076):
 
 - 117 JavaScript modules.
 - 21 HTML module entrypoints plus one explicitly declared standalone compatibility entrypoint.
@@ -54,7 +54,7 @@ The lazy pool is an upper bound across all dynamically imported modules; a real 
 
 The handover feature remains the highest-weight page and contains clinical workflow orchestration plus role-specific views. It also contains a one-second due-countdown refresh. This warrants a separate carefully scoped profiling/refactor pass. Do not split or alter clinical handover logic without role-based browser tests and a clinical workflow regression review.
 
-All other audited pages also remain within the CI source-weight budgets; see Run #604 for the full per-page report.
+All other audited pages also remain within the CI source-weight budgets; see the page-weight workflow artifact for the full per-page report.
 
 ## 4. CI page-weight budgets
 
@@ -68,7 +68,7 @@ All 21 pages pass these initial source-weight budgets. The numbers are guardrail
 
 ## 5. Latest CI validation
 
-The latest successful run ([Run #651](https://github.com/sachin9974/nursync/actions/runs/51224789076)) passed 315/315 core tests, validated 117 JavaScript files, checked 178 relative imports and 180 local HTML assets/links, and found 117 reachable modules, zero orphans and zero import cycles. All page source-weight budgets passed. The policy validator includes a conservative tripwire for common OR tautologies; it is not a SQL parser and does not replace authenticated staging tests.
+The latest successful current-head run ([Run #663](https://github.com/sachin9974/nursync/actions/runs/51225658581)) passed all workflow steps. The detailed prior run #651 recorded 315/315 core tests, validated 117 JavaScript files, checked 178 relative imports and 180 local HTML assets/links, and found 117 reachable modules, zero orphans and zero import cycles. All page source-weight budgets passed. The policy validator includes a conservative tripwire for common OR tautologies; it is not a SQL parser and does not replace authenticated staging tests.
 
 ## 6. What this audit proves — and does not prove
 
