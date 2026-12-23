@@ -23,8 +23,12 @@ export async function fetchStaffNurseDashboardData({ supabase, profile, now = ne
     .limit(2);
   if (staffError) throw staffError;
 
-  const activeStaff = (staffRows || []).filter(row => row.employment_status === "active");
-  if (activeStaff.length !== 1) return Object.freeze({ staff: null });
+  // Older valid staff rows may have a NULL employment_status; treat that as active,
+  // consistently with the attendance and roster repositories.
+  const activeStaff = (staffRows || []).filter(row => (row.employment_status || "active") === "active");
+  if (activeStaff.length !== 1) {
+    return Object.freeze({ staff: null, linkState: activeStaff.length > 1 ? "ambiguous" : "missing" });
+  }
   const staff = activeStaff[0];
 
   const { dateKey, dayStart } = indiaDateParts(now);
@@ -50,20 +54,22 @@ export async function fetchStaffNurseDashboardData({ supabase, profile, now = ne
       .eq("hospital_id", profile.hospital_id)
   ]);
 
-  const assignment = wardAssignments.error ? null : wardAssignments.data?.[0] || null;
+  const assignment = wardAssignments.data?.[0] || null;
   const wardId = assignment?.ward_id || staff.ward_id || roster.data?.ward_id || null;
   let ward = { data: null, error: null };
-  if (wardId) {
+  if (!wardAssignments.error && wardId) {
     ward = await supabase.from("wards").select("id, ward_name")
       .eq("id", wardId).eq("hospital_id", profile.hospital_id)
       .eq("is_active", true).maybeSingle();
   }
+
   if (ward.data) {
     ward.data = { ...ward.data, assignment_source: assignment ? "permanent_assignment" : "legacy_staff_record" };
   }
 
   return Object.freeze({
-    staff, dayStart, ward, wardAssignmentError: wardAssignments.error || null,
+    staff, dayStart, ward,
+    wardAssignmentError: wardAssignments.error || null,
     attendance, roster, shifts
   });
 }
