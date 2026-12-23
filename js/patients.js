@@ -296,7 +296,7 @@ async function protectPatientsPage() {
       return;
     }
 
-    if (!profile || !["hospital_admin", "nursing_superintendent", "staff_nurse"].includes(profile.role)) {
+    if (!profile || !["hospital_admin", "nursing_superintendent", "staff_nurse", "ward_incharge"].includes(profile.role)) {
       loadingMessage.hidden = true;
       errorMessage.textContent = "You are not authorized to view patient records.";
       errorMessage.hidden = false;
@@ -315,25 +315,19 @@ async function protectPatientsPage() {
     adminName.textContent = profile.full_name || "User";
     adminRole.textContent = ({ staff_nurse: "Staff Nurse", hospital_admin: "Hospital Administrator", nursing_superintendent: "Nursing Superintendent (Temporary Admission Setup)" })[profile.role];
 
-    if (profile.role === "staff_nurse") {
+    if (["staff_nurse", "ward_incharge"].includes(profile.role)) {
       const admissionSection = document.getElementById("admission-section");
       const admissionListSection = document.getElementById("admission-list-section");
       if (admissionSection) admissionSection.hidden = true;
       if (admissionListSection) admissionListSection.hidden = true;
-    }
-
-    if (profile.role === "staff_nurse") {
       const registrationSection = patientForm.closest(".patient-form-section");
       if (registrationSection) registrationSection.hidden = true;
       const subtitle = document.querySelector(".dashboard-header p");
       if (subtitle) subtitle.textContent = "View and search hospital patient records";
-
-
     }
 
     const pageLoads = [loadPatients()];
-    // Admission data is needed only for roles that can see the admission panels.
-    // Load it alongside the patient list instead of waiting for the patient query first.
+    // Only Hospital Admin and Nursing Superintendent manage admissions.
     if (admissionForm && ["hospital_admin", "nursing_superintendent"].includes(profile.role)) {
       pageLoads.push(loadAdmissions());
     }
