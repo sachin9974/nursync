@@ -17,3 +17,16 @@ test("Hospital Admin management retains only existing-account actions", () => {
     assert.ok(source.includes(`action === "${action}"`), `missing existing-account action: ${action}`);
   }
 });
+
+test("Hospital Admin email update confirms a scoped profile row and reports failed rollback", () => {
+  assert.match(source, /\.eq\("role",\s*"hospital_admin"\)[\s\S]*?\.eq\("hospital_id",\s*actor\.hospital_id\)[\s\S]*?\.eq\("is_active",\s*true\)[\s\S]*?\.select\("id"\)[\s\S]*?\.maybeSingle\(\)/);
+  assert.match(source, /if \(profileUpdateError \|\| !updatedProfile\)/);
+  assert.match(source, /rollbackError\s*\?\s*"Profile email update failed and Auth email rollback also failed/);
+});
+
+test("Hospital Admin deactivation is conditional and fails closed if Auth blocking fails", () => {
+  assert.match(source, /\.eq\("is_active",\s*true\)[\s\S]*?\.select\("id"\)[\s\S]*?\.maybeSingle\(\)/);
+  assert.match(source, /if \(!deactivatedProfile\)[\s\S]*?return reply\([\s\S]*?409\)/);
+  assert.match(source, /DEACTIVATED_AUTH_BLOCK_FAILED/);
+  assert.doesNotMatch(source, /\.update\(\{\s*is_active:\s*true\s*\}\)/);
+});
