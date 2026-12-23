@@ -40,7 +40,7 @@ test("Staff Nurse overview reads hospital-scoped data and resolves primary ward 
   });
   assert.equal(result.linked, true);
   assert.equal(result.profile.value, "Verified");
-  assert.equal(result.duty.value, "Duty Assigned");
+  assert.equal(result.duty.value, "DUTY ASSIGNED");
   assert.equal(result.ward.value, "Medical Ward");
   assert.ok(calls.every(call => call.filters.some(([key, value]) => key === "hospital_id" && value === "hospital-C")));
   assert.ok(calls.some(call => call.table === "nursing_staff" && call.filters.some(([key, value]) => key === "user_id" && value === "user-1")));
@@ -60,7 +60,7 @@ test("Staff Nurse dashboard treats attendance query failure as a card-level unav
   });
   assert.equal(result.linked, true);
   assert.equal(result.attendance.value, "Unavailable");
-  assert.equal(result.duty.value, "Duty Assigned");
+  assert.equal(result.duty.value, "DUTY ASSIGNED");
 });
 
 test("Staff Nurse dashboard does not carry an old open attendance entry into today's Checked In state", async () => {
