@@ -1,5 +1,5 @@
 import { getPendingSupervisorRequests } from "../../application/use-cases/nursing-leadership-workflows.js";
-// Hospital Admin: review Nursing Supervisor requests submitted by Nursing Superintendent.
+// Hospital Admin: review Assistant Nursing Superintendent requests submitted by Nursing Superintendent.
 // Existing approval/rejection edge function, hospital scope and rejection validation are retained.
 export function initializeSupervisorRequestReview({ supabase, profile, invokeFunction, showMessage, requestsList, requestsMessage, refreshRequestsButton }) {
   if (profile?.role !== "hospital_admin" || !requestsList || !requestsMessage) return;
@@ -14,7 +14,7 @@ async function loadSupervisorRequests() {
     const data = await getPendingSupervisorRequests({ supabase, profile });
 
     if (!data || data.length === 0) {
-      showMessage(requestsMessage, "No pending supervisor requests.");
+      showMessage(requestsMessage, "No pending assistant nursing superintendent requests.");
       return;
     }
 
@@ -26,7 +26,7 @@ async function loadSupervisorRequests() {
 
     data.forEach((request) => {
       const card = document.createElement("article");
-      card.className = "supervisor-request-card";
+      card.className = "assistant-nursing-superintendent-request-card";
 
       const heading = document.createElement("h4");
       heading.textContent = request.full_name || "Unnamed applicant";
@@ -88,7 +88,7 @@ async function loadSupervisorRequests() {
     });
 
   } catch (error) {
-    console.error("Loading supervisor requests failed:", error);
+    console.error("Loading assistant nursing superintendent requests failed:", error);
     showMessage(requestsMessage, error.message, "error");
   }
 }
@@ -108,7 +108,7 @@ async function reviewSupervisorRequest(
   });
 
   try {
-    const result = await invokeFunction("ha-review-supervisor-request", {
+    const result = await invokeFunction("ha-review-assistant-nursing-superintendent-request", {
       request_id: requestId,
       decision,
       decision_reason: reason
@@ -123,7 +123,7 @@ async function reviewSupervisorRequest(
     await loadSupervisorRequests();
 
   } catch (error) {
-    console.error("Supervisor request review failed:", error);
+    console.error("Assistant Nursing Superintendent request review failed:", error);
     showMessage(requestsMessage, error.message, "error");
 
     buttons.forEach((button) => {
