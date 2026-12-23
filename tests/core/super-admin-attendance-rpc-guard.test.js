@@ -39,3 +39,17 @@ test("primary ward lookup returns no ward for non-Staff-Nurse roles", () => {
  assert.ok(block.includes("revoke all on function public.nms_get_my_primary_ward() from public, anon, authenticated;"));
  assert.ok(block.includes("grant execute on function public.nms_get_my_primary_ward() to authenticated;"));
 });
+
+test("attendance check-in and check-out resolve exactly one active staff profile in the authenticated hospital", () => {
+ const checkInStart = sql.indexOf("create or replace function public.nms_attendance_check_in");
+ const checkOutStart = sql.indexOf("create or replace function public.nms_attendance_check_out");
+ const wardStart = sql.indexOf("create or replace function public.nms_get_my_primary_ward");
+ const checkIn = sql.slice(checkInStart, checkOutStart);
+ const checkOut = sql.slice(checkOutStart, wardStart);
+ for (const [name, block] of [["check-in", checkIn], ["check-out", checkOut]]) {
+  assert.match(block, /ns\.hospital_id\s*=\s*public\.nms_hospital_id\(\)/i, name);
+  assert.match(block, /coalesce\(ns\.employment_status,\s*'active'\)\s*=\s*'active'/i, name);
+  assert.match(block, /count\(\*\)::integer\s+into\s+v_staff_count/i, name);
+  assert.match(block, /v_staff_count\s*<>\s*1/i, name);
+ }
+});
