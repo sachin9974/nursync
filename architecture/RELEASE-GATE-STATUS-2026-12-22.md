@@ -9,7 +9,7 @@
 - Repository: `sachin9974/nursync`
 - Working branch: `architecture/nursync-modular-foundation`
 - Compared with `main`: the working branch is ahead, with no behind commits observed in the comparison.
-- Latest verified source-validation workflow: [Run #657](https://github.com/sachin9974/nursync/actions/runs/51224933665) passed on branch head `1a886053abafb2a3c9e11b9f18b19a4c14393fd5`. It passed 315/315 core tests, syntax validation for 117 JavaScript files, 178 relative imports, 180 local HTML assets/links, 117/117 reachable modules, zero orphans, zero import cycles, Nursing Handover role/tenant checks, and all page-weight budgets. The Super Admin policy validator now also rejects common unconditional-true OR patterns; this is a conservative text tripwire, not a SQL parser or proof of expression safety.
+- Latest verified source-validation workflow: [Run #663](https://github.com/sachin9974/nursync/actions/runs/51225658581) passed on current branch head `39d798fa39b551d6aca519f97a9e7f3648750d15`. The matching push workflow [Run #662](https://github.com/sachin9974/nursync/actions/runs/51225654705) also passed. Both runs completed syntax, 315 core tests, local imports/assets/roles, import-graph, handover role/tenant and page-weight checks. It passed 315/315 core tests, syntax validation for 117 JavaScript files, 178 relative imports, 180 local HTML assets/links, 117/117 reachable modules, zero orphans, zero import cycles, Nursing Handover role/tenant checks, and all page-weight budgets. The Super Admin policy validator now also rejects common unconditional-true OR patterns; this is a conservative text tripwire, not a SQL parser or proof of expression safety.
 - The aggregate RPC staging validator asserts SECURITY DEFINER, STABLE volatility, jsonb return type, and an empty search_path. The atomic handover acknowledgement candidate rejects duplicate patient acknowledgements and counts distinct patient rows to prevent duplicate acknowledgements from falsely completing a handover.
 - The same run confirms source/static checks only; candidate SQL has not been executed against staging. Browser runtime profiling and authenticated browser/API tests are still outstanding.
 - The current branch contains the aggregate-only SQL design draft, its schema validation script, and the Staff Nurse-only attendance RPC candidate migration. These are not production-applied.
@@ -55,7 +55,7 @@ Observed results:
 
 ## Current release status
 
-- Branch CI: **PASS — Run #604, 310/310 tests; 117/117 modules reachable; 0 orphans; 0 import cycles**
+- Branch CI: **PASS — current HEAD `39d798fa...`, PR Run #663 and push Run #662; 315 core tests; 117/117 modules reachable; 0 orphans; 0 import cycles**
 - Live Super Admin aggregate-only security: **FAIL — direct operational reads remain**
 - Live attendance RPC Staff Nurse guard: **NOT APPLIED**
 - Two-hospital isolation: **NOT TESTED — only one live hospital**
