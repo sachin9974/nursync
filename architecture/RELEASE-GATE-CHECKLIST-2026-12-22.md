@@ -7,7 +7,9 @@ Status: BLOCKED — safe branch checks may continue; production promotion is not
 
 ## What is verified
 
-- Latest source-validation workflow passed on branch head `1259b3598ab1f0dcc99d85b91b636419a9e97ae5` ([Run #651](https://github.com/sachin9974/nursync/actions/runs/51224789076)): 315/315 core tests, 117 JavaScript files syntax-checked, 178 relative imports, 180 HTML assets/links, 117/117 modules reachable, zero orphans/cycles, and all page-weight budgets passed. The policy validator checks explicit Super Admin exclusions and trips on common OR tautologies, but is not a SQL parser and cannot prove live policy semantics.
+- Latest branch head verified by Run #657: `1a886053abafb2a3c9e11b9f18b19a4c14393fd5`. The workflow completed successfully after the release checklist and integration map were updated.
+
+- Latest source-validation workflow passed on branch head `1a886053abafb2a3c9e11b9f18b19a4c14393fd5` ([Run #657](https://github.com/sachin9974/nursync/actions/runs/51224933665)): 315/315 core tests, 117 JavaScript files syntax-checked, 178 relative imports, 180 HTML assets/links, 117/117 modules reachable, zero orphans/cycles, and all page-weight budgets passed. The policy validator checks explicit Super Admin exclusions and trips on common OR tautologies, but is not a SQL parser and cannot prove live policy semantics.
 - This is branch/static validation only; it does not prove live RLS, signed-JWT REST/Storage behavior, staging migration execution, or browser runtime behavior.
 - The current production project is ACTIVE_HEALTHY.
 - The live profile inventory currently contains one active profile each for: hospital_admin, hr_manager, nursing_superintendent, staff_nurse, super_admin, and ward_incharge.
