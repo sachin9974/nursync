@@ -68,6 +68,13 @@ This is a source-level review of selected high-impact functions and their visibl
 
 
 
+### Supervisor request RPC contract — verified in tracked source
+
+- The authoritative definition for `nms_create_supervisor_request(uuid, uuid, text, text, text, uuid, text)` is present in `supabase/migrations/20261222070000_fix_supervisor_request_email_validation.sql`.
+- It uses `SECURITY DEFINER` with an empty `search_path`, checks that the supplied actor is an active Nursing Superintendent in the supplied hospital, validates the email/mobile/name/reason, checks the department belongs to that hospital, rejects an email already present in profiles, inserts a pending Nursing Supervisor request, and writes an audit-log row.
+- Migration `20261223120000_restrict_supervisor_request_rpc_to_service_role.sql` revokes PUBLIC/anon/authenticated and grants execution only to `service_role`. The current Edge Function authenticates the bearer token, checks the active Nursing Superintendent profile, then calls the RPC with the verified actor/hospital values.
+- This is a source-level consistency finding only. The duplicate-email check is a read-before-insert check; a database uniqueness constraint would still be needed to prove race-safe duplicate prevention. The source review did not establish that constraint. No staging or live catalog verification was performed.
+
 ### Additional queue and RPC contract checks — 2026-12-23
 
 - The worker writes `next_attempt_at` when delivery fails, but its queue read selects rows using only `status IN ('pending','failed')`; it does not filter by `next_attempt_at <= now()`. The visible worker therefore does not enforce its own 15-minute retry delay. Any effective backoff would have to be enforced by a separate caller/database guard, which was not established in the tracked source reviewed here.
