@@ -52,7 +52,7 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json().catch(() => ({}));
     const invitationId = String(body.invitation_id || "").trim();
-    if (!/^[0-9a-f-]{36}$/i.test(invitationId)) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(invitationId)) {
       return response({ error: "Valid invitation ID is required" }, 400);
     }
 
