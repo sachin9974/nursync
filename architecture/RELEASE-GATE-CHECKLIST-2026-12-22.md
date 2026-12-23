@@ -1,14 +1,14 @@
 # NurSync Production Release Gate
 
-Date: 2026-12-22
+Date: 2026-12-23
 Project: nms-hospital-management
 Branch: architecture/nursync-modular-foundation
 Status: BLOCKED — safe branch checks may continue; production promotion is not authorized.
 
 ## What is verified
 
-- The source-validation workflow passed on commit d746c4cd5f834f6452ec8f11e90694c32f179142 (workflow run 51089650464).
-- The earlier source-validation workflow passed on commit 68c87b2958c3d9d15d23166a6f2a31574bf0b180 (workflow run 51083727575).
+- Latest source-validation workflow passed on commit `21255c05b2e990b397bd33aaec507cb76d4f2244` ([Run #604](https://github.com/sachin9974/nursync/actions/runs/51210787614)): 310/310 core tests, 117 JavaScript files syntax-checked, 178 relative imports, 180 HTML assets/links, 117/117 modules reachable, zero orphans/cycles, and all page-weight budgets passed.
+- This is branch/static validation only; it does not prove live RLS, signed-JWT REST/Storage behavior, staging migration execution, or browser runtime behavior.
 - The current production project is ACTIVE_HEALTHY.
 - The live profile inventory currently contains one active profile each for: hospital_admin, hr_manager, nursing_superintendent, staff_nurse, super_admin, and ward_incharge.
 - The live hospital table currently contains one hospital record.
