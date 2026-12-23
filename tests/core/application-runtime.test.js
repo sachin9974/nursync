@@ -22,9 +22,12 @@ test("runtime composes client-side architecture primitives for a verified role",
   assert.equal(runtime.capabilities.fhirR4Exchange, false);
   assert.equal(runtime.capabilities.fhirR4Mapping, true);
   assert.equal(runtime.capabilities.approvedKnowledgeBoundary, true);
+  assert.equal(runtime.capabilities.pluginExecutionBoundary, true);
   assert.equal(runtime.policyCatalog.evaluate("attendance.check-in", { role: "staff_nurse" }), true);
   assert.equal(runtime.policyCatalog.evaluate("attendance.review", { role: "super_admin" }), false);
   assert.equal(runtime.pluginRegistry.list().length, 4);
+  assert.equal(typeof runtime.pluginExecutor.execute, "function");
+  assert.equal(runtime.pluginRegistry.list().every(plugin => plugin.enabled === false), true);
 });
 
 test("runtime rejects unknown, inactive, and unverified profiles", () => {
@@ -51,9 +54,19 @@ test("resilience adapter executes only allowlisted reads and records failures", 
   assert.equal(await runtime.executeResilientRead("directory-read", async () => "ok"), "ok");
   await assert.rejects(runtime.executeResilientRead("clinical-write", async () => "unsafe"), /allowlisted/);
   const breaker = runtime.getServiceBreaker("reference-data-read");
-  for (let i = 0; i < 3; i += 1) await assert.rejects(runtime.executeResilientRead("reference-data-read", async () => { throw new Error("offline"); }));
+  for (let i = 0; i < 3; i += 1) {
+    await assert.rejects(runtime.executeResilientRead("reference-data-read", async () => { throw new Error("offline"); }));
+  }
   assert.equal(breaker.snapshot().state, "open");
 });
 
-test("runtime tenant scope guard allows same-tenant and blocks cross-tenant resources",async()=>{const runtime=createNurSyncRuntime({profile:profile()});assert.equal(await runtime.assertResourceTenant("hospital-1"),true);await assert.rejects(runtime.assertResourceTenant("hospital-2"),/Cross-tenant/);});
-test("Super Admin tenant scope guard fails closed",async()=>{const runtime=createNurSyncRuntime({profile:profile({role:"super_admin",hospital_id:null})});await assert.rejects(runtime.assertResourceTenant("hospital-1"),/does not have a hospital tenant context/);});
+test("runtime tenant scope guard allows same-tenant and blocks cross-tenant resources", async () => {
+  const runtime = createNurSyncRuntime({ profile: profile() });
+  assert.equal(await runtime.assertResourceTenant("hospital-1"), true);
+  await assert.rejects(runtime.assertResourceTenant("hospital-2"), /Cross-tenant/);
+});
+
+test("Super Admin tenant scope guard fails closed", async () => {
+  const runtime = createNurSyncRuntime({ profile: profile({ role: "super_admin", hospital_id: null }) });
+  await assert.rejects(runtime.assertResourceTenant("hospital-1"), /does not have a hospital tenant context/);
+});
