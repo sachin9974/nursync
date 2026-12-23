@@ -1,7 +1,7 @@
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
-import { getMyAssignedPatients } from "./application/use-cases/my-assigned-patients.js?v=20261223-assigned-patient-filter-2";
+import { getMyAssignedPatients } from "./application/use-cases/my-assigned-patients.js?v=staff-nurse-assigned-patients-repair-20261223-1";
 
 const $ = id => document.getElementById(id);
 const sidebarToggle = document.querySelector(".sidebar-toggle");
