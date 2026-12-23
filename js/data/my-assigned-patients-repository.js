@@ -2,7 +2,7 @@ export async function findOwnStaffId({ supabase, hospitalId, userId }) {
   const { data, error } = await supabase.from("nursing_staff").select("id, employment_status")
     .eq("hospital_id", hospitalId).eq("user_id", userId).limit(2);
   if (error) throw error;
-  const active = (data || []).filter(item => item.employment_status === "active");
+  const active = (data || []).filter(item => (item.employment_status || "active") === "active");
   return active.length === 1 ? active[0].id : null;
 }
 
