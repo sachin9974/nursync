@@ -9,7 +9,7 @@
 - Repository: `sachin9974/nursync`
 - Working branch: `architecture/nursync-modular-foundation`
 - Compared with `main`: the working branch is ahead, with no behind commits observed in the comparison.
-- Latest completed source-validation workflows on exact PR head `59b8ed352ef16e67d03928f8d9ba6e317ddd2b31`: [PR Run #700](https://github.com/sachin9974/nursync/actions/runs/51329339411) and matching [push Run #699](https://github.com/sachin9974/nursync/actions/runs/51329323822) both **PASS**. Every workflow step completed successfully: JavaScript syntax, core tests, local imports/assets/roles, import graph, Handover role/tenant checks, and page-weight audit. The workflow validates the complete current source tree; the preceding verified count was 321/321 core tests and 15/15 Handover checks.
+- Latest completed source-validation workflows on exact PR head `3ade1fb06462ae279c962fd38ab79092be1af9e1`: [PR Run #703](https://github.com/sachin9974/nursync/actions/runs/51329823074) and matching [push Run #702](https://github.com/sachin9974/nursync/actions/runs/51329811650) both **PASS**. Every workflow step completed successfully: JavaScript syntax, core tests, local imports/assets/roles, import graph, Handover role/tenant checks, and page-weight audit. The workflow validates the complete current source tree; the preceding verified count was 321/321 core tests and 15/15 Handover checks.
 - The source audit covered 117 JavaScript files, 178 relative imports, 180 local HTML assets/links, 117/117 reachable modules, zero orphans, and zero import cycles. Handover initial JS+CSS assets total 188,353 bytes (86% of the configured combined budget).
 - Handover RPC requires exactly one active linked Staff Nurse row; duplicate patient acknowledgements are rejected and completion counts distinct patient acknowledgements. Super Admin policy validator rejects common unconditional-true OR patterns, but is a conservative text tripwire—not a SQL parser or proof of expression safety.
 - Candidate SQL has not been executed against staging. Browser runtime profiling and authenticated browser/API tests remain outstanding.
@@ -58,7 +58,7 @@ Observed results:
 
 ## Current release status
 
-- Branch CI: **PASS on exact HEAD `59b8ed352ef16e67d03928f8d9ba6e317ddd2b31` (PR Run #700 / push Run #699); every workflow step passed. The latest prior explicit test count was 321/321 core tests and 15/15 Handover role/tenant checks.**
+- Branch CI: **PASS on exact HEAD `3ade1fb06462ae279c962fd38ab79092be1af9e1` (PR Run #703 / push Run #702); every workflow step passed. The latest prior explicit test count was 321/321 core tests and 15/15 Handover role/tenant checks.**
 - Live Super Admin aggregate-only security: **FAIL — direct operational reads remain**
 - Live attendance RPC Staff Nurse guard: **NOT APPLIED**
 - Two-hospital isolation: **NOT TESTED — only one live hospital**
