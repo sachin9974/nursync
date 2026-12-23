@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
     );
 
     if (error) {
-      console.error("Supervisor request RPC failed:", error);
+      console.error("Assistant Nursing Superintendent request RPC failed:", error);
 
       if (error.code === "23505") {
         return response(
@@ -93,19 +93,19 @@ Deno.serve(async (req: Request) => {
       }
 
       return response(
-        { error: "Unable to submit supervisor request" },
+        { error: "Unable to submit assistant nursing superintendent request" },
         400,
       );
     }
 
     return response({
       success: true,
-      message: "Supervisor account request submitted successfully",
+      message: "Assistant Nursing Superintendent account request submitted successfully",
       request_id: requestId,
       status: "pending",
     });
   } catch (error) {
-    console.error("Supervisor request error:", error);
+    console.error("Assistant Nursing Superintendent request error:", error);
 
     const message = error instanceof Error
       ? error.message

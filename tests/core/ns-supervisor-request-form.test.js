@@ -20,7 +20,7 @@ test("NS department choices safely handle empty or invalid data", () => {
   assert.deepEqual(buildNsDepartmentOptions([{ name: "Missing ID" }]), []);
 });
 
-test("NS supervisor request history maps statuses and keeps only display-safe fields", () => {
+test("NS assistant nursing superintendent request history maps statuses and keeps only display-safe fields", () => {
   assert.deepEqual(buildNsSupervisorRequestRows([{
     request_id: "r1",
     full_name: "Asha Patel",

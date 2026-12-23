@@ -935,11 +935,11 @@ function renderAlerts(alerts) {
     if (view.canEscalate) {
       const reason = document.createElement("textarea");
       reason.rows = 2;
-      reason.placeholder = "Escalation reason for Nursing Supervisor";
+      reason.placeholder = "Escalation reason for Assistant Nursing Superintendent";
       const escalate = document.createElement("button");
       escalate.type = "button";
       escalate.className = "handover-secondary-button";
-      escalate.textContent = "Escalate to Nursing Supervisor";
+      escalate.textContent = "Escalate to Assistant Nursing Superintendent";
       escalate.addEventListener("click", async () => {
         if (!reason.value.trim()) {
           alert("Escalation reason likhna zaroori hai.");
@@ -1316,7 +1316,7 @@ async function loadLeaderAlerts() {
     acknowledge.addEventListener("click",() => updateLeaderAlert(record,"acknowledged").catch(showWorkflowError));
     if (record.status === "open" && profileContext.role !== "nursing_superintendent") actions.appendChild(acknowledge);
     else addText(actions,"span","handover-status-label status-pending",record.status.replaceAll("_"," "));
-    if (profileContext.role === "nursing_supervisor" && record.status !== "escalated") {
+    if (profileContext.role === "assistant_nursing_superintendent" && record.status !== "escalated") {
       const reason = document.createElement("textarea");
       reason.rows = 2;
       reason.placeholder = "Reason for escalation to Nursing Superintendent";
@@ -1373,7 +1373,7 @@ function configureHandoverNavigation(profile) {
   if (name) name.textContent = profile?.full_name || "User";
   const roleLabels = {
     staff_nurse: "Staff Nurse",
-    nursing_supervisor: "Nursing Supervisor",
+    assistant_nursing_superintendent: "Assistant Nursing Superintendent",
     deputy_superintendent: "Deputy Nursing Superintendent",
     nursing_superintendent: "Nursing Superintendent"
   };
@@ -1391,7 +1391,7 @@ function configureHandoverNavigation(profile) {
     if (profileLink) profileLink.hidden = false;
     const roster = document.getElementById("handover-roster-nav");
     if (roster) roster.textContent = "Duty Roster";
-  } else if (["nursing_supervisor", "deputy_superintendent", "nursing_superintendent"].includes(roleKey)) {
+  } else if (["assistant_nursing_superintendent", "deputy_superintendent", "nursing_superintendent"].includes(roleKey)) {
     const profileLink = document.getElementById("handover-profile-nav");
     if (profileLink) profileLink.hidden = true;
     ["handover-staff-nav", "handover-departments-nav", "handover-roster-nav"].forEach(id => {
@@ -1440,7 +1440,7 @@ async function loadNurseWardContext() {
     setText("handover-data-status", "Your authorized hospital profile could not be loaded.");
     return;
   }
-  if (["nursing_supervisor","deputy_superintendent","nursing_superintendent"].includes(profileContext.role)) {
+  if (["assistant_nursing_superintendent","deputy_superintendent","nursing_superintendent"].includes(profileContext.role)) {
     setupLeaderAlertView();
     return;
   }
@@ -1515,7 +1515,7 @@ async function initializeNursingHandoverPage() {
       return;
     }
     profileContext = await getProfile(session);
-    const allowedRoles = ["staff_nurse", "nursing_supervisor", "deputy_superintendent", "nursing_superintendent"];
+    const allowedRoles = ["staff_nurse", "assistant_nursing_superintendent", "deputy_superintendent", "nursing_superintendent"];
     if (!profileContext || profileContext.is_active !== true || !allowedRoles.includes(profileContext.role)) {
       setText("handover-data-status", "Your account is not authorized to access Nursing Handover.");
       await logout();

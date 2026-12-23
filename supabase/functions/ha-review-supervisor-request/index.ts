@@ -225,7 +225,7 @@ Deno.serve(async (req) => {
         full_name: request.full_name,
         email: request.email,
         invitation_url: invitationUrl.toString(),
-        role: "nursing_supervisor",
+        role: "assistant_nursing_superintendent",
         invitation_type: "approved_request",
       });
     }
@@ -281,7 +281,7 @@ Deno.serve(async (req) => {
             Number(workerResult.failed || 0) === 0;
           emailFailed = !workerResponse.ok || Number(workerResult.failed || 0) > 0;
           if (emailFailed) {
-            console.error("Supervisor invitation email delivery failed", {
+            console.error("Assistant Nursing Superintendent invitation email delivery failed", {
               invitation_id: invitationId,
               worker_status: workerResponse.status,
               failed: workerResult.failed || 0,
@@ -290,7 +290,7 @@ Deno.serve(async (req) => {
         }
       } catch (error) {
         emailFailed = true;
-        console.error("Supervisor invitation email trigger failed:", error);
+        console.error("Assistant Nursing Superintendent invitation email trigger failed:", error);
       }
     }
 
@@ -302,7 +302,7 @@ Deno.serve(async (req) => {
       email_sent: emailSent,
       email_delivery_status: decision !== "approved" ? "not_required" : emailSent ? "sent" : emailFailed ? "failed" : "pending",
       message: decision !== "approved"
-        ? "Supervisor request rejected."
+        ? "Assistant Nursing Superintendent request rejected."
         : emailSent
           ? "Request approved and invitation email sent."
           : emailFailed

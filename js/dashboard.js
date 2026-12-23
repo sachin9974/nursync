@@ -1,7 +1,7 @@
 
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { supabase } from "./core/supabase.js";
-import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=ward-incharge-fix-20261223-1";
+import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=assistant-ns-20261223-1";
 import { createNurSyncRuntime } from "./application/runtime.js";
 import { getStaffDashboardOnboarding } from "./application/use-cases/staff-onboarding-workflows.js";
 import { invokeNurSyncEdgeFunction } from "./application/use-cases/invoke-edge-function.js";
@@ -47,7 +47,7 @@ const roleNames = {
   hr_manager: "HR Manager",
   nursing_superintendent: "Nursing Superintendent",
   deputy_superintendent: "Deputy Nursing Superintendent",
-  nursing_supervisor: "Nursing Supervisor",
+  assistant_nursing_superintendent: "Assistant Nursing Superintendent",
   ward_incharge: "Ward Incharge",
   staff_nurse: "Staff Nurse"
 };
@@ -121,7 +121,7 @@ async function protectDashboard() {
     const patientAssignmentNav = document.getElementById("patient-assignment-nav");
     if (patientAssignmentNav) patientAssignmentNav.hidden = profile.role !== "ward_incharge";
     const nursingHandoverNav = document.getElementById("nursing-handover-nav");
-    if (nursingHandoverNav) nursingHandoverNav.hidden = !["staff_nurse", "nursing_supervisor", "deputy_superintendent", "nursing_superintendent"].includes(profile.role);
+    if (nursingHandoverNav) nursingHandoverNav.hidden = !["staff_nurse", "assistant_nursing_superintendent", "deputy_superintendent", "nursing_superintendent"].includes(profile.role);
     if (staffOnboardingPanel) {
       staffOnboardingPanel.hidden = true;
     }
@@ -282,7 +282,7 @@ function configureRoleDashboard(role) {
   }
 
   const roleKey = String(role || "").trim().toLowerCase();
-  if (["hospital_admin", "deputy_superintendent", "nursing_supervisor", "ward_incharge", "staff_nurse"].includes(roleKey)) {
+  if (["hospital_admin", "deputy_superintendent", "assistant_nursing_superintendent", "ward_incharge", "staff_nurse"].includes(roleKey)) {
     renderRoleSidebar(nav, roleKey);
   }
 }

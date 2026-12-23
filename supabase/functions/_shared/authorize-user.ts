@@ -6,7 +6,7 @@ export type AllowedRole =
   | "hospital_admin"
   | "nursing_superintendent"
   | "deputy_superintendent"
-  | "nursing_supervisor"
+  | "assistant_nursing_superintendent"
   | "ward_incharge"
   | "hr_manager"
   | "staff_nurse";

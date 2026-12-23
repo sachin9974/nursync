@@ -24,7 +24,7 @@ const SHIFT_INFO = {
 };
 
 const EDIT_ROLES = [
-    "nursing_supervisor",
+    "assistant_nursing_superintendent",
     "deputy_superintendent",
     "nursing_superintendent",
     "hospital_admin",

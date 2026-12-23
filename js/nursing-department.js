@@ -4,7 +4,7 @@ import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 import { getNursingStructure, saveNursingStructure, changeNursingStructureStatus } from "./application/use-cases/nursing-structure-workflows.js";
 
 const $ = id => document.getElementById(id);
-const MANAGE_ROLES = ["hospital_admin","nursing_superintendent","deputy_superintendent","nursing_supervisor"];
+const MANAGE_ROLES = ["hospital_admin","nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent"];
 let profile, canManage = false, floors=[], departments=[], rooms=[], wards=[], beds=[];
 let occupiedBedIds = new Set();
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

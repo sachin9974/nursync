@@ -77,7 +77,7 @@ for (const file of uniqueFiles.filter(path => path.endsWith(".html"))) {
 
 const authUseCase = readFileSync(join(root, "js/application/use-cases/auth-workflows.js"), "utf8");
 const menu = readFileSync(join(root, "js/components/role-menu-config.js"), "utf8");
-const expectedRoles = ["super_admin","hospital_admin","hr_manager","nursing_superintendent","deputy_superintendent","nursing_supervisor","ward_incharge","staff_nurse"];
+const expectedRoles = ["super_admin","hospital_admin","hr_manager","nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent","ward_incharge","staff_nurse"];
 const roleBlock = authUseCase.match(/APPROVED_NURSYNC_ROLES\s*=\s*Object\.freeze\(\[([\s\S]*?)\]\)/)?.[1] || "";
 const allowedRoles = [...roleBlock.matchAll(/"([a-z_]+)"/g)].map(match => match[1])
   .filter(role => expectedRoles.includes(role));

@@ -13,7 +13,7 @@ export function buildNsDepartmentOptions(rows) {
 export function buildNsSupervisorRequestRows(rows) {
   return (Array.isArray(rows) ? rows : []).map(row => ({
     id: String(row.request_id || ""),
-    name: String(row.full_name || "Supervisor request"),
+    name: String(row.full_name || "Assistant Nursing Superintendent request"),
     email: String(row.email || ""),
     department: String(row.requested_department || "Department unavailable"),
     reason: String(row.request_reason || ""),
@@ -87,12 +87,12 @@ export function initializeNsSupervisorRequestForm({ supabase, profile, form }) {
       if (options.length) {
         select.disabled = false;
         submit.disabled = false;
-        status.textContent = "Select the department for this supervisor request.";
+        status.textContent = "Select the department for this assistant nursing superintendent request.";
       } else {
-        status.textContent = "No active departments found in this hospital. Add a department before submitting a supervisor request.";
+        status.textContent = "No active departments found in this hospital. Add a department before submitting a assistant nursing superintendent request.";
       }
     } catch (error) {
-      console.error("Loading NS supervisor departments failed:", error);
+      console.error("Loading NS assistant nursing superintendent departments failed:", error);
       select.replaceChildren();
       const unavailable = document.createElement("option");
       unavailable.value = "";
@@ -109,7 +109,7 @@ export function initializeNsSupervisorRequestForm({ supabase, profile, form }) {
   const history = document.createElement("section");
   history.className = "account-form ns-supervisor-request-history";
   const historyHeading = document.createElement("h3");
-  historyHeading.textContent = "Your Nursing Supervisor Requests";
+  historyHeading.textContent = "Your Assistant Nursing Superintendent Requests";
   const historyStatus = document.createElement("p");
   historyStatus.className = "form-message";
   historyStatus.setAttribute("role", "status");
@@ -132,7 +132,7 @@ export function initializeNsSupervisorRequestForm({ supabase, profile, form }) {
       const rows = buildNsSupervisorRequestRows(data);
       historyList.replaceChildren();
       if (!rows.length) {
-        historyStatus.textContent = "You have not submitted a Nursing Supervisor request yet.";
+        historyStatus.textContent = "You have not submitted a Assistant Nursing Superintendent request yet.";
         return;
       }
       historyStatus.textContent = rows.length + " recent request(s).";
@@ -164,7 +164,7 @@ export function initializeNsSupervisorRequestForm({ supabase, profile, form }) {
         historyList.appendChild(card);
       });
     } catch (error) {
-      console.error("NS supervisor request history failed:", error);
+      console.error("NS assistant nursing superintendent request history failed:", error);
       historyStatus.textContent = "Request history could not be loaded. Refresh and try again.";
     } finally {
       refreshHistory.disabled = false;

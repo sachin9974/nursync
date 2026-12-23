@@ -12,7 +12,7 @@ const managerRoles = [
     "hr_manager",
     "nursing_superintendent",
     "deputy_superintendent",
-    "nursing_supervisor",
+    "assistant_nursing_superintendent",
     "ward_incharge"
 ];
 

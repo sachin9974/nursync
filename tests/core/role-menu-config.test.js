@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getRoleMenu } from "../../js/components/role-menu-config.js";
 
-const roles = ["super_admin", "hospital_admin", "hr_manager", "nursing_superintendent", "deputy_superintendent", "nursing_supervisor", "ward_incharge", "staff_nurse"];
+const roles = ["super_admin", "hospital_admin", "hr_manager", "nursing_superintendent", "deputy_superintendent", "assistant_nursing_superintendent", "ward_incharge", "staff_nurse"];
 
 test("Nursing Profile navigation is HR Manager only", () => {
   for (const role of roles) {
@@ -27,4 +27,12 @@ test("Ward Incharge menu contains only assigned-ward operational workflows", () 
   const labels = getRoleMenu("ward_incharge").map(item => item[0]);
   for (const expected of ["Dashboard", "Ward Patients", "Duty Roster", "Staff Ward Assignment", "Patient Assignment"]) assert.ok(labels.includes(expected), expected);
   for (const forbidden of ["Attendance", "Nursing Staff", "Departments & Wards", "Wards / Units", "Reports", "Settings", "Nursing Profile"]) assert.equal(labels.includes(forbidden), false, forbidden);
+});
+
+test("Assistant Nursing Superintendent receives the approved Assistant Nursing Superintendent menu", () => {
+  const labels = getRoleMenu("assistant_nursing_superintendent").map(item => item[0]);
+  for (const expected of ["Dashboard", "Attendance", "Duty Roster", "Patients", "Nursing Handover", "Wards / Units", "Reports", "Settings", "Nursing Staff", "Departments & Wards"]) {
+    assert.ok(labels.includes(expected), expected);
+  }
+  assert.equal(getRoleMenu("nursing_supervisor"), null);
 });

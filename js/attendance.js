@@ -24,7 +24,7 @@ const managerRoles = [
     "hospital_admin",
     "nursing_superintendent",
     "deputy_superintendent",
-    "nursing_supervisor"
+    "assistant_nursing_superintendent"
 ];
 
 function setupAttendanceSidebar() {
