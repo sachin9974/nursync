@@ -9,7 +9,7 @@ export const NURSYNC_ROLE_POLICIES=Object.freeze([
  {id:"attendance.hospital.read",allowedRoles:["hr_manager","hospital_admin","nursing_superintendent","deputy_superintendent","nursing_supervisor"]},
  {id:"attendance.check-in",allowedRoles:["staff_nurse"]},
  {id:"attendance.review",allowedRoles:["hospital_admin","nursing_superintendent","deputy_superintendent","nursing_supervisor"]},
- {id:"patients.read",allowedRoles:["hospital_admin","nursing_superintendent"]},
+ {id:"patients.read",allowedRoles:["hospital_admin","nursing_superintendent","ward_incharge"]},
  {id:"patients.assigned.read",allowedRoles:["staff_nurse"]},
  {id:"patients.write",allowedRoles:["hospital_admin","nursing_superintendent"]},
  {id:"patient-assignment.manage",allowedRoles:["ward_incharge"]},
