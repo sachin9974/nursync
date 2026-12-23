@@ -31,13 +31,19 @@ Deno.serve(async (req) => {
       return Response.json({ error: "Invitation is not active or has expired. Do not resend this invitation." }, { status: 409, headers: corsHeaders });
     }
 
+    // A single invitation can have multiple historical outbox rows. Select
+    // the newest currently retryable row deterministically; the worker then
+    // claims eligible rows atomically for this invitation.
     const { data: outbox, error: outboxError } = await adminClient.from("notification_outbox")
       .select("id, status")
       .eq("hospital_id", invitation.hospital_id)
       .eq("invitation_id", invitation.id)
+      .in("status", ["pending", "failed"])
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
     if (outboxError || !outbox) {
-      return Response.json({ error: "Existing email queue record not found" }, { status: 404, headers: corsHeaders });
+      return Response.json({ error: "Existing retryable email queue record not found" }, { status: 404, headers: corsHeaders });
     }
     if (!["pending", "failed"].includes(outbox.status)) {
       return Response.json({ error: "Email is not pending or failed; current status: " + outbox.status }, { status: 409, headers: corsHeaders });
