@@ -231,7 +231,7 @@ Deno.serve(async (req) => {
     }
 
     const { data: invitationId, error: reviewError } =
-      await adminClient.rpc("nms_review_assistant nursing superintendent_request", {
+      await adminClient.rpc("nms_review_supervisor_request", {
         p_request_id: requestId,
         p_actor_id: profile.id,
         p_hospital_id: profile.hospital_id,
@@ -281,7 +281,7 @@ Deno.serve(async (req) => {
             Number(workerResult.failed || 0) === 0;
           emailFailed = !workerResponse.ok || Number(workerResult.failed || 0) > 0;
           if (emailFailed) {
-            console.error("Supervisor invitation email delivery failed", {
+            console.error("Assistant Nursing Superintendent invitation email delivery failed", {
               invitation_id: invitationId,
               worker_status: workerResponse.status,
               failed: workerResult.failed || 0,
@@ -290,7 +290,7 @@ Deno.serve(async (req) => {
         }
       } catch (error) {
         emailFailed = true;
-        console.error("Supervisor invitation email trigger failed:", error);
+        console.error("Assistant Nursing Superintendent invitation email trigger failed:", error);
       }
     }
 
