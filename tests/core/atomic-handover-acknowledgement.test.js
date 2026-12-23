@@ -24,6 +24,12 @@ test("handover acknowledgement and status transition share one locked transactio
   assert.match(migration, /nursing_handover_one_ward_ack_per_handover/);
 });
 
+test("handover RPC requires exactly one active linked Staff Nurse record", () => {
+  assert.match(migration, /count\(\*\)::integer[\s\S]*?INTO v_staff_count/);
+  assert.match(migration, /IF v_staff_count <> 1 THEN[\s\S]*?Exactly one active linked Staff Nurse record is required/i);
+  assert.match(migration, /WHERE user_id = v_user_id[\s\S]*?AND hospital_id = v_profile\.hospital_id[\s\S]*?AND employment_status = 'active'/);
+});
+
 test("handover acknowledgement RPC is restricted to authenticated callers", () => {
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.nms_acknowledge_nursing_handover\(uuid, text, uuid, text\)[\s\S]*?FROM PUBLIC, anon/i);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.nms_acknowledge_nursing_handover\(uuid, text, uuid, text\)[\s\S]*?TO authenticated/i);
