@@ -595,12 +595,13 @@ async function submitHandover() {
 
 async function loadIncomingHandovers() {
   const container = document.getElementById("handover-incoming-patient-list");
-  if (!container || !staffContext || !dutyContext?.ward_id) return;
+  const incomingWardId = dutyContext?.ward_id || staffContext?.ward_id;
+  if (!container || !staffContext || !incomingWardId) return;
   document.querySelectorAll("#handover-view-receive .handover-panel").forEach(section => {
     if (!section.contains(container) && section.id !== "handover-live-incoming-review") section.hidden = true;
   });
   const data = await getIncomingHandovers({
-    supabase, profile: profileContext, wardId: dutyContext.ward_id, today, staffId: staffContext.id
+    supabase, profile: profileContext, wardId: incomingWardId, today, staffId: staffContext.id
   });
   container.replaceChildren();
   if (!data.length) {
@@ -752,8 +753,8 @@ function renderIncomingReview(wardRecord, acknowledgements, events = []) {
     ack.className = "handover-primary-button";
     ack.textContent = "Acknowledge Ward Handover";
     ack.addEventListener("click", async () => {
-      if (Array.from(checklist.querySelectorAll("input")).some(input => !input.checked)) {
-        alert("Ward review checklist complete karein.");
+      if (Array.from(checklist.querySelectorAll("input")).some(input => !input.checked) || !readBack.value.trim()) {
+        alert("Ward review checklist complete karein aur read-back likhein.");
         return;
       }
       await createAcknowledgement("ward", null, readBack.value.trim());
@@ -778,6 +779,8 @@ function renderHandoverHistory() {
   const list = document.getElementById("handover-history-list");
   const audit = document.getElementById("handover-audit-list");
   if (!list || !audit) return;
+  const historyNotice = document.querySelector("#handover-view-history .handover-notice");
+  if (historyNotice && profileContext.role === "staff_nurse") historyNotice.textContent = "Only your own outgoing and incoming handovers and their audit events are shown here. Hospital-wide records are not available in the Staff Nurse account.";
   const filters = document.querySelector(".handover-history-filters");
   const search = filters?.querySelector('input[type="search"]')?.value.trim().toLowerCase() || "";
   const from = filters?.querySelector('input[type="date"]')?.value || "";
