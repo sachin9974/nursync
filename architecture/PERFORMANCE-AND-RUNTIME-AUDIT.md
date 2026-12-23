@@ -68,7 +68,7 @@ All 21 pages pass these initial source-weight budgets. The numbers are guardrail
 
 ## 5. Latest CI validation
 
-The latest successful run ([Run #604](https://github.com/sachin9974/nursync/actions/runs/51210787614)) passed 310/310 core tests, validated 117 JavaScript files, checked 178 relative imports and 180 local HTML assets/links, and found 117 reachable modules, zero orphans and zero import cycles. All page source-weight budgets passed.
+The latest successful run ([Run #638](https://github.com/sachin9974/nursync/actions/runs/51216192410)) passed 314/314 core tests, validated 117 JavaScript files, checked 178 relative imports and 180 local HTML assets/links, and found 117 reachable modules, zero orphans and zero import cycles. All page source-weight budgets passed.
 
 ## 6. What this audit proves — and does not prove
 
