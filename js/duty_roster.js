@@ -1,7 +1,8 @@
 
-import { supabase } from "./supabase.js";
-import { getProfile, logout } from "./auth.js";
+import { supabase } from "./core/supabase.js";
+import { getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
+import { getAssignedWardIds, getRosterDepartments, getRosterWards, getRosterShifts, getRosterStaff, getDutyRosterEntries, saveDutyRosterWorkflow, getStaffRosterWards } from "./application/use-cases/duty-roster-workflows.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -158,6 +159,10 @@ function setupAuthentication() {
 async function checkAccess() {
     profile = await getProfile();
     applyRoleSidebar(profile);
+    if (profile?.role === "super_admin") {
+        window.location.replace("dashboard.html");
+        return false;
+    }
 
     if (!profile.hospital_id) {
         throw new Error("Your account has no hospital assigned.");
@@ -166,15 +171,7 @@ async function checkAccess() {
     canEdit = EDIT_ROLES.includes(profile.role);
 
     if (profile.role === "ward_incharge") {
-        const { data, error } = await supabase
-            .from("nursing_incharge_ward_assignments")
-            .select("ward_id")
-            .eq("hospital_id", profile.hospital_id)
-            .eq("nursing_incharge_id", profile.id)
-            .eq("is_active", true);
-
-        if (error) throw error;
-        assignedWardIds = [...new Set((data || []).map(item => item.ward_id).filter(Boolean))];
+        assignedWardIds = await getAssignedWardIds({ supabase, profile });
 
         if (!assignedWardIds.length) {
             showMessage("No Ward / Unit has been assigned to your account. Contact the Nursing Superintendent.", "info");
@@ -212,11 +209,6 @@ async function checkAccess() {
         periodInput.value = "weekly";
     }
 
-    // Super Admin is always view-only.
-    if (profile.role === "super_admin") {
-        canEdit = false;
-    }
-
     const adminName = $("admin-name");
     const adminRole = $("admin-role");
 
@@ -234,6 +226,7 @@ async function checkAccess() {
             "info"
         );
     }
+    return true;
 }
 
 /* =========================================
@@ -241,16 +234,7 @@ async function checkAccess() {
 ========================================= */
 
 async function loadDepartments() {
-    const { data, error } = await supabase
-        .from("departments")
-        .select("id, name")
-        .eq("hospital_id", profile.hospital_id)
-        .eq("is_active", true)
-        .order("name");
-
-    if (error) throw error;
-
-    departments = data || [];
+    departments = await getRosterDepartments({ supabase, profile });
 
     if (profile.role === "ward_incharge") {
         const allowedDepartmentIds = new Set(wards.map(ward => ward.department_id).filter(Boolean));
@@ -259,37 +243,15 @@ async function loadDepartments() {
 }
 
 async function loadWards() {
-    let request = supabase
-        .from("wards")
-        .select("id, ward_name, department_id")
-        .eq("hospital_id", profile.hospital_id)
-        .eq("is_active", true);
-
-    if (profile.role === "ward_incharge") {
-        if (!assignedWardIds.length) {
-            wards = [];
-            return;
-        }
-        request = request.in("id", assignedWardIds);
+    if (profile.role === "ward_incharge" && !assignedWardIds.length) {
+        wards = [];
+        return;
     }
-
-    const { data, error } = await request.order("ward_name");
-
-    if (error) throw error;
-
-    wards = data || [];
+    wards = await getRosterWards({ supabase, profile, wardIds: assignedWardIds });
 }
 
 async function loadShifts() {
-    const { data, error } = await supabase
-        .from("shifts")
-        .select("id, shift_name, start_time, end_time")
-        .eq("hospital_id", profile.hospital_id)
-        .order("start_time");
-
-    if (error) throw error;
-
-    shifts = data || [];
+    shifts = await getRosterShifts({ supabase, profile });
 }
 
 async function loadStaff() {
@@ -298,62 +260,16 @@ async function loadStaff() {
         return;
     }
 
-    if (profile.role === "staff_nurse") {
-        // Fetch only the signed-in nurse's own staff record.
-        const { data, error } = await supabase
-            .from("nursing_staff")
-            .select("id, employee_id, full_name, department_id, ward_id, employment_status")
-            .eq("hospital_id", profile.hospital_id)
-            .eq("user_id", profile.id)
-            .maybeSingle();
-
-        if (error) throw error;
-        staffList = data ? [data] : [];
+    if (profile.role === "ward_incharge" && !assignedWardIds.length) {
+        staffList = [];
         return;
     }
-
-    const { data, error } = await supabase
-        .from("nursing_staff")
-        .select("id, employee_id, full_name, department_id, ward_id, employment_status")
-        .eq("hospital_id", profile.hospital_id)
-        .order("full_name");
-
-    if (error) throw error;
-
-    let staffWardMap = new Map();
-
-    if (profile.role === "ward_incharge" && assignedWardIds.length) {
-        const todayKey = localDateString(today);
-        const { data: assignments, error: assignmentError } = await supabase
-            .from("nursing_staff_ward_assignments")
-            .select("nursing_staff_id, ward_id")
-            .eq("hospital_id", profile.hospital_id)
-            .eq("is_active", true)
-            .in("ward_id", assignedWardIds)
-            .or(`effective_from.is.null,effective_from.lte.${todayKey}`)
-            .or(`effective_to.is.null,effective_to.gte.${todayKey}`);
-
-        if (assignmentError) throw assignmentError;
-
-        (assignments || []).forEach(item => {
-            const current = staffWardMap.get(item.nursing_staff_id) || [];
-            current.push(item.ward_id);
-            staffWardMap.set(item.nursing_staff_id, current);
-        });
-    }
-
-    staffList = (data || [])
-        .filter(staff =>
-            !staff.employment_status ||
-            staff.employment_status === "active"
-        )
-        .map(staff => ({
-            ...staff,
-            assigned_ward_ids: [...new Set([
-                staff.ward_id,
-                ...(staffWardMap.get(staff.id) || [])
-            ].filter(Boolean))]
-        }));
+    staffList = await getRosterStaff({
+        supabase,
+        profile,
+        wardIds: assignedWardIds,
+        todayKey: localDateString(today)
+    });
 }
 
 async function loadRosterRecords() {
@@ -380,20 +296,14 @@ async function loadRosterRecords() {
         lastDate = localDateString(rangeEnd);
     }
 
-    let request = supabase
-        .from("duty_rosters")
-        .select("id, staff_id, ward_id, shift_id, duty_date, status")
-        .eq("hospital_id", profile.hospital_id);
-
-    // Apply the ownership filter in the database query, not only in the browser.
-    if (ownStaffId) request = request.eq("staff_id", ownStaffId);
-
-    const { data, error } = await request
-        .gte("duty_date", firstDate)
-        .lte("duty_date", lastDate);
-
-    if (error) throw error;
-    rosterRecords = data || [];
+    rosterRecords = await getDutyRosterEntries({
+        supabase,
+        profile,
+        staffId: ownStaffId,
+        wardIds: assignedWardIds,
+        startDate: firstDate,
+        endDate: lastDate
+    });
 }
 
 /* =========================================
@@ -505,13 +415,16 @@ function createRosterData() {
                 item.duty_date === dateKey
             );
 
+            const staffWardIds = profile.role === "ward_incharge"
+                ? (staff.assigned_ward_ids || []).filter(id => assignedWardIds.includes(id))
+                : (staff.assigned_ward_ids || [staff.ward_id].filter(Boolean));
+            const selectedWardId = wardInput.value !== "all" && staffWardIds.includes(wardInput.value)
+                ? wardInput.value
+                : null;
             staffRoster[dateKey] = {
                 shift: record ? getShiftName(record.shift_id) : "",
                 recordId: record?.id || null,
-                wardId: record?.ward_id ||
-                    (wardInput.value !== "all" && (staff.assigned_ward_ids || []).includes(wardInput.value)
-                        ? wardInput.value
-                        : staff.ward_id || staff.assigned_ward_ids?.[0] || null)
+                wardId: record?.ward_id || selectedWardId || staffWardIds[0] || null
             };
         });
 
@@ -601,10 +514,12 @@ function renderTableBody() {
         idCell.textContent = staff.employee_id || "—";
 
         const wardCell = document.createElement("td");
-        const displayWardId = wardInput.value !== "all" &&
-            (staff.assigned_ward_ids || []).includes(wardInput.value)
-                ? wardInput.value
-                : staff.ward_id || staff.assigned_ward_ids?.[0];
+        const visibleStaffWardIds = profile.role === "ward_incharge"
+            ? (staff.assigned_ward_ids || []).filter(id => assignedWardIds.includes(id))
+            : (staff.assigned_ward_ids || [staff.ward_id].filter(Boolean));
+        const displayWardId = wardInput.value !== "all" && visibleStaffWardIds.includes(wardInput.value)
+            ? wardInput.value
+            : visibleStaffWardIds[0];
         const ward = wards.find(w => w.id === displayWardId);
         wardCell.textContent = ward?.ward_name || "Not Assigned";
 
@@ -847,56 +762,22 @@ async function saveShift(event) {
 
         if (!shiftName) {
             if (assignment.recordId) {
-                const { error } = await supabase
-                    .from("duty_rosters")
-                    .delete()
-                    .eq("id", assignment.recordId)
-                    .eq("hospital_id", profile.hospital_id);
-
-                if (error) throw error;
+                await saveDutyRosterWorkflow({ supabase, profile, recordId: assignment.recordId, payload: null, wardIds: assignedWardIds });
             }
         } else {
-            const selectedShift = shifts.find(
-                s => s.shift_name === shiftName
-            );
-
-            if (!selectedShift) {
-                throw new Error(
-                    "This shift is not configured in the database."
-                );
-            }
-
+            const selectedShift = shifts.find(s => s.shift_name === shiftName);
+            if (!selectedShift) throw new Error("This shift is not configured in the database.");
             const payload = {
                 hospital_id: profile.hospital_id,
                 staff_id: staff.id,
-                ward_id: assignment.wardId ||
-                    (wardInput.value !== "all" ? wardInput.value : staff.ward_id || staff.assigned_ward_ids?.[0] || null),
+                ward_id: assignment.wardId || (wardInput.value !== "all" ? wardInput.value : staff.ward_id || staff.assigned_ward_ids?.[0] || null),
                 shift_id: selectedShift.id,
                 duty_date: date,
-                status: shiftName === "OFF"
-                    ? "weekly_off"
-                    : "scheduled"
+                status: shiftName === "OFF" ? "weekly_off" : "scheduled"
             };
-
-            if (assignment.recordId) {
-                const { error } = await supabase
-                    .from("duty_rosters")
-                    .update(payload)
-                    .eq("id", assignment.recordId)
-                    .eq("hospital_id", profile.hospital_id);
-
-                if (error) throw error;
-            } else {
-                const { data, error } = await supabase
-                    .from("duty_rosters")
-                    .insert(payload)
-                    .select("id")
-                    .single();
-
-                if (error) throw error;
-
-                assignment.recordId = data.id;
-            }
+            assignment.recordId = await saveDutyRosterWorkflow({
+                supabase, profile, recordId: assignment.recordId, payload, wardIds: assignedWardIds
+            });
         }
 
         await loadRosterRecords();
@@ -1011,7 +892,7 @@ async function initialize() {
         monthInput.value =
             `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
 
-        await checkAccess();
+        if (!(await checkAccess())) return;
 
         visibleDates = getVisibleDates();
 
@@ -1046,13 +927,7 @@ async function initialize() {
             ].filter(Boolean))];
 
             if (wardIds.length) {
-                const { data, error } = await supabase
-                    .from("wards")
-                    .select("id, ward_name, department_id")
-                    .eq("hospital_id", profile.hospital_id)
-                    .in("id", wardIds);
-                if (error) throw error;
-                wards = data || [];
+                wards = await getStaffRosterWards({ supabase, profile, wardIds });
             }
         }
 

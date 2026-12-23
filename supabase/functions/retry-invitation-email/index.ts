@@ -11,7 +11,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
 
   try {
-    const { profile, adminClient } = await authorizeUser(req, ["super_admin", "hospital_admin"]);
+    const { profile, adminClient } = await authorizeUser(req, ["hospital_admin"]);
     const body = await req.json();
     const invitationId = String(body.invitation_id || "").trim();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(invitationId)) {
@@ -31,13 +31,19 @@ Deno.serve(async (req) => {
       return Response.json({ error: "Invitation is not active or has expired. Do not resend this invitation." }, { status: 409, headers: corsHeaders });
     }
 
+    // A single invitation can have multiple historical outbox rows. Select
+    // the newest retryable row and pass its exact ID so manual retry cannot
+    // accidentally resend older queue entries for the same invitation.
     const { data: outbox, error: outboxError } = await adminClient.from("notification_outbox")
       .select("id, status")
       .eq("hospital_id", invitation.hospital_id)
       .eq("invitation_id", invitation.id)
+      .in("status", ["pending", "failed"])
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
     if (outboxError || !outbox) {
-      return Response.json({ error: "Existing email queue record not found" }, { status: 404, headers: corsHeaders });
+      return Response.json({ error: "Existing retryable email queue record not found" }, { status: 404, headers: corsHeaders });
     }
     if (!["pending", "failed"].includes(outbox.status)) {
       return Response.json({ error: "Email is not pending or failed; current status: " + outbox.status }, { status: 409, headers: corsHeaders });
@@ -52,7 +58,7 @@ Deno.serve(async (req) => {
     const response = await fetch(`${supabaseUrl}/functions/v1/send-invitation-email`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-worker-secret": workerSecret },
-      body: JSON.stringify({ hospital_id: invitation.hospital_id, invitation_id: invitation.id }),
+      body: JSON.stringify({ hospital_id: invitation.hospital_id, invitation_id: invitation.id, outbox_id: outbox.id }),
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || Number(result.failed || 0) > 0) {

@@ -1,6 +1,7 @@
-import { supabase } from "./supabase.js";
-import { getSession, getProfile, logout } from "./auth.js";
+import { supabase } from "./core/supabase.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
+import { getMyAssignedPatients } from "./application/use-cases/my-assigned-patients.js";
 
 const $ = id => document.getElementById(id);
 const sidebarToggle = document.querySelector(".sidebar-toggle");
@@ -27,15 +28,8 @@ function message(text, error = false) {
 
 async function loadPatients() {
   message("Loading your assigned patients…");
-  const { data: links, error: linkError } = await supabase
-    .from("nursing_patient_assignments")
-    .select("admission_id,ward_id,assigned_at")
-    .eq("hospital_id", profile.hospital_id)
-    .eq("status", "active")
-    .order("assigned_at", { ascending: false });
-  if (linkError) throw linkError;
-
-  const assignments = links || [];
+  const workspace = await getMyAssignedPatients({ supabase, profile });
+  const assignments = workspace.assignments;
   const root = $("patient-list");
   root.replaceChildren();
   $("assigned-count").textContent = assignments.length;
@@ -49,22 +43,8 @@ async function loadPatients() {
     return;
   }
 
-  const admissionIds = [...new Set(assignments.map(item => item.admission_id))];
-  const { data: admissions, error: admissionError } = await supabase
-    .from("admissions")
-    .select("id,ward_id,bed_number,admission_date,patient:patients!admissions_patient_hospital_fkey(patient_number,full_name,gender)")
-    .eq("hospital_id", profile.hospital_id)
-    .in("id", admissionIds)
-    .is("discharge_date", null);
-  if (admissionError) throw admissionError;
-
-  const wardIds = [...new Set((admissions || []).map(item => item.ward_id).filter(Boolean))];
-  const { data: wardRows, error: wardError } = wardIds.length
-    ? await supabase.from("wards").select("id,ward_name").eq("hospital_id", profile.hospital_id).in("id", wardIds)
-    : { data: [], error: null };
-  if (wardError) throw wardError;
-  const wardNames = new Map((wardRows || []).map(ward => [ward.id, ward.ward_name]));
-  const admissionById = new Map((admissions || []).map(item => [item.id, item]));
+  const wardNames = new Map(workspace.wards.map(ward => [ward.id, ward.ward_name]));
+  const admissionById = new Map(workspace.admissions.map(item => [item.id, item]));
 
   assignments.forEach(link => {
     const admission = admissionById.get(link.admission_id);

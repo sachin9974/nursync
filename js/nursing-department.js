@@ -1,6 +1,7 @@
-import { supabase } from "./supabase.js";
-import { getSession, getProfile, logout } from "./auth.js";
+import { supabase } from "./core/supabase.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
+import { getNursingStructure, saveNursingStructure, changeNursingStructureStatus } from "./application/use-cases/nursing-structure-workflows.js";
 
 const $ = id => document.getElementById(id);
 const MANAGE_ROLES = ["hospital_admin","nursing_superintendent","deputy_superintendent","nursing_supervisor"];
@@ -18,20 +19,13 @@ function panelForms(){
 }
 async function loadRecords(){
  msg("Loading floor, department, room, ward and bed records...");
- const q=[
-  supabase.from("nursing_floors").select("id,name,description,is_active").eq("hospital_id",profile.hospital_id).order("name"),
-  supabase.from("departments").select("id,floor_id,name,description,is_active").eq("hospital_id",profile.hospital_id).order("name"),
-  supabase.from("nursing_rooms").select("id,floor_id,department_id,name,description,is_active").eq("hospital_id",profile.hospital_id).order("name"),
-  supabase.from("wards").select("id,room_id,department_id,ward_name,bed_capacity,description,is_active").eq("hospital_id",profile.hospital_id).order("ward_name"),
-  supabase.from("nursing_beds").select("id,ward_id,room_id,bed_name,bed_type,is_active").eq("hospital_id",profile.hospital_id).order("bed_name"),
-  supabase.from("admissions").select("bed_id").eq("hospital_id",profile.hospital_id).eq("status","admitted").is("discharge_date",null).not("bed_id","is",null)
- ];
- const rs=await Promise.all(q); for(const r of rs) if(r.error) throw r.error;
- [floors,departments,rooms,wards,beds]=rs.slice(0,5).map(r=>r.data||[]);
- occupiedBedIds=new Set((rs[5].data||[]).map(x=>x.bed_id).filter(Boolean));
+ const result=await getNursingStructure({supabase,profile});
+ floors=result.floors;departments=result.departments;rooms=result.rooms;wards=result.wards;beds=result.beds;
+ occupiedBedIds=new Set(result.occupiedBedIds);
  renderAll();
  msg("Loaded "+floors.length+" floors · "+departments.length+" departments · "+rooms.length+" rooms · "+wards.length+" wards · "+beds.length+" beds.","success");
 }
+
 function tableRows(id, rows, cols, entity){
  const body=$(id); body.replaceChildren();
  if(!rows.length){body.innerHTML='<tr><td colspan="'+cols.length+'">No records added yet.</td></tr>';return;}
@@ -108,28 +102,11 @@ async function saveEntity(entity,event){
  if(entity==="floor"||entity==="department"||entity==="room"||entity==="ward"||entity==="bed"){
   if(!Object.values(payload).some(v=>v===null)){} 
  }
- const table={floor:"nursing_floors",department:"departments",room:"nursing_rooms",ward:"wards",bed:"nursing_beds"}[entity];
  const btn=$("save-"+entity); btn.disabled=true;
  try{
-  let savedId=id;
-  if(id){
-   const result=await supabase.from(table).update(payload).eq("id",id).eq("hospital_id",h);
-   if(result.error)throw result.error;
-  }else{
-   const result=await supabase.from(table).insert(payload).select("id").single();
-   if(result.error)throw result.error;
-   savedId=result.data.id;
-  }
-  // Keep the legacy room.ward_id mirror populated for older patient/admission screens.
-  if(entity==="ward"){
-   const previous=wards.find(x=>x.id===savedId);
-   if(previous?.room_id && previous.room_id!==payload.room_id){
-    const cleared=await supabase.from("nursing_rooms").update({ward_id:null}).eq("id",previous.room_id).eq("hospital_id",h);
-    if(cleared.error)throw cleared.error;
-   }
-   const linked=await supabase.from("nursing_rooms").update({ward_id:savedId}).eq("id",payload.room_id).eq("hospital_id",h);
-   if(linked.error)throw linked.error;
-  }
+  const previousRoomId=entity==="ward"&&id?wards.find(x=>x.id===id)?.room_id:null;
+  await saveNursingStructure({supabase,profile,entity,id:id||null,payload,previousRoomId});
+
   resetForm(entity); await loadRecords(); msg((id?"Updated ":"Added ")+entity+".","success");
  }catch(e){console.error(e);msg(e.message||"Unable to save "+entity+".","error");}
  finally{btn.disabled=false;}
@@ -139,7 +116,7 @@ async function toggleEntity(entity,id){
  const [table,rows]=tables[entity],x=rows.find(r=>r.id===id);if(!x)return;
  if(entity==="bed"&&x.is_active&&occupiedBedIds.has(x.id)){msg("Bed has an active admission. It cannot be deactivated.","error");return;}
  if(!confirm((x.is_active?"Deactivate ":"Activate ")+entity+"?"))return;
- try{const {error}=await supabase.from(table).update({is_active:!x.is_active}).eq("id",id).eq("hospital_id",profile.hospital_id);if(error)throw error;await loadRecords();msg(entity+" status updated.","success");}
+ try{await changeNursingStructureStatus({supabase,profile,entity,id,isActive:!x.is_active});await loadRecords();msg(entity+" status updated.","success");}
  catch(e){msg(e.message||"Unable to update status.","error");}
 }
 ["floor","department","room","ward","bed"].forEach(entity=>{

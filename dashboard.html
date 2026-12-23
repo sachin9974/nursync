@@ -95,7 +95,7 @@
                 <a href="dashboard.html#account-management" class="dashboard-module-card"><h3>Account Requests</h3><p>Request Nursing Supervisor accounts and manage Ward Incharge assignments.</p><span>Open Account Management →</span></a>
                 <a href="nursing-handover.html" class="dashboard-module-card"><h3>Handover Acknowledgements</h3><p>Review pending patient-wise and ward-wise acknowledgements.</p><span>Open Handover →</span></a>
                 <a href="attendance.html" class="dashboard-module-card"><h3>Attendance Review</h3><p>Open attendance records for nursing staff monitoring.</p><span>Open Attendance →</span></a>
-                <div class="dashboard-module-card ns-pending-unavailable"><h3>Leave &amp; Other Work</h3><p>This workflow will be added in a later phase. No request count is shown yet.</p><span>Coming in a later phase</span></div>
+                <div class="dashboard-module-card ns-pending-unavailable" id="leave-other-work"><h3>Leave &amp; Other Work</h3><p>This workflow will be added in a later phase. No request count is shown yet.</p><span>Coming in a later phase</span></div>
             </div>
         </section>
 
@@ -350,10 +350,10 @@
                        pattern="[0-9]{10}"
                        maxlength="10" required>
 
-                <label for="sr-department">Department ID</label>
-                <input id="sr-department" type="text"
-                       required
-                       placeholder="Enter existing department UUID">
+                <label for="sr-department">Department</label>
+                <select id="sr-department" required>
+                    <option value="">Loading hospital departments...</option>
+                </select>
 
                 <label for="sr-reason">Request Reason</label>
                 <textarea id="sr-reason" rows="4"

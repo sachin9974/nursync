@@ -1,6 +1,7 @@
-import { supabase } from "./supabase.js";
-import { getSession, getProfile, logout } from "./auth.js";
+import { supabase } from "./core/supabase.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js?v=hybrid-menu-20261221-3";
+import { createEmployeeIdReservation } from "./application/use-cases/employee-reservation-workflows.js";
 
 const $ = id => document.getElementById(id);
 const employeeIdForm = $("employee-id-form");
@@ -61,35 +62,11 @@ employeeIdForm?.addEventListener("submit", async event => {
     showMessage("Creating temporary Employee ID reservation...", "info");
 
     try {
-        const { data, error } = await supabase.functions.invoke(
-            "hr-reserve-employee-id",
-            {
-                body: {
-                    temp_employee_id: employeeId,
-                    email,
-                    mobile_number: mobile
-                }
-            }
-        );
-
-        if (error) {
-            let errorMessage = error.message || "Reservation failed.";
-
-            try {
-                if (error.context instanceof Response) {
-                    const responseData = await error.context.json();
-                    errorMessage = responseData.error || errorMessage;
-                }
-            } catch {
-                // Keep the original function error.
-            }
-
-            throw new Error(errorMessage);
-        }
-
-        if (!data?.success) {
-            throw new Error(data?.error || "Unable to reserve Employee ID.");
-        }
+        await createEmployeeIdReservation({
+            supabase,
+            profile: currentProfile,
+            payload: { temp_employee_id: employeeId, email, mobile_number: mobile }
+        });
 
         showMessage(
             `Success! Temporary Employee ID ${employeeId} has been reserved. Staff account and profile have not been created yet. Email invitation is not active yet.`,

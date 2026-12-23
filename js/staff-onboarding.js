@@ -1,6 +1,7 @@
-import { supabase } from "./supabase.js";
-import { getSession, getProfile, logout } from "./auth.js";
+import { supabase } from "./core/supabase.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
 import { getStaffDocumentLabel, createStaffDocumentSignedUrl } from "./data/staff-document-data.js";
+import { getOwnNursingStaff, getOwnStaffDocuments, uploadOwnDocument, submitOwnOnboarding } from "./application/use-cases/staff-onboarding-workflows.js";
 
 const $ = id => document.getElementById(id);
 const form = $("staff-profile-form");
@@ -121,13 +122,7 @@ function renderDocuments() {
   }
 }
 async function loadStaffDocuments() {
-  const { data, error } = await supabase.from("staff_documents")
-    .select("id,document_type,file_name,file_path,verification_status,uploaded_at,review_remarks")
-    .eq("staff_id", currentStaff.id)
-    .eq("hospital_id", currentProfile.hospital_id)
-    .order("uploaded_at", { ascending: false });
-  if (error) throw error;
-  uploadedDocuments = data || [];
+  uploadedDocuments = await getOwnStaffDocuments({ supabase, profile: currentProfile, staffId: currentStaff.id });
   renderDocuments();
 }
 async function uploadDocument(type) {
@@ -145,16 +140,7 @@ async function uploadDocument(type) {
   try {
     const ext = file.name.split(".").pop().toLowerCase();
     const path = currentProfile.hospital_id + "/" + currentStaff.id + "/" + type + "/" + Date.now() + "-" + crypto.randomUUID() + "." + ext;
-    const { error: storageError } = await supabase.storage.from("staff-documents").upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
-    if (storageError) throw storageError;
-    const { error: rowError } = await supabase.from("staff_documents").insert({
-      hospital_id: currentProfile.hospital_id, staff_id: currentStaff.id,
-      document_type: type, file_name: file.name, file_path: path, verification_status: "pending"
-    });
-    if (rowError) {
-      await supabase.storage.from("staff-documents").remove([path]);
-      throw rowError;
-    }
+    await uploadOwnDocument({ supabase, profile: currentProfile, staffId: currentStaff.id, type, file, path });
     input.value = "";
     showDocumentMessage(item.label + " successfully upload ho gaya.", "success");
     await loadStaffDocuments();
@@ -223,15 +209,7 @@ async function loadStaffProfile() {
     throw new Error("Your account is missing required hospital information. Please contact your administrator.");
   }
   $("staff-name").textContent = currentProfile.full_name || "Staff Nurse";
-  const { data, error } = await supabase.from("nursing_staff").select(`
-    id, employee_id, temp_employee_id, permanent_employee_id, full_name, date_of_birth,
-    gender, mobile_number, address, blood_group, qualification, registration_number,
-    registration_authority, registration_expiry_date, experience_years, previously_employed,
-    emergency_contact_name, emergency_contact_number, emergency_contact_relationship,
-    onboarding_status, rejection_reason, profile_submitted_at
-  `).eq("user_id", currentProfile.id).eq("hospital_id", currentProfile.hospital_id).maybeSingle();
-  if (error) throw error;
-  if (!data) throw new Error("Your nursing staff record is not linked to this account. Contact HR.");
+  const data = await getOwnNursingStaff({ supabase, profile: currentProfile });
   currentStaff = data;
   $("temp-employee-id").textContent = data.temp_employee_id || data.employee_id || "Not Assigned";
   $("permanent-employee-id").textContent = data.permanent_employee_id || "Not Assigned";
@@ -270,13 +248,7 @@ form.addEventListener("submit", async event => {
   submitButton.textContent = "Submitting...";
   showMessage("Submitting your profile for HR verification...", "info");
   try {
-    const { data, error } = await supabase.functions.invoke("staff-submit-onboarding", { body });
-    if (error) {
-      let msg = error.message || "Profile submission failed.";
-      try { if (error.context instanceof Response) { const result = await error.context.json(); msg = result.error || msg; } } catch {}
-      throw new Error(msg);
-    }
-    if (!data?.success) throw new Error(data?.error || "Profile submission failed.");
+    const data = await submitOwnOnboarding({ supabase, profile: currentProfile, body });
     form.hidden = true;
     $("submitted-panel").hidden = false;
     $("submitted-message").textContent = data.message || "Your profile has been submitted for HR verification.";

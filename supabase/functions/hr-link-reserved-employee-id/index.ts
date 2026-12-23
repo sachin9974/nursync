@@ -119,44 +119,23 @@ Deno.serve(async (req) => {
     if (duplicateError) return response({ error: "Unable to verify temporary ID uniqueness." }, 500);
     if (duplicateId?.length) return response({ error: "Temporary ID is already assigned to another staff record." }, 409);
 
-    const oldValues = {
-      employee_id: staff.employee_id,
-      temp_employee_id: staff.temp_employee_id,
-      mobile_number: staff.mobile_number,
-      onboarding_status: staff.onboarding_status,
-      id_assigned_by: staff.id_assigned_by,
-    };
+    const { data: linkResult, error: linkError } = await admin.rpc(
+      "nms_link_reserved_employee_id",
+      {
+        p_reservation_id: reservation.id,
+        p_hospital_id: caller.hospital_id,
+        p_staff_id: staff.id,
+        p_actor_id: caller.id,
+      },
+    );
 
-    const { error: staffUpdateError } = await admin
-      .from("nursing_staff")
-      .update({
-        employee_id: reservation.temp_employee_id,
-        temp_employee_id: reservation.temp_employee_id,
-        mobile_number: reservation.mobile_number,
-        onboarding_status: staff.onboarding_status || "id_assigned",
-        id_assigned_by: staff.id_assigned_by || caller.id,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", staff.id)
-      .eq("hospital_id", caller.hospital_id);
-
-    if (staffUpdateError) {
-      if (staffUpdateError.code === "23505") return response({ error: "Temporary ID conflicts with another employee ID." }, 409);
-      return response({ error: "Unable to update existing staff record." }, 500);
+    if (linkError) {
+      console.error("Atomic reserved Employee ID link failed:", linkError);
+      const conflict = /already linked|not reserved|already has|does not match|duplicate|conflict/i.test(linkError.message || "");
+      return response({ error: conflict ? linkError.message : "Unable to safely complete the Employee ID link. No partial staff or reservation update was committed." }, conflict ? 409 : 500);
     }
-
-    const { data: linked, error: linkError } = await admin
-      .from("staff_id_reservations")
-      .update({ linked_staff_id: staff.id, updated_at: new Date().toISOString() })
-      .eq("id", reservation.id)
-      .eq("hospital_id", caller.hospital_id)
-      .is("linked_staff_id", null)
-      .select("id")
-      .maybeSingle();
-
-    if (linkError || !linked) {
-      await admin.from("nursing_staff").update(oldValues).eq("id", staff.id).eq("hospital_id", caller.hospital_id);
-      return response({ error: "Could not safely complete the link. Existing staff values were restored; refresh and retry." }, 409);
+    if (!linkResult?.success || linkResult.staff_id !== staff.id) {
+      return response({ error: linkResult?.error || "The atomic Employee ID link could not be confirmed." }, 409);
     }
 
     return response({

@@ -1,6 +1,7 @@
-import { supabase } from "./supabase.js";
-import { getSession, getProfile, logout } from "./auth.js";
+import { supabase } from "./core/supabase.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js?v=hybrid-menu-20261221-3";
+import { getEmployeeIdReservations, linkEmployeeIdReservation } from "./application/use-cases/employee-reservation-workflows.js";
 
 const $ = id => document.getElementById(id);
 const authorizedRoles = ["hr_manager", "hospital_admin"];
@@ -72,33 +73,7 @@ async function loadReservations() {
     showMessage("Loading reserved Employee IDs...", "info");
 
     try {
-        const { data, error } = await supabase.functions.invoke(
-            "hr-list-employee-reservations",
-            {
-                body: {
-                    hospital_id: currentProfile.hospital_id
-                }
-            }
-        );
-
-        if (error) {
-            let errorMessage = error.message || "Unable to load reservations.";
-
-            try {
-                if (error.context instanceof Response) {
-                    const responseData = await error.context.json();
-                    errorMessage = responseData.error || errorMessage;
-                }
-            } catch {
-                // Keep original error.
-            }
-
-            throw new Error(errorMessage);
-        }
-
-        if (!data?.success) {
-            throw new Error(data?.error || "Unable to load reservations.");
-        }
+        const data = await getEmployeeIdReservations({ supabase, profile: currentProfile });
 
         allReservations = data.reservations || [];
         renderReservations();
@@ -244,33 +219,7 @@ async function linkReservedEmployeeId(reservation, button) {
     );
 
     try {
-        const { data, error } = await supabase.functions.invoke(
-            "hr-link-reserved-employee-id",
-            {
-                body: {
-                    reservation_id: reservation.id
-                }
-            }
-        );
-
-        if (error) {
-            let errorMessage = error.message || "Unable to link reserved ID.";
-
-            try {
-                if (error.context instanceof Response) {
-                    const responseData = await error.context.json();
-                    errorMessage = responseData.error || errorMessage;
-                }
-            } catch {
-                // Keep original error.
-            }
-
-            throw new Error(errorMessage);
-        }
-
-        if (!data?.success) {
-            throw new Error(data?.error || "Unable to link reserved ID.");
-        }
+        const data = await linkEmployeeIdReservation({ supabase, profile: currentProfile, reservationId: reservation.id });
 
         showMessage(
             `${data.temp_employee_id} successfully linked to ${data.staff_name}. Existing Staff Nurse account retained; no duplicate created.`,

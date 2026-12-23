@@ -1,7 +1,8 @@
 import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=hybrid-menu-20261221-3";
-import { supabase } from "./supabase.js";
-import { getSession, getProfile, logout } from "./auth.js";
+import { supabase } from "./core/supabase.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
 import { getStaffDocumentLabel, createStaffDocumentSignedUrl } from "./data/staff-document-data.js";
+import { getStaffDocumentsForReview, verifyStaffDocument } from "./application/use-cases/hr-staff-workflows.js";
 
 const $ = id => document.getElementById(id);
 const documentRoles = ["hospital_admin", "hr_manager"];
@@ -82,12 +83,7 @@ function renderDocument(doc) {
         reviewActions.querySelectorAll("button").forEach(button => button.disabled = true);
         showMessage("Saving document verification...", "info");
         try {
-          const { error } = await supabase.rpc("nms_review_staff_document", {
-            p_document_id: doc.id,
-            p_status: status,
-            p_remarks: note || null
-          });
-          if (error) throw error;
+          await verifyStaffDocument({ supabase, profile: viewer, documentId: doc.id, status, remarks: note });
           showMessage("Document verification updated.", "success");
           window.location.reload();
         } catch (error) {
@@ -124,23 +120,7 @@ async function initialize() {
     const staffId = new URLSearchParams(window.location.search).get("staff_id");
     if (!staffId) throw new Error("Staff record ID is missing.");
 
-    // Both lookups are independently scoped to the selected staff member and this hospital.
-    const [staffResult, docsResult] = await Promise.all([
-      supabase.from("nursing_staff")
-        .select("id,hospital_id,full_name,employee_id,temp_employee_id,permanent_employee_id")
-        .eq("id", staffId).eq("hospital_id", viewer.hospital_id).maybeSingle(),
-      supabase.from("staff_documents")
-        .select("id,staff_id,document_type,file_name,file_path,verification_status,uploaded_at,review_remarks")
-        .eq("staff_id", staffId).eq("hospital_id", viewer.hospital_id)
-        .order("uploaded_at", { ascending: false })
-    ]);
-
-    const { data: staff, error: staffError } = staffResult;
-    if (staffError) throw staffError;
-    if (!staff) throw new Error("Staff record not found in your hospital.");
-
-    const { data: docs, error: docsError } = docsResult;
-    if (docsError) throw docsError;
+    const { staff, documents: docs } = await getStaffDocumentsForReview({ supabase, profile: viewer, staffId });
 
     $("staff-name").textContent = staff.full_name || "Staff Name";
     $("staff-employee-id").textContent = staff.permanent_employee_id || staff.employee_id || staff.temp_employee_id || "Employee ID not assigned";
@@ -148,7 +128,7 @@ async function initialize() {
     $("staff-documents").hidden = false;
     const list = $("documents-list");
     list.replaceChildren();
-    if (!docs?.length) {
+    if (!docs.length) {
       list.appendChild(element("p", "empty-documents", "No documents uploaded by this staff member."));
     } else {
       docs.forEach(doc => list.appendChild(renderDocument(doc)));

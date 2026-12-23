@@ -1,7 +1,8 @@
 
-import { supabase } from "./supabase.js";
-import { getSession, getProfile, logout } from "./auth.js";
+import { supabase } from "./core/supabase.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
+import { getLinkedAttendanceStaff, getAttendanceStaffDirectory, getAttendanceRows, getPendingAttendanceReviews, checkInAttendance, checkOutAttendance, decideAttendanceReview, uploadStaffAttendancePhoto } from "./application/use-cases/attendance-workflows.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -14,7 +15,6 @@ let currentLocation = null;
 let openAttendance = null;
 let attendanceRows = [];
 let isManager = false;
-let isSuperAdminViewer = false;
 let isHRViewer = false;
 let canViewHospitalAttendance = false;
 let staffDirectory = [];
@@ -27,79 +27,11 @@ const managerRoles = [
     "nursing_supervisor"
 ];
 
-function setupAttendanceSidebar(profile) {
+function setupAttendanceSidebar() {
     const sidebar = document.querySelector(".sidebar");
     const toggle = document.querySelector(".sidebar-toggle");
     const nav = sidebar?.querySelector(".sidebar-nav");
     if (!sidebar || !toggle || !nav) return;
-
-    if (String(profile?.role || "").trim().toLowerCase() === "nursing_superintendent") {
-        const menuItems = [
-            ["Dashboard", "dashboard.html"],
-            ["Nursing Staff", "nursing_staff.html"],
-            ["Patients", "patients.html"],
-            ["Departments & Wards", "nursing-department.html"],
-            ["Attendance", "attendance.html"],
-            ["Duty Roster", "duty_roster.html"],
-            ["Leave & Other Work", "dashboard.html#leave-other-work"],
-            ["Nursing Handover", "nursing-handover.html"],
-            ["User Account Management", "dashboard.html#account-management"],
-            ["Reports", "dashboard.html#reports"],
-            ["Profile / Settings", "dashboard.html#settings"]
-        ];
-        nav.replaceChildren();
-        menuItems.forEach(([label, href]) => {
-            const link = document.createElement("a");
-            link.textContent = label;
-            link.href = href;
-            if (href === "attendance.html") {
-                link.classList.add("active");
-                link.setAttribute("aria-current", "page");
-            }
-            nav.appendChild(link);
-        });
-    }
-
-    if (String(profile?.role || "").trim().toLowerCase() === "super_admin") {
-        const menuItems = [
-            ["Dashboard", "dashboard.html"],
-            ["Hospitals", "dashboard.html#hospitals"],
-            ["Hospital Overview", "dashboard.html#hospital-overview"],
-            ["Reports", "dashboard.html#reports"],
-            ["Settings", "dashboard.html#settings"],
-            ["User Account Management", "dashboard.html#account-management"],
-            ["Patients", "patients.html"],
-            ["Nursing Staff", "nursing_staff.html"],
-            ["Attendance", "attendance.html"]
-        ];
-        nav.replaceChildren();
-        menuItems.forEach(([label, href]) => {
-            const link = document.createElement("a");
-            link.textContent = label;
-            link.href = href;
-            if (label === "Attendance") link.classList.add("active");
-            nav.appendChild(link);
-        });
-        const subtitle = document.querySelector(".page-header p");
-        if (subtitle) subtitle.textContent = "View-only attendance records for your assigned hospital";
-    }
-
-    if (String(profile?.role || "").trim().toLowerCase() === "hr_manager") {
-        const menuItems = [
-            ["Dashboard", "dashboard.html"],
-            ["Staff Profile Verification", "dashboard.html#staff-profile-review"],
-            ["Nursing Staff", "nursing_staff.html"],
-            ["Attendance", "attendance.html"]
-        ];
-        nav.replaceChildren();
-        menuItems.forEach(([label, href]) => {
-            const link = document.createElement("a");
-            link.textContent = label;
-            link.href = href;
-            if (label === "Attendance") link.classList.add("active");
-            nav.appendChild(link);
-        });
-    }
 
     toggle.addEventListener("click", () => {
         const open = sidebar.classList.toggle("mobile-open");
@@ -215,7 +147,11 @@ async function initializePage() {
         }
 
         currentProfile = await getProfile(currentSession);
-  applyRoleSidebar(currentProfile);
+        applyRoleSidebar(currentProfile);
+        if (currentProfile?.role === "super_admin") {
+            window.location.replace("dashboard.html");
+            return;
+        }
 
         if (!currentProfile || !currentProfile.hospital_id) {
             showMessage("Your account is not linked to a hospital.", "error");
@@ -223,10 +159,9 @@ async function initializePage() {
         }
 
         isManager = managerRoles.includes(currentProfile.role);
-        isSuperAdminViewer = currentProfile.role === "super_admin";
         isHRViewer = currentProfile.role === "hr_manager";
-        canViewHospitalAttendance = isManager || isSuperAdminViewer || isHRViewer;
-        setupAttendanceSidebar(currentProfile);
+        canViewHospitalAttendance = isManager || isHRViewer;
+        setupAttendanceSidebar();
 
         if (canViewHospitalAttendance) {
             document.querySelector(".attendance-form")?.closest(".attendance-card")?.setAttribute("hidden", "");
@@ -253,14 +188,8 @@ async function initializePage() {
             }
         );
 
-        if (isManager || isSuperAdminViewer) {
+        if (isManager) {
             $("manager-approval-section").hidden = false;
-            if (isSuperAdminViewer) {
-                const heading = $("manager-approval-section").querySelector(".section-heading h2");
-                const description = $("manager-approval-section").querySelector(".section-heading p");
-                if (heading) heading.textContent = "Attendance Approval Requests";
-                if (description) description.textContent = "Pending requests for your assigned hospital. View-only access; no approval or rejection actions are available."; 
-            }
         }
 
         if (!isHRViewer) await loadLinkedStaff();
@@ -280,60 +209,32 @@ async function initializePage() {
 }
 
 async function loadLinkedStaff() {
-    const { data, error } = await supabase
-        .from("nursing_staff")
-        .select("id, hospital_id, employee_id, full_name, employment_status")
-        .eq("hospital_id", currentProfile.hospital_id)
-        .eq("user_id", currentSession.user.id)
-        .limit(2);
-
-    if (error) throw error;
-
-    const activeStaff = (data || []).filter(
-        staff => (staff.employment_status || "active") === "active"
-    );
-
-    currentStaff = activeStaff.length === 1 ? activeStaff[0] : null;
+    currentStaff = await getLinkedAttendanceStaff({
+        supabase,
+        profile: currentProfile,
+        userId: currentSession.user.id
+    });
 }
 
 async function loadAttendanceStaffDirectory() {
-    const { data, error } = await supabase
-        .from("nursing_staff")
-        .select("id, full_name, employee_id, employment_status")
-        .eq("hospital_id", currentProfile.hospital_id)
-        .order("full_name");
-
-    if (error) throw error;
-
-    staffDirectory = data || [];
+    staffDirectory = await getAttendanceStaffDirectory({ supabase, profile: currentProfile });
     attendanceStaffMap = new Map(
         staffDirectory.map(staff => [staff.id, staff])
     );
 }
 
 async function loadAttendance() {
-    let query = supabase
-        .from("staff_attendance")
-        .select("*")
-        .eq("hospital_id", currentProfile.hospital_id)
-        .order("check_in_at", { ascending: false })
-        .limit(500);
-
-    if (!canViewHospitalAttendance) {
-        if (!currentStaff) {
-            attendanceRows = [];
-            renderAttendance();
-            return;
-        }
-
-        query = query.eq("nursing_staff_id", currentStaff.id);
+    if (!canViewHospitalAttendance && !currentStaff) {
+        attendanceRows = [];
+        renderAttendance();
+        return;
     }
 
-    const { data, error } = await query;
-
-    if (error) throw error;
-
-    attendanceRows = data || [];
+    attendanceRows = await getAttendanceRows({
+        supabase,
+        profile: currentProfile,
+        staffId: currentStaff?.id || null
+    });
 
     if (canViewHospitalAttendance) {
         await loadAttendanceStaffDirectory();
@@ -351,7 +252,7 @@ async function loadAttendance() {
 
     renderAttendance();
 
-    if (isManager || isSuperAdminViewer) {
+    if (isManager) {
         await loadApprovalRequests();
     }
 }
@@ -596,17 +497,9 @@ async function uploadAttendancePhoto() {
 
     const filePath = `${hospitalId}/${staffId}/${fileName}`;
 
-    const { error } = await supabase.storage
-        .from("attendance-photos")
-        .upload(filePath, capturedPhoto, {
-            contentType: "image/jpeg",
-            cacheControl: "3600",
-            upsert: false
-        });
-
-    if (error) throw error;
-
-    return filePath;
+    return uploadStaffAttendancePhoto({
+        supabase, profile: currentProfile, staffId, file: capturedPhoto, filePath
+    });
 }
 
 function resetCapture() {
@@ -669,18 +562,20 @@ async function checkIn() {
 
         const photoPath = await uploadAttendancePhoto();
 
-        const { error } = await supabase.rpc("nms_attendance_check_in", {
-            p_duty_type: dutyType,
-            p_latitude: currentLocation.latitude,
-            p_longitude: currentLocation.longitude,
-            p_accuracy_meters: currentLocation.accuracy,
-            p_photo_path: photoPath,
-            p_duty_reason: dutyReason || null,
-            p_destination: destination || null,
-            p_duty_description: description || null
+        await checkInAttendance({
+            supabase,
+            profile: currentProfile,
+            payload: {
+                p_duty_type: dutyType,
+                p_latitude: currentLocation.latitude,
+                p_longitude: currentLocation.longitude,
+                p_accuracy_meters: currentLocation.accuracy,
+                p_photo_path: photoPath,
+                p_duty_reason: dutyReason || null,
+                p_destination: destination || null,
+                p_duty_description: description || null
+            }
         });
-
-        if (error) throw error;
 
         resetCapture();
 
@@ -713,14 +608,16 @@ async function checkOut() {
 
         const photoPath = await uploadAttendancePhoto();
 
-        const { error } = await supabase.rpc("nms_attendance_check_out", {
-            p_latitude: currentLocation.latitude,
-            p_longitude: currentLocation.longitude,
-            p_accuracy_meters: currentLocation.accuracy,
-            p_photo_path: photoPath
+        await checkOutAttendance({
+            supabase,
+            profile: currentProfile,
+            payload: {
+                p_latitude: currentLocation.latitude,
+                p_longitude: currentLocation.longitude,
+                p_accuracy_meters: currentLocation.accuracy,
+                p_photo_path: photoPath
+            }
         });
-
-        if (error) throw error;
 
         resetCapture();
 
@@ -738,24 +635,16 @@ async function checkOut() {
 async function loadApprovalRequests() {
     const body = $("approval-table-body");
 
-    if (!isManager && !isSuperAdminViewer) return;
+    if (!isManager) return;
 
-    const { data, error } = await supabase
-        .from("staff_attendance")
-        .select("*")
-        .eq("hospital_id", currentProfile.hospital_id)
-        .eq("approval_status", "pending")
-        .not("check_out_at", "is", null)
-        .order("check_in_at", { ascending: false });
-
-    if (error) {
+    let requests = [];
+    try {
+        requests = await getPendingAttendanceReviews({ supabase, profile: currentProfile });
+    } catch (error) {
         console.error("Approval requests error:", error);
-        body.innerHTML =
-            '<tr><td colspan="6">Unable to load approval requests.</td></tr>';
+        body.innerHTML = '<tr><td colspan="6">Unable to load approval requests.</td></tr>';
         return;
     }
-
-    const requests = data || [];
 
     if (!requests.length) {
         body.innerHTML =
@@ -822,13 +711,15 @@ async function reviewAttendance(attendanceId, decision) {
             remarks = window.prompt("Optional approval remarks:") || "";
         }
 
-        const { error } = await supabase.rpc("nms_attendance_review", {
-            p_attendance_id: attendanceId,
-            p_decision: decision,
-            p_remarks: remarks.trim() || null
+        await decideAttendanceReview({
+            supabase,
+            profile: currentProfile,
+            payload: {
+                p_attendance_id: attendanceId,
+                p_decision: decision,
+                p_remarks: remarks.trim() || null
+            }
         });
-
-        if (error) throw error;
 
         showMessage(
             decision === "approved"

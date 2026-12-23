@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: staff, error: staffError } = await adminClient
       .from("nursing_staff")
-      .select("id, onboarding_status, experience_years, previously_employed")
+      .select("id, onboarding_status, experience_years, previously_employed, approved_by, approved_at, rejection_reason, profile_photo_url")
       .eq("id", staffId)
       .eq("hospital_id", profile.hospital_id)
       .maybeSingle();
@@ -156,23 +156,78 @@ Deno.serve(async (req: Request) => {
           rejection_reason: remarks,
         };
 
-    const { error: updateError } = await adminClient
+    // Compare-and-set the review state so two HR decisions cannot overwrite
+    // each other after both read the same submitted profile.
+    const { data: updatedStaff, error: updateError } = await adminClient
       .from("nursing_staff")
       .update(update)
       .eq("id", staffId)
-      .eq("hospital_id", profile.hospital_id);
+      .eq("hospital_id", profile.hospital_id)
+      .in("onboarding_status", ["submitted", "under_review"])
+      .select("id")
+      .maybeSingle();
 
     if (updateError) {
       console.error("Staff profile review update failed:", updateError);
-      return respond({ error: "Unable to save profile review" }, 400);
+      return respond({ error: "Unable to save profile review" }, 500);
+    }
+    if (!updatedStaff) {
+      return respond({
+        error: "This profile was reviewed or changed by another HR user. Refresh before taking another action.",
+      }, 409);
+    }
+
+    if (decision === "approved") {
+      // Permanent ID assignment is an internal service-role operation. Keep it
+      // in this trusted workflow; never expose the mutator to browser clients.
+      const { data: idAssigned, error: idAssignmentError } = await adminClient.rpc(
+        "nms_try_assign_permanent_employee_id",
+        { p_staff_id: staffId },
+      );
+
+      if (idAssignmentError || idAssigned !== true) {
+        console.error("Permanent Employee ID assignment failed after HR approval:", idAssignmentError);
+
+        // Restore the exact prior review state when possible so an approved
+        // profile cannot silently remain without its permanent ID.
+        const { data: restoredStaff, error: restoreError } = await adminClient
+          .from("nursing_staff")
+          .update({
+            onboarding_status: staff.onboarding_status,
+            approved_by: staff.approved_by,
+            approved_at: staff.approved_at,
+            rejection_reason: staff.rejection_reason,
+            profile_photo_url: staff.profile_photo_url,
+          })
+          .eq("id", staffId)
+          .eq("hospital_id", profile.hospital_id)
+          .eq("onboarding_status", "approved")
+          .eq("approved_by", authData.user.id)
+          .select("id")
+          .maybeSingle();
+
+        if (restoreError || !restoredStaff) {
+          console.error("HR approval rollback failed after permanent ID assignment failure:", restoreError);
+          return respond({
+            error: "Permanent Employee ID assignment failed and the approval state could not be restored. Manual reconciliation is required.",
+            code: "APPROVAL_ID_ASSIGNMENT_RECONCILIATION_REQUIRED",
+          }, 500);
+        }
+
+        return respond({
+          error: "Profile approval was not retained because permanent Employee ID assignment failed. Please verify the temporary Employee ID and retry.",
+          code: "PERMANENT_EMPLOYEE_ID_ASSIGNMENT_FAILED",
+        }, 500);
+      }
     }
 
     return respond({
       success: true,
       staff_id: staffId,
       onboarding_status: decision,
+      permanent_employee_id_assigned: decision === "approved",
       message: decision === "approved"
-        ? "Staff profile approved successfully."
+        ? "Staff profile approved and permanent Employee ID assigned successfully."
         : "Correction request sent to the staff member.",
     });
   } catch (error) {

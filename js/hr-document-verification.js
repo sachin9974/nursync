@@ -1,7 +1,8 @@
-import { supabase } from "./supabase.js";
-import { getSession, getProfile, logout } from "./auth.js";
+import { supabase } from "./core/supabase.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js?v=hybrid-menu-20261221-3";
 import { fetchNursingStaffRecords } from "./data/nursing-staff-data.js?v=20261220-shared-3";
+import { getHospitalStaffDocuments } from "./application/use-cases/hr-staff-workflows.js";
 
 const $ = id => document.getElementById(id);
 const allowedRoles = ["hospital_admin", "hr_manager"];
@@ -122,12 +123,7 @@ async function initialize() {
         // Staff records and uploaded documents are independent hospital-scoped reads.
         const [records, documentsResult] = await Promise.all([
             fetchNursingStaffRecords(supabase, profile.hospital_id),
-            supabase
-                .from("staff_documents")
-                .select("id,staff_id,document_type,file_name,file_path,verification_status,uploaded_at,reviewed_by,reviewed_at,review_remarks")
-                .eq("hospital_id", profile.hospital_id)
-                .order("uploaded_at", { ascending: false })
-                .limit(500)
+            getHospitalStaffDocuments({ supabase, profile }).then(data => ({ data, error: null })).catch(error => ({ data: null, error }))
         ]);
 
         if (documentsResult.error) throw documentsResult.error;

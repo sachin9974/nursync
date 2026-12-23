@@ -1,0 +1,209 @@
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, extname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const failures = [];
+const files = [];
+
+function walk(directory) {
+  for (const name of readdirSync(directory)) {
+    const path = join(directory, name);
+    if (statSync(path).isDirectory()) walk(path);
+    else files.push(path);
+  }
+}
+
+for (const directory of ["js", "css"]) walk(join(root, directory));
+for (const name of readdirSync(root)) {
+  const path = join(root, name);
+  if (statSync(path).isFile() && extname(path) === ".html") files.push(path);
+}
+const uniqueFiles = [...new Set(files)];
+const exists = path => {
+  try { return statSync(path).isFile(); } catch { return false; }
+};
+
+// Enforce Clean Architecture: presentation/page modules must not call Supabase
+// persistence, RPC, Storage, or Edge Functions directly. Auth bootstrap remains
+// in the dedicated auth boundary; domain operations belong in application/data.
+const persistenceBoundaryExceptions = [
+  "js/data/",
+  "js/supabase.js"
+];
+const persistenceCallPattern = /\bsupabase\s*\.\s*(?:from|rpc)\s*\(|\bsupabase\s*\.\s*functions\s*\.\s*invoke\s*\(|\bsupabase\s*\.\s*storage\s*\.\s*from\s*\(/;
+for (const file of uniqueFiles.filter(path => path.endsWith(".js"))) {
+  const relative = file.slice(root.length + 1).replaceAll("\\\\", "/");
+  if (persistenceBoundaryExceptions.some(prefix => relative.startsWith(prefix))) continue;
+  const source = readFileSync(file, "utf8");
+  if (persistenceCallPattern.test(source)) {
+    failures.push("Clean Architecture violation: direct Supabase persistence/invocation in presentation module " + relative + ". Move it behind an application use case and data repository.");
+  }
+}
+
+let checkedImports = 0;
+for (const file of uniqueFiles.filter(path => path.endsWith(".js"))) {
+  const source = readFileSync(file, "utf8");
+  const patterns = [
+    /(?:import|export)\s+(?:[^"'\n]*?\s+from\s+)?["']([^"']+)["']/g,
+    /import\(["']([^"']+)["']\)/g
+  ];
+  for (const pattern of patterns) {
+    for (const match of source.matchAll(pattern)) {
+      const specifier = match[1];
+      if (!specifier.startsWith(".")) continue;
+      const relativePath = specifier.split(/[?#]/, 1)[0];
+      const target = resolve(dirname(file), relativePath);
+      checkedImports++;
+      if (!exists(target)) failures.push("Missing JS import: " + file.slice(root.length + 1) + " -> " + specifier);
+    }
+  }
+}
+
+let checkedHtmlAssets = 0;
+for (const file of uniqueFiles.filter(path => path.endsWith(".html"))) {
+  const source = readFileSync(file, "utf8");
+  for (const match of source.matchAll(/(?:src|href)=["']([^"'#]+)["']/gi)) {
+    const value = match[1].trim();
+    if (!value || /^(?:[a-z]+:|\/\/)/i.test(value)) continue;
+    const pathOnly = value.split(/[?#]/, 1)[0];
+    if (!pathOnly) continue;
+    checkedHtmlAssets++;
+    if (!exists(resolve(dirname(file), pathOnly))) {
+      failures.push("Missing local HTML asset/link: " + file.slice(root.length + 1) + " -> " + value);
+    }
+  }
+}
+
+const authUseCase = readFileSync(join(root, "js/application/use-cases/auth-workflows.js"), "utf8");
+const menu = readFileSync(join(root, "js/components/role-menu-config.js"), "utf8");
+const expectedRoles = ["super_admin","hospital_admin","hr_manager","nursing_superintendent","deputy_superintendent","nursing_supervisor","ward_incharge","staff_nurse"];
+const roleBlock = authUseCase.match(/APPROVED_NURSYNC_ROLES\s*=\s*Object\.freeze\(\[([\s\S]*?)\]\)/)?.[1] || "";
+const allowedRoles = [...roleBlock.matchAll(/"([a-z_]+)"/g)].map(match => match[1])
+  .filter(role => expectedRoles.includes(role));
+const menuRoles = [...menu.matchAll(/^\s{2}([a-z_]+): \[/gm)].map(match => match[1]);
+if (JSON.stringify([...new Set(allowedRoles)].sort()) !== JSON.stringify([...expectedRoles].sort())) {
+  failures.push("Application authentication use case role allowlist does not match the eight approved NurSync roles.");
+}
+if (JSON.stringify([...new Set(menuRoles)].sort()) !== JSON.stringify([...expectedRoles].sort())) {
+  failures.push("Role menu configuration does not define exactly the eight approved NurSync roles.");
+}
+if (/quality_manager/.test(authUseCase + menu)) failures.push("Removed role quality_manager reappears in auth/menu configuration.");
+
+const superAdminStart = menu.indexOf("  super_admin: [");
+const superAdminEnd = menu.indexOf("\n  ],", superAdminStart);
+const superAdminMenu = superAdminStart >= 0 && superAdminEnd > superAdminStart
+  ? menu.slice(superAdminStart, superAdminEnd)
+  : "";
+if (!superAdminMenu) {
+  failures.push("Super Admin role menu definition is missing.");
+} else if (/patients\.html|attendance\.html/.test(superAdminMenu)) {
+  failures.push("Super Admin menu must not expose individual patient or attendance pages.");
+}
+
+const dashboardSource = readFileSync(join(root, "js/dashboard.js"), "utf8");
+if (dashboardSource.split(/\r?\n/).some(line => line.startsWith("import ") && line.includes('from "./features/dashboard/'))) {
+  failures.push("Dashboard role-specific feature modules must be loaded lazily after role verification.");
+}
+for (const modulePath of [
+  "staff-navigation.js",
+  "staff-nurse-overview.js",
+  "hr-overview.js",
+  "super-admin-overview.js",
+  "nursing-superintendent-overview.js",
+  "ns-role-invitation-manager.js",
+  "ns-supervisor-request-form.js",
+  "incharge-ward-assignment.js",
+  "staff-profile-review.js",
+  "ns-invitation-manager.js",
+  "supervisor-request-review.js",
+  "hospital-admin-accounts.js",
+  "account-form-actions.js"
+]) {
+  if (!dashboardSource.includes('import("./features/dashboard/' + modulePath + '")')) {
+    failures.push("Dashboard lazy-load contract is missing: " + modulePath);
+  }
+}
+
+const superAdminModule = readFileSync(join(root, "js/features/dashboard/super-admin-overview.js"), "utf8");
+const dashboardHtml = readFileSync(join(root, "dashboard.html"), "utf8");
+if (!superAdminModule.includes('section.dashboard-cards[aria-label="Dashboard summary"]')) {
+  failures.push("Super Admin dashboard must target the dedicated Dashboard Summary container.");
+}
+if (!dashboardHtml.includes('<section class="dashboard-cards" aria-label="Dashboard summary">')) {
+  failures.push("Dedicated Dashboard Summary container is missing from dashboard.html.");
+}
+const superAdminRepository = readFileSync(join(root, "js/data/super-admin-aggregate-repository.js"), "utf8");
+if (!superAdminRepository.includes('"nms_super_admin_aggregate_summary"')) {
+  failures.push("Super Admin aggregate repository must call the approved aggregate-only RPC.");
+}
+if (!superAdminModule.includes("getSuperAdminAggregateSummary")) {
+  failures.push("Super Admin dashboard must use the aggregate application use case.");
+}
+if (/addMetricCard\(cards/.test(superAdminModule)) {
+  failures.push("Super Admin Hospital Overview must not duplicate dashboard metric cards.");
+}
+if (/\.from\(["'](?:patients|nursing_staff|staff_attendance|staff_documents|audit_logs|profiles)["']\)/.test(superAdminModule)) {
+  failures.push("Super Admin dashboard must not query individual operational or identity tables directly.");
+}
+
+const securityDraftPath = join(root, "architecture/drafts/SUPER-ADMIN-AGGREGATE-ONLY-DRAFT.sql");
+const securityDraft = readFileSync(securityDraftPath, "utf8");
+const regressionMatrix = readFileSync(join(root, "architecture/ROLE-REGRESSION-MATRIX.md"), "utf8");
+const managerDefinition = securityDraft.match(/create or replace function public\.nms_is_manager\(\)([\s\S]*?)\$function\$;/i)?.[1] || "";
+const clinicalLeaderDefinition = securityDraft.match(/create or replace function public\.nms_is_clinical_leader\(\)([\s\S]*?)\$function\$;/i)?.[1] || "";
+if (!managerDefinition || /super_admin/.test(managerDefinition)) {
+  failures.push("Super Admin must be excluded from the manager RLS helper in the security draft.");
+}
+if (!clinicalLeaderDefinition || /super_admin/.test(clinicalLeaderDefinition)) {
+  failures.push("Super Admin must be excluded from the clinical-leader RLS helper in the security draft.");
+}
+if (!securityDraft.includes("public.nms_super_admin_aggregate_summary(") ||
+    !securityDraft.includes("p.id = auth.uid()") ||
+    !securityDraft.includes("p.role = 'super_admin'") ||
+    !securityDraft.includes("p.is_active is true")) {
+  failures.push("Aggregate RPC must verify the active Super Admin from auth.uid().");
+}
+if (!securityDraft.includes("from public, anon, authenticated") ||
+    !securityDraft.includes("to authenticated")) {
+  failures.push("Aggregate RPC execute permissions must be explicitly restricted.");
+}
+for (const policy of [
+  "NMS read own roster",
+  "NMS read staff",
+  "NMS staff read own attendance",
+  "NMS read scoped nursing staff ward assignments",
+  "NMS staff read own documents",
+  "NMS staff upload own documents",
+  "NMS incharge ward assignments read",
+  "Staff Nurse reads own patient assignments",
+  "NMS read own hospital",
+  "NMS read departments",
+  "NMS read wards",
+  "NMS read nursing beds",
+  "NMS read nursing buildings",
+  "NMS read nursing floors",
+  "NMS read nursing rooms",
+  "NMS read shifts",
+  "NMS HR view hospital documents",
+  "NMS staff view own documents",
+  "NMS authorized users view attendance photos",
+  "NMS authorized users view staff photos",
+  "NMS staff upload own attendance photos",
+  "NMS staff upload own profile photos"
+]) {
+  if (!securityDraft.includes('drop policy if exists "' + policy + '"')) {
+    failures.push("Super Admin RLS draft is missing an explicit policy review for: " + policy);
+  }
+}
+if (!regressionMatrix.includes("storage.objects") ||
+    !regressionMatrix.includes("nursing_incharge_ward_assignments")) {
+  failures.push("Role regression matrix must cover Super Admin Storage and self-assignment access paths.");
+}
+
+console.log("Checked " + checkedImports + " relative JS imports and " + checkedHtmlAssets + " local HTML assets/links.");
+if (failures.length) {
+  for (const failure of failures) console.error("::error::" + failure);
+  process.exit(1);
+}
+console.log("NurSync static integrity checks passed.");

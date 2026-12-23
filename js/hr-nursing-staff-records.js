@@ -1,5 +1,5 @@
-import { supabase } from "./supabase.js";
-import { getSession, getProfile, logout } from "./auth.js";
+import { supabase } from "./core/supabase.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js";
 import { renderNursingStaffRecordsTable } from "./components/nursing-staff-records-table.js?v=20261220-shared-3";
 import {
@@ -11,8 +11,7 @@ import {
 
 const $ = id => document.getElementById(id);
 const allowedRoles = [
-    "super_admin",
-    "hospital_admin",
+        "hospital_admin",
     "hr_manager",
     "nursing_superintendent",
     "deputy_superintendent",
@@ -60,6 +59,7 @@ async function initialize() {
         }
 
         profile = await getProfile(session);
+        if (profile?.role === "super_admin") { window.location.replace("dashboard.html"); return; }
         if (!profile || profile.is_active === false) {
             await logout();
             window.location.replace("login.html");

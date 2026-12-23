@@ -1,6 +1,7 @@
 
-import { supabase } from "./supabase.js";
-import { getSession, getProfile, logout } from "./auth.js";
+import { supabase } from "./core/supabase.js";
+import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient } from "./application/use-cases/patient-workflows.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 
 const adminName = document.getElementById("admin-name");
@@ -175,22 +176,15 @@ function populateBedOptions() {
 }
 
 async function loadAdmissionOptions() {
-  const [{ data: wards, error: wardError }, { data: admissions, error: admissionErrorResult }, { data: beds, error: bedError }] = await Promise.all([
-    supabase.from("wards").select("id, ward_name, department_id, departments(name)").eq("hospital_id", currentProfile.hospital_id).eq("is_active", true).order("ward_name"),
-    supabase.from("admissions").select("id, admission_number, patient_id, ward_id, bed_id, bed_number, admission_date, status, patients(patient_number, full_name), wards(ward_name, department_id, departments(name))").eq("hospital_id", currentProfile.hospital_id).is("discharge_date", null).order("admission_date", { ascending: false }),
-    supabase.from("nursing_beds").select("id, bed_name, bed_type, nursing_rooms!inner(id, name, ward_id, is_active)").eq("hospital_id", currentProfile.hospital_id).eq("is_active", true).eq("nursing_rooms.is_active", true)
-  ]);
-  if (wardError) throw wardError;
-  if (admissionErrorResult) throw admissionErrorResult;
-  if (bedError) throw bedError;
-  allWards = wards || [];
+  const workspace = await getAdmissionWorkspace({ supabase, profile: currentProfile });
+  allWards = workspace.wards;
   const activeWardIds = new Set(allWards.map(ward => ward.id));
-  allBeds = (beds || []).map(bed => ({
+  allBeds = workspace.beds.map(bed => ({
     ...bed,
     ward_id: bed.nursing_rooms?.ward_id,
     room_name: bed.nursing_rooms?.name || "Room"
   })).filter(bed => bed.ward_id && activeWardIds.has(bed.ward_id));
-  activeAdmissions = admissions || [];
+  activeAdmissions = workspace.admissions;
   populateAdmissionOptions();
   renderAdmissions();
 }
@@ -273,16 +267,7 @@ async function loadPatients() {
   emptyMessage.hidden = true;
 
   try {
-    const { data, error } = await supabase
-      .from("patients")
-      .select("id, patient_number, full_name, date_of_birth, gender, created_at")
-      .eq("hospital_id", currentProfile.hospital_id)
-      .order("created_at", { ascending: false })
-      .limit(1000);
-
-    if (error) throw error;
-
-    allPatients = data || [];
+    allPatients = await getPatientDirectory({ supabase, profile: currentProfile });
     renderPatients(patientSearch.value);
 
   } catch (error) {
@@ -306,7 +291,12 @@ async function protectPatientsPage() {
 
     const profile = await getProfile(session);
 
-    if (!profile || !["hospital_admin", "nursing_superintendent", "staff_nurse", "super_admin"].includes(profile.role)) {
+    if (profile?.role === "super_admin") {
+      window.location.replace("dashboard.html");
+      return;
+    }
+
+    if (!profile || !["hospital_admin", "nursing_superintendent", "staff_nurse"].includes(profile.role)) {
       loadingMessage.hidden = true;
       errorMessage.textContent = "You are not authorized to view patient records.";
       errorMessage.hidden = false;
@@ -323,55 +313,13 @@ async function protectPatientsPage() {
     currentProfile = profile;
   applyRoleSidebar(profile);
     adminName.textContent = profile.full_name || "User";
-    adminRole.textContent = ({ staff_nurse: "Staff Nurse", hospital_admin: "Hospital Administrator", nursing_superintendent: "Nursing Superintendent (Temporary Admission Setup)", super_admin: "Super Administrator" })[profile.role];
+    adminRole.textContent = ({ staff_nurse: "Staff Nurse", hospital_admin: "Hospital Administrator", nursing_superintendent: "Nursing Superintendent (Temporary Admission Setup)" })[profile.role];
 
-    if (profile.role === "staff_nurse" || profile.role === "super_admin") {
+    if (profile.role === "staff_nurse") {
       const admissionSection = document.getElementById("admission-section");
       const admissionListSection = document.getElementById("admission-list-section");
       if (admissionSection) admissionSection.hidden = true;
       if (admissionListSection) admissionListSection.hidden = true;
-    }
-
-    if (profile.role === "nursing_superintendent") {
-      const nav = document.getElementById("patients-sidebar-nav");
-      if (nav) {
-        const menuItems = [
-          ["Dashboard", "dashboard.html"],
-          ["Nursing Staff", "nursing_staff.html"],
-          ["Patients", "patients.html"],
-          ["Departments & Wards", "nursing-department.html"],
-          ["Attendance", "attendance.html"],
-          ["Duty Roster", "duty_roster.html"],
-          ["Leave & Other Work", "dashboard.html#leave-other-work"],
-          ["Nursing Handover", "nursing-handover.html"],
-          ["User Account Management", "dashboard.html#account-management"],
-          ["Reports", "dashboard.html#reports"],
-          ["Profile / Settings", "dashboard.html#settings"]
-        ];
-        nav.replaceChildren();
-        menuItems.forEach(([label, href]) => {
-          const link = document.createElement("a");
-          link.textContent = label;
-          link.href = href;
-          if (href === "patients.html") {
-            link.classList.add("active");
-            link.setAttribute("aria-current", "page");
-          }
-          nav.appendChild(link);
-        });
-      }
-    }
-
-    if (profile.role === "super_admin") {
-      const registrationSection = patientForm.closest(".patient-form-section");
-      if (registrationSection) registrationSection.hidden = true;
-      const subtitle = document.querySelector(".dashboard-header p");
-      if (subtitle) subtitle.textContent = "View-only patient records for your assigned hospital";
-      const nav = document.querySelector(".sidebar-nav");
-      if (nav) {
-        nav.replaceChildren();
-        [["Dashboard","dashboard.html"],["Hospitals","dashboard.html#hospitals"],["Hospital Overview","dashboard.html#hospital-overview"],["Reports","dashboard.html#reports"],["Settings","dashboard.html#settings"],["User Account Management","dashboard.html#account-management"],["Patients","patients.html"],["Nursing Staff","nursing_staff.html"],["Attendance","attendance.html"]].forEach(([label,href]) => { const link=document.createElement("a"); link.textContent=label; link.href=href; if(label==="Patients") link.classList.add("active"); nav.appendChild(link); });
-      }
     }
 
     if (profile.role === "staff_nurse") {
@@ -380,28 +328,7 @@ async function protectPatientsPage() {
       const subtitle = document.querySelector(".dashboard-header p");
       if (subtitle) subtitle.textContent = "View and search hospital patient records";
 
-      document.getElementById("staff-profile-page-nav").hidden = false;
-      document.getElementById("nursing-staff-page-nav").hidden = true;
-      document.getElementById("departments-page-nav").hidden = true;
-      document.getElementById("wards-page-nav").textContent = "Wards / Units";
 
-      // Match the approved Staff Nurse menu order without changing other roles.
-      const patientsNav = document.getElementById("patients-sidebar-nav");
-      const staffNurseMenuOrder = [
-        'a[href="dashboard.html"]',
-        "#staff-profile-page-nav",
-        'a[href="attendance.html"]',
-        'a[href="dashboard.html#roster"]',
-        'a[href="patients.html"]',
-        "#wards-page-nav",
-        'a[href="dashboard.html#reports"]',
-        'a[href="dashboard.html#settings"]'
-      ];
-
-      staffNurseMenuOrder.forEach(selector => {
-        const link = patientsNav?.querySelector(selector);
-        if (link) patientsNav.appendChild(link);
-      });
     }
 
     const pageLoads = [loadPatients()];
@@ -453,11 +380,7 @@ patientForm.addEventListener("submit", async event => {
       gender
     };
 
-    const { error } = await supabase
-      .from("patients")
-      .insert(patientData);
-
-    if (error) throw error;
+    await registerPatient({ supabase, profile: currentProfile, payload: patientData });
 
     patientForm.reset();
     showFormMessage("Patient registered successfully.", "success");
@@ -542,24 +465,25 @@ admissionForm?.addEventListener("submit", async event => {
     };
     let admissionSaveError = null;
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      const { error } = await supabase.from("admissions").insert(admissionData);
-      if (!error) {
+      try {
+        await admitPatient({ supabase, profile: currentProfile, payload: admissionData });
         admissionSaveError = null;
         break;
+      } catch (error) {
+        admissionSaveError = error;
+        const errorText = [error.message || "", error.details || "", error.hint || ""].join(" ");
+        if (error.code === "23505" && errorText.includes("admissions_hospital_admission_number_uidx") && attempt === 0) {
+          admissionData.admission_number = generateAdmissionNumber(admissionDate.value);
+          continue;
+        }
+        if (error.code === "23505" && errorText.includes("admissions_one_active_per_bed_uidx")) {
+          throw new Error("This bed has just been assigned to another active admission. Refresh the list and select another bed.");
+        }
+        if (error.code === "23505" && errorText.includes("admissions_one_active_per_patient_uidx")) {
+          throw new Error("This patient already has an active admission. Refresh the current admissions list and check the patient's status.");
+        }
+        break;
       }
-      admissionSaveError = error;
-      const errorText = `${error.message || ""} ${error.details || ""} ${error.hint || ""}`;
-      if (error.code === "23505" && errorText.includes("admissions_hospital_admission_number_uidx") && attempt === 0) {
-        admissionData.admission_number = generateAdmissionNumber(admissionDate.value);
-        continue;
-      }
-      if (error.code === "23505" && errorText.includes("admissions_one_active_per_bed_uidx")) {
-        throw new Error("This bed has just been assigned to another active admission. Refresh the list and select another bed.");
-      }
-      if (error.code === "23505" && errorText.includes("admissions_one_active_per_patient_uidx")) {
-        throw new Error("This patient already has an active admission. Refresh the current admissions list and check the patient's status.");
-      }
-      break;
     }
     if (admissionSaveError) throw admissionSaveError;
     admissionForm.reset();

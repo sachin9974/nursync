@@ -129,16 +129,33 @@ Deno.serve(async (req: Request) => {
 
     const { data: documents, error: documentsError } = await adminClient
       .from("staff_documents")
-      .select("document_type")
+      .select("id,document_type,verification_status,uploaded_at")
       .eq("staff_id", staff.id)
-      .eq("hospital_id", profile.hospital_id);
+      .eq("hospital_id", profile.hospital_id)
+      .order("uploaded_at", { ascending: false })
+      .order("id", { ascending: false });
 
     if (documentsError) {
       console.error("Required document lookup failed:", documentsError);
       return response({ error: "Unable to verify uploaded documents. Please try again." }, 500);
     }
 
-    const uploadedTypes = new Set((documents || []).map((document) => document.document_type));
+    // A rejected older upload must not satisfy the requirement when no valid
+    // replacement exists. Use only the latest upload for each document type.
+    const latestDocumentByType = new Map<string, { verification_status: string | null }>();
+    for (const document of documents || []) {
+      if (!latestDocumentByType.has(document.document_type)) {
+        latestDocumentByType.set(document.document_type, {
+          verification_status: document.verification_status ?? null,
+        });
+      }
+    }
+    const acceptableStatuses = new Set(["pending", "approved"]);
+    const uploadedTypes = new Set(
+      [...latestDocumentByType.entries()]
+        .filter(([, document]) => acceptableStatuses.has(document.verification_status ?? ""))
+        .map(([type]) => type),
+    );
     const missingDocuments = requiredDocuments.filter((document) => !uploadedTypes.has(document.type));
 
     if (missingDocuments.length) {
@@ -149,7 +166,11 @@ Deno.serve(async (req: Request) => {
       }, 400);
     }
 
-    const { error: updateError } = await adminClient
+    // Re-check the editable state in the UPDATE itself. The earlier read is
+    // not sufficient: HR may approve/review the profile while documents are
+    // being checked. This conditional write prevents a stale submit from
+    // downgrading a profile that has already moved to another state.
+    const { data: updatedStaff, error: updateError } = await adminClient
       .from("nursing_staff")
       .update({
         full_name: fullName,
@@ -172,11 +193,19 @@ Deno.serve(async (req: Request) => {
       })
       .eq("id", staff.id)
       .eq("user_id", profile.id)
-      .eq("hospital_id", profile.hospital_id);
+      .eq("hospital_id", profile.hospital_id)
+      .or("onboarding_status.is.null,onboarding_status.in.(id_assigned,profile_in_progress,correction_required)")
+      .select("id")
+      .maybeSingle();
 
     if (updateError) {
       console.error("Profile submission update failed:", updateError);
       return response({ error: "Unable to submit your profile. Please try again." }, 400);
+    }
+    if (!updatedStaff) {
+      return response({
+        error: "Your profile status changed while submitting. Refresh the page and review the latest status.",
+      }, 409);
     }
 
     return response({

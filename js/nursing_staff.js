@@ -1,6 +1,6 @@
 
-import { supabase } from "./supabase.js";
-import { getSession, getProfile, logout } from "./auth.js";
+import { supabase } from "./core/supabase.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js?v=hybrid-menu-20261221-3";
 import { fetchDepartments, fetchWards, fetchNursingStaffRecords, getStaffPhotoUrl as createStaffPhotoUrl } from "./data/nursing-staff-data.js?v=20261220-staff-perf-1";
 import { renderNursingStaffRecordsTable } from "./components/nursing-staff-records-table.js?v=20261220-staff-perf-1";
@@ -8,8 +8,7 @@ import { renderNursingStaffRecordsTable } from "./components/nursing-staff-recor
 const $ = id => document.getElementById(id);
 
 const managerRoles = [
-    "super_admin",
-    "hospital_admin",
+        "hospital_admin",
     "hr_manager",
     "nursing_superintendent",
     "deputy_superintendent",

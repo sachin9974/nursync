@@ -1,6 +1,21 @@
-import { supabase } from "./supabase.js";
-import { getSession, getProfile, logout } from "./auth.js";
+import { supabase } from "./core/supabase.js";
+import { recordHandoverEvent, getWardHandoverProgress, getAssignedWardAdmissionsForHandover, getOrCreateStaffDraftHandover, saveStaffPatientHandover, saveStaffWardHandover, submitStaffHandover, getIncomingHandovers, getIncomingHandoverDetails, getHandoverHistory, getStaffHandoverDashboard, escalateStaffHandoverAlert, createStaffHandoverAlert, getLeaderHandoverMonitor, getLeaderHandoverAlerts, updateLeaderHandoverAlert, getStaffHandoverContext, getStaffPatientHandoverDraft, acknowledgeIncomingHandover, getHandoverPatientRowId } from "./application/use-cases/nursing-handover-workflows.js";
+import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
+import { localDateString, slugify, toLocalDateTimeValue } from "./features/nursing-handover/handover-utils.js";
+import { attachDueCountdown, startDueCountdownRefresh } from "./features/nursing-handover/due-countdown.js";
+import { buildClinicalSuggestionViewModel } from "./features/nursing-handover/clinical-suggestions.js";
+import { buildConditionalHandoverRequirements } from "./features/nursing-handover/clinical-validation.js";
+import { setText, setNotice, emptyMessage, addText, showWorkflowError, reportAuditFailure, getSection } from "./features/nursing-handover/dom-utils.js";
+import { showHandoverView as showHandoverNavigation } from "./features/nursing-handover/navigation.js";
+import { renderClinicalData as renderClinicalSummary } from "./features/nursing-handover/clinical-renderer.js";
+import { filterHandoverHistory, selectVisibleHandoverEvents, getAnsweredClarificationIds, getClarificationState, buildHandoverAuditViewModel, buildHandoverHistoryLookups } from "./features/nursing-handover/history-utils.js";
+import { getMedicationRiskClass, buildMedicineCatalogInfo, buildMedicineSearchOptionViewModels } from "./features/nursing-handover/medicine-utils.js";
+import { buildSbarDraft, buildSbarAutofillViewModel } from "./features/nursing-handover/sbar-utils.js";
+import { buildAdmissionCardViewModel, buildSelectedPatientViewModel } from "./features/nursing-handover/admission-view-model.js";
+import { buildAlertCardViewModel, buildLeaderAlertSummary } from "./features/nursing-handover/alert-view-model.js";
+import { buildIncomingReviewViewModel } from "./features/nursing-handover/incoming-review-view-model.js";
+import { buildLeaderHandoverViewModel, buildLeaderMonitoringRows, buildNurseDashboardSummary, buildTodayHandoverProgress } from "./features/nursing-handover/leader-view-model.js";
 
 const tabs = Array.from(document.querySelectorAll(".handover-tab[data-view]"));
 const panels = Array.from(document.querySelectorAll(".handover-view[data-panel]"));
@@ -22,103 +37,23 @@ const patientProgressByAdmission = new Map();
 let wardHandoverProgress = null;
 let medicineCatalog = [];
 
-const clinicalSuggestions = {
-  route: ["Oral","IV","IM","SC","ID","Topical","Inhalation","Sublingual","Buccal","Rectal","Vaginal","Ophthalmic","Otic","Nasal","Enteral / NG tube","Intrathecal","Intra-articular"],
-  frequency: ["Once","STAT","OD","BD","TDS","QID","Every 4 hours","Every 6 hours","Every 8 hours","Every 12 hours","At bedtime (HS)","Before meals (AC)","After meals (PC)","PRN","SOS","As prescribed"],
-  medication_status: ["Current","Held","Discontinued","Pending","Completed"],
-  risk_category: ["Low","Medium","High","Critical"],
-  fluid_infusion_name: ["0.9% Sodium Chloride (Normal Saline)","Ringer's Lactate","5% Dextrose (D5W)","10% Dextrose (D10W)","DNS (Dextrose Normal Saline)","Half Normal Saline (0.45% NaCl)","Plasma-Lyte","As prescribed"],
-  fluid_status: ["Not started","Running","Paused","Completed","Stopped","On hold"],
-  transfusion_status: ["Not started","Running","Completed","Stopped","Reaction suspected","Reaction reported"],
-  blood_component: ["Packed Red Blood Cells (PRBC)","Whole Blood","Platelets","Fresh Frozen Plasma (FFP)","Cryoprecipitate","Other component — enter details"],
-  device_type: ["Peripheral IV cannula","Central venous catheter (CVC)","PICC line","Arterial line","Urinary catheter (Foley)","Ryle's / NG tube","PEG tube","Tracheostomy tube","Chest drain","Surgical drain","Other device — enter details"],
-  patency_condition: ["Patent","Not patent / blocked","Leaking","Redness / inflammation","Clean, dry and intact","Dislodged","Needs review"],
-  fall_risk: ["Low","Moderate","High","Not assessed"],
-  pressure_injury_risk: ["Low","Moderate","High","Not assessed"],
-  pending_investigations: ["CBC","RFT","LFT","Serum electrolytes","Blood glucose","Blood culture","Urine culture","ECG","Chest X-ray","Ultrasound","CT scan","MRI","Other — enter test name"],
-  priority: ["Critical","High","Medium","Low"],
-  completion_status_reason_pending: ["Pending","In progress","Completed","Partially completed","Deferred","Not done — document reason"],
-  neuro_consciousness_avpu: ["Alert","Responds to Voice","Responds to Pain","Unresponsive","Not assessed — document reason"],
-  resp_oxygen_support: ["Room air","Nasal cannula","Simple face mask","Venturi mask","Non-rebreather mask","High-flow nasal cannula (HFNC)","Non-invasive ventilation (CPAP/BiPAP)","Invasive ventilator","Tracheostomy oxygen","Other — document device"],
-  nutrition_diet_route: ["Oral — regular diet","Oral — modified texture","NPO","Nasogastric (NG) tube","PEG / gastrostomy","Jejunostomy tube","Parenteral nutrition","Other — document route"],
-  mobility_assistance: ["Independent","Supervision required","One-person assistance","Two-person assistance","Transfer aid required","Bed-bound","On bed rest as prescribed","Other — document"],
-  patient_isolation_precautions: ["Standard precautions","Contact precautions","Droplet precautions","Airborne precautions","Protective isolation","Combined precautions — specify","No additional isolation documented","Other — verify current order"],
-};
-
-function localDateString(date = new Date()) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
 
 function showHandoverView(viewName) {
-  const target = panels.find(panel => panel.dataset.panel === viewName);
-  if (!target) return;
-  panels.forEach(panel => {
-    const active = panel === target;
-    panel.hidden = !active;
-    panel.classList.toggle("is-visible", active);
+  showHandoverNavigation({
+    viewName,
+    tabs,
+    panels,
+    onReceive: loadIncomingHandovers,
+    onHistory: loadHandoverHistory,
+    onOverview: loadDashboardSummary,
+    onError: showWorkflowError
   });
-  tabs.forEach(tab => {
-    const active = tab.dataset.view === viewName;
-    tab.classList.toggle("is-active", active);
-    if (active) tab.setAttribute("aria-current", "page");
-    else tab.removeAttribute("aria-current");
-  });
-  if (viewName === "receive") loadIncomingHandovers().catch(showWorkflowError);
-  if (viewName === "history") loadHandoverHistory().catch(showWorkflowError);
-  if (viewName === "overview") loadDashboardSummary().catch(showWorkflowError);
-}
-
-function setText(id, value) {
-  const element = document.getElementById(id);
-  if (element) element.textContent = value;
-}
-
-function showWorkflowError(error) {
-  console.error("Nursing Handover workflow error:", error);
-  setText("handover-data-status", "A handover action could not be completed. Please refresh and try again.");
-}
-
-function reportAuditFailure(error) {
-  console.error("Nursing Handover audit event could not be saved:", error);
-  setText("handover-data-status", "The clinical action was saved, but its audit event could not be recorded. Please notify your Nursing Supervisor.");
-}
-
-function setNotice(element, message, isError = false) {
-  if (!element) return;
-  element.textContent = message;
-  element.classList.toggle("is-error", isError);
-}
-
-function emptyMessage(container, message) {
-  if (!container) return;
-  const p = document.createElement("p");
-  p.className = "handover-empty-inline";
-  p.textContent = message;
-  container.replaceChildren(p);
 }
 
 function appendEvent(handoverId, eventType, scopeType = "handover", targetId = null, eventData = {}) {
-  return supabase.from("nursing_handover_events").insert({
-    handover_id: handoverId,
-    hospital_id: profileContext.hospital_id,
-    actor_id: profileContext.id,
-    event_type: eventType,
-    scope_type: scopeType,
-    target_id: targetId,
-    event_data: eventData
+  return recordHandoverEvent({
+    supabase, profile: profileContext, handoverId, eventType, scopeType, targetId, eventData
   });
-}
-
-function slugify(value) {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-}
-
-function getSection(title) {
-  return Array.from(document.querySelectorAll("#handover-view-prepare .handover-panel"))
-    .find(section => section.querySelector("h3")?.textContent.trim() === title);
 }
 
 async function loadMedicineCatalog() {
@@ -158,26 +93,23 @@ function renderMedicineSearchResults() {
   const input = document.getElementById("handover-medicine-name");
   const results = document.getElementById("pmbjp-medicine-results");
   if (!input || !results) return;
-  const query = input.value.trim().toLocaleLowerCase();
-  if (!query) {
+  const matches = buildMedicineSearchOptionViewModels(medicineCatalog, input.value);
+  if (!input.value.trim()) {
     results.replaceChildren();
     results.hidden = true;
     return;
   }
-  const matches = medicineCatalog.filter(item =>
-    String(item.generic_name || "").toLocaleLowerCase().includes(query) ||
-    String(item.drug_code || "").toLocaleLowerCase().includes(query)
-  ).slice(0, 15);
   results.replaceChildren();
-  matches.forEach(item => {
+  matches.forEach(view => {
+    const item = view.item;
     const option = document.createElement("button");
     option.type = "button";
     option.className = "medicine-search-option";
     option.setAttribute("role", "option");
     const name = document.createElement("strong");
-    name.textContent = item.generic_name;
+    name.textContent = view.name;
     const meta = document.createElement("small");
-    meta.textContent = `PMBI code: ${item.drug_code} · Pack: ${item.unit_size} · MRP: ₹${Number(item.mrp_inr).toFixed(2)}`;
+    meta.textContent = view.meta;
     option.append(name, meta);
     option.addEventListener("click", () => {
       input.value = item.generic_name;
@@ -201,34 +133,19 @@ function updateMedicineCatalogInfo() {
   const input = document.getElementById("handover-medicine-name");
   const details = document.getElementById("handover-medicine-catalog-details");
   if (!input || !details) return;
-  const value = input.value.trim();
-  if (!value) {
-    details.textContent = "Search by generic medicine name or PMBI drug code. If not listed, type a custom medicine name.";
-    return;
-  }
-  const code = input.dataset.selectedDrugCode;
-  const matches = code
-    ? medicineCatalog.filter(item => String(item.drug_code) === code && item.generic_name === value)
-    : medicineCatalog.filter(item => item.generic_name === value);
-  if (!matches.length) {
-    details.textContent = "Custom medicine entry — verify exact generic name, strength and formulation against the current prescription/MAR.";
-    return;
-  }
-  details.textContent = matches.map(item =>
-    `PMBI code: ${item.drug_code} · Pack: ${item.unit_size} · MRP: ₹${Number(item.mrp_inr).toFixed(2)}`
-  ).join(" | ");
+  details.textContent = buildMedicineCatalogInfo(medicineCatalog, input.value, input.dataset.selectedDrugCode || "");
 }
 
 function updateMedicationRiskColor(control) {
   if (!control || control.dataset.handoverField !== "risk_category") return;
   control.classList.remove("risk-value-high","risk-value-medium","risk-value-low");
-  if (["high","medium","low"].includes(control.value)) control.classList.add(`risk-value-${control.value}`);
-  else if (control.value === "critical") control.classList.add("risk-value-high");
+  const riskClass = getMedicationRiskClass(control.value);
+  if (riskClass) control.classList.add(riskClass);
 }
 
 function attachClinicalSuggestions(control, section, fieldKey) {
-  const options = clinicalSuggestions[fieldKey];
-  if (!options) return control;
+  const view = buildClinicalSuggestionViewModel(fieldKey);
+  if (!view) return control;
 
   let select = control;
   if (control.tagName !== "SELECT") {
@@ -242,7 +159,7 @@ function attachClinicalSuggestions(control, section, fieldKey) {
     select.required = control.required;
     select.disabled = control.disabled;
     select.dataset.handoverField = fieldKey;
-    select.setAttribute("aria-label", `${fieldKey.replaceAll("_"," ")} — select an option`);
+    select.setAttribute("aria-label", view.ariaLabel);
     const placeholder = document.createElement("option");
     placeholder.value = "";
     placeholder.textContent = "Select an option";
@@ -256,71 +173,18 @@ function attachClinicalSuggestions(control, section, fieldKey) {
     select.appendChild(placeholder);
   }
 
-  options.forEach(value => {
+  view.options.forEach(optionView => {
     const option = document.createElement("option");
-    const normalized = fieldKey === "risk_category" ? value.toLowerCase() : value;
-    option.value = normalized;
-    option.textContent = value;
+    option.value = optionView.value;
+    option.textContent = optionView.label;
     select.appendChild(option);
   });
   select.dataset.handoverField = fieldKey;
-  select.setAttribute("aria-label", `${fieldKey.replaceAll("_"," ")} — select an option`);
+  select.setAttribute("aria-label", view.ariaLabel);
   return select;
 }
 
-
 const dueCountdownFields = new Set(["next_iv_fluid_change_due","next_blood_monitoring_due","next_line_device_change_or_review_due"]);
-
-function updateDueCountdown(element) {
-  const raw = element.dataset.dueCountdown || "";
-  const dueAt = new Date(raw).getTime();
-  element.classList.remove("is-due-soon","is-overdue");
-  if (!raw || !Number.isFinite(dueAt)) {
-    element.textContent = "Set due date and time to start timer.";
-    return;
-  }
-  const remaining = dueAt - Date.now();
-  if (remaining <= 0) {
-    const elapsed = Math.floor(Math.abs(remaining) / 1000);
-    const hours = Math.floor(elapsed / 3600);
-    const minutes = Math.floor((elapsed % 3600) / 60);
-    const seconds = elapsed % 60;
-    element.classList.add("is-overdue");
-    element.textContent = `OVERDUE · ${String(hours).padStart(2,"0")}h ${String(minutes).padStart(2,"0")}m ${String(seconds).padStart(2,"0")}s`;
-    return;
-  }
-  const totalMinutes = Math.floor(remaining / 60000);
-  const days = Math.floor(totalMinutes / 1440);
-  const hours = Math.floor((totalMinutes % 1440) / 60);
-  const minutes = totalMinutes % 60;
-  if (remaining <= 72 * 60 * 60 * 1000) element.classList.add("is-due-soon");
-  element.textContent = `Time remaining · ${days ? `${days}d ` : ""}${hours}h ${minutes}m`;
-}
-
-function refreshDueCountdowns() {
-  document.querySelectorAll("[data-due-countdown]").forEach(updateDueCountdown);
-}
-
-function attachDueCountdown(control) {
-  if (control.dataset.dueTimerAttached === "true") return;
-  const timer = document.createElement("span");
-  timer.className = "handover-due-countdown";
-  timer.dataset.dueCountdown = control.value || "";
-  control.insertAdjacentElement("afterend", timer);
-  control.dataset.dueTimerAttached = "true";
-  const refresh = () => {
-    timer.dataset.dueCountdown = control.value || "";
-    updateDueCountdown(timer);
-  };
-  control.addEventListener("input", refresh);
-  control.addEventListener("change", refresh);
-  refresh();
-}
-
-function toLocalDateTimeValue(date = new Date()) {
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0,16);
-}
 
 function attachAutoTimestamp(control) {
   if (control.dataset.autoNowAttached === "true") return;
@@ -340,84 +204,29 @@ function autoFillSBAR() {
     return;
   }
 
-  const vitals = collectSectionData("Vitals & Nursing Assessment");
-  const pending = collectSectionData("Pending Nursing Tasks");
-  const safety = collectSectionData("Patient Safety, Investigations & Events");
-  const patient = Array.isArray(selectedAdmission.patient) ? selectedAdmission.patient[0] : selectedAdmission.patient;
-  const lines = (entries) => entries.filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== "")
-    .map(([label, value]) => `${label}: ${String(value).trim()}`);
-
-  const situation = lines([
-    ["Patient", patient?.full_name],
-    ["Patient ID", patient?.patient_number],
-    ["Bed", selectedAdmission.bed_number],
-    ["Admission status", selectedAdmission.status],
-    ["Current reason / diagnosis", vitals.primary_diagnosis_admission_reason]
-  ]).join("\n");
-
-  const background = lines([
-    ["Relevant comorbidities", vitals.relevant_comorbidities],
-    ["Responsible consultant / doctor", vitals.responsible_consultant],
-    ["Isolation / infection precautions", vitals.patient_isolation_precautions],
-    ["Documented care plan / limitations", vitals.documented_care_plan_limitations]
-  ]).join("\n");
-
-  const assessment = lines([
-    ["Observation date & time", vitals.vitals_recorded_at],
-    ["Blood pressure", vitals.vital_blood_pressure],
-    ["Pulse rate", vitals.vital_pulse_rate],
-    ["Respiratory rate", vitals.vital_respiratory_rate],
-    ["Temperature", vitals.vital_temperature],
-    ["SpO₂", vitals.vital_spo2],
-    ["Pain score", vitals.vital_pain_score],
-    ["Blood glucose", vitals.vital_blood_glucose],
-    ["Consciousness / AVPU", vitals.neuro_consciousness_avpu],
-    ["GCS", vitals.neuro_gcs],
-    ["Airway / breathing", vitals.resp_airway_breathing],
-    ["Oxygen support", vitals.resp_oxygen_support],
-    ["Circulation", vitals.cardio_assessment],
-    ["Neurological / limb movement", vitals.neuro_limb_movement],
-    ["Skin / wound assessment", vitals.skin_integrity_pressure_areas || vitals.wound_dressing_assessment],
-    ["Other nursing concern", vitals.other_nursing_concern],
-    ["Emergency event / response", safety.emergency_event_intervention_and_patient_response]
-  ]).join("\n");
-
-  const recommendation = lines([
-    ["Pending nursing task", pending.task_action],
-    ["Task priority", pending.priority],
-    ["Task due time", pending.due_time],
-    ["Completion status / reason pending", pending.completion_status_reason_pending],
-    ["Pending investigation", safety.pending_investigations],
-    ["Follow-up due time", safety.due_time_follow_up],
-    ["Special nursing instructions", safety.special_nursing_instructions],
-    ["Doctor / clinical team plan", vitals.clinical_team_update]
-  ]).join("\n");
-
-  const values = { situation, background, assessment, recommendation };
+  const values = buildSbarDraft({
+    admission: selectedAdmission,
+    vitals: collectSectionData("Vitals & Nursing Assessment"),
+    pending: collectSectionData("Pending Nursing Tasks"),
+    safety: collectSectionData("Patient Safety, Investigations & Events")
+  });
   const section = getSection("SBAR Handover");
-  let filled = 0;
-  let preserved = 0;
-  Object.entries(values).forEach(([key, value]) => {
+  const existingValues = {};
+  Object.keys(values).forEach(key => {
     const control = section?.querySelector(`[data-handover-field="${key}"]`);
-    if (!control || !value) return;
-    if (control.value.trim()) {
-      preserved += 1;
-      return;
-    }
+    if (control) existingValues[key] = control.value;
+  });
+  const view = buildSbarAutofillViewModel(values, existingValues);
+  Object.entries(view.values).forEach(([key, value]) => {
+    const control = section?.querySelector(`[data-handover-field="${key}"]`);
+    if (!control) return;
     control.value = value;
     control.dispatchEvent(new Event("input", { bubbles: true }));
     control.dispatchEvent(new Event("change", { bubbles: true }));
-    filled += 1;
   });
 
   const status = section?.querySelector("[data-sbar-autofill-status]");
-  if (status) {
-    status.textContent = filled
-      ? `Auto-Fill complete: ${filled} section(s) filled from information already entered. Review and edit before saving.${preserved ? ` ${preserved} existing section(s) were preserved.` : ""}`
-      : preserved
-        ? "Existing SBAR text was preserved. No empty section had enough entered information to fill."
-        : "No available information to fill SBAR. Enter verified patient details and nursing assessment first.";
-  }
+  if (status) status.textContent = view.status;
 }
 
 function prepareClinicalFields() {
@@ -550,19 +359,9 @@ function clearPatientFields() {
 function renderSelectedPatient() {
   const target = document.getElementById("handover-selected-patient");
   if (!target) return;
-  if (!selectedAdmission) {
-    target.className = "handover-empty-inline";
-    target.textContent = "Select a patient above to prepare their handover.";
-    return;
-  }
-  const patient = Array.isArray(selectedAdmission.patient) ? selectedAdmission.patient[0] : selectedAdmission.patient;
-  const details = [
-    patient?.patient_number ? `Patient ID: ${patient.patient_number}` : "",
-    selectedAdmission.bed_number ? `Bed: ${selectedAdmission.bed_number}` : "",
-    patient?.gender || ""
-  ].filter(Boolean);
-  target.className = "handover-selected-patient-details";
-  target.textContent = [patient?.full_name || "Patient name unavailable", ...details].join(" · ");
+  const view = buildSelectedPatientViewModel(selectedAdmission);
+  target.className = view.className;
+  target.textContent = view.text;
 }
 
 function renderAdmissions(admissions) {
@@ -580,31 +379,30 @@ function renderAdmissions(admissions) {
       return;
     }
     admissions.forEach(admission => {
-      const patient = Array.isArray(admission.patient) ? admission.patient[0] : admission.patient;
+      const view = buildAdmissionCardViewModel(
+        admission,
+        patientProgressByAdmission.get(String(admission.id)),
+        selectedAdmission?.id
+      );
       const card = document.createElement("article");
       card.className = "handover-patient-card";
       const heading = document.createElement("strong");
-      heading.textContent = patient?.full_name || "Patient name unavailable";
+      heading.textContent = view.patientName;
       const details = document.createElement("p");
-      details.textContent = [
-        patient?.patient_number ? `Patient ID: ${patient.patient_number}` : "",
-        admission.bed_number ? `Bed: ${admission.bed_number}` : "",
-        patient?.gender || ""
-      ].filter(Boolean).join(" · ");
+      details.textContent = view.details;
       const status = document.createElement("span");
       status.className = "handover-patient-status";
-      status.textContent = admission.status || "Admitted";
-      const progress = patientProgressByAdmission.get(String(admission.id));
+      status.textContent = view.admissionStatus;
       const handoverProgress = document.createElement("span");
-      handoverProgress.className = `handover-patient-status ${progress?.acknowledged ? "is-acknowledged" : "is-pending"}`;
-      handoverProgress.textContent = progress?.label || "No handover saved yet";
+      handoverProgress.className = view.progressClassName;
+      handoverProgress.textContent = view.progressLabel;
       const select = document.createElement("button");
       select.type = "button";
       select.className = "handover-select-patient";
       select.dataset.selectAdmission = admission.id;
-      select.textContent = selectedAdmission?.id === admission.id ? "Selected" : "Select patient";
-      select.setAttribute("aria-pressed", String(selectedAdmission?.id === admission.id));
-      card.classList.toggle("is-selected", selectedAdmission?.id === admission.id);
+      select.textContent = view.isSelected ? "Selected" : "Select patient";
+      select.setAttribute("aria-pressed", String(view.isSelected));
+      card.classList.toggle("is-selected", view.isSelected);
       card.append(heading, details, status, handoverProgress, select);
       container.appendChild(card);
     });
@@ -613,70 +411,21 @@ function renderAdmissions(admissions) {
 }
 
 async function loadTodayHandoverProgress(hospitalId, wardId) {
-  patientProgressByAdmission.clear();
-  wardHandoverProgress = null;
   const target = document.getElementById("handover-ward-progress");
-  if (!target) return;
-  if (!wardId) {
-    emptyMessage(target, "No scheduled ward assignment is available today.");
-    return;
-  }
-  const { data: handovers, error } = await supabase.from("nursing_handovers")
-    .select("id,status,created_at")
-    .eq("hospital_id", hospitalId)
-    .eq("ward_id", wardId)
-    .eq("handover_date", today)
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  const ids = (handovers || []).map(item => item.id);
-  if (!ids.length) {
+  const result = await getWardHandoverProgress({ supabase, profile: profileContext, wardId, today });
+  if (!result.handovers.length) {
     emptyMessage(target, "No common ward handover has been saved today.");
     renderAdmissions(Array.from(admissionsById.values()));
     return;
   }
-  const [patientRows, wardRows, acknowledgements, events] = await Promise.all([
-    supabase.from("nursing_handover_patients").select("id,handover_id,admission_id").in("handover_id", ids),
-    supabase.from("nursing_handover_ward").select("handover_id,status").in("handover_id", ids),
-    supabase.from("nursing_handover_acknowledgements").select("handover_id,scope_type,handover_patient_id").in("handover_id", ids),
-    supabase.from("nursing_handover_events").select("id,handover_id,target_id,event_type,event_data").in("handover_id", ids)
-  ]);
-  if (patientRows.error) throw patientRows.error;
-  if (wardRows.error) throw wardRows.error;
-  if (acknowledgements.error) throw acknowledgements.error;
-  if (events.error) throw events.error;
-  const handoverById = new Map(handovers.map(item => [item.id,item]));
-  const patientAckIds = new Set((acknowledgements.data || []).filter(item => item.scope_type === "patient").map(item => item.handover_patient_id));
-  const clarificationRequests = (events.data || []).filter(item => item.event_type === "clarification_requested");
-  const clarificationReplies = (events.data || []).filter(item => item.event_type === "clarification_response");
-  const responded = new Set(clarificationReplies.map(item => item.event_data?.reply_to).filter(Boolean));
-  const pendingTargets = new Set(clarificationRequests.filter(item => !responded.has(item.id)).map(item => item.target_id));
-  const orderedPatientRows = [...(patientRows.data || [])].sort((a,b) =>
-    new Date(handoverById.get(b.handover_id)?.created_at || 0) - new Date(handoverById.get(a.handover_id)?.created_at || 0)
+  const progressView = buildTodayHandoverProgress(
+    result.handovers, result.patients, result.wards, result.acknowledgements, result.events
   );
-  orderedPatientRows.forEach(item => {
-    if (patientProgressByAdmission.has(String(item.admission_id))) return;
-    const parent = handoverById.get(item.handover_id);
-    const acknowledged = patientAckIds.has(item.id);
-    patientProgressByAdmission.set(String(item.admission_id), {
-      acknowledged,
-      label: pendingTargets.has(item.id) ? "Clarification pending" : acknowledged ? "Acknowledged" : parent?.status === "draft" ? "Draft saved" : "Awaiting acknowledgement"
-    });
+  progressView.patientProgress.forEach(item => {
+    patientProgressByAdmission.set(item.admissionId, { acknowledged: item.acknowledged, label: item.label });
   });
-  const wardAckIds = new Set((acknowledgements.data || []).filter(item => item.scope_type === "ward").map(item => item.handover_id));
-  const latestWard = (wardRows.data || []).sort((a,b) =>
-    new Date(handoverById.get(b.handover_id)?.created_at || 0) - new Date(handoverById.get(a.handover_id)?.created_at || 0)
-  )[0];
-  if (latestWard) {
-    const parent = handoverById.get(latestWard.handover_id);
-    wardHandoverProgress = wardAckIds.has(latestWard.handover_id)
-      ? "Common ward handover acknowledged."
-      : parent?.status === "draft"
-        ? "Common ward handover saved as draft; awaiting submission."
-        : "Common ward handover is awaiting acknowledgement.";
-    emptyMessage(target, wardHandoverProgress);
-  } else {
-    emptyMessage(target, "No common ward handover has been saved today.");
-  }
+  wardHandoverProgress = progressView.wardProgress;
+  emptyMessage(target, wardHandoverProgress || "No common ward handover has been saved today.");
   renderAdmissions(Array.from(admissionsById.values()));
 }
 
@@ -688,13 +437,10 @@ async function loadAssignedWardAdmissions(hospitalId, wardId, duty) {
     if (target) emptyMessage(target, "No scheduled ward assignment is available today.");
     return [];
   }
-  const { data, error } = await supabase.from("admissions")
-    .select("id, ward_id, bed_number, admission_date, status, patient:patients!admissions_patient_hospital_fkey(patient_number, full_name, gender)")
-    .eq("hospital_id", hospitalId).eq("ward_id", wardId).is("discharge_date", null).order("bed_number");
-  if (error) throw error;
-  renderAdmissions(data || []);
+  const data = await getAssignedWardAdmissionsForHandover({ supabase, profile: profileContext, wardId });
+  renderAdmissions(data);
   await loadTodayHandoverProgress(hospitalId, wardId);
-  return data || [];
+  return data;
 }
 
 async function ensureDraftHandover() {
@@ -705,51 +451,16 @@ async function ensureDraftHandover() {
     throw new Error("This handover has already been submitted and can no longer be edited.");
   }
   if (currentHandover?.id) return currentHandover;
-
-  let query = supabase.from("nursing_handovers").select("id,status")
-    .eq("hospital_id", profileContext.hospital_id)
-    .eq("ward_id", dutyContext.ward_id)
-    .eq("handover_date", today)
-    .eq("outgoing_staff_id", staffContext.id)
-    .neq("status", "cancelled");
-  query = dutyContext.shift_id ? query.eq("shift_id", dutyContext.shift_id) : query.is("shift_id", null);
-  const { data: existing, error: lookupError } = await query.limit(1).maybeSingle();
-  if (lookupError) throw lookupError;
-  if (existing) {
-    currentHandover = existing;
-    if (existing.status !== "draft") {
-      throw new Error("A handover for this shift has already been submitted. It cannot be edited or duplicated.");
-    }
-    return existing;
+  const result = await getOrCreateStaffDraftHandover({
+    supabase, profile: profileContext, wardId: dutyContext.ward_id,
+    today, shiftId: dutyContext.shift_id || null, staffId: staffContext.id
+  });
+  currentHandover = result.handover;
+  if (result.created) {
+    const eventResult = await appendEvent(currentHandover.id, "handover_created");
+    if (eventResult.error) reportAuditFailure(eventResult.error);
   }
-
-  const { data, error } = await supabase.from("nursing_handovers").insert({
-    hospital_id: profileContext.hospital_id,
-    ward_id: dutyContext.ward_id,
-    handover_date: today,
-    shift_id: dutyContext.shift_id || null,
-    outgoing_staff_id: staffContext.id,
-    status: "draft"
-  }).select("id,status").single();
-  if (error?.code === "23505") {
-    let retry = supabase.from("nursing_handovers").select("id,status")
-      .eq("hospital_id", profileContext.hospital_id)
-      .eq("ward_id", dutyContext.ward_id)
-      .eq("handover_date", today)
-      .eq("outgoing_staff_id", staffContext.id);
-    retry = dutyContext.shift_id ? retry.eq("shift_id", dutyContext.shift_id) : retry.is("shift_id", null);
-    const { data: racedDraft, error: retryError } = await retry.limit(1).maybeSingle();
-    if (retryError) throw retryError;
-    if (racedDraft?.status === "draft") {
-      currentHandover = racedDraft;
-      return racedDraft;
-    }
-  }
-  if (error) throw error;
-  currentHandover = data;
-  const eventResult = await appendEvent(data.id, "handover_created");
-  if (eventResult.error) reportAuditFailure(eventResult.error);
-  return data;
+  return currentHandover;
 }
 
 const permanentRequiredFields = new Set([
@@ -779,22 +490,7 @@ function validateConditionalHandoverFields() {
   const medication=collectSectionData("Medication Handover"), iv=collectSectionData("IV Fluids & Infusions"),
     blood=collectSectionData("Blood Transfusion"), lines=collectSectionData("Lines, Tubes & Drains"),
     tasks=collectSectionData("Pending Nursing Tasks");
-  const conditions=[
-    ["Medication Handover","dose",!!medication.medicine_name],
-    ["Medication Handover","route",!!medication.medicine_name],
-    ["Medication Handover","frequency",!!medication.medicine_name],
-    ["Medication Handover","medication_status",!!medication.medicine_name],
-    ["IV Fluids & Infusions","fluid_status",!!iv.fluid_infusion_name],
-    ["IV Fluids & Infusions","current_rate",!!iv.fluid_infusion_name],
-    ["Blood Transfusion","blood_component",!!blood.transfusion_status&&blood.transfusion_status!=="Not started"],
-    ["Blood Transfusion","start_completion_time",!!blood.transfusion_status&&blood.transfusion_status!=="Not started"],
-    ["Lines, Tubes & Drains","site_location",!!lines.device_type],
-    ["Lines, Tubes & Drains","patency_condition",!!lines.device_type],
-    ["Pending Nursing Tasks","priority",!!tasks.task_action],
-    ["Pending Nursing Tasks","responsible_nurse",!!tasks.task_action],
-    ["Pending Nursing Tasks","due_time",!!tasks.task_action],
-    ["Pending Nursing Tasks","completion_status_reason_pending",!!tasks.task_action]
-  ];
+  const conditions = buildConditionalHandoverRequirements({ medication, iv, blood, lines, tasks });
   conditions.forEach(([section,key,required])=>setConditionalRequired(section,key,required));
   const missing=[];
   conditions.forEach(([section,key,required])=>{
@@ -864,38 +560,10 @@ async function savePatientHandover() {
     gender: (Array.isArray(selectedAdmission.patient) ? selectedAdmission.patient[0] : selectedAdmission.patient)?.gender || null,
     bed_number: selectedAdmission.bed_number || null
   };
-  const { data: existingPatientHandover, error: existingError } = await supabase.from("nursing_handover_patients")
-    .select("id")
-    .eq("handover_id", handover.id)
-    .eq("admission_id", selectedAdmission.id)
-    .maybeSingle();
-  if (existingError) throw existingError;
-  let saved;
-  if (existingPatientHandover) {
-    const { data, error } = await supabase.from("nursing_handover_patients")
-      .update({
-        patient_snapshot: patientSnapshot,
-        clinical_data: clinicalData,
-        status: "pending",
-      })
-      .eq("id", existingPatientHandover.id)
-      .select("id").single();
-    if (error) throw error;
-    saved = data;
-  } else {
-    const { data, error } = await supabase.from("nursing_handover_patients")
-      .insert({
-        handover_id: handover.id,
-        hospital_id: profileContext.hospital_id,
-        admission_id: selectedAdmission.id,
-        patient_snapshot: patientSnapshot,
-        clinical_data: clinicalData,
-        status: "pending"
-      })
-      .select("id").single();
-    if (error) throw error;
-    saved = data;
-  }
+  const saved = await saveStaffPatientHandover({
+    supabase, profile: profileContext, handoverId: handover.id,
+    admissionId: selectedAdmission.id, patientSnapshot, clinicalData
+  });
   const eventResult = await appendEvent(handover.id, "patient_handover_saved", "patient", saved.id, { admission_id: selectedAdmission.id });
   if (eventResult.error) reportAuditFailure(eventResult.error);
   setText("handover-data-status", "Patient handover saved as draft.");
@@ -905,23 +573,9 @@ async function savePatientHandover() {
 async function saveWardHandover() {
   const handover = await ensureDraftHandover();
   const wardData = collectSectionData("Common Ward Handover");
-  const { data: existingWardHandover, error: existingError } = await supabase.from("nursing_handover_ward")
-    .select("id").eq("handover_id", handover.id).maybeSingle();
-  if (existingError) throw existingError;
-  let saved;
-  if (existingWardHandover) {
-    const { data, error } = await supabase.from("nursing_handover_ward")
-      .update({ ward_data: wardData, status: "pending" })
-      .eq("id", existingWardHandover.id).select("id").single();
-    if (error) throw error;
-    saved = data;
-  } else {
-    const { data, error } = await supabase.from("nursing_handover_ward")
-      .insert({ handover_id: handover.id, hospital_id: profileContext.hospital_id, ward_data: wardData, status: "pending" })
-      .select("id").single();
-    if (error) throw error;
-    saved = data;
-  }
+  const saved = await saveStaffWardHandover({
+    supabase, profile: profileContext, handoverId: handover.id, wardData
+  });
   const eventResult = await appendEvent(handover.id, "ward_handover_saved", "ward", saved.id);
   if (eventResult.error) reportAuditFailure(eventResult.error);
   setText("handover-data-status", "Common ward handover saved as draft.");
@@ -930,17 +584,7 @@ async function saveWardHandover() {
 
 async function submitHandover() {
   const handover = await ensureDraftHandover();
-  const [patientsResult, wardResult] = await Promise.all([
-    supabase.from("nursing_handover_patients").select("id", { count: "exact", head: true }).eq("handover_id", handover.id),
-    supabase.from("nursing_handover_ward").select("id", { count: "exact", head: true }).eq("handover_id", handover.id)
-  ]);
-  if (patientsResult.error) throw patientsResult.error;
-  if (wardResult.error) throw wardResult.error;
-  if (!patientsResult.count || !wardResult.count) throw new Error("Submit se pehle kam se kam ek patient handover aur Common Ward Handover save karein.");
-  const { error } = await supabase.from("nursing_handovers")
-    .update({ status: "submitted" })
-    .eq("id", handover.id);
-  if (error) throw error;
+  await submitStaffHandover({ supabase, profile: profileContext, handoverId: handover.id });
   currentHandover = { ...handover, status: "submitted" };
   const eventResult = await appendEvent(handover.id, "handover_submitted");
   if (eventResult.error) reportAuditFailure(eventResult.error);
@@ -949,31 +593,17 @@ async function submitHandover() {
   await loadDashboardSummary();
 }
 
-function addText(parent, tag, className, value) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  node.textContent = value;
-  parent.appendChild(node);
-  return node;
-}
-
 async function loadIncomingHandovers() {
   const container = document.getElementById("handover-incoming-patient-list");
   if (!container || !staffContext || !dutyContext?.ward_id) return;
   document.querySelectorAll("#handover-view-receive .handover-panel").forEach(section => {
     if (!section.contains(container) && section.id !== "handover-live-incoming-review") section.hidden = true;
   });
-  const { data, error } = await supabase.from("nursing_handovers")
-    .select("id,handover_date,status,created_at,outgoing_staff_id,ward_id,shift_id")
-    .eq("hospital_id", profileContext.hospital_id)
-    .eq("ward_id", dutyContext.ward_id)
-    .eq("handover_date", today)
-    .in("status", ["submitted", "partially_acknowledged"])
-    .neq("outgoing_staff_id", staffContext.id)
-    .order("created_at", { ascending: false });
-  if (error) throw error;
+  const data = await getIncomingHandovers({
+    supabase, profile: profileContext, wardId: dutyContext.ward_id, today, staffId: staffContext.id
+  });
   container.replaceChildren();
-  if (!data?.length) {
+  if (!data.length) {
     emptyMessage(container, "No incoming handovers are pending for your assigned ward today.");
     return;
   }
@@ -994,66 +624,17 @@ async function loadIncomingHandovers() {
 }
 
 async function loadIncomingHandover(handoverId) {
-  const { data: handover, error } = await supabase.from("nursing_handovers")
-    .select("id,hospital_id,ward_id,handover_date,status,outgoing_staff_id")
-    .eq("id", handoverId).single();
-  if (error) throw error;
-  const [patients, ward, acknowledgements, events] = await Promise.all([
-    supabase.from("nursing_handover_patients").select("id,admission_id,patient_snapshot,clinical_data,status").eq("handover_id", handoverId),
-    supabase.from("nursing_handover_ward").select("id,ward_data,status").eq("handover_id", handoverId).maybeSingle(),
-    supabase.from("nursing_handover_acknowledgements").select("id,scope_type,handover_patient_id").eq("handover_id", handoverId),
-    supabase.from("nursing_handover_events").select("id,target_id,event_type,event_data,created_at,actor_id").eq("handover_id", handoverId).order("created_at", { ascending: true })
-  ]);
-  if (patients.error) throw patients.error;
-  if (ward.error) throw ward.error;
-  if (acknowledgements.error) throw acknowledgements.error;
-  if (events.error) throw events.error;
-  selectedIncomingHandover = handover;
-  incomingPatients = patients.data || [];
-  renderIncomingReview(ward.data, acknowledgements.data || [], events.data || []);
+  const result = await getIncomingHandoverDetails({ supabase, profile: profileContext, handoverId });
+  selectedIncomingHandover = result.handover;
+  incomingPatients = result.patients;
+  renderIncomingReview(result.ward, result.acknowledgements, result.events);
 }
 
 function renderClinicalData(target, data) {
-  const sectionLabels = {
-    vitals_assessment: "Vitals & Nursing Assessment",
-    sbar: "SBAR",
-    medication: "Medication Handover",
-    iv_fluids: "IV Fluids & Infusions",
-    transfusion: "Blood Transfusion",
-    lines_tubes_drains: "Lines, Tubes & Drains",
-    patient_safety: "Patient Safety & Investigations",
-    pending_tasks: "Pending Nursing Tasks"
-  };
-  Object.entries(data || {}).forEach(([sectionKey, fields]) => {
-    if (!fields || typeof fields !== "object") return;
-    const values = Object.entries(fields).filter(([,value]) => value !== "" && value !== null && value !== undefined && value !== false);
-    if (!values.length) return;
-    const group = document.createElement("div");
-    group.className = "handover-clinical-summary";
-    addText(group, "h4", "", sectionLabels[sectionKey] || sectionKey.replaceAll("_"," "));
-    values.forEach(([key,value]) => {
-      const row = document.createElement("p");
-      const label = key.replaceAll("_"," ");
-      if (key.includes("risk_category") && typeof value === "string") {
-        addText(row, "strong", "", `${label}: `);
-        const risk = document.createElement("span");
-        const normalized = value.toLowerCase();
-        risk.className = normalized.includes("high") ? "risk-high" : normalized.includes("medium") ? "risk-medium" : normalized.includes("low") ? "risk-low" : "";
-        risk.textContent = value;
-        row.appendChild(risk);
-      } else {
-        row.textContent = `${label}: ${typeof value === "boolean" ? "Yes" : String(value)}`;
-      }
-      group.appendChild(row);
-      if (dueCountdownFields.has(key)) {
-        const timer = document.createElement("span");
-        timer.className = "handover-due-countdown";
-        timer.dataset.dueCountdown = String(value);
-        group.appendChild(timer);
-        updateDueCountdown(timer);
-      }
-    });
-    target.appendChild(group);
+  renderClinicalSummary(target, data, {
+    addText,
+    dueCountdownFields,
+    updateDueCountdown
   });
 }
 
@@ -1067,29 +648,21 @@ function renderIncomingReview(wardRecord, acknowledgements, events = []) {
   }
   panel.replaceChildren();
   addText(panel, "h3", "", "Selected Handover — Patient-wise Review");
-  const acknowledgedIds = new Set(acknowledgements.filter(a => a.scope_type === "patient").map(a => a.handover_patient_id));
-  incomingPatients.forEach(record => {
+  const review = buildIncomingReviewViewModel(incomingPatients, acknowledgements, events);
+  review.patients.forEach(({ record, snapshot, acknowledged, clarificationState, pendingClarifications }) => {
     const card = document.createElement("article");
     card.className = "handover-history-record";
-    const snapshot = record.patient_snapshot || {};
     const info = document.createElement("div");
-    addText(info, "strong", "", snapshot.patient_name || "Patient");
-    addText(info, "small", "", `Patient ID: ${snapshot.patient_number || "—"} · Bed: ${snapshot.bed_number || "—"}`);
+    addText(info, "strong", "", snapshot.patient_name);
+    addText(info, "small", "", `Patient ID: ${snapshot.patient_number} · Bed: ${snapshot.bed_number}`);
     renderClinicalData(info, record.clinical_data);
-    card.appendChild(info);
-    const patientEvents = events.filter(item => item.target_id === record.id);
-    const clarificationRequests = patientEvents.filter(item => item.event_type === "clarification_requested");
-    const clarificationReplies = patientEvents.filter(item => item.event_type === "clarification_response");
-    const pendingClarifications = clarificationRequests.filter(request =>
-      !clarificationReplies.some(reply => reply.event_data?.reply_to === request.id)
-    );
-    clarificationRequests.forEach(request => {
+    clarificationState.requests.forEach(request => {
       addText(card, "p", "handover-clarification-note", `Clarification requested: ${request.event_data?.message || "Details requested"}`);
-      const reply = clarificationReplies.find(item => item.event_data?.reply_to === request.id);
+      const reply = clarificationState.replies.find(item => item.event_data?.reply_to === request.id);
       if (reply) addText(card, "p", "handover-clarification-reply", `Outgoing nurse reply: ${reply.event_data?.message || "Reply recorded"}`);
     });
     card.appendChild(info);
-    if (acknowledgedIds.has(record.id)) {
+    if (acknowledged) {
       addText(card, "span", "handover-status-label status-pending", "Acknowledged");
     } else {
       const checklist = document.createElement("div");
@@ -1159,7 +732,7 @@ function renderIncomingReview(wardRecord, acknowledgements, events = []) {
   addText(wardCard, "h4", "", "Common Ward Handover");
   if (wardRecord) renderClinicalData(wardCard, { ward_information: wardRecord.ward_data });
   else addText(wardCard, "p", "handover-muted", "No common ward handover saved.");
-  if (acknowledgements.some(a => a.scope_type === "ward")) {
+  if (review.wardAcknowledged) {
     addText(wardCard, "span", "handover-status-label status-pending", "Ward handover acknowledged");
   } else if (wardRecord) {
     const checklist = document.createElement("div");
@@ -1192,31 +765,12 @@ function renderIncomingReview(wardRecord, acknowledgements, events = []) {
 }
 
 async function createAcknowledgement(scopeType, patientId, readBack) {
-  const { error } = await supabase.from("nursing_handover_acknowledgements").insert({
-    handover_id: selectedIncomingHandover.id,
-    hospital_id: profileContext.hospital_id,
-    scope_type: scopeType,
-    handover_patient_id: patientId,
-    receiving_staff_id: staffContext.id,
-    read_back: readBack
+  const newStatus = await acknowledgeIncomingHandover({
+    supabase, profile: profileContext, handoverId: selectedIncomingHandover.id,
+    scopeType, patientId, readBack
   });
-  if (error) throw error;
-  const eventResult = await appendEvent(selectedIncomingHandover.id, `${scopeType}_handover_acknowledged`, scopeType, patientId);
+  const eventResult = await appendEvent(selectedIncomingHandover.id, `${scopeType}_handover_acknowledged`, scopeType, patientId, {status:newStatus});
   if (eventResult.error) reportAuditFailure(eventResult.error);
-  const [ackResult, patientResult] = await Promise.all([
-    supabase.from("nursing_handover_acknowledgements").select("id,scope_type").eq("handover_id", selectedIncomingHandover.id),
-    supabase.from("nursing_handover_patients").select("id").eq("handover_id", selectedIncomingHandover.id)
-  ]);
-  if (ackResult.error) throw ackResult.error;
-  if (patientResult.error) throw patientResult.error;
-  const patientAckCount = ackResult.data.filter(row => row.scope_type === "patient").length;
-  const wardAck = ackResult.data.some(row => row.scope_type === "ward");
-  const allPatientsAck = patientAckCount === patientResult.data.length;
-  const newStatus = allPatientsAck && wardAck ? "completed" : "partially_acknowledged";
-  const update = await supabase.from("nursing_handovers")
-    .update({ status: newStatus })
-    .eq("id", selectedIncomingHandover.id);
-  if (update.error) throw update.error;
   alert(scopeType === "patient" ? "Patient handover acknowledged." : "Ward handover acknowledged.");
 }
 
@@ -1231,17 +785,15 @@ function renderHandoverHistory() {
   const selects = filters?.querySelectorAll("select") || [];
   const status = selects[0]?.value || "All statuses";
   const selectedStaffId = selects[1]?.value || "";
-  const visible = historyHandovers.filter(item => {
-    const ward = Array.isArray(item.ward) ? item.ward[0] : item.ward;
-    const outgoing = historyStaffLabels.get(item.outgoing_staff_id) || "";
-    const incoming = historyStaffLabels.get(item.incoming_staff_id) || "";
-    const haystack = [item.id,item.handover_date,ward?.ward_name,historyPatientLabels.get(item.id) || "",outgoing,incoming].join(" ").toLowerCase();
-    const staffMatch = !selectedStaffId || item.outgoing_staff_id === selectedStaffId || item.incoming_staff_id === selectedStaffId;
-    return (!search || haystack.includes(search))
-      && staffMatch
-      && (!from || item.handover_date >= from)
-      && (!to || item.handover_date <= to)
-      && (status === "All statuses" || item.status === status.toLowerCase().replaceAll(" ","_"));
+  const visible = filterHandoverHistory({
+    handovers: historyHandovers,
+    search,
+    from,
+    to,
+    status,
+    selectedStaffId,
+    staffLabels: historyStaffLabels,
+    patientLabels: historyPatientLabels
   });
   list.replaceChildren();
   if (!visible.length) emptyMessage(list, "No handover records match these filters.");
@@ -1253,22 +805,18 @@ function renderHandoverHistory() {
     addText(row, "small", "", `Record: ${item.id} · Patients: ${historyPatientLabels.get(item.id) || "Not listed"} · Status: ${item.status}`);
     list.appendChild(row);
   });
-  const visibleIds = new Set(visible.map(item => item.id));
-  const visibleEvents = historyEvents.filter(event => visibleIds.has(event.handover_id));
-  const answeredClarifications = new Set(visibleEvents
-    .filter(event => event.event_type === "clarification_response")
-    .map(event => event.event_data?.reply_to).filter(Boolean));
+  const visibleEvents = selectVisibleHandoverEvents(historyEvents, visible);
+  const auditRows = buildHandoverAuditViewModel(visibleEvents, historyHandovers, staffContext);
   audit.replaceChildren();
   if (!visibleEvents.length) emptyMessage(audit, "No audit events match these handover records.");
-  visibleEvents.forEach(event => {
+  auditRows.forEach(({ event, parentHandover, canReply }) => {
     const row = document.createElement("article");
     row.className = "handover-audit-event";
     const body = document.createElement("div");
     addText(body, "strong", "", event.event_type.replaceAll("_", " "));
     addText(body, "p", "", `${new Date(event.created_at).toLocaleString()} · Actor: ${event.actor_id} · Scope: ${event.scope_type || "handover"}${event.target_id ? ` · Target: ${event.target_id}` : ""}`);
     if (event.event_data?.message) addText(body, "p", "", event.event_data.message);
-    const parentHandover = historyHandovers.find(item => item.id === event.handover_id);
-    if (staffContext && event.event_type === "clarification_requested" && !answeredClarifications.has(event.id) && parentHandover?.outgoing_staff_id === staffContext.id) {
+    if (canReply) {
       const reply = document.createElement("textarea");
       reply.rows = 2;
       reply.placeholder = "Reply to this clarification request";
@@ -1296,48 +844,12 @@ async function loadHandoverHistory() {
   const list = document.getElementById("handover-history-list");
   const audit = document.getElementById("handover-audit-list");
   if (!list || !audit) return;
-  const [handoversResult, staffResult] = await Promise.all([
-    supabase.from("nursing_handovers")
-      .select("id,handover_date,status,created_at,outgoing_staff_id,incoming_staff_id,ward:wards(ward_name)")
-      .eq("hospital_id", profileContext.hospital_id)
-      .order("created_at", { ascending: false }).limit(1000),
-    supabase.from("nursing_staff")
-      .select("id,employee_id,temp_employee_id,permanent_employee_id,full_name,employment_status")
-      .eq("hospital_id",profileContext.hospital_id)
-      .order("full_name",{ascending:true}).limit(1000)
-  ]);
-  if (handoversResult.error) throw handoversResult.error;
-  if (staffResult.error) throw staffResult.error;
-  historyHandovers = handoversResult.data || [];
-  historyPatientLabels = new Map();
-  const staffRows = staffResult.data || [];
-  historyStaffRows = staffRows;
-  historyStaffLabels = new Map(historyStaffRows.map(staff => [
-    staff.id,
-    [staff.full_name,staff.permanent_employee_id,staff.employee_id,staff.temp_employee_id,staff.employment_status]
-      .filter(Boolean).join(" · ")
-  ]));
-  const ids = historyHandovers.map(item => item.id);
-  if (ids.length) {
-    const [patientResult, eventsResult] = await Promise.all([
-      supabase.from("nursing_handover_patients")
-        .select("handover_id,patient_snapshot")
-        .in("handover_id", ids),
-      supabase.from("nursing_handover_events")
-        .select("id,handover_id,actor_id,event_type,scope_type,target_id,created_at,event_data")
-        .in("handover_id", ids).order("created_at", { ascending: false }).limit(500)
-    ]);
-    if (patientResult.error) throw patientResult.error;
-    if (eventsResult.error) throw eventsResult.error;
-    (patientResult.data || []).forEach(row => {
-      const snapshot = row.patient_snapshot || {};
-      const label = [snapshot.patient_name,snapshot.patient_number,snapshot.bed_number].filter(Boolean).join(" · ");
-      if (label) historyPatientLabels.set(row.handover_id,[historyPatientLabels.get(row.handover_id),label].filter(Boolean).join(" | "));
-    });
-    historyEvents = eventsResult.data || [];
-  } else {
-    historyEvents = [];
-  }
+  const history = await getHandoverHistory({ supabase, profile: profileContext });
+  historyHandovers = history.handovers;
+  historyPatientLabels = buildHandoverHistoryLookups([], history.patients).patientLabels;
+  historyStaffRows = history.staff;
+  historyStaffLabels = buildHandoverHistoryLookups(historyStaffRows, []).staffLabels;
+  historyEvents = history.events;
   const filters = document.querySelector(".handover-history-filters");
   if (filters && !filters.dataset.bound) {
     filters.dataset.bound = "true";
@@ -1382,27 +894,14 @@ async function loadHandoverHistory() {
 
 async function loadDashboardSummary() {
   if (!staffContext || !dutyContext?.ward_id) return;
-  const [handoversResult, alertsResult] = await Promise.all([
-    supabase.from("nursing_handovers")
-      .select("id,status").eq("hospital_id", profileContext.hospital_id)
-      .eq("ward_id", dutyContext.ward_id).eq("handover_date", today),
-    supabase.from("nursing_handover_alerts")
-      .select("id,handover_id,title,description,severity,status,created_at,created_by,due_at")
-      .eq("hospital_id", profileContext.hospital_id)
-      .neq("status", "resolved")
-      .order("created_at", { ascending: false })
-      .limit(100)
-  ]);
-  if (handoversResult.error) throw handoversResult.error;
-  if (alertsResult.error) throw alertsResult.error;
-  const handovers = handoversResult.data || [];
-  const alerts = alertsResult.data || [];
-  setText("handover-pending-count", handovers.filter(item => item.status === "submitted" || item.status === "partially_acknowledged").length);
-  setText("handover-critical-count", alerts.filter(item => item.severity === "critical" && item.status !== "resolved").length);
-  setText("handover-alert-open-count", alerts.filter(item => item.status === "open").length);
-  setText("handover-alert-escalated-count", alerts.filter(item => item.status === "escalated").length);
-  setText("handover-alert-overdue-count", alerts.filter(item => item.status !== "resolved" && item.due_at && new Date(item.due_at).getTime() < Date.now()).length);
-  renderAlerts(alerts);
+  const result = await getStaffHandoverDashboard({ supabase, profile: profileContext, wardId: dutyContext.ward_id, today });
+  const summary = buildNurseDashboardSummary(result.handovers, result.alerts);
+  setText("handover-pending-count", summary.pendingHandovers);
+  setText("handover-critical-count", summary.criticalAlerts);
+  setText("handover-alert-open-count", summary.openAlerts);
+  setText("handover-alert-escalated-count", summary.escalatedAlerts);
+  setText("handover-alert-overdue-count", summary.overdueAlerts);
+  renderAlerts(result.alerts);
 }
 
 function renderAlerts(alerts) {
@@ -1414,12 +913,13 @@ function renderAlerts(alerts) {
     return;
   }
   alerts.forEach(alertRecord => {
+    const view = buildAlertCardViewModel(alertRecord, profileContext.id);
     const row = document.createElement("article");
-    row.className = `handover-alert-record ${alertRecord.severity === "high" ? "is-high" : alertRecord.severity === "medium" ? "is-medium" : ""}`;
-    addText(row, "strong", "", `${alertRecord.severity.toUpperCase()} · ${alertRecord.status.toUpperCase()} · ${alertRecord.title}`);
-    addText(row, "p", "", alertRecord.description || `Alert ID: ${alertRecord.id}`);
-    if (alertRecord.due_at) addText(row, "p", "", `Due: ${new Date(alertRecord.due_at).toLocaleString()}`);
-    if (alertRecord.created_by === profileContext.id && alertRecord.status === "open") {
+    row.className = view.className;
+    addText(row, "strong", "", view.heading);
+    addText(row, "p", "", view.description);
+    if (view.dueLabel) addText(row, "p", "", view.dueLabel);
+    if (view.canEscalate) {
       const reason = document.createElement("textarea");
       reason.rows = 2;
       reason.placeholder = "Escalation reason for Nursing Supervisor";
@@ -1432,12 +932,7 @@ function renderAlerts(alerts) {
           alert("Escalation reason likhna zaroori hai.");
           return;
         }
-        const { error } = await supabase.from("nursing_handover_alerts").update({
-          status: "escalated",
-          escalation_reason: reason.value.trim(),
-          escalated_by: profileContext.id,
-        }).eq("id", alertRecord.id);
-        if (error) throw error;
+        await escalateStaffHandoverAlert({ supabase, profile: profileContext, alertId: alertRecord.id, reason: reason.value.trim() });
         const eventResult = await appendEvent(alertRecord.handover_id, "clinical_alert_escalated", "alert", alertRecord.id);
   if (eventResult.error) reportAuditFailure(eventResult.error);
         await loadDashboardSummary();
@@ -1487,36 +982,19 @@ function setupAlertCreation() {
     event.preventDefault();
     let alertHandover = currentHandover;
     if (!alertHandover?.id && staffContext && dutyContext?.ward_id) {
-      let lookup = supabase.from("nursing_handovers").select("id,status")
-        .eq("hospital_id",profileContext.hospital_id)
-        .eq("ward_id",dutyContext.ward_id)
-        .eq("handover_date",today)
-        .eq("outgoing_staff_id",staffContext.id)
-        .neq("status","cancelled");
-      lookup = dutyContext.shift_id ? lookup.eq("shift_id",dutyContext.shift_id) : lookup.is("shift_id",null);
-      const { data: existing, error: lookupError } = await lookup.limit(1).maybeSingle();
-      if (lookupError) throw lookupError;
-      alertHandover = existing || await ensureDraftHandover();
+      alertHandover = await ensureDraftHandover();
     }
     if (!alertHandover?.id) throw new Error("Aaj ki scheduled duty ka handover record nahi mila.");
     let childId = null;
     if (selectedAdmission) {
-      const { data, error } = await supabase.from("nursing_handover_patients")
-        .select("id").eq("handover_id", alertHandover.id).eq("admission_id", selectedAdmission.id).maybeSingle();
-      if (error) throw error;
-      childId = data?.id || null;
+      childId = await getHandoverPatientRowId({ supabase, profile: profileContext, handoverId: alertHandover.id, admissionId: selectedAdmission.id });
     }
-    const { data, error } = await supabase.from("nursing_handover_alerts").insert({
-      handover_id: alertHandover.id,
-      hospital_id: profileContext.hospital_id,
-      handover_patient_id: childId,
-      title: title.value.trim(),
-      description: description.value.trim(),
-      severity: severity.value,
-      due_at: dueAt.value ? new Date(dueAt.value).toISOString() : null,
+    const data = await createStaffHandoverAlert({ supabase, profile: profileContext, payload: {
+      handover_id: alertHandover.id, hospital_id: profileContext.hospital_id,
+      handover_patient_id: childId, title: title.value.trim(), description: description.value.trim(),
+      severity: severity.value, due_at: dueAt.value ? new Date(dueAt.value).toISOString() : null,
       created_by: profileContext.id
-    }).select("id").single();
-    if (error) throw error;
+    }});
     const eventResult = await appendEvent(alertHandover.id, "clinical_alert_created", "alert", data.id, { severity: severity.value });
   if (eventResult.error) reportAuditFailure(eventResult.error);
     form.reset();
@@ -1678,41 +1156,14 @@ function setupLeaderAlertView() {
 }
 
 async function loadLeaderMonitor() {
-  const { data: handovers, error } = await supabase.from("nursing_handovers")
-    .select("id,handover_date,status,ward_id,created_at,ward:wards(ward_name)")
-    .eq("hospital_id",profileContext.hospital_id)
-    .order("created_at",{ascending:false}).limit(200);
-  if (error) throw error;
-  const records = handovers || [];
-  const todayRecords = records.filter(item => item.handover_date === today);
-  const ids = records.map(item => item.id);
-  let patientRows = [], wardRows = [], acknowledgements = [];
-  if (ids.length) {
-    const [patientsResult, wardResult, ackResult] = await Promise.all([
-      supabase.from("nursing_handover_patients")
-        .select("id,handover_id,status,patient_snapshot,clinical_data").in("handover_id",ids),
-      supabase.from("nursing_handover_ward")
-        .select("handover_id,status,ward_data").in("handover_id",ids),
-      supabase.from("nursing_handover_acknowledgements")
-        .select("handover_id,scope_type,handover_patient_id,acknowledged_at").in("handover_id",ids)
-    ]);
-    if (patientsResult.error) throw patientsResult.error;
-    if (wardResult.error) throw wardResult.error;
-    if (ackResult.error) throw ackResult.error;
-    patientRows = patientsResult.data || [];
-    wardRows = wardResult.data || [];
-    acknowledgements = ackResult.data || [];
-  }
-  const pendingHandovers = todayRecords.filter(item => ["submitted","partially_acknowledged"].includes(item.status)).length;
-  const completedHandovers = todayRecords.filter(item => item.status === "completed").length;
-  const patientPending = patientRows.filter(row => {
-    const parent = records.find(item => item.id === row.handover_id);
-    return parent?.handover_date === today && ["submitted","partially_acknowledged"].includes(parent.status) && !acknowledgements.some(a => a.handover_patient_id === row.id && a.acknowledged_at);
-  }).length;
-  const wardPending = wardRows.filter(row => {
-    const parent = records.find(item => item.id === row.handover_id);
-    return parent?.handover_date === today && ["submitted","partially_acknowledged"].includes(parent.status) && !acknowledgements.some(a => a.handover_id === row.handover_id && a.scope_type === "ward" && a.acknowledged_at);
-  }).length;
+  const result = await getLeaderHandoverMonitor({ supabase, profile: profileContext });
+  const records = result.handovers;
+  const patientRows = result.patients;
+  const wardRows = result.wards;
+  const acknowledgements = result.acknowledgements;
+  const leaderView = buildLeaderHandoverViewModel(records, patientRows, wardRows, acknowledgements, today);
+  const monitoringRows = buildLeaderMonitoringRows(records, patientRows, wardRows, acknowledgements);
+  const { todayRecords, pendingHandovers, completedHandovers, patientPending, wardPending } = leaderView;
   setText("handover-pending-count",pendingHandovers);
   const overview = document.getElementById("handover-view-overview");
   let summary = document.getElementById("handover-leader-summary");
@@ -1746,17 +1197,16 @@ async function loadLeaderMonitor() {
   if (patientContainer) {
     patientContainer.replaceChildren();
     if (!records.length) emptyMessage(patientContainer,"No handover records have been submitted in this hospital yet.");
-    records.forEach(record => {
+    monitoringRows.handoverRows.forEach(({ record, patients: children, ward: wardRow }) => {
       const ward = Array.isArray(record.ward) ? record.ward[0] : record.ward;
       const card = document.createElement("article");
       card.className = "handover-history-record";
       addText(card,"strong","",`${ward?.ward_name || "Ward"} · ${record.handover_date}`);
-      addText(card,"p","",`Handover status: ${record.status.replaceAll("_"," ")} · Patient records: ${patientRows.filter(p => p.handover_id === record.id).length}`);
-      const children = patientRows.filter(p => p.handover_id === record.id);
+      addText(card,"p","",`Handover status: ${record.status.replaceAll("_"," ")} · Patient records: ${children.length}`);
       children.forEach(patient => {
         const snapshot = patient.patient_snapshot || {};
         const patientName = [snapshot.patient_name,snapshot.patient_number,snapshot.bed_number].filter(Boolean).join(" · ") || "Patient details not recorded";
-        const ack = acknowledgements.find(a => a.handover_patient_id === patient.id && a.acknowledged_at);
+        const ack = patient.acknowledged;
         const detail = document.createElement("details");
         const summaryLine = document.createElement("summary");
         summaryLine.textContent = `${patientName} · ${ack ? "Acknowledged" : "Pending acknowledgement"}`;
@@ -1769,9 +1219,8 @@ async function loadLeaderMonitor() {
         detail.append(summaryLine,detailBody);
         card.appendChild(detail);
       });
-      const wardRow = wardRows.find(row => row.handover_id === record.id);
       if (wardRow) {
-        const wardAck = acknowledgements.find(a => a.handover_id === record.id && a.scope_type === "ward" && a.acknowledged_at);
+        const wardAck = wardRow.acknowledged;
         addText(card,"p","",`Common ward handover: ${wardRow.status || "Recorded"} · ${wardAck ? "Acknowledged" : "Pending acknowledgement"}`);
         const wardDetail = document.createElement("details");
         const wardSummary = document.createElement("summary");
@@ -1790,10 +1239,8 @@ async function loadLeaderMonitor() {
   if (wardProgress) {
     wardProgress.replaceChildren();
     if (!wardRows.length) emptyMessage(wardProgress,"No common ward handover records found.");
-    wardRows.forEach(row => {
-      const parent = records.find(item => item.id === row.handover_id);
+    monitoringRows.wardProgressRows.forEach(({ row, parent, acknowledged: ack }) => {
       const ward = Array.isArray(parent?.ward) ? parent.ward[0] : parent?.ward;
-      const ack = acknowledgements.find(item => item.handover_id === row.handover_id && item.scope_type === "ward" && item.acknowledged_at);
       const card = document.createElement("article");
       card.className = "handover-history-record";
       addText(card,"strong","",`${ward?.ward_name || "Ward"} · ${parent?.handover_date || "Date unavailable"}`);
@@ -1804,19 +1251,10 @@ async function loadLeaderMonitor() {
   const pendingList = document.getElementById("handover-ns-pending-list");
   if (pendingList) {
     pendingList.replaceChildren();
-    const pendingPatientRows = patientRows.filter(row => {
-      const parent = records.find(item => item.id === row.handover_id);
-      return ["submitted","partially_acknowledged"].includes(parent?.status) &&
-        !acknowledgements.some(item => item.handover_patient_id === row.id && item.acknowledged_at);
-    });
-    const pendingWardRows = wardRows.filter(row => {
-      const parent = records.find(item => item.id === row.handover_id);
-      return ["submitted","partially_acknowledged"].includes(parent?.status) &&
-        !acknowledgements.some(item => item.handover_id === row.handover_id && item.scope_type === "ward" && item.acknowledged_at);
-    });
+    const { pendingPatientRows, pendingWardRows } = leaderView;
     if (!pendingPatientRows.length && !pendingWardRows.length) emptyMessage(pendingList,"No pending patient-wise or ward acknowledgements.");
     pendingPatientRows.forEach(row => {
-      const parent = records.find(item => item.id === row.handover_id);
+      const parent = row.parent;
       const snapshot = row.patient_snapshot || {};
       const card = document.createElement("article");
       card.className = "handover-history-record";
@@ -1825,7 +1263,7 @@ async function loadLeaderMonitor() {
       pendingList.appendChild(card);
     });
     pendingWardRows.forEach(row => {
-      const parent = records.find(item => item.id === row.handover_id);
+      const parent = row.parent;
       const card = document.createElement("article");
       card.className = "handover-history-record";
       addText(card,"strong","","Common ward handover acknowledgement pending");
@@ -1838,17 +1276,14 @@ async function loadLeaderMonitor() {
 async function loadLeaderAlerts() {
   const container = document.getElementById("handover-alert-list");
   if (!container) return;
-  const { data: alerts, error } = await supabase.from("nursing_handover_alerts")
-    .select("id,handover_id,title,description,severity,status,created_at,due_at,escalation_reason")
-    .eq("hospital_id", profileContext.hospital_id)
-    .neq("status","resolved")
-    .order("created_at",{ascending:false}).limit(200);
-  if (error) throw error;
+  const result = await getLeaderHandoverAlerts({ supabase, profile: profileContext });
+  const alerts = result.alerts;
   const rows = alerts || [];
-  setText("handover-critical-count", rows.filter(item => item.severity === "critical").length);
-  setText("handover-alert-open-count", rows.filter(item => item.status === "open").length);
-  setText("handover-alert-escalated-count", rows.filter(item => item.status === "escalated").length);
-  setText("handover-alert-overdue-count", rows.filter(item => item.due_at && new Date(item.due_at).getTime() < Date.now()).length);
+  const alertSummary = buildLeaderAlertSummary(rows);
+  setText("handover-critical-count", alertSummary.critical);
+  setText("handover-alert-open-count", alertSummary.open);
+  setText("handover-alert-escalated-count", alertSummary.escalated);
+  setText("handover-alert-overdue-count", alertSummary.overdue);
   container.replaceChildren();
   if (!rows.length) emptyMessage(container,"No unresolved nursing alerts for this hospital.");
   rows.forEach(record => {
@@ -1903,11 +1338,7 @@ async function loadLeaderAlerts() {
     audit.id = "handover-leader-alert-audit";
     audit.className = "handover-panel";
     addText(audit,"h3","","Alert Audit Trail");
-    const { data: events, error: eventError } = await supabase.from("nursing_handover_events")
-      .select("id,event_type,created_at,event_data,target_id")
-      .in("handover_id",rows.map(item => item.handover_id))
-      .eq("scope_type","alert").order("created_at",{ascending:false}).limit(300);
-    if (eventError) throw eventError;
+    const events = result.events;
     (events || []).forEach(event => {
       addText(audit,"p","handover-helper-text",`${event.event_type.replaceAll("_"," ")} · ${new Date(event.created_at).toLocaleString()}${event.event_data?.message ? " · "+event.event_data.message : ""}`);
     });
@@ -1916,17 +1347,7 @@ async function loadLeaderAlerts() {
 }
 
 async function updateLeaderAlert(record,nextStatus,reason = "") {
-  const changes = { status: nextStatus };
-  if (nextStatus === "acknowledged") {
-    changes.acknowledged_by = profileContext.id;
-  } else if (nextStatus === "escalated") {
-    changes.escalated_by = profileContext.id;
-    changes.escalation_reason = reason;
-  } else if (nextStatus === "resolved") {
-    changes.resolved_by = profileContext.id;
-  }
-  const { error } = await supabase.from("nursing_handover_alerts").update(changes).eq("id",record.id);
-  if (error) throw error;
+  await updateLeaderHandoverAlert({ supabase, profile: profileContext, alertId: record.id, status: nextStatus, reason });
   const eventType = nextStatus === "acknowledged" ? "clinical_alert_acknowledged" : nextStatus === "escalated" ? "clinical_alert_escalated" : "clinical_alert_resolved";
   const eventResult = await appendEvent(record.handover_id,eventType,"alert",record.id,reason ? {message:reason} : {});
   if (eventResult.error) reportAuditFailure(eventResult.error);
@@ -2002,14 +1423,6 @@ function setupHandoverShell() {
 }
 
 async function loadNurseWardContext() {
-  const session = await getSession();
-  if (!session) {
-    window.location.replace("login.html");
-    return;
-  }
-  profileContext = await getProfile(session);
-  configureHandoverNavigation(profileContext);
-  applyRoleSidebar(profileContext);
   if (!profileContext || !profileContext.hospital_id) {
     setText("handover-data-status", "Your authorized hospital profile could not be loaded.");
     return;
@@ -2022,79 +1435,38 @@ async function loadNurseWardContext() {
     setText("handover-data-status", "Nursing Handover is available to Staff Nurses and designated nursing leaders only.");
     return;
   }
-  const { data: staff, error: staffError } = await supabase.from("nursing_staff")
-    .select("id,full_name,ward_id,employment_status")
-    .eq("hospital_id", profileContext.hospital_id).eq("user_id", profileContext.id).maybeSingle();
-  if (staffError) throw staffError;
-  if (!staff || staff.employment_status !== "active") {
+  const context = await getStaffHandoverContext({ supabase, profile: profileContext, today });
+  if (!context.staff) {
     setText("handover-today-ward", "Not assigned");
     setText("handover-current-duty", "Active staff profile required");
     setText("handover-data-status", "Your active nursing staff profile is not linked to this login.");
     return;
   }
-  staffContext = staff;
-  const { data: duty, error: dutyError } = await supabase.from("duty_rosters")
-    .select("id,ward_id,shift_id,duty_date,status")
-    .eq("hospital_id", profileContext.hospital_id).eq("staff_id", staff.id).eq("duty_date", today).maybeSingle();
-  if (dutyError) throw dutyError;
-  dutyContext = duty;
-  const wardId = duty?.ward_id || staff.ward_id || null;
-  const [wardResult, shiftResult] = await Promise.all([
-    wardId
-      ? supabase.from("wards").select("id,ward_name")
-          .eq("hospital_id", profileContext.hospital_id).eq("id", wardId).maybeSingle()
-      : Promise.resolve({ data: null, error: null }),
-    duty?.shift_id
-      ? supabase.from("shifts").select("shift_name,start_time,end_time")
-          .eq("hospital_id", profileContext.hospital_id).eq("id", duty.shift_id).maybeSingle()
-      : Promise.resolve({ data: null, error: null })
-  ]);
-  if (wardResult.error) throw wardResult.error;
-  if (shiftResult.error) throw shiftResult.error;
-  const wardName = wardResult.data?.ward_name || (wardId ? "Ward unavailable" : "Not assigned");
-  const shift = shiftResult.data;
-  const shiftLabel = shift
-    ? `${shift.shift_name}${shift.start_time && shift.end_time ? ` · ${shift.start_time.slice(0,5)}–${shift.end_time.slice(0,5)}` : ""}`
-    : duty ? "Duty assigned" : "No duty assigned today";
+  staffContext = context.staff;
+  dutyContext = context.duty;
+  const wardId = dutyContext?.ward_id || staffContext.ward_id || null;
+  const wardName = context.ward?.ward_name || (wardId ? "Ward unavailable" : "Not assigned");
+  const shift = context.shift;
+  const shiftLabel = shift ? `${shift.shift_name}${shift.start_time && shift.end_time ? ` · ${shift.start_time.slice(0,5)}–${shift.end_time.slice(0,5)}` : ""}` : dutyContext ? "Duty assigned" : "No duty assigned today";
   setText("handover-today-ward", wardName);
   setText("handover-current-duty", shiftLabel);
-  setText("handover-data-status", duty?.status === "scheduled"
-    ? "Your current ward and duty are connected from the existing roster."
-    : "No scheduled duty roster entry was found for today.");
-  const activeWardId = duty?.status === "scheduled" ? duty.ward_id : null;
-  setNotice(document.getElementById("handover-assignment-notice"), activeWardId
-    ? `Today's scheduled duty ward: ${wardName}. Only active admissions in this assigned ward are shown.`
-    : "No scheduled duty ward found for today. Patient admissions are not displayed.");
+  setText("handover-data-status", dutyContext?.status === "scheduled" ? "Your current ward and duty are connected from the existing roster." : "No scheduled duty roster entry was found for today.");
+  const activeWardId = dutyContext?.status === "scheduled" ? dutyContext.ward_id : null;
+  setNotice(document.getElementById("handover-assignment-notice"), activeWardId ? `Today's scheduled duty ward: ${wardName}. Only active admissions in this assigned ward are shown.` : "No scheduled duty ward found for today. Patient admissions are not displayed.");
   prepareClinicalFields();
   setupAlertCreation();
-  await Promise.all([
-    loadAssignedWardAdmissions(profileContext.hospital_id, activeWardId, duty),
-    loadDashboardSummary()
-  ]);
+  await Promise.all([loadAssignedWardAdmissions(profileContext.hospital_id, activeWardId, dutyContext),loadDashboardSummary()]);
 }
 
 async function loadPatientDraft() {
   if (!selectedAdmission || !staffContext || !dutyContext?.ward_id || dutyContext.status !== "scheduled") return;
-  if (!currentHandover?.id) {
-    let lookup = supabase.from("nursing_handovers").select("id,status")
-      .eq("hospital_id",profileContext.hospital_id)
-      .eq("ward_id",dutyContext.ward_id)
-      .eq("handover_date",today)
-      .eq("outgoing_staff_id",staffContext.id)
-      .eq("status","draft");
-    lookup = dutyContext.shift_id ? lookup.eq("shift_id",dutyContext.shift_id) : lookup.is("shift_id",null);
-    const { data: draft, error: draftError } = await lookup.limit(1).maybeSingle();
-    if (draftError) throw draftError;
-    currentHandover = draft || null;
-  }
+  const result = await getStaffPatientHandoverDraft({
+    supabase, profile: profileContext, wardId: dutyContext.ward_id, today,
+    shiftId: dutyContext.shift_id || null, staffId: staffContext.id, admissionId: selectedAdmission.id
+  });
+  currentHandover = result.draft;
   if (!currentHandover?.id) return;
-  const { data, error } = await supabase.from("nursing_handover_patients")
-    .select("clinical_data")
-    .eq("handover_id", currentHandover.id)
-    .eq("admission_id", selectedAdmission.id)
-    .maybeSingle();
-  if (error) throw error;
-  const values = data?.clinical_data || {};
+  const values = result.clinicalData || {};
   fillSectionData("Vitals & Nursing Assessment", values.vitals_assessment || {});
   fillSectionData("SBAR Handover", values.sbar || {});
   fillSectionData("Medication Handover", values.medication || {});
@@ -2126,5 +1498,4 @@ loadNurseWardContext().catch(showWorkflowError);
 
 
 // Refresh patient-specific due timers while this page is open.
-setInterval(refreshDueCountdowns, 1000);
-refreshDueCountdowns();
+startDueCountdownRefresh();

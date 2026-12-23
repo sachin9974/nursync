@@ -70,115 +70,14 @@ Deno.serve(async (req) => {
       return reply({ success: true, accounts: accounts || [] });
     }
 
+    // Hospital Admin creation must use the invitation workflow so the account
+    // is activated only after the invitee accepts the verified invitation.
+    // This endpoint remains limited to existing-account management.
     if (action === "create" || action === "replace") {
-      const fullName = String(body.full_name || "").trim();
-      const email = String(body.email || "").trim().toLowerCase();
-      const password = String(body.temporary_password || "");
-
-      if (fullName.length < 2 || fullName.length > 120) {
-        return reply({ error: "Enter a valid Admin name" }, 400);
-      }
-      if (!validEmail(email)) return reply({ error: "Enter a valid email address" }, 400);
-      if (password.length < 10 || password.length > 128) {
-        return reply({ error: "Temporary password must be 10–128 characters" }, 400);
-      }
-
-      const { data: hospital, error: hospitalError } = await adminClient
-        .from("hospitals")
-        .select("id, hospital_name")
-        .eq("id", actor.hospital_id)
-        .maybeSingle();
-
-      if (hospitalError || !hospital) {
-        return reply({ error: "Could not identify the Super Admin's assigned hospital" }, 404);
-      }
-
-      const { data: activeAdmins, error: adminLookupError } = await adminClient
-        .from("profiles")
-        .select("id, full_name, email")
-        .eq("role", "hospital_admin")
-        .eq("hospital_id", hospital.id)
-        .eq("is_active", true);
-
-      if (adminLookupError) return reply({ error: "Could not check the current Hospital Admin" }, 500);
-
-      if (action === "create" && (activeAdmins || []).length > 0) {
-        return reply({ error: "An active Hospital Admin already exists. Use replace to change the Admin." }, 409);
-      }
-      if (action === "replace") {
-        if (!targetUserId || (activeAdmins || []).length !== 1 || activeAdmins[0].id !== targetUserId) {
-          return reply({ error: "The selected current Hospital Admin is not the single active Admin for this hospital" }, 409);
-        }
-      }
-      if (action === "create" && (activeAdmins || []).length !== 0) {
-        return reply({ error: "Hospital Admin already exists" }, 409);
-      }
-
-      const { data: created, error: createError } = await adminClient.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-      });
-      if (createError || !created.user) {
-        return reply({ error: createError?.message || "Could not create the Auth account" }, 400);
-      }
-
-      const newUserId = created.user.id;
-      const { error: profileInsertError } = await adminClient.from("profiles").insert({
-        id: newUserId,
-        hospital_id: hospital.id,
-        full_name: fullName,
-        email,
-        role: "hospital_admin",
-        is_active: true,
-      });
-
-      if (profileInsertError) {
-        await adminClient.auth.admin.deleteUser(newUserId);
-        return reply({ error: "Auth account was rolled back because the profile could not be created" }, 500);
-      }
-
-      if (action === "replace") {
-        const { error: deactivateError } = await adminClient
-          .from("profiles")
-          .update({ is_active: false })
-          .eq("id", targetUserId)
-          .eq("role", "hospital_admin")
-          .eq("hospital_id", actor.hospital_id)
-          .eq("is_active", true);
-
-        if (deactivateError) {
-          await adminClient.from("profiles").delete().eq("id", newUserId);
-          await adminClient.auth.admin.deleteUser(newUserId);
-          return reply({ error: "New account rolled back because the old Admin could not be deactivated" }, 500);
-        }
-
-        const { error: banError } = await adminClient.auth.admin.updateUserById(
-          targetUserId,
-          { ban_duration: "876000h" },
-        );
-        if (banError) {
-          await adminClient.from("profiles").update({ is_active: true }).eq("id", targetUserId)
-          .eq("hospital_id", actor.hospital_id);
-          await adminClient.from("profiles").delete().eq("id", newUserId);
-          await adminClient.auth.admin.deleteUser(newUserId);
-          return reply({ error: "Replacement rolled back because the old account session block could not be applied" }, 500);
-        }
-      }
-
       return reply({
-        success: true,
-        action,
-        user_id: newUserId,
-        full_name: fullName,
-        email,
-        role: "hospital_admin",
-        hospital_name: hospital.hospital_name,
-        email_invitation_sent: false,
-        message: action === "replace"
-          ? "New Hospital Admin created and previous Admin deactivated."
-          : "Hospital Admin account created successfully.",
-      });
+        error: "Direct account creation is disabled. Use the Hospital Admin invitation workflow.",
+        code: "INVITATION_REQUIRED",
+      }, 410);
     }
 
     if (action === "set_email" || action === "reset_password" || action === "deactivate") {
@@ -209,19 +108,29 @@ Deno.serve(async (req) => {
         );
         if (authUpdateError) return reply({ error: authUpdateError.message }, 400);
 
-        const { error: profileUpdateError } = await adminClient
+        const { data: updatedProfile, error: profileUpdateError } = await adminClient
           .from("profiles")
           .update({ email })
           .eq("id", targetUserId)
-          .eq("hospital_id", actor.hospital_id);
-        if (profileUpdateError) {
+          .eq("role", "hospital_admin")
+          .eq("hospital_id", actor.hospital_id)
+          .eq("is_active", true)
+          .select("id")
+          .maybeSingle();
+        if (profileUpdateError || !updatedProfile) {
+          let rollbackError = null;
           if (target.email) {
-            await adminClient.auth.admin.updateUserById(targetUserId, {
+            const rollback = await adminClient.auth.admin.updateUserById(targetUserId, {
               email: target.email,
               email_confirm: true,
             });
+            rollbackError = rollback.error;
           }
-          return reply({ error: "Email update failed in profile; Auth email rollback was attempted" }, 500);
+          return reply({
+            error: rollbackError
+              ? "Profile email update failed and Auth email rollback also failed; manual reconciliation is required"
+              : "Profile email update failed; Auth email rollback was attempted",
+          }, 500);
         }
         return reply({ success: true, action, user_id: targetUserId, email });
       }
@@ -238,22 +147,35 @@ Deno.serve(async (req) => {
         return reply({ success: true, action, user_id: targetUserId, message: "Password reset successfully." });
       }
 
-      const { error: deactivateError } = await adminClient
+      const { data: deactivatedProfile, error: deactivateError } = await adminClient
         .from("profiles")
         .update({ is_active: false })
         .eq("id", targetUserId)
         .eq("role", "hospital_admin")
-        .eq("hospital_id", actor.hospital_id);
+        .eq("hospital_id", actor.hospital_id)
+        .eq("is_active", true)
+        .select("id")
+        .maybeSingle();
       if (deactivateError) return reply({ error: "Could not deactivate Hospital Admin profile" }, 500);
+      if (!deactivatedProfile) {
+        return reply({ error: "Hospital Admin is already inactive or changed; refresh before retrying" }, 409);
+      }
 
       const { error: banError } = await adminClient.auth.admin.updateUserById(
         targetUserId,
         { ban_duration: "876000h" },
       );
       if (banError) {
-        await adminClient.from("profiles").update({ is_active: true }).eq("id", targetUserId)
-          .eq("hospital_id", actor.hospital_id);
-        return reply({ error: "Deactivation rolled back because account blocking failed" }, 500);
+        // Fail closed: keep the profile inactive rather than risk reactivating an
+        // account after a concurrent administrative change.
+        console.error("Hospital Admin profile is inactive but Auth blocking failed", {
+          target_user_id: targetUserId,
+          error: banError.message,
+        });
+        return reply({
+          error: "Profile deactivated, but Auth session blocking failed. Keep the account inactive and reconcile Auth access before any reactivation.",
+          code: "DEACTIVATED_AUTH_BLOCK_FAILED",
+        }, 500);
       }
       return reply({ success: true, action, user_id: targetUserId, message: "Hospital Admin deactivated." });
     }
