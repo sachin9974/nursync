@@ -11,7 +11,7 @@ const edgeFunction = await readFile(
   "utf8",
 );
 
-test("supervisor request RPC is unavailable to public, anonymous and authenticated clients", () => {
+test("assistant nursing superintendent request RPC is unavailable to public, anonymous and authenticated clients", () => {
   assert.match(
     migration,
     /REVOKE ALL ON FUNCTION public\.nms_create_supervisor_request\(\s*uuid, uuid, text, text, text, uuid, text\s*\) FROM PUBLIC, anon, authenticated/i,
@@ -22,7 +22,7 @@ test("supervisor request RPC is unavailable to public, anonymous and authenticat
   );
 });
 
-test("supervisor request Edge Function verifies role before invoking the service-role RPC", () => {
+test("assistant nursing superintendent request Edge Function verifies role before invoking the service-role RPC", () => {
   assert.match(edgeFunction, /authorizeUser\([\s\S]*?\["nursing_superintendent"\]/);
   assert.match(edgeFunction, /adminClient\.rpc\([\s\S]*?"nms_create_supervisor_request"/);
   assert.match(edgeFunction, /p_actor_id:\s*profile\.id/);
