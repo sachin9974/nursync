@@ -53,3 +53,10 @@ test("attendance check-in and check-out resolve exactly one active staff profile
   assert.match(block, /v_staff_count\s*<>\s*1/i, name);
  }
 });
+
+test("attendance check-in rejects a null duty type explicitly", () => {
+ const start = sql.indexOf("create or replace function public.nms_attendance_check_in");
+ const end = sql.indexOf("create or replace function public.nms_attendance_check_out", start);
+ const block = sql.slice(start, end);
+ assert.match(block, /p_duty_type\s+is\s+null\s+or\s+p_duty_type\s+not\s+in/i);
+});
