@@ -68,7 +68,7 @@ All 21 pages pass these initial source-weight budgets. The numbers are guardrail
 
 ## 5. Latest CI validation
 
-The latest successful run ([Run #638](https://github.com/sachin9974/nursync/actions/runs/51216192410)) passed 314/314 core tests, validated 117 JavaScript files, checked 178 relative imports and 180 local HTML assets/links, and found 117 reachable modules, zero orphans and zero import cycles. All page source-weight budgets passed.
+The latest successful run ([Run #651](https://github.com/sachin9974/nursync/actions/runs/51224789076)) passed 315/315 core tests, validated 117 JavaScript files, checked 178 relative imports and 180 local HTML assets/links, and found 117 reachable modules, zero orphans and zero import cycles. All page source-weight budgets passed. The policy validator includes a conservative tripwire for common OR tautologies; it is not a SQL parser and does not replace authenticated staging tests.
 
 ## 6. What this audit proves — and does not prove
 
