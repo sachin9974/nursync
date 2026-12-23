@@ -165,7 +165,11 @@ Deno.serve(async (req: Request) => {
       }, 400);
     }
 
-    const { error: updateError } = await adminClient
+    // Re-check the editable state in the UPDATE itself. The earlier read is
+    // not sufficient: HR may approve/review the profile while documents are
+    // being checked. This conditional write prevents a stale submit from
+    // downgrading a profile that has already moved to another state.
+    const { data: updatedStaff, error: updateError } = await adminClient
       .from("nursing_staff")
       .update({
         full_name: fullName,
@@ -188,11 +192,19 @@ Deno.serve(async (req: Request) => {
       })
       .eq("id", staff.id)
       .eq("user_id", profile.id)
-      .eq("hospital_id", profile.hospital_id);
+      .eq("hospital_id", profile.hospital_id)
+      .or("onboarding_status.is.null,onboarding_status.in.(id_assigned,profile_in_progress,correction_required)")
+      .select("id")
+      .maybeSingle();
 
     if (updateError) {
       console.error("Profile submission update failed:", updateError);
       return response({ error: "Unable to submit your profile. Please try again." }, 400);
+    }
+    if (!updatedStaff) {
+      return response({
+        error: "Your profile status changed while submitting. Refresh the page and review the latest status.",
+      }, 409);
     }
 
     return response({
