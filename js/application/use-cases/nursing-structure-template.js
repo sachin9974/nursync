@@ -1,4 +1,4 @@
-import { assertRolePolicy } from "../core/authorization.js";
+import { assertRolePolicy } from "../../core/authorization.js";
 import { getNursingStructure } from "./nursing-structure-workflows.js";
 
 export const DEFAULT_HOSPITAL_FLOORS = Object.freeze([
