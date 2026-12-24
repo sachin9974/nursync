@@ -16,8 +16,8 @@ test("Staff Nurse central menu includes read-only Patients without Nursing Staff
 test("Patients page relies on central role navigation and keeps Staff Nurse registration hidden", () => {
   const source = readFileSync(new URL("../../js/patients.js", import.meta.url), "utf8");
   assert.match(source, /applyRoleSidebar\(profile\)/);
-  assert.match(source, /\[\s*"staff_nurse",\s*"ward_incharge",\s*"deputy_superintendent",\s*"assistant_nursing_superintendent"\s*\]\.includes\(profile\.role\)/);
-  assert.match(source, /registrationSection\.hidden = true/);
+  assert.match(source, /profile\.role !== "hospital_admin"/);
+  assert.match(source, /registrationSection\.hidden = true/);\n  assert.match(source, /profile\.role !== "hospital_admin"/);\n  assert.match(source, /admissionForm && profile\.role === "hospital_admin"/);
   assert.doesNotMatch(source, /menuItems/);
   assert.doesNotMatch(source, /staff-profile-page-nav/);
   assert.doesNotMatch(source, /staffNurseMenuOrder/);
