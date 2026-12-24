@@ -50,7 +50,6 @@ export const ROLE_MENUS = Object.freeze({
     ["Reports", "dashboard.html#reports"],
     ["Settings", "dashboard.html#settings"],
     ["Nursing Staff", "nursing_staff.html"],
-    ["Departments & Wards", "nursing-department.html"]
   ],
   assistant_nursing_superintendent: [
     ["Dashboard", "dashboard.html"],
@@ -61,7 +60,6 @@ export const ROLE_MENUS = Object.freeze({
     ["Reports", "dashboard.html#reports"],
     ["Settings", "dashboard.html#settings"],
     ["Nursing Staff", "nursing_staff.html"],
-    ["Departments & Wards", "nursing-department.html"]
   ],
   ward_incharge: [
     ["Dashboard", "dashboard.html"],
