@@ -55,3 +55,7 @@ export class InvitationTokenPort {
 export class IdProviderPort {
   createId(){throw new Error("IdProviderPort.createId must be implemented")}
 }
+
+export class EvidenceRepositoryPort {
+  async verifyReference(){throw new Error("EvidenceRepositoryPort.verifyReference must be implemented")}
+}
