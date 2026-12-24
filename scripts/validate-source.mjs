@@ -285,6 +285,84 @@ if (!regressionMatrix.includes("storage.objects") ||
   failures.push("Role regression matrix must cover Super Admin Storage and self-assignment access paths.");
 }
 
+
+// Shared navigation is a single application-wide contract. Every authenticated
+// workspace page must load it from its entry module; page modules must not bind
+// their own mobile menu handlers.
+const navigationPages = [
+  "attendance.html",
+  "dashboard.html",
+  "duty_roster.html",
+  "hr-create-employee.html",
+  "hr-document-verification.html",
+  "hr-nursing-staff-records.html",
+  "hr-reserved-employee-ids.html",
+  "hr-staff-documents.html",
+  "hr-staff-profile.html",
+  "my-assigned-patients.html",
+  "nursing-department.html",
+  "nursing-handover.html",
+  "nursing_profile.html",
+  "nursing_staff.html",
+  "patient-assignment.html",
+  "patients.html",
+  "staff-onboarding.html",
+  "staff-ward-assignment.html"
+];
+for (const pageName of navigationPages) {
+  const pagePath = join(root, pageName);
+  if (!exists(pagePath)) {
+    failures.push("Shared navigation page is missing: " + pageName);
+    continue;
+  }
+  const pageHtml = readFileSync(pagePath, "utf8");
+  if (!/class=["'][^"']*sidebar-toggle/.test(pageHtml) ||
+      !/class=["'][^"']*sidebar-nav/.test(pageHtml) ||
+      !/id=["']logout-button["']/.test(pageHtml)) {
+    failures.push("Authenticated workspace shell must include Menu, navigation and Sign Out controls: " + pageName);
+  }
+  const pageScripts = [...pageHtml.matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi)]
+    .map(match => match[1].split(/[?#]/, 1)[0]);
+  const entryScript = pageScripts.find(src => /^js\/(?!components\/)/.test(src));
+  if (!entryScript) {
+    failures.push("Authenticated workspace page has no JavaScript entry module: " + pageName);
+    continue;
+  }
+  const entryPath = resolve(root, entryScript);
+  if (!exists(entryPath)) {
+    failures.push("Authenticated workspace page entry module is missing: " + pageName + " -> " + entryScript);
+    continue;
+  }
+  const entrySource = readFileSync(entryPath, "utf8");
+  if (!entrySource.includes("components/shared-navigation.js") ||
+      !/setupSharedNavigation\s*\(\s*\)/.test(entrySource)) {
+    failures.push("Page entry module must initialize the shared Menu and Sign Out controller: " + entryScript);
+  }
+}
+
+const sharedNavigationPath = join(root, "js/components/shared-navigation.js");
+const sharedNavigationSource = readFileSync(sharedNavigationPath, "utf8");
+if (!sharedNavigationSource.includes('target.closest("#logout-button")') ||
+    !sharedNavigationSource.includes('target.closest(".sidebar-toggle")') ||
+    !sharedNavigationSource.includes('target.closest(".sidebar-nav a")') ||
+    !sharedNavigationSource.includes('document.addEventListener("click"')) {
+  failures.push("Shared navigation controller must own Menu toggle, page-link close and Sign Out handling.");
+}
+for (const file of uniqueFiles.filter(path => path.endsWith(".js") && path !== sharedNavigationPath)) {
+  const source = readFileSync(file, "utf8");
+  if (/\.sidebar-toggle|mobile-open/.test(source)) {
+    failures.push("Duplicate page-level mobile Menu handler found outside shared-navigation.js: " + file.slice(root.length + 1));
+  }
+}
+const roleMenuTargets = [...menu.matchAll(/\["[^"]+",\s*"([^"]+)"/g)]
+  .map(match => match[1].split("#", 1)[0])
+  .filter(Boolean);
+for (const target of new Set(roleMenuTargets)) {
+  if (!exists(join(root, target))) {
+    failures.push("Role Menu points to a missing page: " + target);
+  }
+}
+
 console.log("Checked " + checkedImports + " relative JS imports and " + checkedHtmlAssets + " local HTML assets/links.");
 if (failures.length) {
   for (const failure of failures) console.error("::error::" + failure);
