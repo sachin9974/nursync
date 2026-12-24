@@ -205,6 +205,15 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     const r=await pool.query("SELECT h.id,h.ward_id,w.name ward_name,h.patient_id,h.shift_code,h.handover_text,h.created_at,u.full_name created_by FROM handover_entries h JOIN wards w ON w.id=h.ward_id AND w.hospital_id=h.hospital_id JOIN app_users u ON u.id=h.created_by AND u.hospital_id=h.hospital_id WHERE h.hospital_id=$1 "+scope+" ORDER BY h.created_at DESC LIMIT 500",params);
     sendJson(response,200,{data:r.rows});return true;
   }
+  const ackList=pathname.match(/^\\/api\\/v1\\/handovers\\/([0-9a-f-]{36})\\/acknowledgements$/i);
+  if(ackList&&request.method==="GET"){
+    requireRoles(user,STAFF);const params=[ackList[1],user.hospital_id];let scope="";
+    if(["staff_nurse","ward_incharge"].includes(user.role)){params.push(user.id);scope="AND EXISTS(SELECT 1 FROM staff_ward_assignments own WHERE own.hospital_id=h.hospital_id AND own.user_id=$3 AND own.ward_id=h.ward_id AND own.ended_at IS NULL)";}
+    const h=await pool.query("SELECT h.id FROM handover_entries h WHERE h.id=$1 AND h.hospital_id=$2 "+scope,params);
+    if(!h.rowCount){sendJson(response,404,{error:"handover_not_found"});return true;}
+    const r=await pool.query("SELECT a.id,a.acknowledged_by,u.full_name,u.role,a.acknowledged_at FROM handover_acknowledgements a JOIN app_users u ON u.id=a.acknowledged_by AND u.hospital_id=a.hospital_id WHERE a.hospital_id=$1 AND a.handover_id=$2 ORDER BY a.acknowledged_at",[user.hospital_id,ackList[1]]);
+    sendJson(response,200,{data:r.rows});return true;
+  }
   if(pathname==="/api/v1/handovers"&&request.method==="POST"){
     requireRoles(user,STAFF);const b=await readJson(request);const ward=String(b.ward_id??"");const shift=String(b.shift_code??"");const note=String(b.handover_text??"").trim();
     if(!/^[0-9a-f-]{36}$/i.test(ward)||!["M","G","E","N","OFF"].includes(shift)||!note||note.length>10000){sendJson(response,400,{error:"invalid_handover"});return true;}
