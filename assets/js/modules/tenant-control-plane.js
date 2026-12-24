@@ -72,9 +72,9 @@ function requirePlatformCapability(actor, capability) {
   }
 }
 
-export function createTenantControlPlane({ tenantRepository, configurationRepository, audit, clock, actorProvider, unitOfWork }) {
+export function createTenantControlPlane({ tenantRepository, configurationRepository, evidenceRepository, audit, clock, actorProvider, unitOfWork }) {
   if (!tenantRepository?.getById || !tenantRepository?.lockById || !tenantRepository?.create || !tenantRepository?.save ||
-      !configurationRepository?.getLatest || !configurationRepository?.lockLatest || !configurationRepository?.save ||
+      !configurationRepository?.getLatest || !configurationRepository?.lockLatest || !configurationRepository?.save || !evidenceRepository?.verifyReference ||
       !audit?.record || !clock?.now || !actorProvider?.getAuthenticatedActor || !unitOfWork?.run) {
     throw new TypeError("Tenant, configuration, audit, clock, trusted actor, and unit-of-work ports are required");
   }
@@ -145,6 +145,14 @@ export function createTenantControlPlane({ tenantRepository, configurationReposi
       if (action === "verify_activate" && (tenant.verification?.approved !== true ||
           REQUIRED_EVIDENCE.some(key => !tenant.verification?.evidenceRefs?.[key]))) {
         throw new DomainError("VERIFICATION_REQUIRED", "Complete evidence must be approved before activation");
+      }
+      if (action === "submit_verification") {
+        for (const [category, reference] of Object.entries(evidenceRefs)) {
+          const verified = await evidenceRepository.verifyReference({ tenantId, actorId: actor.id, category, reference });
+          if (!verified || verified.valid !== true || verified.tenantId !== tenantId || verified.category !== category) {
+            throw new AuthorizationError("tenant.verification.evidence." + category);
+          }
+        }
       }
       const now = clock.now();
       const updated = Object.freeze({
