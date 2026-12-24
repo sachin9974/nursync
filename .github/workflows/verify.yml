@@ -1,9 +1,9 @@
 name: NurSync 2.0 Foundation Verification
 on:
   push:
-    branches: ["nursync-2.0/**", "architecture/**"]
+    branches: ["nursync-2.0/**", "architecture/**", "deployment/**"]
   pull_request:
-    branches: [main, "nursync-2.0/**", "architecture/**"]
+    branches: [main, "nursync-2.0/**", "architecture/**", "deployment/**"]
 permissions:
   contents: read
 jobs:
@@ -16,6 +16,8 @@ jobs:
           node-version: 20
       - run: npm run verify:architecture
       - run: npm test
+      - name: Test on-premise server foundation
+        run: node --test on-premise/server/test/*.test.js
       - name: Parse JavaScript
         run: |
           find assets/js scripts \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
