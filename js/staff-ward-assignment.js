@@ -2,7 +2,7 @@ import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261
 setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { applyRoleSidebar } from "./role-sidebar.js?v=ward-incharge-fix-20261223-1";
+import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-navigation-1";
 import { getIndiaDateKey } from "./core/india-date.js";
 import { getStaffWardWorkspace, assignStaffToWard, unassignStaffFromWard } from "./application/use-cases/staff-ward-assignment-workflows.js";
 
