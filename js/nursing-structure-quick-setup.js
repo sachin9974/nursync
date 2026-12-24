@@ -169,7 +169,7 @@ async function loadQuickSetupData() {
 function addCustom(input, selection, container, existingRows, key) {
   const name = input.value.trim();
   if (!name) { showMessage("Enter a name first.", "error"); return; }
-  if (existingRows.some(row => row.is_active && norm(row[key]) === norm(name))) {
+  if (existingRows.some(row => norm(row[key]) === norm(name))) {
     showMessage("This item is already added.", "error");
     return;
   }
@@ -203,7 +203,7 @@ async function saveDepartments() {
   let added = 0, skipped = 0;
   try {
     for (const name of names) {
-      if (departments.some(row => row.is_active && row.floor_id === floorId && norm(row.name) === norm(name))) { skipped++; continue; }
+      if (departments.some(row => row.floor_id === floorId && norm(row.name) === norm(name))) { skipped++; continue; }
       await saveNursingStructure({
         supabase, profile, entity: "department", id: null,
         payload: { hospital_id: profile.hospital_id, floor_id: floorId, name, description: null }
@@ -241,7 +241,7 @@ async function saveWards() {
   let added = 0, skipped = 0;
   try {
     for (const name of names) {
-      if (wards.some(row => row.is_active && row.room_id === roomId && norm(row.ward_name) === norm(name))) { skipped++; continue; }
+      if (wards.some(row => row.room_id === roomId && norm(row.ward_name) === norm(name))) { skipped++; continue; }
       await saveNursingStructure({
         supabase, profile, entity: "ward", id: null,
         payload: {
