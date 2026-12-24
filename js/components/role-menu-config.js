@@ -8,15 +8,11 @@ export const ROLE_MENUS = Object.freeze({
   ],
   hospital_admin: [
     ["Dashboard", "dashboard.html"],
-    ["Attendance", "attendance.html"],
-    ["Duty Roster", "duty_roster.html"],
-    ["Patients", "patients.html"],
-    ["Nursing Handover", "nursing-handover.html", { id: "nursing-handover-nav" }],
-    ["Settings", "dashboard.html#settings"],
-    ["Staff Profile Verification", "dashboard.html#staff-profile-review", { id: "staff-profile-review-nav" }],
-    ["User Account Management", "dashboard.html#account-management", { id: "account-nav" }],
-    ["Nursing Staff", "nursing_staff.html"],
-    ["Departments & Wards", "nursing-department.html"]
+    ["Patient Management", "patients.html"],
+    ["Department & Ward", "nursing-department.html"],
+    ["Nursing Superintendent Requests", "dashboard.html#account-management", { id: "account-nav" }],
+    ["Nursing Supervisor Requests", "dashboard.html#account-management"],
+    ["Hospital Settings", "dashboard.html#settings"]
   ],
   hr_manager: [
     ["Dashboard", "dashboard.html"],
