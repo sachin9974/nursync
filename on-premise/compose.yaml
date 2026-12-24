@@ -16,7 +16,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-    networks: [nursync-private]
+    networks: [nursync-backend]
     security_opt: [no-new-privileges:true]
   nursync:
     build:
@@ -41,7 +41,7 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     tmpfs: [/tmp]
-    networks: [nursync-private]
+    networks: [nursync-backend, nursync-edge]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
@@ -63,12 +63,14 @@ services:
     depends_on:
       nursync:
         condition: service_healthy
-    networks: [nursync-private]
+    networks: [nursync-edge]
     security_opt: [no-new-privileges:true]
 volumes:
   nursync-db:
   caddy-data:
   caddy-config:
 networks:
-  nursync-private:
+  nursync-backend:
+    internal: true
+  nursync-edge:
     internal: true
