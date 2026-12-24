@@ -3,7 +3,7 @@ setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { getPatientAssignmentWorkspace, getAdditionalAssignmentStaff, assignPatientToStaff } from "./application/use-cases/patient-assignment-workflows.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { applyRoleSidebar } from "./role-sidebar.js?v=ward-incharge-fix-20261223-1";
+import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-navigation-1";
 
 const $ = id => document.getElementById(id);
 const sidebarToggle = document.querySelector(".sidebar-toggle");
