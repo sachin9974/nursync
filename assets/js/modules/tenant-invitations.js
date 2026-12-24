@@ -176,13 +176,16 @@ export function createTenantInvitationService({
         throw new AuthorizationError("tenant.supervisor_request.scope");
       }
       const now = clock.now();
-      if (request.status !== "pending_approval" || request.expiresAt <= now) {
-        throw new DomainError("SUPERVISOR_REQUEST_NOT_PENDING", "Request is expired or already reviewed");
+      if (request.status !== "pending_approval" || request.expiresAt <= now ||
+          request.role !== "nursing_supervisor" || normalizeEmail(request.email) !== request.email) {
+        throw new DomainError("SUPERVISOR_REQUEST_NOT_PENDING", "Request is expired, malformed, or already reviewed");
       }
       await activeTenantForUpdate(request.hospitalId);
       let invitation = null;
       let token = null;
       if (decision === "approve") {
+        const existing = await invitationRepository.findPendingByEmail(request.hospitalId, request.email);
+        if (!Array.isArray(existing) || existing.length) throw new DomainError("INVITATION_ALREADY_PENDING", "A pending invitation already exists for this email and hospital");
         const issued = await tokenProvider.issue();
         if (!issued || typeof issued.token !== "string" || !issued.token ||
             typeof issued.digest !== "string" || !issued.digest) {
@@ -230,8 +233,12 @@ export function createTenantInvitationService({
     }
     return unitOfWork.run(async () => {
       const invitation = await invitationRepository.lockByDigest(digest);
-      if (!invitation || invitation.tokenDigest !== digest || invitation.status !== "pending") {
-        throw new DomainError("INVITATION_NOT_VALID", "Invitation is invalid, revoked, or already used");
+      if (!invitation || invitation.tokenDigest !== digest || invitation.status !== "pending" ||
+          !ROLES.includes(invitation.role) || invitation.role === "super_admin" ||
+          (invitation.role === "nursing_supervisor" && invitation.authority !== "hospital_admin_approval") ||
+          normalizeEmail(invitation.email) !== invitation.email ||
+          typeof invitation.hospitalId !== "string" || !invitation.hospitalId) {
+        throw new DomainError("INVITATION_NOT_VALID", "Invitation is invalid, malformed, revoked, or already used");
       }
       const now = clock.now();
       if (invitation.expiresAt <= now) {
