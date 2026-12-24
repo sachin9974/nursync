@@ -1,5 +1,5 @@
 import { assertRolePolicy } from "../../core/authorization.js?v=20261223-ward-patient-read-1";
-import { fetchPatientDirectory, fetchAdmissionWorkspace, insertPatient, insertAdmission, fetchPatientPurgePreview, executePatientDataPurge, executeSinglePatientDelete } from "../../data/patient-repository.js?v=20261224-patient-purge-1";
+import { fetchPatientDirectory, fetchAdmissionWorkspace, insertPatient, insertAdmission, fetchPatientPurgePreview, executePatientDataPurge, executeSinglePatientDelete } from "../../data/patient-repository.js?v=20261224-admission-master-connect-1";
 import { findOwnStaffId, fetchMyAssignedPatients } from "../../data/my-assigned-patients-repository.js?v=20261223-staff-patient-scope-2";
 import { getPatientAssignmentWorkspace } from "./patient-assignment-workflows.js";
 
