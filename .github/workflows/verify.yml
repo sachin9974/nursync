@@ -38,7 +38,17 @@ jobs:
         run: npm install --prefix on-premise/server --omit=dev --no-audit --no-fund
       - name: Apply migrations to ephemeral PostgreSQL
         run: npm run migrate --prefix on-premise/server
-      - run: npm test
-      - name: Parse JavaScript
+      - name: Run complete test suite
+        run: npm test
+      - name: Parse all JavaScript
         run: |
-          find assets/js scripts \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+          find . -path './node_modules' -prune -o -path './.git' -prune -o \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Validate shell scripts
+        run: |
+          find on-premise -name '*.sh' -print0 | xargs -0 -n1 bash -n
+      - name: Validate Docker Compose
+        run: |
+          cp on-premise/.env.example on-premise/.env
+          docker compose --env-file on-premise/.env -f on-premise/compose.yaml config --quiet
+      - name: Build on-premise Docker image
+        run: docker build -f on-premise/Dockerfile -t nursync/on-premise:ci on-premise
