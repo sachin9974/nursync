@@ -78,3 +78,10 @@ test("HR can mark a submitted Nursing Profile as requiring correction",async()=>
  const response=sink();await handleHrRoute({request:request("POST",{status:"correction_required",review_note:"Upload a clearer registration certificate."}),response,user:{id:"hr1",hospital_id:"h1",role:"hr_manager"},pool,pathname:"/api/v1/hr/profiles/11111111-1111-4111-8111-111111111111/review"});
  assert.equal(response.status,200);assert.equal(response.body.data.submission_status,"correction_required");assert.ok(calls.some(x=>x.sql.includes("INSERT INTO audit_events")));
 });
+
+
+test("HR cannot approve Nursing Profile while mandatory documents remain unverified",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.startsWith("SELECT previous_experience"))return {rows:[{previous_experience:false}],rowCount:1};if(sql.startsWith("SELECT DISTINCT ON(document_type)"))return {rows:[{document_type:"identity_proof",verification_status:"pending"}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}};
+ const response=sink();await handleHrRoute({request:request("POST",{status:"approved"}),response,user:{id:"hr1",hospital_id:"h1",role:"hr_manager"},pool,pathname:"/api/v1/hr/profiles/11111111-1111-4111-8111-111111111111/review"});
+ assert.equal(response.status,409);assert.equal(response.body.error,"required_documents_not_approved");assert.equal(calls.some(x=>x.sql.startsWith("UPDATE employee_profiles SET submission_status")),false);
+});
