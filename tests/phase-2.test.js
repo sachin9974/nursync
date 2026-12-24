@@ -211,3 +211,17 @@ test("lifecycle and configuration writes use transaction-scoped locks", async ()
   setActor({ id: "admin-1", role: "hospital_admin", scope: "tenant", hospitalId: "h-1" });
   await assert.rejects(() => service.publishConfiguration({ tenantId: "h-1", domain: "hospital_structure", values: { floors: 2 } }), /Permission denied/);
 });
+
+test("Nursing Superintendent and HR Manager configuration requires explicit Hospital Admin delegation", async () => {
+  const noDelegation = controlPlaneFixture({ id: "h-1", status: "active" });
+  noDelegation.setActor({ id: "ns-1", role: "nursing_superintendent", scope: "tenant", hospitalId: "h-1" });
+  await assert.rejects(() => noDelegation.service.publishConfiguration({ tenantId: "h-1", domain: "nursing_policy", values: { handoverAcknowledgementRequired: true } }), /Permission denied/);
+  const delegatedNs = controlPlaneFixture({ id: "h-1", status: "active", delegations: { nursing_policy: true } });
+  delegatedNs.setActor({ id: "ns-1", role: "nursing_superintendent", scope: "tenant", hospitalId: "h-1" });
+  const nsConfig = await delegatedNs.service.publishConfiguration({ tenantId: "h-1", domain: "nursing_policy", values: { handoverAcknowledgementRequired: true } });
+  assert.equal(nsConfig.publishedBy, "ns-1");
+  const delegatedHr = controlPlaneFixture({ id: "h-1", status: "active", delegations: { hr_workflow: true } });
+  delegatedHr.setActor({ id: "hr-1", role: "hr_manager", scope: "tenant", hospitalId: "h-1" });
+  const hrConfig = await delegatedHr.service.publishConfiguration({ tenantId: "h-1", domain: "hr_workflow", values: { experienceProofRequired: true } });
+  assert.equal(hrConfig.publishedBy, "hr-1");
+});
