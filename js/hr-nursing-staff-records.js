@@ -15,7 +15,7 @@ const allowedRoles = [
     "hr_manager",
     "nursing_superintendent",
     "deputy_superintendent",
-    "nursing_supervisor"
+    "assistant_nursing_superintendent"
 ];
 
 let profile = null;
