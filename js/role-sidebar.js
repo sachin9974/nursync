@@ -1,4 +1,4 @@
-import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=20261224-department-admin-only-2";
+import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=20261224-navigation-1";
 
 const CONFIGURED_ROLES = [
   "super_admin",
