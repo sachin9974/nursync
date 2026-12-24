@@ -1,5 +1,3 @@
-BEGIN;
-
 CREATE TABLE IF NOT EXISTS hospitals (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   hospital_code text NOT NULL UNIQUE CHECK (hospital_code ~ '^[A-Z0-9_-]{2,24}$'),
@@ -116,11 +114,13 @@ CREATE TABLE IF NOT EXISTS attendance_records (
   hospital_id uuid NOT NULL REFERENCES hospitals(id) ON DELETE CASCADE,
   user_id uuid NOT NULL,
   duty_date date NOT NULL DEFAULT CURRENT_DATE,
+  ward_id uuid NOT NULL,
   check_in_at timestamptz,
   check_out_at timestamptz,
   status text NOT NULL DEFAULT 'present' CHECK (status IN ('present','absent','leave','half_day')),
   created_at timestamptz NOT NULL DEFAULT now(),
   FOREIGN KEY (user_id, hospital_id) REFERENCES app_users(id, hospital_id) ON DELETE RESTRICT,
+  FOREIGN KEY (ward_id, hospital_id) REFERENCES wards(id, hospital_id) ON DELETE RESTRICT,
   UNIQUE (user_id, duty_date)
 );
 CREATE TABLE IF NOT EXISTS handover_entries (
