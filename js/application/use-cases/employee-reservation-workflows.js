@@ -1,10 +1,5 @@
 import { assertRolePolicy } from "../../core/authorization.js";
-import {
-    reserveEmployeeId,
-    listEmployeeReservations,
-    linkReservedEmployeeId,
-    createStaffAccount
-} from "../../data/employee-reservation-repository.js";
+import { reserveEmployeeId, listEmployeeReservations, linkReservedEmployeeId, createStaffAccount } from "../../data/employee-reservation-repository.js";
 
 function requireHr(profile) {
     assertRolePolicy("employee-reservations.manage", profile);
