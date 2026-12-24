@@ -12,6 +12,7 @@ test("Hospital Admin receives only the approved menu and no Reports or Role Assi
     "Dashboard",
     "Patient Management",
     "Department & Ward",
+    "Role & Access Management",
     "Nursing Superintendent Requests",
     "Nursing Supervisor Requests",
     "Hospital Settings"
