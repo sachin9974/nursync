@@ -36,5 +36,5 @@ test("500-bed distribution matches the IPHS 2022 500-bed area-wise total", () =>
       .reduce((sum, item) => sum + item.bedCount, 0),
     500
   );
-  assert.equal(DEFAULT_HOSPITAL_WARDS.find(item => item.name === "Isolation Ward").bedCount, 0);
+  assert.equal(DEFAULT_HOSPITAL_WARDS.find(item => item.name === "Isolation Ward").bedCount, 10);
 });
