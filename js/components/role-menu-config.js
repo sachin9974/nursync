@@ -28,6 +28,7 @@ export const ROLE_MENUS = Object.freeze({
     ["Nursing Profile", "nursing_profile.html"],
     ["Staff Profile Verification", "dashboard.html#staff-profile-review", { id: "staff-profile-review-nav" }],
     ["Attendance", "attendance.html"]
+    ["Settings", "dashboard.html#settings"],
   ],
   nursing_superintendent: [
     ["Dashboard", "dashboard.html"],
@@ -40,7 +41,7 @@ export const ROLE_MENUS = Object.freeze({
     ["Nursing Handover", "nursing-handover.html", { id: "nursing-handover-nav" }],
     ["User Account Management", "dashboard.html#account-management", { id: "account-nav" }],
     ["Reports", "dashboard.html#reports"],
-    ["Profile / Settings", "dashboard.html#settings"]
+    ["Settings", "dashboard.html#settings"]
   ],
   deputy_superintendent: [
     ["Dashboard", "dashboard.html"],
@@ -72,6 +73,7 @@ export const ROLE_MENUS = Object.freeze({
     ["Duty Roster", "duty_roster.html"],
     ["Staff Ward Assignment", "staff-ward-assignment.html", { id: "staff-ward-assignment-nav" }],
     ["Patient Assignment", "patient-assignment.html", { id: "patient-assignment-nav" }]
+    ["Settings", "dashboard.html#settings"],
   ],
   staff_nurse: [
     ["Dashboard", "dashboard.html"],
@@ -81,6 +83,7 @@ export const ROLE_MENUS = Object.freeze({
     ["My Assigned Patients", "my-assigned-patients.html"],
     ["Duty Roster", "duty_roster.html"],
     ["Nursing Handover", "nursing-handover.html", { id: "nursing-handover-nav" }]
+    ["Settings", "dashboard.html#settings"],
   ]
 });
 
