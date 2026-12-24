@@ -7,10 +7,10 @@ import {
   DEFAULT_TEMPLATE_BED_COUNT
 } from "../../js/application/use-cases/nursing-structure-template.js";
 
-test("default hospital template contains ten floors and twenty-five departments", () => {
+test("default hospital template contains ten floors and twenty inpatient departments", () => {
   assert.equal(DEFAULT_HOSPITAL_FLOORS.length, 10);
-  assert.equal(DEFAULT_HOSPITAL_DEPARTMENTS.length, 25);
-  assert.equal(new Set(DEFAULT_HOSPITAL_DEPARTMENTS.map(item => item.name.toLowerCase())).size, 25);
+  assert.equal(DEFAULT_HOSPITAL_DEPARTMENTS.length, 20);
+  assert.equal(new Set(DEFAULT_HOSPITAL_DEPARTMENTS.map(item => item.name.toLowerCase())).size, 20);
 });
 
 test("default template includes ten general IPD wards and specialist care units", () => {
