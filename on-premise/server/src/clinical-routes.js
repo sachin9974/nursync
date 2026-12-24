@@ -102,10 +102,14 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
   }
   if(pathname==="/api/v1/staff"&&request.method==="GET"){
     requireRoles(user,["hospital_admin","hr_manager","nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent","ward_incharge"]);const params=[user.hospital_id];let scope="";
+    let roleScope="u.role IN ('staff_nurse','ward_incharge')";
+    if(user.role==="hospital_admin")roleScope="u.role<>'super_admin'";
+    else if(user.role==="hr_manager"||user.role==="ward_incharge")roleScope="u.role='staff_nurse'";
+    else if(user.role==="nursing_superintendent")roleScope="u.role IN ('deputy_superintendent','assistant_nursing_superintendent','ward_incharge','staff_nurse')";
     const wardFilter=new URL(request.url??"/","http://localhost").searchParams.get("ward_id");
     if(wardFilter){if(!/^[0-9a-f-]{36}$/i.test(wardFilter)){sendJson(response,400,{error:"invalid_ward_id"});return true;}params.push(wardFilter);scope+=" AND swa.ward_id=$"+params.length;}
     if(user.role==="ward_incharge"){params.push(user.id);scope+=" AND EXISTS(SELECT 1 FROM staff_ward_assignments own WHERE own.hospital_id=u.hospital_id AND own.user_id=$"+params.length+" AND own.ward_id=swa.ward_id AND own.ended_at IS NULL) AND u.role='staff_nurse'";}
-    const r=await pool.query("SELECT u.id,u.email,u.full_name,u.role,swa.ward_id,w.name ward_name FROM app_users u LEFT JOIN staff_ward_assignments swa ON swa.user_id=u.id AND swa.hospital_id=u.hospital_id AND swa.ended_at IS NULL LEFT JOIN wards w ON w.id=swa.ward_id AND w.hospital_id=swa.hospital_id WHERE u.hospital_id=$1 AND u.is_active=true AND u.role IN ('staff_nurse','ward_incharge') "+scope+" ORDER BY u.full_name",params);
+    const r=await pool.query("SELECT u.id,u.email,u.full_name,u.role,swa.ward_id,w.name ward_name FROM app_users u LEFT JOIN staff_ward_assignments swa ON swa.user_id=u.id AND swa.hospital_id=u.hospital_id AND swa.ended_at IS NULL LEFT JOIN wards w ON w.id=swa.ward_id AND w.hospital_id=swa.hospital_id WHERE u.hospital_id=$1 AND u.is_active=true AND "+roleScope+" "+scope+" ORDER BY u.full_name",params);
     sendJson(response,200,{data:r.rows});return true;
   }
   if(pathname==="/api/v1/ward-assignments"&&request.method==="GET"){
