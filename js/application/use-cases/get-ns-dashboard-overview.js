@@ -5,17 +5,20 @@ export async function getNsDashboardOverview({ supabase, profile, now } = {}) {
   if (profile?.role !== "nursing_superintendent" || profile.is_active !== true || !profile.hospital_id) return null;
   const results = await fetchNsDashboardData({ supabase, hospitalId: profile.hospital_id, now });
   const attendanceRows = results.attendance.error ? [] : (results.attendance.data || []);
+  const openAttendanceRows = results.openAttendance.error ? [] : (results.openAttendance.data || []);
   const present = new Set(attendanceRows.map(row => row.nursing_staff_id).filter(Boolean)).size;
-  const working = attendanceRows.filter(row => !row.check_out_at).length;
+  const working = new Set(openAttendanceRows.map(row => row.nursing_staff_id).filter(Boolean)).size;
+  const value = result => result.error ? "Unavailable" : (result.count ?? 0);
+
   const metrics = [
-    ["Nursing Staff", results.staff.error ? "Unavailable" : (results.staff.count ?? 0), "Registered nursing staff records"],
-    ["Departments", results.departments.error ? "Unavailable" : (results.departments.count ?? 0), "Registered nursing departments"],
-    ["Wards", results.wards.error ? "Unavailable" : (results.wards.count ?? 0), "Registered nursing wards"],
+    ["Nursing Staff", value(results.staff), "Registered nursing staff records"],
+    ["Departments", value(results.departments), "Active nursing departments"],
+    ["Wards", value(results.wards), "Active nursing wards"],
     ["Today's Present", results.attendance.error ? "Unavailable" : present, "Unique staff checked in today"],
-    ["Currently Working", results.attendance.error ? "Unavailable" : working, "Open attendance records today"]
+    ["Currently Working", results.openAttendance.error ? "Unavailable" : working, "Staff with an open attendance record"],
+    ["Pending Attendance Approvals", value(results.pendingAttendance), "Completed attendance entries awaiting review"],
+    ["Pending Handover Acknowledgements", value(results.pendingHandoverAcknowledgements), "Patient-wise and ward-wise acknowledgements not yet completed"]
   ];
-  return Object.freeze({
-    metrics,
-    failures: [results.staff, results.departments, results.wards, results.attendance].filter(result => result.error).length
-  });
+  const failures = Object.values(results).filter(result => result?.error).length;
+  return Object.freeze({ metrics, failures });
 }
