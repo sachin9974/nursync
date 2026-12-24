@@ -83,7 +83,7 @@ jobs:
         run: node --test on-premise/server/test/*.test.js on-premise/test/*.test.js
       - name: Check installation and operations scripts
         run: |
-          sh -n on-premise/install.sh on-premise/export-ca.sh on-premise/install-offline.sh on-premise/prepare-offline-bundle.sh on-premise/db-init/01-create-app-role.sh
+          sh -n on-premise/install.sh on-premise/export-ca.sh on-premise/install-offline.sh on-premise/prepare-offline-bundle.sh on-premise/demo-start.sh on-premise/demo-stop.sh on-premise/db-init/01-create-app-role.sh
           bash -n on-premise/backup.sh on-premise/restore.sh on-premise/rollback.sh
       - name: Validate Compose configuration
         run: |
