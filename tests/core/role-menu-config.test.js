@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { getRoleMenu } from "../../js/components/role-menu-config.js";
@@ -40,4 +41,11 @@ test("Assistant Nursing Superintendent receives the approved Assistant Nursing S
     assert.ok(labels.includes(expected), expected);
   }
   assert.equal(getRoleMenu("nursing_supervisor"), null);
+});
+
+test("Ward Incharge cannot open the hospital-wide Nursing Staff directory", () => {
+  const source = readFileSync(new URL("../../js/nursing_staff.js", import.meta.url), "utf8");
+  const roles = source.match(/const managerRoles = \[([\s\S]*?)\];/);
+  assert.ok(roles);
+  assert.doesNotMatch(roles[1], /ward_incharge/);
 });
