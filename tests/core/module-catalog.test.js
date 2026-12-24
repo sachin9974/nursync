@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createModuleCatalog } from "../../js/application/module-catalog.js";
 import { createNurSyncRuntime } from "../../js/application/runtime.js";
+import { ROLES } from "../../assets/js/security/policy.js";
+import { APPROVED_NURSYNC_ROLES } from "../../js/application/use-cases/auth-workflows.js";
 
 test("application runtime exposes all twelve validated architecture modules", () => {
   const catalog = createModuleCatalog();
@@ -21,14 +23,15 @@ test("module catalog rejects duplicate, unknown and cyclic dependencies", () => 
   assert.throws(() => createModuleCatalog(cyclic), /Circular/);
 });
 
-test("verified role runtime includes module catalog without granting Super Admin tenant context", () => {
+test("verified role runtime includes module catalog without granting Super Admin tenant context", async () => {
   const runtime = createNurSyncRuntime({
     profile: { role: "hospital_admin", hospital_id: "hospital-1", is_active: true }
   });
   assert.equal(runtime.moduleCatalog.list().length, 12);
   assert.equal(runtime.capabilities.moduleCatalog, true);
+  assert.deepEqual(ROLES, APPROVED_NURSYNC_ROLES);
   const superAdminRuntime = createNurSyncRuntime({
     profile: { role: "super_admin", hospital_id: null, is_active: true }
   });
-  assert.rejects(superAdminRuntime.controlPlane.getTenantContext(), /hospital tenant context/);
+  await assert.rejects(superAdminRuntime.controlPlane.getTenantContext(), /hospital tenant context/);
 });
