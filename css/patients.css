@@ -298,3 +298,9 @@
   margin-top: 2px;
   accent-color: var(--royal-blue);
 }
+
+/* Clearly separated, read-only fictional demo patient records. */
+.demo-patient-section { border: 1px dashed #D59B35; }
+.demo-patient-count { display: inline-block; margin-left: 7px; padding: 3px 9px; border-radius: 20px; background: #FFF3D6; color: #805500; font-size: 12px; vertical-align: middle; }
+.demo-patient-notice { margin: 0 0 16px; padding: 11px 14px; border-radius: 8px; background: #FFF8E8; color: #76520B; font-size: 12px; font-weight: 700; }
+#demo-patient-search { width: min(100%, 300px); min-height: 44px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px; }
