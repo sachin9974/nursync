@@ -4,7 +4,7 @@ setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-menu-stability-2";
-import { getAssignedWardIds, getRosterDepartments, getRosterWards, getRosterShifts, getRosterStaff, getDutyRosterEntries, saveDutyRosterWorkflow, getStaffRosterWards } from "./application/use-cases/duty-roster-workflows.js?v=staff-nurse-roster-repair-20261223-1";
+import { getAssignedWardIds, getRosterDepartments, getRosterWards, getRosterShifts, getRosterStaff, getDutyRosterEntries, saveDutyRosterWorkflow, getStaffRosterWards, getRosterAttendanceRows } from "./application/use-cases/duty-roster-workflows.js?v=ward-attendance-20261224-1";
 
 const $ = (id) => document.getElementById(id);
 
@@ -39,6 +39,7 @@ let departments = [];
 let wards = [];
 let shifts = [];
 let rosterRecords = [];
+let attendanceRows = [];
 let rosterData = [];
 let visibleDates = [];
 let canEdit = false;
@@ -438,7 +439,9 @@ function createRosterData() {
 function renderTableHeader() {
     tableHead.innerHTML = "";
 
-    ["Employee Name", "Employee ID", "Ward"].forEach(label => {
+    const baseHeaders = ["Employee Name", "Employee ID", "Ward"];
+    if (profile?.role === "ward_incharge") baseHeaders.push("Attendance Today");
+    baseHeaders.forEach(label => {
         const th = document.createElement("th");
         th.textContent = label;
         tableHead.appendChild(th);
@@ -490,7 +493,7 @@ function renderTableBody() {
         const row = document.createElement("tr");
         const cell = document.createElement("td");
 
-        cell.colSpan = visibleDates.length + 3;
+        cell.colSpan = visibleDates.length + (profile?.role === "ward_incharge" ? 4 : 3);
         if (profile?.role === "ward_incharge") {
             cell.textContent = assignedWardIds.length
                 ? "Is Ward / Unit mein abhi koi Staff Nurse assigned nahi hai. Staff Ward Assignment page par jaakar nurse assign karein."
@@ -533,6 +536,24 @@ function renderTableBody() {
         wardCell.textContent = ward?.ward_name || "Not Assigned";
 
         row.append(nameCell, idCell, wardCell);
+
+        if (profile.role === "ward_incharge") {
+            const attendanceCell = document.createElement("td");
+            const todayAttendance = attendanceRows
+                .filter(item => item.nursing_staff_id === staff.id)
+                .sort((a, b) => String(b.check_in_at || "").localeCompare(String(a.check_in_at || "")))[0];
+            const status = !todayAttendance
+                ? "Not Checked In"
+                : todayAttendance.check_out_at
+                    ? "Checked Out"
+                    : "Checked In";
+            attendanceCell.textContent = status;
+            attendanceCell.className = "attendance-status-cell " + (
+                status === "Checked In" ? "is-checked-in" :
+                status === "Checked Out" ? "is-checked-out" : "is-not-checked-in"
+            );
+            row.appendChild(attendanceCell);
+        }
 
         visibleDates.forEach(date => {
             const dateKey = localDateString(date);
@@ -832,9 +853,14 @@ async function handleGenerate() {
         }
 
         await loadRosterRecords();
+        if (profile.role === "ward_incharge") {
+            attendanceRows = await getRosterAttendanceRows({
+                supabase, profile, dateKey: localDateString(today)
+            });
+        }
         renderRoster();
 
-        showMessage("Roster loaded from Supabase.");
+        showMessage("Roster and today's attendance loaded from Supabase.");
 
     } catch (error) {
         console.error("Roster loading failed:", error);
@@ -941,6 +967,11 @@ async function initialize() {
 
         if (profile.role === "staff_nurse") {
             await loadRosterRecords();
+        }
+        if (profile.role === "ward_incharge") {
+            attendanceRows = await getRosterAttendanceRows({
+                supabase, profile, dateKey: localDateString(today)
+            });
         }
 
         if (profile.role === "staff_nurse") {
