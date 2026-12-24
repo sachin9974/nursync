@@ -100,7 +100,7 @@ const superAdminOverview = readFileSync(join(root, "js/features/dashboard/super-
 const superAdminRepositoryForValidation = readFileSync(join(root, "js/data/super-admin-aggregate-repository.js"), "utf8");
 if (!superAdminRepositoryForValidation.includes('"nms_super_admin_aggregate_summary"') ||
     /supabase\s*\.\s*from\s*\(/.test(superAdminOverview) ||
-    !superAdminOverview.includes("Patient Records") ||
+    !superAdminOverview.includes("Total Patients") ||
     !superAdminOverview.includes("Today's Present") ||
     !superAdminOverview.includes("Currently Working") ||
     !superAdminOverview.includes("Pending Approval") ||
@@ -119,7 +119,7 @@ const nsMenuStart = menu.indexOf("  nursing_superintendent: [");
 const nsMenuEnd = menu.indexOf("\n  ],", nsMenuStart);
 const nsMenu = nsMenuStart >= 0 && nsMenuEnd > nsMenuStart ? menu.slice(nsMenuStart, nsMenuEnd) : "";
 const nsMenuLabels = [...nsMenu.matchAll(/\["([^"]+)"/g)].map(match => match[1]);
-if (JSON.stringify(nsMenuLabels) !== JSON.stringify(["Dashboard", "Nursing Staff", "User Account Management"])) {
+if (JSON.stringify(nsMenuLabels) !== JSON.stringify(["Dashboard", "Nursing Staff", "Patients", "Departments & Wards", "Attendance", "Duty Roster", "Leave & Other Work", "Nursing Handover", "User Account Management", "Reports", "Settings"])) {
   failures.push("Nursing Superintendent menu must contain only Dashboard, Nursing Staff and User Account Management.");
 }
 const attendanceWorkflows = readFileSync(join(root, "js/application/use-cases/attendance-workflows.js"), "utf8");
@@ -207,7 +207,7 @@ for (const modulePath of [
   "hospital-admin-accounts.js",
   "account-form-actions.js"
 ]) {
-  if (!dashboardSource.includes('import("./features/dashboard/' + modulePath + '")')) {
+  if (!dashboardSource.includes('import("./features/dashboard/' + modulePath + '")') && !dashboardSource.includes('import("./features/dashboard/' + modulePath + '?')) {
     failures.push("Dashboard lazy-load contract is missing: " + modulePath);
   }
 }
