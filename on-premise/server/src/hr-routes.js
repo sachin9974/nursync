@@ -99,8 +99,8 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
    const profile=await client.query("SELECT id,previous_experience,submission_status FROM employee_profiles WHERE hospital_id=$1 AND user_id=$2 FOR UPDATE",[user.hospital_id,user.id]);
    if(!profile.rowCount){await client.query("ROLLBACK");sendJson(response,404,{error:"nursing_profile_not_found"});return true;}
    if(!["draft","correction_required"].includes(profile.rows[0].submission_status)){await client.query("ROLLBACK");sendJson(response,409,{error:"profile_already_submitted"});return true;}
-   const docs=await client.query("SELECT DISTINCT document_type FROM employee_documents WHERE hospital_id=$1 AND employee_profile_id=$2",[user.hospital_id,profile.rows[0].id]);
-   const present=new Set(docs.rows.map(x=>x.document_type));
+   const docs=await client.query("SELECT DISTINCT ON(document_type) document_type,verification_status FROM employee_documents WHERE hospital_id=$1 AND employee_profile_id=$2 ORDER BY document_type,uploaded_at DESC",[user.hospital_id,profile.rows[0].id]);
+   const present=new Set(docs.rows.filter(x=>x.verification_status!=="rejected").map(x=>x.document_type));
    const required=["identity_proof","passport_photo","class_10_marksheet","class_12_marksheet","nursing_qualification_certificate","nursing_marksheet","nursing_registration_certificate"];
    if(profile.rows[0].previous_experience)required.push("experience_certificate","relieving_letter");
    const missing=required.filter(x=>!present.has(x));
