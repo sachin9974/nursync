@@ -9,5 +9,6 @@ if(roleCount!==8)failures.push("Expected exactly 8 role identifiers in the ROLES
 const gates=await readFile("docs/verification/20-gates.md","utf8");
 if([...gates.matchAll(/^\|\s*\d{2}\s*\|/gm)].length!==20)failures.push("Expected 20 verification gates");
 const arch=await readFile("docs/architecture/architecture.md","utf8");
-if([...arch.matchAll(/^\d+\. /gm)].length!==12)failures.push("Expected 12 architecture combinations");
+const architectureSection=arch.split("## Five implementation phases")[0];
+if([...architectureSection.matchAll(/^\d+\. /gm)].length!==12)failures.push("Expected 12 architecture combinations");
 if(failures.length){for(const item of failures)console.error("FAIL:",item);process.exitCode=1}else console.log("PASS: fresh foundation structure; 8 roles; 12 architectures; 20 verification gates");
