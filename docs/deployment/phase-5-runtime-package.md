@@ -44,7 +44,7 @@ Bearer tokens must only travel over HTTPS. Local rate limiting is process-scoped
 
 ## Encrypted backups
 Set `NURSYNC_BACKUP_AGE_RECIPIENT` to the hospital's age public key and run `bash on-premise/backup.sh`. Backups are encrypted before writing to disk. Keep the private age identity offline and separate from the server.
-Restore is destructive. Verify the hospital and backup, then run `AGE_IDENTITY_FILE=/secure/path/age.key bash on-premise/restore.sh /path/to/backup.dump.age`. Perform post-restore checks before clinical access.
+Restore is destructive. Verify the hospital and both archives, then run `AGE_IDENTITY_FILE=/secure/path/age.key bash on-premise/restore.sh /path/to/database.dump.age /path/to/caddy-data.age`. This restores PostgreSQL and the Caddy TLS CA state. Perform post-restore checks before any clinical access.
 
 ## Release boundary
 This server/API foundation does not yet replace the existing browser frontend or every workflow. HR employee onboarding/documents, leave, reports, audit viewer, remaining legacy UI pages and advanced workflow migration, automated TLS certificate distribution, signed update/rollback and real hospital multi-ward acceptance remain outstanding. The local API includes ward-scoped assignment reads, patient assignment/transfer, attendance history, handover acknowledgement listing, local password change and a least-privilege database runtime role. Do not use for patient care or production attendance/handover.
