@@ -168,6 +168,32 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
       await c.query("COMMIT");sendJson(response,200,{discharged:true});
     }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();} return true;
   }
+  if(pathname==="/api/v1/rosters"&&request.method==="GET"){
+    requireRoles(user,[...MANAGERS,"ward_incharge","staff_nurse"]);const params=[user.hospital_id];const queryDate=new URL(request.url??"/","http://localhost").searchParams.get("date");
+    const date=queryDate??new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||new Date(date+"T00:00:00Z").toISOString().slice(0,10)!==date){sendJson(response,400,{error:"invalid_duty_date"});return true;}
+    let scope="";if(user.role==="staff_nurse"){params.push(user.id);scope="AND r.user_id=$2";}else if(user.role==="ward_incharge"){params.push(user.id);scope="AND EXISTS(SELECT 1 FROM staff_ward_assignments own WHERE own.hospital_id=r.hospital_id AND own.user_id=$2 AND own.ward_id=r.ward_id AND own.ended_at IS NULL)";}
+    params.push(date);const r=await pool.query("SELECT r.id,r.user_id,u.full_name,u.role,r.ward_id,w.name ward_name,r.duty_date,r.shift_code,r.assigned_by,r.created_at FROM duty_rosters r JOIN app_users u ON u.id=r.user_id AND u.hospital_id=r.hospital_id JOIN wards w ON w.id=r.ward_id AND w.hospital_id=r.hospital_id WHERE r.hospital_id=$1 "+scope+" AND r.duty_date=$"+params.length+" ORDER BY w.name,u.full_name",params);
+    sendJson(response,200,{data:r.rows});return true;
+  }
+  if(pathname==="/api/v1/rosters"&&request.method==="POST"){
+    requireRoles(user,["nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent","ward_incharge"]);const b=await readJson(request);const target=String(b.user_id??"");const ward=String(b.ward_id??"");const date=String(b.duty_date??"");const shift=String(b.shift_code??"");
+    if(!/^[0-9a-f-]{36}$/i.test(target)||!/^[0-9a-f-]{36}$/i.test(ward)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||new Date(date+"T00:00:00Z").toISOString().slice(0,10)!==date||!["M","G","E","N","OFF"].includes(shift)){sendJson(response,400,{error:"invalid_roster"});return true;}
+    const c=await pool.connect();try{await c.query("BEGIN");
+      const person=await c.query("SELECT role FROM app_users WHERE id=$1 AND hospital_id=$2 AND is_active=true",[target,user.hospital_id]);
+      if(!person.rowCount||!["staff_nurse","ward_incharge"].includes(person.rows[0].role)){await c.query("ROLLBACK");sendJson(response,404,{error:"staff_not_found"});return true;}
+      if(user.role==="ward_incharge"&&person.rows[0].role!=="staff_nurse"){await c.query("ROLLBACK");sendJson(response,403,{error:"forbidden"});return true;}
+      const targetAssignment=await c.query("SELECT id FROM staff_ward_assignments WHERE hospital_id=$1 AND user_id=$2 AND ward_id=$3 AND ended_at IS NULL",[user.hospital_id,target,ward]);
+      if(!targetAssignment.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"staff_not_assigned_to_ward"});return true;}
+      if(user.role==="ward_incharge"){const own=await c.query("SELECT id FROM staff_ward_assignments WHERE hospital_id=$1 AND user_id=$2 AND ward_id=$3 AND ended_at IS NULL",[user.hospital_id,user.id,ward]);if(!own.rowCount){await c.query("ROLLBACK");sendJson(response,403,{error:"ward_not_assigned"});return true;}}
+      const attendance=await c.query("SELECT id FROM attendance_records WHERE hospital_id=$1 AND user_id=$2 AND duty_date=$3 AND check_in_at IS NOT NULL",[user.hospital_id,target,date]);
+      if(attendance.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"attendance_already_started"});return true;}
+      const r=await c.query("INSERT INTO duty_rosters(hospital_id,user_id,ward_id,duty_date,shift_code,assigned_by) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(user_id,duty_date) DO UPDATE SET ward_id=EXCLUDED.ward_id,shift_code=EXCLUDED.shift_code,assigned_by=EXCLUDED.assigned_by,updated_at=now() WHERE duty_rosters.hospital_id=EXCLUDED.hospital_id RETURNING id,user_id,ward_id,duty_date,shift_code",[user.hospital_id,target,ward,date,shift,user.id]);
+      if(!r.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"roster_conflict"});return true;}
+      await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"roster.assigned",entityType:"duty_roster",entityId:r.rows[0].id,metadata:{shift_code:shift,duty_date:date}});
+      await c.query("COMMIT");sendJson(response,200,{data:r.rows[0]});
+    }catch(error){await c.query("ROLLBACK");throw error;}finally{c.release();}return true;
+  }
   if(pathname==="/api/v1/attendance/check-in"&&request.method==="POST"){
     requireRoles(user,["staff_nurse","ward_incharge"]);const c=await pool.connect();
     try{
