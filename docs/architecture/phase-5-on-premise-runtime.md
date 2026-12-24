@@ -1,22 +1,24 @@
 # Phase 5 — On-Premise Runtime and Installable Server
 
-**Status:** Runtime/API foundation implemented; full NurSync clinical release remains in progress.  
+**Status:** Core local runtime, API and browser workspace implemented; hospital hardware/LAN acceptance and remaining legacy workflows are still pending.  
 **Parent:** Phase 4 offline-first hospital architecture  
 **Target:** One hospital-owned local server, one hospital database, shared LAN clients.
 
 ## 1. Implemented in this branch
-- Node.js 22 server and PostgreSQL 16 database package.
-- Singleton hospital and eight approved role constraints.
-- Local scrypt password authentication, hashed HMAC session digests, expiry and logout revocation.
-- Local one-time invitations with role-specific issuer permissions and 24-hour expiry.
-- Department, ward and bed creation/read APIs.
-- Patient admission, ward/staff assignment, scoped patient list and discharge APIs.
-- Attendance check-in/out and manager/ward-incharge scoped attendance view.
-- Nursing handover creation, ward-scoped read and acknowledgement.
-- Aggregate-only Super Admin summary; no patient-level Super Admin endpoint.
-- Append-only audit event trigger and database least-privilege application role.
-- Caddy TLS gateway, Docker Compose private network, first-admin bootstrap, encrypted backup and restore scripts.
-- CI migration integration, server tests, Compose validation and container image build.
+- Node.js 22 server and PostgreSQL 16 local database package with six versioned migrations, checksums, transactional application and advisory-lock serialization.
+- Singleton hospital database boundary and the existing eight approved roles.
+- Local scrypt password authentication, HMAC-protected session digests, expiry, logout, rate limiting, password change, admin-issued one-time password reset and session revocation.
+- One-time role-scoped invitations and idempotent first Hospital Admin bootstrap with hidden password entry.
+- Department, ward, floor, room and bed creation/read APIs.
+- Patient admission, role-scoped patient search, ward/bed/staff assignment, transfer and discharge APIs.
+- Duty rosters with OFF-day guard, attendance check-in/out and automatic late status after M/G/E/N shift start; personal, assigned-ward and manager attendance views.
+- Structured patient-wise/common-ward handover payloads, ward/floor/room context, individual acknowledgement listing and idempotent acknowledgements.
+- Aggregate-only Super Admin summary with department-wise patient counts; no patient-level Super Admin endpoint.
+- Append-only audit event trigger and least-privilege database application role.
+- Local browser workspace for core nursing operations, role-specific navigation, patient search, split Staff Nurse/Ward Incharge attendance for nursing leadership and My Account password management.
+- Caddy internal TLS gateway, separate private backend/edge networks, non-root/read-only API container and LAN-only HTTPS exposure.
+- Hospital install scripts, air-gapped image bundle with SHA-256 transfer check, paired age-encrypted PostgreSQL/Caddy-state backup and restore, daily systemd timer and guarded application image rollback.
+- CI PostgreSQL migration integration, 63 on-premise tests, Compose validation, source/import audits and Docker image build.
 
 ## 2. Non-negotiable boundaries
 - One installation belongs to exactly one hospital; one account belongs to one hospital.
@@ -28,7 +30,7 @@
 - Existing Supabase production and GitHub Pages deployment remain untouched.
 
 ## 3. API/runtime boundary
-The current API exposes a deliberately limited local workflow set. It is not yet a full replacement for the existing NurSync browser application. HR document lifecycle, full employee onboarding, password recovery, rosters, leave, reports, complete patient transfer workflow, acknowledgement listing, local frontend auth/data adapters and several role-specific screens still require implementation.
+The current API and local browser workspace cover the core nursing runtime: patient census and assignment, ward structure, rosters, attendance, structured handover and acknowledgement, invitations, local password recovery and audit. The legacy full browser application is not fully migrated. HR employee document lifecycle, full employee onboarding/profile, leave and reports, plus several legacy role-specific screens remain follow-on work outside this runtime foundation.
 
 The runtime readiness probe confirms database connectivity, schema migration presence, exactly one hospital and an active Hospital Admin. It does **not** certify clinical readiness or production acceptance.
 
@@ -46,4 +48,11 @@ A release cannot be called on-premise-ready until:
 - installer, upgrade, rollback and recovery procedures pass on hospital-owned hardware.
 
 ## 5. Current verification
-Latest successful CI evidence on the branch includes architecture verification, PostgreSQL migration, 472 root tests, 404 source/core tests, 15 on-premise tests, 16 handover tests, Compose validation and a Docker image build. These are software/CI checks only. Real hospital hardware, WAN-disconnect, multi-workstation LAN, certificate distribution, restore rehearsal and full frontend integration remain unverified.
+Latest complete successful CI revision (3e2291b548936fde7a39fa12e54d89748e30c887) reports:
+- Root test suite: 520 passed, 0 failed.
+- Source/core test suite: 404 passed, 0 failed.
+- On-premise server/package suite: 63 passed, 0 failed.
+- Handover role/tenant suite: 16 passed, 0 failed.
+- PostgreSQL migrations, architecture verification, JavaScript parsing, shell syntax, Compose validation, source/import audits and Docker image build: PASS.
+
+These are software/CI checks only. Real hospital hardware, WAN-disconnect, multi-workstation LAN, certificate distribution, backup/restore and rollback rehearsals, signed release verification and full legacy frontend integration remain unverified.
