@@ -39,3 +39,16 @@ test("staff nurse can list acknowledgements only for a handover in their assigne
 test("Super Admin cannot access record-level attendance endpoint",async()=>{
  const response=responseSink();await assert.rejects(()=>handleClinicalRoute({request:{method:"GET"},response,user:{id:"super-1",hospital_id:"hospital-1",role:"super_admin"},pool:{},pathname:"/api/v1/attendance"}),{status:403});
 });
+
+test("Hospital Admin can read local patient directory while HR cannot",async()=>{
+ const pool={async query(){return {rows:[],rowCount:0};}};const response=responseSink();
+ await handleClinicalRoute({request:{method:"GET"},response,user:{id:"ha-1",hospital_id:"hospital-1",role:"hospital_admin"},pool,pathname:"/api/v1/patients"});
+ assert.equal(response.status,200);
+ await assert.rejects(()=>handleClinicalRoute({request:{method:"GET"},response:responseSink(),user:{id:"hr-1",hospital_id:"hospital-1",role:"hr_manager"},pool,pathname:"/api/v1/patients"}),{status:403});
+});
+
+test("Ward Incharge staff directory is constrained to their assigned ward and Staff Nurse role",async()=>{
+ const calls=[];const pool={async query(sql,params){calls.push({sql,params});return {rows:[],rowCount:0};}};const response=responseSink();
+ await handleClinicalRoute({request:{method:"GET",url:"/api/v1/staff"},response,user:{id:"wi-1",hospital_id:"hospital-1",role:"ward_incharge"},pool,pathname:"/api/v1/staff"});
+ assert.match(calls[0].sql,/own\.ward_id=swa\.ward_id/);assert.match(calls[0].sql,/u\.role='staff_nurse'/);assert.deepEqual(calls[0].params,["hospital-1","wi-1"]);
+});
