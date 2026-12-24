@@ -27,4 +27,4 @@
 | Application rollback | Guarded image rollback script with readiness probe | Rehearse with the previous local image; verify database is not downgraded |
 | Frontend | Local LAN UI modules and import graph in CI | Hospital IT verifies all roles/pages on target LAN; legacy pages remain pending |
 
-A gate passes only when both automated and required hospital evidence are recorded. Until then, keep the service on a test LAN with synthetic data.
+A gate passes only when both automated and required hospital evidence are recorded. Use the [Hospital LAN Acceptance Sign-off](phase-5-hospital-signoff-template.md) to record target-host, two-ward, role, backup/restore and clinical workflow evidence. Until then, keep the service on a test LAN with synthetic data.
