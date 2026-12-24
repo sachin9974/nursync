@@ -25,7 +25,10 @@ The request handler must:
 | `TenantRepositoryPort` | Read/write tenant registry records using parameterized, tenant-aware persistence; provide transaction-scoped `lockById`. |
 | `TenantConfigurationRepositoryPort` | Read latest, transaction-lock latest version, and persist immutable configuration versions keyed by tenant and domain. |
 | `AuditPort` | Append-only audit entries; actor and tenant references, action, outcome, timestamp and correlation ID; no clinical payloads. |
-| `ClockPort` | Supply server time only. |\n| `InvitationRepositoryPort` | Store token digests only; provide `lockByDigest` and `lockById` inside the active unit of work. |\n| `SupervisorRequestRepositoryPort` | Store tenant-bound requests and provide `lockById` inside the active unit of work. |\n| `InvitationTokenPort` / `IdProviderPort` | Cryptographically secure one-time token issue/digest and collision-resistant server-generated IDs. |
+| `ClockPort` | Supply server time only. |
+| `InvitationRepositoryPort` | Store token digests only; provide `lockByDigest` and `lockById` inside the active unit of work. |
+| `SupervisorRequestRepositoryPort` | Store tenant-bound requests and provide `lockById` inside the active unit of work. |
+| `InvitationTokenPort` / `IdProviderPort` | Cryptographically secure one-time token issue/digest and collision-resistant server-generated IDs. |
 
 Adapters must fail closed on timeouts, missing rows, duplicate rows, malformed claims, and persistence errors. Never fall back to a client-supplied hospital or role.
 
