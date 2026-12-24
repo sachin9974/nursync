@@ -26,7 +26,7 @@ The installer interactively creates one Hospital Admin. Passwords are scrypt-has
 ## Local API foundation
 - Auth: `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`, `POST /api/v1/auth/change-password` (current-password verification, audit and revocation of other sessions), `POST /api/v1/users/{id}/password-reset` (Hospital Admin; HR Manager for Staff Nurse only), `POST /api/v1/auth/password-reset/complete` (one-time 30-minute token; revokes all sessions)
 - Hospital: `GET /api/v1/hospital`
-- Structure: `GET /api/v1/departments`, `GET /api/v1/wards`, `GET /api/v1/staff` (Ward Incharge sees only assigned-ward Staff Nurses)
+- Structure: `GET /api/v1/departments`, `GET /api/v1/wards`, `GET /api/v1/beds`, `GET /api/v1/staff` (Ward Incharge sees only assigned-ward Staff Nurses)
 - Patients: `GET/POST /api/v1/patients`, `GET/POST /api/v1/patient-assignments`, `POST /api/v1/patients/{id}/discharge`
 - Staff ward assignment: `GET/POST /api/v1/ward-assignments` (own ward for staff, assigned wards for Ward Incharge, hospital scope for managers)
 - Roster: `GET/POST /api/v1/rosters` (date-filtered; one roster per staff/date) (Nursing Superintendent/deputy/supervisor and assigned Ward Incharge; one roster per staff/date; M/G/E/N/OFF)
