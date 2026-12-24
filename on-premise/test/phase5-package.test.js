@@ -56,3 +56,9 @@ test("first Hospital Admin password prompt disables terminal echo",async()=>{
  const bootstrap=await read("../server/src/bootstrap-admin.js");
  assert.match(bootstrap,/stdin\.setRawMode\(true\)/);assert.match(bootstrap,/stdin\.setRawMode\(false\)/);
 });
+
+test("local handover workspace includes patient-wise and common-ward structured fields",async()=>{
+ const handover=await read("../web/js/pages/handover.js"),structure=await read("../web/js/pages/structure.js");
+ for(const key of ["patient_condition","pending_tasks","medication_notes","equipment_status","important_medicine_notes","ward_common_notes"])assert.ok(handover.includes(key));
+ assert.match(handover,/handover_payload/);assert.match(structure,/Room/);
+});
