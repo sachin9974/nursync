@@ -59,3 +59,22 @@ test("department creation rolls back if its audit event cannot be persisted",asy
  await assert.rejects(()=>handleClinicalRoute({request,response:responseSink(),user:{id:"ha-1",hospital_id:"hospital-1",role:"hospital_admin"},pool,pathname:"/api/v1/departments"}),/audit unavailable/);
  assert.ok(calls.includes("BEGIN"));assert.ok(calls.includes("ROLLBACK"));assert.ok(!calls.includes("COMMIT"));
 });
+
+test("Staff Nurse ward directory is limited to the active assigned ward",async()=>{
+ const calls=[];const pool={async query(sql,params){calls.push({sql,params});return {rows:[],rowCount:0};}};const response=responseSink();
+ await handleClinicalRoute({request:{method:"GET"},response,user:{id:"nurse-1",hospital_id:"hospital-1",role:"staff_nurse"},pool,pathname:"/api/v1/wards"});
+ assert.match(calls[0].sql,/staff_ward_assignments/);assert.deepEqual(calls[0].params,["hospital-1","nurse-1"]);
+});
+
+test("Staff Nurse bed directory is limited to the active assigned ward",async()=>{
+ const calls=[];const pool={async query(sql,params){calls.push({sql,params});return {rows:[],rowCount:0};}};const response=responseSink();
+ await handleClinicalRoute({request:{method:"GET"},response,user:{id:"nurse-2",hospital_id:"hospital-1",role:"staff_nurse"},pool,pathname:"/api/v1/beds"});
+ assert.match(calls[0].sql,/staff_ward_assignments/);assert.deepEqual(calls[0].params,["hospital-1","nurse-2"]);
+});
+
+test("patient-wise handover cannot reference a patient outside its current ward",async()=>{
+ const calls=[];const pool={async query(sql,params){calls.push({sql,params});return {rows:[{id:"assignment"}],rowCount:1};},async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.includes("SELECT p.id FROM patients"))return {rows:[],rowCount:0};return {rows:[],rowCount:1};},release(){}};}};
+ const request={method:"POST",async *[Symbol.asyncIterator](){yield Buffer.from(JSON.stringify({ward_id:"11111111-1111-4111-8111-111111111111",patient_id:"22222222-2222-4222-8222-222222222222",shift_code:"M",handover_text:"Clinical update"}));}};
+ const response=responseSink();await handleClinicalRoute({request,response,user:{id:"nurse-3",hospital_id:"hospital-1",role:"staff_nurse"},pool,pathname:"/api/v1/handovers"});
+ assert.equal(response.status,404);assert.equal(response.body.error,"patient_not_in_ward");assert.equal(calls.some(x=>x.sql.startsWith("INSERT INTO handover_entries")),false);
+});
