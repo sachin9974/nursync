@@ -125,7 +125,14 @@
 .handover-audit-event::before { content:""; width:8px; height:8px; margin-top:5px; border-radius:50%; background:#2456A6; box-shadow:0 0 0 4px #EAF3FF; }
 .handover-audit-event strong { display:block; color:#18385F; font-size:12px; }
 .handover-audit-event p { margin-top:4px; color:#647A91; font-size:11px; line-height:1.5; }
-.handover-history-filters :focus-visible,@media(max-width:850px) { .handover-history-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.handover-history-filters input:focus-visible,
+.handover-history-filters select:focus-visible {
+  outline: 2px solid #2456A6;
+  outline-offset: 2px;
+}
+@media(max-width:850px) {
+  .handover-history-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 @media(max-width:600px) { .handover-history-filters { grid-template-columns:1fr; } .handover-history-record { grid-template-columns:1fr; } .handover-history-record .handover-status-label { justify-self:start; } }
 
 
