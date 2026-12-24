@@ -15,6 +15,7 @@ jobs:
         with:
           node-version: 20
       - run: npm run verify:architecture
+      - run: npm test
       - name: Parse JavaScript
         run: |
           find assets/js scripts \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
