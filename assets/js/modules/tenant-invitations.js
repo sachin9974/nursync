@@ -36,8 +36,8 @@ export function createTenantInvitationService({
   unitOfWork
 }) {
   const required = [
-    invitationRepository?.getByDigest, invitationRepository?.getById, invitationRepository?.create, invitationRepository?.save,
-    supervisorRequestRepository?.getById, supervisorRequestRepository?.create, supervisorRequestRepository?.save,
+    invitationRepository?.getByDigest, invitationRepository?.lockByDigest, invitationRepository?.getById, invitationRepository?.create, invitationRepository?.save,
+    supervisorRequestRepository?.getById, supervisorRequestRepository?.lockById, supervisorRequestRepository?.create, supervisorRequestRepository?.save,
     membershipRepository?.listByIdentity, membershipRepository?.listByVerifiedEmail, membershipRepository?.create,
     tenantRepository?.getById, actorProvider?.getAuthenticatedActor,
     identityProvider?.getAuthenticatedIdentity, tokenProvider?.issue, tokenProvider?.digest,
@@ -170,49 +170,49 @@ export function createTenantInvitationService({
     if (!["approve", "reject"].includes(decision)) {
       throw new DomainError("SUPERVISOR_DECISION_INVALID", "Decision must be approve or reject");
     }
-    const request = await supervisorRequestRepository.getById(id);
-    if (!request || request.hospitalId !== current.hospitalId) {
-      throw new AuthorizationError("tenant.supervisor_request.scope");
-    }
-    if (request.status !== "pending_approval" || request.expiresAt <= clock.now()) {
-      throw new DomainError("SUPERVISOR_REQUEST_NOT_PENDING", "Request is expired or already reviewed");
-    }
     const reviewReason = requiredText(reason, "reason");
-    await activeTenant(request.hospitalId);
-    const now = clock.now();
-    let invitation = null;
-    let token = null;
-    if (decision === "approve") {
-      const issued = await tokenProvider.issue();
-      if (!issued || typeof issued.token !== "string" || !issued.token ||
-          typeof issued.digest !== "string" || !issued.digest) {
-        throw new DomainError("INVITATION_TOKEN_INVALID", "Secure invitation token could not be issued");
-      }
-      invitation = Object.freeze({
-        id: requiredText(issued.id, "invitationId"),
-        tokenDigest: issued.digest,
-        hospitalId: request.hospitalId,
-        email: request.email,
-        role: "nursing_supervisor",
-        status: "pending",
-        createdBy: current.id,
-        authority: "hospital_admin_approval",
-        sourceRequestId: request.id,
-        createdAt: now,
-        expiresAt: now + INVITATION_TTL_MS,
-        acceptedAt: null,
-        acceptedIdentityId: null,
-        version: 1
-      });
-      token = issued.token;
-    }
-    const reviewed = Object.freeze({
-      ...request, status: decision === "approve" ? "approved" : "rejected",
-      reviewedBy: current.id, reviewedAt: now, reviewReason,
-      invitationId: invitation?.id ?? null, version: request.version + 1
-    });
     return unitOfWork.run(async () => {
-      if (invitation) await invitationRepository.create(invitation);
+      const request = await supervisorRequestRepository.lockById(id);
+      if (!request || request.hospitalId !== current.hospitalId) {
+        throw new AuthorizationError("tenant.supervisor_request.scope");
+      }
+      const now = clock.now();
+      if (request.status !== "pending_approval" || request.expiresAt <= now) {
+        throw new DomainError("SUPERVISOR_REQUEST_NOT_PENDING", "Request is expired or already reviewed");
+      }
+      await activeTenant(request.hospitalId);
+      let invitation = null;
+      let token = null;
+      if (decision === "approve") {
+        const issued = await tokenProvider.issue();
+        if (!issued || typeof issued.token !== "string" || !issued.token ||
+            typeof issued.digest !== "string" || !issued.digest) {
+          throw new DomainError("INVITATION_TOKEN_INVALID", "Secure invitation token could not be issued");
+        }
+        invitation = Object.freeze({
+          id: requiredText(issued.id, "invitationId"),
+          tokenDigest: issued.digest,
+          hospitalId: request.hospitalId,
+          email: request.email,
+          role: "nursing_supervisor",
+          status: "pending",
+          createdBy: current.id,
+          authority: "hospital_admin_approval",
+          sourceRequestId: request.id,
+          createdAt: now,
+          expiresAt: now + INVITATION_TTL_MS,
+          acceptedAt: null,
+          acceptedIdentityId: null,
+          version: 1
+        });
+        token = issued.token;
+        await invitationRepository.create(invitation);
+      }
+      const reviewed = Object.freeze({
+        ...request, status: decision === "approve" ? "approved" : "rejected",
+        reviewedBy: current.id, reviewedAt: now, reviewReason,
+        invitationId: invitation?.id ?? null, version: request.version + 1
+      });
       await supervisorRequestRepository.save(reviewed);
       await audit.record({
         tenantId: request.hospitalId, actorId: current.id,
@@ -229,44 +229,44 @@ export function createTenantInvitationService({
     if (typeof digest !== "string" || !digest) {
       throw new DomainError("INVITATION_TOKEN_INVALID", "Invitation token is invalid");
     }
-    const invitation = await invitationRepository.getByDigest(digest);
-    if (!invitation || invitation.tokenDigest !== digest || invitation.status !== "pending") {
-      throw new DomainError("INVITATION_NOT_VALID", "Invitation is invalid, revoked, or already used");
-    }
-    const now = clock.now();
-    if (invitation.expiresAt <= now) {
-      throw new DomainError("INVITATION_EXPIRED", "Invitation has expired");
-    }
-    const identity = await identityProvider.getAuthenticatedIdentity();
-    if (!identity || identity.authenticated !== true ||
-        typeof identity.subject !== "string" || !identity.subject.trim() ||
-        identity.emailVerified !== true || typeof identity.verifiedEmail !== "string") {
-      throw new AuthorizationError("identity.verified_email");
-    }
-    const verifiedEmail = normalizeEmail(identity.verifiedEmail);
-    if (verifiedEmail !== invitation.email) throw new AuthorizationError("invitation.email_match");
-    await activeTenant(invitation.hospitalId);
-    const byIdentity = await membershipRepository.listByIdentity(identity.subject);
-    const byEmail = await membershipRepository.listByVerifiedEmail(verifiedEmail);
-    if (!Array.isArray(byIdentity) || byIdentity.length !== 0 ||
-        !Array.isArray(byEmail) || byEmail.length !== 0) {
-      throw new DomainError("ONE_ACCOUNT_ONE_HOSPITAL", "This login identity or verified email is already linked to a hospital");
-    }
-    const membership = Object.freeze({
-      id: requiredText(idProvider.createId(), "membershipId"),
-      identityId: identity.subject,
-      verifiedEmail,
-      hospitalId: invitation.hospitalId,
-      roles: Object.freeze([invitation.role]),
-      status: "active",
-      createdAt: now,
-      invitationId: invitation.id
-    });
-    const accepted = Object.freeze({
-      ...invitation, status: "accepted", acceptedAt: now,
-      acceptedIdentityId: identity.subject, version: invitation.version + 1
-    });
     return unitOfWork.run(async () => {
+      const invitation = await invitationRepository.lockByDigest(digest);
+      if (!invitation || invitation.tokenDigest !== digest || invitation.status !== "pending") {
+        throw new DomainError("INVITATION_NOT_VALID", "Invitation is invalid, revoked, or already used");
+      }
+      const now = clock.now();
+      if (invitation.expiresAt <= now) {
+        throw new DomainError("INVITATION_EXPIRED", "Invitation has expired");
+      }
+      const identity = await identityProvider.getAuthenticatedIdentity();
+      if (!identity || identity.authenticated !== true ||
+          typeof identity.subject !== "string" || !identity.subject.trim() ||
+          identity.emailVerified !== true || typeof identity.verifiedEmail !== "string") {
+        throw new AuthorizationError("identity.verified_email");
+      }
+      const verifiedEmail = normalizeEmail(identity.verifiedEmail);
+      if (verifiedEmail !== invitation.email) throw new AuthorizationError("invitation.email_match");
+      await activeTenant(invitation.hospitalId);
+      const byIdentity = await membershipRepository.listByIdentity(identity.subject);
+      const byEmail = await membershipRepository.listByVerifiedEmail(verifiedEmail);
+      if (!Array.isArray(byIdentity) || byIdentity.length !== 0 ||
+          !Array.isArray(byEmail) || byEmail.length !== 0) {
+        throw new DomainError("ONE_ACCOUNT_ONE_HOSPITAL", "This login identity or verified email is already linked to a hospital");
+      }
+      const membership = Object.freeze({
+        id: requiredText(idProvider.createId(), "membershipId"),
+        identityId: identity.subject,
+        verifiedEmail,
+        hospitalId: invitation.hospitalId,
+        roles: Object.freeze([invitation.role]),
+        status: "active",
+        createdAt: now,
+        invitationId: invitation.id
+      });
+      const accepted = Object.freeze({
+        ...invitation, status: "accepted", acceptedAt: now,
+        acceptedIdentityId: identity.subject, version: invitation.version + 1
+      });
       await membershipRepository.create(membership);
       await invitationRepository.save(accepted);
       await audit.record({
