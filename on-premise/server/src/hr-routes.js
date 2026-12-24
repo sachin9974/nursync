@@ -99,7 +99,7 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
    const profile=await client.query("SELECT id,previous_experience,submission_status FROM employee_profiles WHERE hospital_id=$1 AND user_id=$2 FOR UPDATE",[user.hospital_id,user.id]);
    if(!profile.rowCount){await client.query("ROLLBACK");sendJson(response,404,{error:"nursing_profile_not_found"});return true;}
    if(!["draft","correction_required"].includes(profile.rows[0].submission_status)){await client.query("ROLLBACK");sendJson(response,409,{error:"profile_already_submitted"});return true;}
-   const docs=await client.query("SELECT DISTINCT ON(document_type) document_type,verification_status FROM employee_documents WHERE hospital_id=$1 AND employee_profile_id=$2 ORDER BY document_type,uploaded_at DESC",[user.hospital_id,profile.rows[0].id]);
+   const docs=await client.query("SELECT DISTINCT ON(document_type) document_type,verification_status FROM employee_documents WHERE hospital_id=$1 AND employee_profile_id=$2 ORDER BY document_type,uploaded_at DESC,id DESC",[user.hospital_id,profile.rows[0].id]);
    const present=new Set(docs.rows.filter(x=>x.verification_status!=="rejected").map(x=>x.document_type));
    const required=["identity_proof","passport_photo","class_10_marksheet","class_12_marksheet","nursing_qualification_certificate","nursing_marksheet","nursing_registration_certificate"];
    if(profile.rows[0].previous_experience)required.push("experience_certificate","relieving_letter");
@@ -118,7 +118,7 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
    if(status==="approved"){
     const profile=await c.query("SELECT previous_experience FROM employee_profiles WHERE id=$1 AND hospital_id=$2",[profileReviewMatch[1],user.hospital_id]);
     if(!profile.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"submitted_profile_not_found"});return true;}
-    const docs=await c.query("SELECT DISTINCT ON(document_type) document_type,verification_status FROM employee_documents WHERE hospital_id=$1 AND employee_profile_id=$2 ORDER BY document_type,uploaded_at DESC",[user.hospital_id,profileReviewMatch[1]]);
+    const docs=await c.query("SELECT DISTINCT ON(document_type) document_type,verification_status FROM employee_documents WHERE hospital_id=$1 AND employee_profile_id=$2 ORDER BY document_type,uploaded_at DESC,id DESC",[user.hospital_id,profileReviewMatch[1]]);
     const approved=new Set(docs.rows.filter(x=>x.verification_status==="approved").map(x=>x.document_type));
     const required=["identity_proof","passport_photo","class_10_marksheet","class_12_marksheet","nursing_qualification_certificate","nursing_marksheet","nursing_registration_certificate"];
     if(profile.rows[0].previous_experience)required.push("experience_certificate","relieving_letter");
