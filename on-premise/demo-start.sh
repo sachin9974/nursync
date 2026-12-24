@@ -60,7 +60,8 @@ if [ "$HOSPITAL_COUNT" = "0" ]; then
   compose run --rm -e NURSYNC_DEMO_MODE=1 nursync npm run demo-seed
 else
   DEMO_COUNT=$(compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT count(*) FROM hospitals WHERE hospital_code='DEMO';")
-  [ "$HOSPITAL_COUNT" = "1" ] && [ "$DEMO_COUNT" = "1" ] || { echo "The isolated demo database contains non-demo data. Refusing to continue."; exit 1; }
+  USER_COUNT=$(compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT count(*) FROM app_users;")
+  [ "$HOSPITAL_COUNT" = "1" ] && [ "$DEMO_COUNT" = "1" ] && [ "$USER_COUNT" = "12" ] || { echo "The isolated demo database is not a complete synthetic demo. Refusing to continue."; exit 1; }
   echo "Existing synthetic demo data found; keeping it unchanged. Original one-time passwords are not printed again."
 fi
 
