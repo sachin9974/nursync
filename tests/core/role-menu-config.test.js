@@ -34,7 +34,7 @@ test("Ward Incharge menu contains only assigned-ward operational workflows", () 
 test("Nursing Superintendent receives the approved hospital-wide nursing operations menu", () => {
   const labels = getRoleMenu("nursing_superintendent").map(item => item[0]);
   assert.deepEqual(labels, [
-    "Dashboard", "Nursing Staff", "Patients", "Departments & Wards",
+    "Dashboard", "Nursing Staff", "Patients",
     "Attendance", "Duty Roster", "Leave & Other Work", "Nursing Handover",
     "User Account Management", "Reports", "Settings"
   ]);
@@ -42,7 +42,7 @@ test("Nursing Superintendent receives the approved hospital-wide nursing operati
 
 test("Assistant Nursing Superintendent receives the approved Assistant Nursing Superintendent menu", () => {
   const labels = getRoleMenu("assistant_nursing_superintendent").map(item => item[0]);
-  for (const expected of ["Dashboard", "Attendance", "Duty Roster", "Patients", "Nursing Handover", "Wards / Units", "Reports", "Settings", "Nursing Staff", "Departments & Wards"]) {
+  for (const expected of ["Dashboard", "Attendance", "Duty Roster", "Patients", "Nursing Handover", "Reports", "Settings", "Nursing Staff"]) {
     assert.ok(labels.includes(expected), expected);
   }
   assert.equal(getRoleMenu("nursing_supervisor"), null);
@@ -53,4 +53,15 @@ test("Ward Incharge cannot open the hospital-wide Nursing Staff directory", () =
   const roles = source.match(/const managerRoles = \[([\s\S]*?)\];/);
   assert.ok(roles);
   assert.doesNotMatch(roles[1], /ward_incharge/);
+});
+
+test("Departments and Wards navigation is exclusive to Hospital Admin", () => {
+  assert.ok(getRoleMenu("hospital_admin").some(item => item[1] === "nursing-department.html"));
+  for (const role of roles.filter(role => role !== "hospital_admin")) {
+    assert.equal(
+      getRoleMenu(role).some(item => String(item[1]).startsWith("nursing-department.html")),
+      false,
+      role
+    );
+  }
 });
