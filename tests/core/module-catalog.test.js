@@ -27,7 +27,8 @@ test("verified role runtime includes module catalog without granting Super Admin
   });
   assert.equal(runtime.moduleCatalog.list().length, 12);
   assert.equal(runtime.capabilities.moduleCatalog, true);
-  assert.throws(() => createNurSyncRuntime({
+  const superAdminRuntime = createNurSyncRuntime({
     profile: { role: "super_admin", hospital_id: null, is_active: true }
-  }), /hospital tenant context/);
+  });
+  assert.rejects(superAdminRuntime.controlPlane.getTenantContext(), /hospital tenant context/);
 });
