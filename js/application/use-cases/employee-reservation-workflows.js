@@ -24,7 +24,7 @@ export async function createStaffAccountForHr({ supabase, profile, payload }) {
     const mobile = String(payload.mobile_number || "").trim();
 
     if (fullName.length < 2 || fullName.length > 120) throw new Error("Enter a valid employee full name.");
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Enter a valid login email address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid login email address.");
     if (!/^TEMP-NUR-[A-Z0-9]+-[0-9]{2}-[0-9]{4}$/.test(tempEmployeeId)) throw new Error("Invalid Temporary Employee ID format.");
     if (!/^[0-9]{10}$/.test(mobile)) throw new Error("Enter a valid 10-digit mobile number.");
 
