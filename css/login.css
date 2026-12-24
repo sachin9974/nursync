@@ -34,20 +34,6 @@
   margin-bottom: 32px;
 }
 
-.brand-mark {
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 10px;
-  border-radius: 15px;
-  background: linear-gradient(145deg, var(--royal-blue), var(--deep-navy));
-  color: #fff;
-  font-size: 26px;
-  font-weight: 800;
-  box-shadow: 0 8px 18px rgba(36, 86, 166, 0.2);
-}
-
 .brand h1 {
   color: var(--royal-blue);
   font-size: 31px;
@@ -313,12 +299,6 @@
 
   .brand {
     margin-bottom: 27px;
-  }
-
-  .brand-mark {
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
   }
 
   .brand h1 {
