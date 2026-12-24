@@ -76,14 +76,14 @@ The evidence references are verified against the hospital tenant and evidence ca
 
 The following existing NurSync workflow decisions are binding tenant-scoped rules:
 
-- **Super Admin → Hospital Admin:** Super Admin directly invites/provisions the Hospital Admin account for the selected hospital.
+- **Designated platform operator → Hospital Admin:** a platform operator with the exact invitation capability invites the registered onboarding contact as Hospital Admin. The hospital `super_admin` role remains aggregate-read-only and does not receive platform operator authority.
 - **Hospital Admin → Nursing Superintendent:** Hospital Admin manages the Nursing Superintendent invitation/request for that hospital.
 - **Nursing Superintendent → Nursing Supervisor:** Nursing Superintendent submits the Nursing Supervisor request; Hospital Admin approves or rejects it.
 - **Nursing Superintendent → Deputy Superintendent and Ward Incharge:** Nursing Superintendent manages these assignments directly; Hospital Admin is not inserted as an extra approver.
 - **HR Manager → nursing employees:** HR Manager owns nursing employee onboarding, employee-ID reservation, profile/document verification within that hospital.
 - **Staff Nurse and Ward Incharge accounts:** onboarding remains within the hospital's approved HR/staff workflow; no platform-wide cross-hospital invitation authority is implied.
 
-All invitations are bound to the one hospital tenant and the exact role requested. The designated platform operator may invite the initial Hospital Admin while the tenant is draft/pending verification; that account receives onboarding-only access until activation. Other invitations require an active tenant. Acceptance must not silently grant another role. The above preserves existing delegation; this phase does not add role escalation or new approval steps.
+All invitations are bound to the one hospital tenant and the exact role requested. The designated platform operator may invite the registered onboarding contact as the initial Hospital Admin while the tenant is draft/pending verification; that account receives onboarding-only access until activation. Other invitations require an active tenant. Acceptance must not silently grant another role. The above preserves existing delegation; this phase does not add role escalation or new approval steps.
 
 ## 6. Role and control-plane boundaries
 
@@ -184,8 +184,8 @@ The verification evidence checklist and lifecycle authority are approved. A name
 Implemented on this feature branch:
 
 - `assets/js/security/tenant-access.js`: resolves active tenant context from a trusted authenticated identity and exactly one membership; denies missing, multiple, revoked, mismatched, or suspended membership/tenant context; also exposes a restricted Hospital Admin onboarding context for draft/pending-verification tenants that permits verification submission only.
-- `assets/js/modules/tenant-control-plane.js`: tenant lifecycle transition rules, verification-before-activation, designated platform-operator capabilities, reasoned suspension/reactivation, approved closure request gate, tenant-scoped configuration publishing, version history, and transaction-bound audit writes.
-- `assets/js/core/ports.js`: trusted identity, actor, membership, tenant, configuration, audit, and unit-of-work ports.
+- `assets/js/modules/tenant-control-plane.js`: draft tenant registration, tenant-owned evidence submission and separate platform verification review, verification-before-activation, designated platform-operator capabilities, reasoned suspension/reactivation, Hospital Admin closure requests, export completion/decline record, separate platform closure approval, terminal close, tenant-scoped configuration publishing, field allowlists, deep immutable JSON snapshots, transaction-scoped row locks, and audit writes.
+- `assets/js/modules/tenant-invitations.js`: role/tenant-bound invitation, verified-email acceptance, one-account/one-hospital enforcement, Nursing Supervisor request/approval, expiry, revocation, replay protection, and transactional audit.\n- `assets/js/core/ports.js`: trusted identity, actor, membership, tenant, configuration, evidence, invitation, supervisor request, token, ID, audit, and unit-of-work ports.
 - `docs/security/tenant-integration-contract.md`: server trust boundary, tenant persistence isolation, RLS requirements, and negative integration matrix.
 - `tests/phase-2.test.js` and `tests/phase-2-invitations.test.js`: positive and negative tests for one-hospital membership, malformed/unknown roles, cross-tenant selection, inactive membership/tenant, verification, designated platform capabilities, closure approval, configuration role scope/versioning/field allowlists/immutability, invitation authority, supervisor approvals, verified email, expiry, revocation, replay/concurrent acceptance, and rollback on audit failure.
 - Architecture verification now requires the Phase 2 modules and tests.
