@@ -186,28 +186,41 @@ export async function ensureDefaultNursingStructure({ supabase, profile }) {
     ))
   );
 
-  const wardRoomsToInsert = missingWards.map(item => {
+  const wardRoomByKey = new Map();
+  const wardsNeedingRooms = [];
+  for (const item of missingWards) {
     const department = departmentMap.get(normalize(item.departmentName));
-    return {
-      hospital_id: profile.hospital_id,
-      floor_id: department.floor_id,
-      department_id: department.id,
-      name: uniqueRoomName(rooms, department.id, "Ward Room - " + item.name),
-      description: "Default room for " + item.name,
-      is_active: true
-    };
-  });
+    const key = normalize(department.id + "|" + item.name);
+    const baseName = "Ward Room - " + item.name;
+    const existingRoom = rooms.find(room =>
+      room.department_id === department.id &&
+      room.is_active !== false &&
+      (normalize(room.name) === normalize(baseName) ||
+        normalize(room.name).startsWith(normalize(baseName) + " "))
+    );
+    if (existingRoom) wardRoomByKey.set(key, existingRoom);
+    else wardsNeedingRooms.push({ item, department, key, baseName });
+  }
+
+  const wardRoomsToInsert = wardsNeedingRooms.map(entry => ({
+    hospital_id: profile.hospital_id,
+    floor_id: entry.department.floor_id,
+    department_id: entry.department.id,
+    name: uniqueRoomName(rooms, entry.department.id, entry.baseName),
+    description: "Default room for " + entry.item.name,
+    is_active: true
+  }));
   const savedWardRooms = await insertRows(
     supabase, "nursing_rooms", wardRoomsToInsert, "id,name,floor_id,department_id,is_active"
   );
-  savedWardRooms.forEach(room => rooms.push(room));
-  added.rooms += savedWardRooms.length;
-
-  const wardRoomByKey = new Map();
-  missingWards.forEach((item, index) => {
-    const department = departmentMap.get(normalize(item.departmentName));
-    wardRoomByKey.set(normalize(department.id + "|" + item.name), savedWardRooms[index]);
+  savedWardRooms.forEach(room => {
+    rooms.push(room);
+    const entry = wardsNeedingRooms.find(item =>
+      item.department.id === room.department_id && normalize(room.name).startsWith(normalize(item.baseName))
+    );
+    if (entry) wardRoomByKey.set(entry.key, room);
   });
+  added.rooms += savedWardRooms.length;
 
   const wardRowsToInsert = missingWards.map(item => {
     const department = departmentMap.get(normalize(item.departmentName));
