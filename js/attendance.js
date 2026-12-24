@@ -222,7 +222,7 @@ async function loadAttendance() {
 
     openAttendance = currentStaff
         ? attendanceRows.find(row =>
-            row.nursing_staff_id === currentStaff.id &&
+            (row.profile_id || row.nursing_staff_id) === currentStaff.id &&
             !row.check_out_at
         ) || null
         : null;
@@ -242,7 +242,7 @@ function renderAttendance() {
     );
 
     const presentStaff = new Set(
-        todayRows.map(row => row.nursing_staff_id)
+        todayRows.map(row => row.profile_id || row.nursing_staff_id)
     );
 
     const working = todayRows.filter(row => !row.check_out_at);
