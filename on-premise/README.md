@@ -13,7 +13,7 @@ This directory contains the hospital-owned local server foundation. It is not a 
 - Append-only audit event storage and aggregate-only Super Admin summary.
 - Caddy TLS gateway for managed ward clients.
 - Interactive first Hospital Admin bootstrap.
-- Age-encrypted backup and restore scripts.
+- Age-encrypted backup and restore scripts, plus a sample systemd daily backup timer.
 
 ## Install
 Follow the deployment contract in docs/deployment/phase-5-runtime-package.md. Never commit production credentials. The .env.example file contains placeholders only.
