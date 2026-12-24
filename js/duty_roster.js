@@ -181,8 +181,7 @@ async function checkAccess() {
     }
 
     // Keep all sidebar modules visible; Staff Nurse data remains limited to own schedule.
-    setupMobileSidebar();
-    const staffProfileNav = $("staff-profile-nav");
+const staffProfileNav = $("staff-profile-nav");
     if (staffProfileNav) staffProfileNav.hidden = profile.role !== "staff_nurse";
 
     if (profile.role === "ward_incharge") {
@@ -981,22 +980,3 @@ async function initialize() {
 initialize();
 
 
-function setupMobileSidebar() {
-    const sidebar = document.querySelector(".sidebar");
-    const toggle = document.querySelector(".sidebar-toggle");
-    if (!sidebar || !toggle) return;
-    toggle.addEventListener("click", () => {
-        const isOpen = sidebar.classList.toggle("mobile-open");
-        toggle.setAttribute("aria-expanded", String(isOpen));
-        toggle.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
-    });
-    sidebar.querySelectorAll(".sidebar-nav a").forEach(link => {
-        link.addEventListener("click", () => {
-            if (window.matchMedia("(max-width: 650px)").matches) {
-                sidebar.classList.remove("mobile-open");
-                toggle.setAttribute("aria-expanded", "false");
-                toggle.textContent = "☰ Menu";
-            }
-        });
-    });
-}
