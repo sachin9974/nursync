@@ -100,13 +100,15 @@ A Nursing Supervisor request is created by a Nursing Superintendent and can be a
 3. A valid Hospital A session requesting Hospital B is denied at the endpoint and persistence layer.
 4. A client-supplied actor ID, role, hospital ID, or platform scope is ignored; server actor remains authoritative.
 5. Tenant actors cannot invoke platform lifecycle actions.
-6. Platform actors cannot read or mutate hospital clinical/workforce records through control-plane scope.\n7. Platform scope without the exact lifecycle capability is denied; the hospital `super_admin` role cannot act as a platform lifecycle operator.
-7. Closed/suspended tenant operations are denied without deleting tenant data.
-8. Invitation acceptance cannot create a second membership or change the invited tenant/role.
-9. Tenant A cannot read/write Tenant B configuration, records, files, cache, events, exports or search results.
-10. Audit failure rolls back or prevents reporting success for the protected mutation.
-11. Cross-tenant foreign-key references and guessed record IDs are rejected.
-12. Platform aggregate endpoints return only approved non-identifying aggregate fields.\n13. A failed audit write rolls back the corresponding tenant or configuration mutation; no partial success is returned.
+6. Platform actors cannot read or mutate hospital clinical/workforce records through control-plane scope.
+7. Platform scope without the exact lifecycle capability is denied; the hospital `super_admin` role cannot act as a platform lifecycle operator.
+8. Closed/suspended tenant operations are denied without deleting tenant data.
+9. Invitation acceptance cannot create a second membership or change the invited tenant/role.
+10. Tenant A cannot read/write Tenant B configuration, records, files, cache, events, exports or search results.
+11. Audit failure rolls back or prevents reporting success for the protected mutation.
+12. Cross-tenant foreign-key references and guessed record IDs are rejected.
+13. Platform aggregate endpoints return only approved non-identifying aggregate fields.
+14. A failed audit write rolls back the corresponding tenant or configuration mutation; no partial success is returned.
 
 ## Explicitly out of scope
 
