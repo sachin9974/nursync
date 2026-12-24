@@ -110,7 +110,7 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
    await client.query("COMMIT");sendJson(response,200,{data:saved.rows[0]});return true;
   }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
  }
- const profileReviewMatch=pathname.match(/^\\/api\\/v1\\/hr\\/profiles\\/([0-9a-f-]{36})\\/review$/i);
+ const profileReviewMatch=pathname.match(/^\/api\/v1\/hr\/profiles\/([0-9a-f-]{36})\/review$/i);
  if(profileReviewMatch&&request.method==="POST"){
   requireRoles(user,HR);const b=await readJson(request);const status=String(b.status??"");const note=String(b.review_note??"").trim();
   if(!["approved","correction_required"].includes(status)||note.length>1000||(status==="correction_required"&&note.length<3)){sendJson(response,400,{error:"invalid_profile_review"});return true;}
