@@ -18,9 +18,6 @@ function normalizeEmail(value) {
   }
   return email;
 }
-function safeRecord(value) {
-  return value && typeof value === "object" && !Array.isArray(value);
-}
 
 export function createTenantInvitationService({
   invitationRepository,
@@ -36,7 +33,7 @@ export function createTenantInvitationService({
   unitOfWork
 }) {
   const required = [
-    invitationRepository?.getByDigest, invitationRepository?.lockByDigest, invitationRepository?.getById, invitationRepository?.create, invitationRepository?.save,
+    invitationRepository?.getByDigest, invitationRepository?.lockByDigest, invitationRepository?.getById, invitationRepository?.lockById, invitationRepository?.create, invitationRepository?.save,
     supervisorRequestRepository?.getById, supervisorRequestRepository?.lockById, supervisorRequestRepository?.create, supervisorRequestRepository?.save,
     membershipRepository?.listByIdentity, membershipRepository?.listByVerifiedEmail, membershipRepository?.create,
     tenantRepository?.getById, actorProvider?.getAuthenticatedActor,
@@ -282,43 +279,29 @@ export function createTenantInvitationService({
     const current = await actor();
     const id = requiredText(invitationId, "invitationId");
     const revokeReason = requiredText(reason, "reason");
-    const invitation = await invitationRepository.getById(id);
-    if (!invitation) throw new DomainError("INVITATION_NOT_FOUND", "Invitation not found");
-    if (current.scope === "tenant") {
-      if (current.hospitalId !== invitation.hospitalId) throw new AuthorizationError("tenant.scope");
-      const canRevoke = {
-        hospital_admin: ["nursing_superintendent", "nursing_supervisor"],
-        nursing_superintendent: ["deputy_superintendent", "ward_incharge"],
-        hr_manager: ["staff_nurse"]
-      };
-      if (!canRevoke[current.role]?.includes(invitation.role)) {
-        throw new AuthorizationError("invitation.revoke");
-      }
-    }
-    if (current.scope === "platform" &&
-        (current.kind !== "platform_operator" ||
-         !current.capabilities.includes("tenant.invitation.revoke"))) {
-      throw new AuthorizationError("platform.invitation.revoke");
-    }
-    if (invitation.status !== "pending") {
-      throw new DomainError("INVITATION_NOT_PENDING", "Only pending invitations can be revoked");
-    }
-    const now = clock.now();
-    const revoked = Object.freeze({
-      ...invitation, status: "revoked", revokedAt: now,
-      revokedBy: current.id, revokeReason, version: invitation.version + 1
-    });
     return unitOfWork.run(async () => {
+      const invitation = await invitationRepository.lockById(id);
+      if (!invitation) throw new DomainError("INVITATION_NOT_FOUND", "Invitation not found");
+      if (current.scope === "tenant") {
+        if (current.hospitalId !== invitation.hospitalId) throw new AuthorizationError("tenant.scope");
+        const canRevoke = {
+          hospital_admin: ["nursing_superintendent", "nursing_supervisor"],
+          nursing_superintendent: ["deputy_superintendent", "ward_incharge"],
+          hr_manager: ["staff_nurse"]
+        };
+        if (!canRevoke[current.role]?.includes(invitation.role)) throw new AuthorizationError("invitation.revoke");
+      }
+      if (current.scope === "platform" && (current.kind !== "platform_operator" || !current.capabilities.includes("tenant.invitation.revoke"))) {
+        throw new AuthorizationError("platform.invitation.revoke");
+      }
+      if (invitation.status !== "pending") throw new DomainError("INVITATION_NOT_PENDING", "Only pending invitations can be revoked");
+      const now = clock.now();
+      const revoked = Object.freeze({ ...invitation, status: "revoked", revokedAt: now, revokedBy: current.id, revokeReason, version: invitation.version + 1 });
       await invitationRepository.save(revoked);
-      await audit.record({
-        tenantId: invitation.hospitalId, actorId: current.id,
-        action: "tenant.invitation.revoked", targetId: invitation.id,
-        outcome: "success", occurredAt: now
-      });
+      await audit.record({ tenantId: invitation.hospitalId, actorId: current.id, action: "tenant.invitation.revoked", targetId: invitation.id, outcome: "success", occurredAt: now });
       return revoked;
     });
   }
-
   return Object.freeze({
     createInvitation,
     requestNursingSupervisor,
