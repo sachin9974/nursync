@@ -1,49 +1,59 @@
-# Phase 4 — FHIR Integration Security Contract
+# Phase 4 — Offline-First Local Security Contract
+
+This contract supersedes FHIR as the initial Phase 4 security priority. FHIR R4 remains an optional future adapter and inherits these tenant, role and privacy boundaries.
 
 ## Identity and tenant binding
-- Authenticate each source system using a hospital-configured server-to-server OAuth2 credential or an explicitly approved equivalent.
-- Bind each credential to exactly one hospital tenant and an allowlisted source-system identity.
-- Never accept hospitalId/tenantId from a FHIR resource, browser request or event payload as authorization.
-- One user account remains attached to one hospital; no hospital switching.
-- Reject source/resource references that resolve outside the credential's tenant.
+- Local authentication and session validation must work with the internet disconnected.
+- The local server resolves the hospital tenant from trusted installation configuration and the authenticated account; never trust a browser-supplied hospital ID.
+- One user account belongs to exactly one hospital. No multi-hospital membership or switching.
+- Reject requests that attempt cross-hospital access, even if a client tampers with IDs or routes.
+- Account provisioning, disable, role changes and password recovery are local auditable administrative actions.
 
 ## Authorization
-- Integration configuration and credential rotation are Hospital Admin-only.
-- Clinical data visibility continues to use existing role and assignment scope; FHIR integration does not widen access.
-- HR Manager has no patient/encounter access.
-- Super Admin is aggregate-only: no FHIR search, resource read, payload view, export or patient identifier.
-- Nursing roles do not receive integration credentials or unrestricted FHIR endpoint access.
+- Enforce role, hospital, unit, ward and patient scope on the server for every request.
+- Preserve exactly the existing eight roles; UI label Nursing Supervisor maps to `assistant_nursing_superintendent`.
+- Super Admin remains aggregate-only and receives no patient-level record, identifier, document or handover access.
+- HR Manager receives no patient/encounter access.
+- Staff Nurse is limited to assigned patient/ward scope.
+- Ward Incharge is limited to assigned ward scope.
+- No database connection is exposed to browser clients.
 
-## Data minimization
-- Import only fields needed for nursing operations.
-- Do not place PHI in event envelopes, logs, metric labels, traces, exception text or dead-letter metadata.
-- Store raw FHIR payloads only in protected server-side storage with retention and access policy.
-- Never place access tokens, client secrets or full patient identifiers in browser bundles or local storage.
+## Data protection
+- Patient and staff data remain on hospital-controlled storage by default.
+- Encrypt database backups and protected uploaded documents at rest; protect keys separately from backup media.
+- Use TLS on the hospital LAN where supported by the deployment and issue a hospital-trusted certificate; do not silently fall back to insecure remote access.
+- Do not store authentication secrets or authoritative patient data in browser local storage.
+- Minimize local logs and telemetry; never log passwords, session tokens, patient identifiers or clinical narratives.
+- Define retention and secure deletion with the hospital before go-live.
+- Optional off-site backup is disabled by default and requires explicit hospital approval, data residency review and key custody agreement.
 
-## Transport and credential controls
-- TLS required for all external traffic.
-- OAuth2 tokens are short-lived and scoped to the approved FHIR API operations.
-- Credentials are stored server-side, encrypted, rotated and revocable.
-- Support connection disable and credential revocation without deleting clinical records or audit evidence.
+## Availability and recovery
+- No external identity provider, CDN, public DNS lookup, cloud database or license API may be required for local nursing workflows.
+- Local service and database failures must fail closed for writes and clearly report unavailable state.
+- Session revocation and emergency account disable must work locally.
+- Backup integrity and restore must be verified through restore drills.
+- Hospital IT owns physical security, network segmentation, firewall, UPS, backup media and local server access.
 
 ## Audit
-Record actor/source, tenant, action, resource type, internal/external reference, outcome, timestamp, correlation ID, mapping/profile version and reason code. Redact PHI and secrets. Audit access to protected payloads separately.
+Record actor, hospital, action, target reference, outcome, timestamp, reason code, client/session reference and correlation ID. Keep audit history append-only for normal application roles. Access to audit records is itself audited. Redact PHI and secrets from diagnostic logs.
 
 ## Security verification matrix
 
 | Test | Expected |
 |---|---|
-| Valid source credential bound to Hospital A | Accept only Hospital A resources |
-| Hospital A credential sends Hospital B patient reference | Deny/quarantine; security audit |
-| Request spoofs tenantId | Ignore supplied value; derive tenant from credential |
-| Expired/revoked credential | Reject |
-| HR Manager queries patient context | Deny |
-| Super Admin queries patient/FHIR resource | Deny |
+| Internet disconnected, local server healthy | Local login and authorized nursing workflows work |
+| Hospital A account requests Hospital B data | Deny and audit |
+| Request spoofs tenant/hospital ID | Ignore supplied value; use trusted local tenant |
+| HR Manager requests patient context | Deny |
+| Super Admin requests patient-level data | Deny |
 | Staff Nurse requests unassigned patient | Deny |
 | Ward Incharge requests patient outside assigned ward | Deny |
-| Hospital Admin reads integration secret | Secret never returned after write |
-| Event/log contains PHI or token | Redaction test fails release |
-| Replay attempts cross-tenant event | Deny |
-| Duplicate FHIR event delivered | No duplicate effect |
+| Revoked local account/session makes a request | Deny |
+| Duplicate idempotency key is submitted | No duplicate effect |
+| Two users update same record version | Conflict surfaced; no silent overwrite |
+| Internet unavailable during local operation | No critical-path external request |
+| Optional cloud backup not approved | No patient data leaves hospital |
+| Local backup is restored | Verified database, documents and audit continuity |
+| FHIR adapter is unavailable | Local nursing workflows remain operational |
 
 No production secrets, grants, policies, database schema or patient data are changed by this contract.
