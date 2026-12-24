@@ -1,7 +1,7 @@
 
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { supabase } from "./core/supabase.js";
-import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=common-settings-20261224-1";
+import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=settings-compact-20261224-2";
 import { createNurSyncRuntime } from "./application/runtime.js";
 import { getStaffDashboardOnboarding } from "./application/use-cases/staff-onboarding-workflows.js";
 import { invokeNurSyncEdgeFunction } from "./application/use-cases/invoke-edge-function.js";
