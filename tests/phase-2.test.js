@@ -45,7 +45,7 @@ test("missing and unauthenticated identities are denied", async () => {
   }
 });
 
-function controlPlaneFixture(initialTenant = { id: "h-1", status: "pending_verification", verification: { approved: true } }) {
+function controlPlaneFixture(initialTenant = { id: "h-1", status: "pending_verification", verification: { approved: true, evidenceRefs: { registrationProof: "e1", hospitalIdentityProof: "e2", authorizedRepresentativeProof: "e3" } } }) {
   const tenants = new Map([[initialTenant.id, initialTenant]]);
   const configs = new Map();
   const audits = [];
@@ -62,6 +62,7 @@ function controlPlaneFixture(initialTenant = { id: "h-1", status: "pending_verif
     tenantRepository: {
       getById: async id => tenants.get(id) ?? null,
       lockById: async id => tenants.get(id) ?? null,
+      create: async tenant => { if (tenants.has(tenant.id)) throw new Error("duplicate tenant"); tenants.set(tenant.id, tenant); },
       save: async tenant => tenants.set(tenant.id, tenant)
     },
     configurationRepository: {
@@ -159,7 +160,7 @@ test("verification submission is tenant-bound and closure requires approved requ
   pending.setActor({ id: "admin-2", scope: "tenant", role: "hospital_admin", hospitalId: "h-2" });
   await assert.rejects(() => pending.service.transitionTenant({ tenantId: "h-1", action: "submit_verification" }), /Permission denied/);
   pending.setActor({ id: "admin-1", scope: "tenant", role: "hospital_admin", hospitalId: "h-1" });
-  await pending.service.transitionTenant({ tenantId: "h-1", action: "submit_verification" });
+  await pending.service.transitionTenant({ tenantId: "h-1", action: "submit_verification", evidence: { registrationProof: "e1", hospitalIdentityProof: "e2", authorizedRepresentativeProof: "e3" } });
   assert.equal(pending.tenants.get("h-1").status, "pending_verification");
   const close = controlPlaneFixture({ id: "h-1", status: "active" });
   await assert.rejects(() => close.service.transitionTenant({ tenantId: "h-1", action: "close", reason: "hospital closure" }), /closure request and platform approval are required/);
