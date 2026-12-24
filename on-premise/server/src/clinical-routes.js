@@ -183,13 +183,14 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     sendJson(response,200,{data:r.rows});return true;
   }
   if(pathname==="/api/v1/handovers"&&request.method==="GET"){
-    requireRoles(user,STAFF);
-    const r=await pool.query("SELECT h.id,h.ward_id,w.name ward_name,h.patient_id,h.shift_code,h.handover_text,h.created_at,u.full_name created_by FROM handover_entries h JOIN wards w ON w.id=h.ward_id AND w.hospital_id=h.hospital_id JOIN app_users u ON u.id=h.created_by AND u.hospital_id=h.hospital_id WHERE h.hospital_id=$1 ORDER BY h.created_at DESC LIMIT 500",[user.hospital_id]);
+    requireRoles(user,STAFF);const params=[user.hospital_id];const scope=["staff_nurse","ward_incharge"].includes(user.role)?"AND EXISTS(SELECT 1 FROM staff_ward_assignments s WHERE s.hospital_id=h.hospital_id AND s.ward_id=h.ward_id AND s.user_id=$2 AND s.ended_at IS NULL)":"";if(scope)params.push(user.id);
+    const r=await pool.query("SELECT h.id,h.ward_id,w.name ward_name,h.patient_id,h.shift_code,h.handover_text,h.created_at,u.full_name created_by FROM handover_entries h JOIN wards w ON w.id=h.ward_id AND w.hospital_id=h.hospital_id JOIN app_users u ON u.id=h.created_by AND u.hospital_id=h.hospital_id WHERE h.hospital_id=$1 "+scope+" ORDER BY h.created_at DESC LIMIT 500",params);
     sendJson(response,200,{data:r.rows});return true;
   }
   if(pathname==="/api/v1/handovers"&&request.method==="POST"){
     requireRoles(user,STAFF);const b=await readJson(request);const ward=String(b.ward_id??"");const shift=String(b.shift_code??"");const note=String(b.handover_text??"").trim();
     if(!/^[0-9a-f-]{36}$/i.test(ward)||!["M","G","E","N","OFF"].includes(shift)||!note||note.length>10000){sendJson(response,400,{error:"invalid_handover"});return true;}
+    if(["staff_nurse","ward_incharge"].includes(user.role)){const assigned=await pool.query("SELECT id FROM staff_ward_assignments WHERE hospital_id=$1 AND user_id=$2 AND ward_id=$3 AND ended_at IS NULL",[user.hospital_id,user.id,ward]);if(!assigned.rowCount){sendJson(response,403,{error:"ward_not_assigned"});return true;}}
     const c=await pool.connect();try{
       await c.query("BEGIN");
       const r=await c.query("INSERT INTO handover_entries(hospital_id,ward_id,patient_id,shift_code,handover_text,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,ward_id,patient_id,shift_code,handover_text,created_at",[user.hospital_id,ward,b.patient_id??null,shift,note,user.id]);
@@ -203,6 +204,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     try{
       await c.query("BEGIN");const exists=await c.query("SELECT id,ward_id FROM handover_entries WHERE id=$1 AND hospital_id=$2",[ack[1],user.hospital_id]);
       if(!exists.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"not_found"});return true;}
+      if(["staff_nurse","ward_incharge"].includes(user.role)){const assigned=await c.query("SELECT id FROM staff_ward_assignments WHERE hospital_id=$1 AND user_id=$2 AND ward_id=$3 AND ended_at IS NULL",[user.hospital_id,user.id,exists.rows[0].ward_id]);if(!assigned.rowCount){await c.query("ROLLBACK");sendJson(response,403,{error:"ward_not_assigned"});return true;}}
       const r=await c.query("INSERT INTO handover_acknowledgements(hospital_id,handover_id,acknowledged_by) VALUES($1,$2,$3) ON CONFLICT(handover_id,acknowledged_by) DO NOTHING RETURNING id,acknowledged_at",[user.hospital_id,ack[1],user.id]);
       await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"handover.acknowledged",entityType:"handover",entityId:ack[1]});
       await c.query("COMMIT");sendJson(response,200,{acknowledged:true,data:r.rows[0]??null});
