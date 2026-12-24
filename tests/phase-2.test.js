@@ -143,7 +143,7 @@ test("invalid configuration and closed tenant are rejected", async () => {
   const { service, setActor } = controlPlaneFixture({ id: "h-1", status: "active" });
   setActor({ id: "admin-1", role: "hospital_admin", scope: "tenant", hospitalId: "h-1" });
   for (const values of [null, [], "bad"]) {
-    await assert.rejects(() => service.publishConfiguration({ tenantId: "h-1", domain: "hospital_structure", values }), /Configuration values must be an object/);
+    await assert.rejects(() => service.publishConfiguration({ tenantId: "h-1", domain: "hospital_structure", values }), /Configuration values must be a plain object/);
   }
   await assert.rejects(() => service.publishConfiguration({ tenantId: "h-1", domain: "unknown", values: {} }), /Unknown tenant configuration domain/);
   const closed = controlPlaneFixture({ id: "h-1", status: "closed" });
