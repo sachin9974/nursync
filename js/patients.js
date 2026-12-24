@@ -2,7 +2,7 @@ import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261
 setupSharedNavigation();
 
 import { supabase } from "./core/supabase.js";
-import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient, getPatientPurgePreview, purgeHospitalPatientData } from "./application/use-cases/patient-workflows.js?v=20261224-patient-purge-1";
+import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient, getPatientPurgePreview, purgeHospitalPatientData, deletePatientRecord } from "./application/use-cases/patient-workflows.js?v=20261224-single-patient-delete-1";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-navigation-1";
 
@@ -294,8 +294,55 @@ function renderPatients(searchTerm = "") {
       row.appendChild(cell);
     });
 
+    const actionCell = document.createElement("td");
+    if (currentProfile?.role === "hospital_admin") {
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "danger-button patient-delete-button";
+      deleteButton.textContent = "Delete";
+      deleteButton.setAttribute("aria-label", `Delete patient ${patient.full_name || patient.patient_number}`);
+      deleteButton.addEventListener("click", () => handlePatientDelete(patient, deleteButton));
+      actionCell.appendChild(deleteButton);
+    } else {
+      actionCell.textContent = "View only";
+    }
+    row.appendChild(actionCell);
     patientTableBody.appendChild(row);
   });
+}
+
+async function handlePatientDelete(patient, button) {
+  if (!currentProfile || currentProfile.role !== "hospital_admin") return;
+  const confirmed = window.confirm(
+    `Delete patient ${patient.full_name} (ID: ${patient.patient_number})? This also permanently deletes this patient's admission history, patient-specific nursing assignments and patient-specific handover clinical records. Ward-level handover records will remain.`
+  );
+  if (!confirmed) return;
+
+  const typedPatientNumber = window.prompt(
+    `To confirm permanent deletion, type this exact Patient ID:\\n${patient.patient_number}`
+  );
+  if (typedPatientNumber !== patient.patient_number) {
+    if (typedPatientNumber !== null) window.alert("Patient ID did not match. Nothing was deleted.");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Deleting...";
+  try {
+    await deletePatientRecord({
+      supabase,
+      profile: currentProfile,
+      patientId: patient.id,
+      confirmationPatientNumber: typedPatientNumber
+    });
+    await Promise.all([loadPatients(), loadAdmissions()]);
+    window.alert("Patient record and linked patient-specific records deleted successfully.");
+  } catch (error) {
+    console.error("Patient deletion error:", error);
+    window.alert(error.message || "Patient could not be deleted. No data was changed.");
+    button.disabled = false;
+    button.textContent = "Delete";
+  }
 }
 
 async function loadPatients() {
