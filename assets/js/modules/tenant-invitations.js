@@ -36,7 +36,7 @@ export function createTenantInvitationService({
     invitationRepository?.getByDigest, invitationRepository?.lockByDigest, invitationRepository?.getById, invitationRepository?.lockById, invitationRepository?.create, invitationRepository?.save,
     supervisorRequestRepository?.getById, supervisorRequestRepository?.lockById, supervisorRequestRepository?.create, supervisorRequestRepository?.save,
     membershipRepository?.listByIdentity, membershipRepository?.listByVerifiedEmail, membershipRepository?.create,
-    tenantRepository?.getById, tenantRepository?.lockById, actorProvider?.getAuthenticatedActor,
+    tenantRepository?.lockById, actorProvider?.getAuthenticatedActor,
     identityProvider?.getAuthenticatedIdentity, tokenProvider?.issue, tokenProvider?.digest,
     idProvider?.createId, clock?.now, audit?.record, unitOfWork?.run
   ];
@@ -59,15 +59,6 @@ export function createTenantInvitationService({
       throw new AuthorizationError("actor.platform_operator");
     }
     return value;
-  }
-
-  async function activeTenant(hospitalId) {
-    requiredText(hospitalId, "hospitalId");
-    const tenant = await tenantRepository.getById(hospitalId);
-    if (!tenant || tenant.id !== hospitalId || tenant.status !== "active") {
-      throw new AuthorizationError("tenant.active");
-    }
-    return tenant;
   }
 
   async function activeTenantForUpdate(hospitalId) {
