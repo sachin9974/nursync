@@ -132,3 +132,9 @@ test("repeated handover acknowledgement is idempotent and does not add duplicate
  const response=responseSink();await handleClinicalRoute({request:{method:"POST"},response,user:{id:"ns-2",hospital_id:"hospital-1",role:"nursing_superintendent"},pool,pathname:"/api/v1/handovers/11111111-1111-4111-8111-111111111111/acknowledge"});
  assert.equal(response.status,200);assert.equal(response.body.acknowledged,true);assert.equal(calls.some(x=>x.includes("INSERT INTO audit_events")),false);
 });
+
+test("patient search keeps Staff Nurse results inside the assigned-patient scope",async()=>{
+ const calls=[];const pool={async query(sql,params){calls.push({sql,params});return {rows:[],rowCount:0};}};
+ const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/patients?q=Ward%20A"},response,user:{id:"nurse-search",hospital_id:"hospital-1",role:"staff_nurse"},pool,pathname:"/api/v1/patients"});
+ assert.equal(response.status,200);assert.match(calls[0].sql,/assigned_staff_user_id=\$2/);assert.match(calls[0].sql,/p\.display_name ILIKE \$3/);assert.deepEqual(calls[0].params,["hospital-1","nurse-search","%Ward A%"]);
+});
