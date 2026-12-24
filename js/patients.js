@@ -1,10 +1,10 @@
-import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-navigation-1";
+import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-menu-stability-2";
 setupSharedNavigation();
 
 import { supabase } from "./core/supabase.js";
 import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient, getPatientPurgePreview, purgeHospitalPatientData, deletePatientRecord } from "./application/use-cases/patient-workflows.js?v=20261224-single-patient-delete-1";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-navigation-1";
+import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-menu-stability-2";
 
 const adminName = document.getElementById("admin-name");
 const adminRole = document.getElementById("admin-role");
