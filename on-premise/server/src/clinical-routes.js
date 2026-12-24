@@ -213,7 +213,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     const date=queryDate??new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
     if(!validDateKey(date)){sendJson(response,400,{error:"invalid_duty_date"});return true;}
     let scope="";if(user.role==="staff_nurse"){params.push(user.id);scope="AND r.user_id=$2";}else if(user.role==="ward_incharge"){params.push(user.id);scope="AND EXISTS(SELECT 1 FROM staff_ward_assignments own WHERE own.hospital_id=r.hospital_id AND own.user_id=$2 AND own.ward_id=r.ward_id AND own.ended_at IS NULL)";}
-    params.push(date);const r=await pool.query("SELECT r.id,r.user_id,u.full_name,u.role,r.ward_id,w.name ward_name,r.duty_date,r.shift_code,r.assigned_by,r.created_at FROM duty_rosters r JOIN app_users u ON u.id=r.user_id AND u.hospital_id=r.hospital_id JOIN wards w ON w.id=r.ward_id AND w.hospital_id=r.hospital_id WHERE r.hospital_id=$1 "+scope+" AND r.duty_date=$"+params.length+" ORDER BY w.name,u.full_name",params);
+    params.push(date);const r=await pool.query("SELECT r.id,r.user_id,u.full_name,u.role,r.ward_id,w.name ward_name,r.duty_date,r.shift_code,r.assigned_by,r.created_at,a.check_in_at,a.check_out_at,a.status attendance_status FROM duty_rosters r JOIN app_users u ON u.id=r.user_id AND u.hospital_id=r.hospital_id JOIN wards w ON w.id=r.ward_id AND w.hospital_id=r.hospital_id LEFT JOIN attendance_records a ON a.hospital_id=r.hospital_id AND a.user_id=r.user_id AND a.duty_date=r.duty_date WHERE r.hospital_id=$1 "+scope+" AND r.duty_date=$"+params.length+" ORDER BY w.name,u.full_name",params);
     sendJson(response,200,{data:r.rows});return true;
   }
   if(pathname==="/api/v1/rosters"&&request.method==="POST"){
