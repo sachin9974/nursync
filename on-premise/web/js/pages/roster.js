@@ -2,7 +2,7 @@ import {api} from "../api.js";
 import {escapeHtml,form,field,table,row,bindForm,pageHead,message} from "../ui.js";
 function todayIndia(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));return v.year+"-"+v.month+"-"+v.day;}
 const shifts=[{value:"M",label:"M — 07:00 to 13:00"},{value:"G",label:"G — 09:00 to 17:00"},{value:"E",label:"E — 13:00 to 19:00"},{value:"N",label:"N — 19:00 to 07:00"},{value:"OFF",label:"OFF — 00:00 to 00:00"}];
-function attendanceStatus(x){if(!x.check_in_at)return "Not checked in";if(x.check_out_at)return "Completed";return x.attendance_status==="late"?"Late — checked in":"Checked in";}
+function attendanceStatus(x){if(!x.check_in_at)return "Not checked in";if(x.check_out_at)return x.attendance_status==="late"?"Completed (Late)":"Completed";return x.attendance_status==="late"?"Late — checked in":"Checked in";}
 function rosterTable(items){return table(["Staff","Role","Ward","Date","Shift","Attendance"],items.map(x=>row([escapeHtml(x.full_name),escapeHtml(x.role.replaceAll("_"," ")),escapeHtml(x.ward_name),escapeHtml(x.duty_date),'<span class="pill">'+escapeHtml(x.shift_code)+'</span>',escapeHtml(attendanceStatus(x))])),"No duty roster assigned for this date.");}
 export async function renderRoster(root,user){
  const date=todayIndia();const [rosters,staff,wards]=await Promise.all([api("/api/v1/rosters?date="+date),api("/api/v1/staff").catch(()=>({data:[]})),api("/api/v1/wards").catch(()=>({data:[]}))]);
