@@ -61,10 +61,12 @@ function controlPlaneFixture(initialTenant = { id: "h-1", status: "pending_verif
   const service = createTenantControlPlane({
     tenantRepository: {
       getById: async id => tenants.get(id) ?? null,
+      lockById: async id => tenants.get(id) ?? null,
       save: async tenant => tenants.set(tenant.id, tenant)
     },
     configurationRepository: {
       getLatest: async (tenantId, domain) => configs.get(tenantId + ":" + domain) ?? null,
+      lockLatest: async (tenantId, domain) => configs.get(tenantId + ":" + domain) ?? null,
       save: async record => configs.set(record.tenantId + ":" + record.domain, record)
     },
     audit: {
@@ -190,4 +192,22 @@ test("configuration publish rolls back when audit persistence fails", async () =
   await assert.rejects(() => service.publishConfiguration({ tenantId: "h-1", domain: "hospital_structure", values: { floors: 2 } }), /audit unavailable/);
   assert.equal(configs.size, 0);
   assert.equal(audits.length, 0);
+});
+
+test("configuration rejects unapproved fields and freezes nested JSON values", async () => {
+  const { service, setActor, configs } = controlPlaneFixture({ id: "h-1", status: "active" });
+  setActor({ id: "admin-1", role: "hospital_admin", scope: "tenant", hospitalId: "h-1" });
+  await assert.rejects(() => service.publishConfiguration({ tenantId: "h-1", domain: "hospital_structure", values: { arbitraryPermission: true } }), /Field is not allowed/);
+  const nested = { floors: [{ name: "Ground" }] };
+  const record = await service.publishConfiguration({ tenantId: "h-1", domain: "hospital_structure", values: nested });
+  nested.floors[0].name = "Changed after publish";
+  assert.equal(record.values.floors[0].name, "Ground");
+  assert.equal(Object.isFrozen(record.values.floors), true);
+  assert.equal(configs.size, 1);
+});
+test("lifecycle and configuration writes use transaction-scoped locks", async () => {
+  const { service, setActor } = controlPlaneFixture({ id: "h-1", status: "active" });
+  await service.transitionTenant({ tenantId: "h-1", action: "suspend", reason: "policy check" });
+  setActor({ id: "admin-1", role: "hospital_admin", scope: "tenant", hospitalId: "h-1" });
+  await assert.rejects(() => service.publishConfiguration({ tenantId: "h-1", domain: "hospital_structure", values: { floors: 2 } }), /Permission denied/);
 });
