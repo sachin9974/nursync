@@ -76,5 +76,5 @@ test("nursing leadership attendance page separates Staff Nurse and Ward Incharge
 
 test("patient census UI includes local search over visible patient rows",async()=>{
  const patients=await read("../web/js/pages/patients.js");
- assert.match(patients,/patient-search/);assert.match(patients,/textContent\.toLowerCase\(\)\.includes\(q\)/);
+ assert.match(patients,/patient-search/);assert.match(patients,/api\\/v1\\/patients\\?q=/);
 });
