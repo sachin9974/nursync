@@ -1,5 +1,5 @@
 import { access, readFile } from "node:fs/promises";
-const required=["index.html","assets/css/tokens.css","assets/css/app.css","assets/js/app.js","assets/js/core/runtime.js","assets/js/core/container.js","assets/js/core/event-bus.js","assets/js/core/module-registry.js","assets/js/core/plugin-host.js","assets/js/core/workflow-engine.js","assets/js/core/ports.js","assets/js/modules/manifest.js","assets/js/security/policy.js","assets/js/security/tenant-access.js","assets/js/modules/tenant-control-plane.js","docs/architecture/architecture.md","docs/architecture/phase-1-foundation.md","docs/workflows/workflows.md","docs/security/roles.md","docs/verification/20-gates.md","tests/phase-1.test.js","tests/phase-2.test.js"];
+const required=["index.html","assets/css/tokens.css","assets/css/app.css","assets/js/app.js","assets/js/core/runtime.js","assets/js/core/container.js","assets/js/core/event-bus.js","assets/js/core/module-registry.js","assets/js/core/plugin-host.js","assets/js/core/workflow-engine.js","assets/js/core/ports.js","assets/js/modules/manifest.js","assets/js/security/policy.js","assets/js/security/tenant-access.js","assets/js/modules/tenant-control-plane.js","assets/js/modules/tenant-invitations.js","docs/architecture/architecture.md","docs/architecture/phase-1-foundation.md","docs/workflows/workflows.md","docs/security/roles.md","docs/verification/20-gates.md","tests/phase-1.test.js","tests/phase-2.test.js","tests/phase-2-invitations.test.js"];
 const failures=[];
 for(const file of required){try{await access(file)}catch{failures.push("Missing: "+file)}}
 const policy=await readFile("assets/js/security/policy.js","utf8");
@@ -19,6 +19,12 @@ if(!ports.includes("class UnitOfWorkPort"))failures.push("Missing transaction bo
 if(/transitionTenant\(\{[^}]*actor\s*[,}:]/s.test(tenantControl)||/publishConfiguration\(\{[^}]*actor\s*[,}:]/s.test(tenantControl))failures.push("Tenant control plane must not accept caller-supplied actor claims");
 const integration=await readFile("docs/security/tenant-integration-contract.md","utf8");
 for(const term of ["verified server session","RLS","audit","cross-tenant"])if(!integration.toLowerCase().includes(term.toLowerCase()))failures.push("Tenant integration contract missing: "+term);
+const invitations=await readFile("assets/js/modules/tenant-invitations.js","utf8");
+for(const term of ["emailVerified","verifiedEmail","ONE_ACCOUNT_ONE_HOSPITAL","lockByDigest","lockById","unitOfWork.run","tenant.supervisor_request.approve","hospital_admin","nursing_superintendent","hr_manager"])if(!invitations.includes(term))failures.push("Invitation workflow missing security contract: "+term);
+if(invitations.includes("token: issued.token")){}else failures.push("Invitation creation must return an opaque token only to the trusted delivery boundary");
+if(/roles:\s*\[[^\]]*super_admin/.test(invitations))failures.push("Invitation workflow must never assign hospital Super Admin");
+const invitationTests=await readFile("tests/phase-2-invitations.test.js","utf8");
+for(const term of ["one hospital","verified matching email","audit failure","supervisor request","revocation"])if(!invitationTests.toLowerCase().includes(term.toLowerCase()))failures.push("Missing invitation security test coverage: "+term);
 const manifest=await readFile("assets/js/modules/manifest.js","utf8");
 if([...manifest.matchAll(/id:"[a-z-]+"/g)].length!==12)failures.push("Expected 12 business module descriptors");
 if(failures.length){for(const item of failures)console.error("FAIL:",item);process.exitCode=1}else console.log("PASS: foundation + tenant control plane structure; 8 roles; 12 architectures; 12 modules; 20 verification gates");
