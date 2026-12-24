@@ -1,5 +1,5 @@
 import { assertRolePolicy } from "../../core/authorization.js";
-import { findLinkedStaff, listAttendanceStaff, listAttendanceRows, listPendingAttendanceReviews, submitAttendanceCheckIn, submitAttendanceCheckOut, reviewAttendanceRequest, uploadAttendancePhotoFile } from "../../data/attendance-repository.js";
+import { findLinkedStaff, listAttendanceStaff, listAttendanceRows, listPendingAttendanceReviews, submitAttendanceCheckIn, submitAttendanceCheckOut, reviewAttendanceRequest, uploadAttendancePhotoFile } from "../../data/attendance-repository.js?v=20261224-ward-incharge-attendance-1";
 const MANAGER_ROLES = ["hospital_admin", "nursing_superintendent", "deputy_superintendent", "assistant_nursing_superintendent"];
 function requireHospitalProfile(p) {
  if (!p?.id || p.is_active !== true || !p.hospital_id) throw new Error("An active hospital-linked profile is required.");
