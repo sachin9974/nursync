@@ -1,0 +1,22 @@
+# Phase 5 — Runtime Acceptance Matrix
+
+**Code and CI tests alone do not constitute hospital production sign-off.** Hospital IT must record evidence from the target server and at least two ward workstations.
+
+| Gate | Automated evidence | Hospital evidence required |
+|---|---|---|
+| Image build | Docker build in CI | Install on hospital server |
+| Schema | PostgreSQL migration integration | Fresh install and upgrade test |
+| One hospital | Singleton DB constraint test | Verify hospital isolation |
+| Local login | scrypt/session unit tests | Login with internet disconnected |
+| Role policy | API role guards and DB role constraints | Positive and negative tests for all eight roles |
+| Ward scope | Assignment query contracts | Two wards verify cross-ward denial |
+| LAN shared state | API contract tests | Two clients observe same committed updates |
+| Internet independence | No cloud runtime imports in server package | Disconnect WAN and test core workflows |
+| TLS | Caddy config contract | Trust internal CA on managed devices |
+| Audit | Append-only trigger | Verify actor/action/time and failed mutation |
+| Backup | Age script contract | Restore to clean server and verify records |
+| Recovery | Runbook | Simulate server restart and disk restore |
+| Upgrade | Checksummed migration runner | Backup, upgrade and rollback rehearsal |
+| Frontend | Not yet integrated | Browser UI uses local API and no Supabase calls |
+
+A gate passes only when both automated and required hospital evidence are recorded. Until then, keep the service on a test LAN with synthetic data.
