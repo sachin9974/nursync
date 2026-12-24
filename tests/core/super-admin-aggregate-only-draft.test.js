@@ -39,7 +39,7 @@ test("Super Admin is excluded from both broad role helper functions", () => {
   assert.ok(clinicalFunction, "clinical-leader helper replacement must be present");
   assert.doesNotMatch(managerFunction, /super_admin/i);
   assert.doesNotMatch(clinicalFunction, /super_admin/i);
-  for (const role of ["hospital_admin", "nursing_superintendent", "deputy_superintendent", "nursing_supervisor"]) {
+  for (const role of ["hospital_admin", "nursing_superintendent", "deputy_superintendent", "assistant_nursing_superintendent"]) {
     assert.ok(managerFunction.includes(role), "manager helper must preserve " + role);
     assert.ok(clinicalFunction.includes(role), "clinical helper must preserve " + role);
   }

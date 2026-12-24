@@ -281,7 +281,7 @@
                   class="account-form"
                   hidden>
 
-                <h3>Create Hospital Administrator Account</h3>
+                <h3>Invite Hospital Administrator</h3>
 
                 <p>
                     Super Admin directly creates and manages
@@ -296,13 +296,13 @@
                 <input id="ha-email" type="email"
                        maxlength="254" autocomplete="off" required>
 
-                <label for="ha-password">Temporary Password</label>
-                <input id="ha-password" type="password"
-                       minlength="10" maxlength="128"
-                       autocomplete="new-password" required>
+                <label for="ha-verification-reference">Hospital Verification Reference Code</label>
+                <input id="ha-verification-reference" type="text"
+                       minlength="3" maxlength="200"
+                       autocomplete="off" required>
 
                 <button type="submit">
-                    Create Hospital Admin Account
+                    Send Hospital Admin Invitation
                 </button>
             </form>
 
