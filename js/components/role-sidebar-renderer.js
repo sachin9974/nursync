@@ -1,4 +1,4 @@
-import { getRoleMenu } from "./role-menu-config.js?v=common-settings-20261224-1";
+import { getRoleMenu } from "./role-menu-config.js?v=settings-compact-20261224-2";
 
 export function renderRoleSidebar(nav, role) {
   const menuItems = getRoleMenu(role);
