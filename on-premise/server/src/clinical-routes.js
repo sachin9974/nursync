@@ -5,6 +5,8 @@ import { readJson, sendJson } from "./http.js";
 const STAFF = ["nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent","ward_incharge","staff_nurse"];
 const MANAGERS = ["hospital_admin","hr_manager","nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent"];
 const ASSIGNERS = ["hospital_admin","nursing_superintendent","deputy_superintendent"];
+const STRUCTURE_READERS = [...STAFF,"hospital_admin","hr_manager"];
+const PATIENT_READERS = [...STAFF,"hospital_admin"];
 function validDateKey(value){if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+"T00:00:00Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value;}
 
 export async function handleClinicalRoute({request,response,user,pool,pathname}) {
@@ -78,14 +80,22 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     sendJson(response,200,{data:r.rows[0]}); return true;
   }
   if (pathname === "/api/v1/departments" && request.method === "GET") {
-    requireRoles(user,STAFF);
+    requireRoles(user,STRUCTURE_READERS);
     const r=await pool.query("SELECT id,name FROM departments WHERE hospital_id=$1 AND is_active=true ORDER BY name",[user.hospital_id]);
     sendJson(response,200,{data:r.rows}); return true;
   }
   if (pathname === "/api/v1/wards" && request.method === "GET") {
-    requireRoles(user,STAFF);
+    requireRoles(user,STRUCTURE_READERS);
     const r=await pool.query("SELECT w.id,w.name,w.floor,d.name department_name FROM wards w JOIN departments d ON d.id=w.department_id AND d.hospital_id=w.hospital_id WHERE w.hospital_id=$1 AND w.is_active=true ORDER BY d.name,w.name",[user.hospital_id]);
     sendJson(response,200,{data:r.rows}); return true;
+  }
+  if(pathname==="/api/v1/staff"&&request.method==="GET"){
+    requireRoles(user,["hospital_admin","hr_manager","nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent","ward_incharge"]);const params=[user.hospital_id];let scope="";
+    const wardFilter=new URL(request.url??"/","http://localhost").searchParams.get("ward_id");
+    if(wardFilter){if(!/^[0-9a-f-]{36}$/i.test(wardFilter)){sendJson(response,400,{error:"invalid_ward_id"});return true;}params.push(wardFilter);scope+=" AND swa.ward_id=$"+params.length;}
+    if(user.role==="ward_incharge"){params.push(user.id);scope+=" AND EXISTS(SELECT 1 FROM staff_ward_assignments own WHERE own.hospital_id=u.hospital_id AND own.user_id=$"+params.length+" AND own.ward_id=swa.ward_id AND own.ended_at IS NULL) AND u.role='staff_nurse'";}
+    const r=await pool.query("SELECT u.id,u.email,u.full_name,u.role,swa.ward_id,w.name ward_name FROM app_users u LEFT JOIN staff_ward_assignments swa ON swa.user_id=u.id AND swa.hospital_id=u.hospital_id AND swa.ended_at IS NULL LEFT JOIN wards w ON w.id=swa.ward_id AND w.hospital_id=swa.hospital_id WHERE u.hospital_id=$1 AND u.is_active=true AND u.role IN ('staff_nurse','ward_incharge') "+scope+" ORDER BY u.full_name",params);
+    sendJson(response,200,{data:r.rows});return true;
   }
   if(pathname==="/api/v1/ward-assignments"&&request.method==="GET"){
     requireRoles(user,[...MANAGERS,"ward_incharge","staff_nurse"]);const params=[user.hospital_id];let scope="";
@@ -95,7 +105,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     sendJson(response,200,{data:r.rows});return true;
   }
   if (pathname === "/api/v1/patients" && request.method === "GET") {
-    requireRoles(user,STAFF);
+    requireRoles(user,PATIENT_READERS);
     const params=[user.hospital_id]; let scope="";
     if(user.role==="staff_nurse"){params.push(user.id);scope="AND EXISTS(SELECT 1 FROM patient_ward_assignments a WHERE a.patient_id=p.id AND a.hospital_id=p.hospital_id AND a.ended_at IS NULL AND a.assigned_staff_user_id=$2)";}
     else if(user.role==="ward_incharge"){params.push(user.id);scope="AND EXISTS(SELECT 1 FROM patient_ward_assignments a JOIN staff_ward_assignments s ON s.ward_id=a.ward_id AND s.hospital_id=a.hospital_id WHERE a.patient_id=p.id AND a.hospital_id=p.hospital_id AND a.ended_at IS NULL AND s.user_id=$2 AND s.ended_at IS NULL)";}
@@ -103,7 +113,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     sendJson(response,200,{data:r.rows}); return true;
   }
   if(pathname==="/api/v1/patient-assignments"&&request.method==="GET"){
-    requireRoles(user,STAFF);const params=[user.hospital_id];let scope="";
+    requireRoles(user,PATIENT_READERS);const params=[user.hospital_id];let scope="";
     if(user.role==="staff_nurse"){params.push(user.id);scope="AND a.assigned_staff_user_id=$2";}
     else if(user.role==="ward_incharge"){params.push(user.id);scope="AND EXISTS(SELECT 1 FROM staff_ward_assignments own WHERE own.hospital_id=a.hospital_id AND own.user_id=$2 AND own.ward_id=a.ward_id AND own.ended_at IS NULL)";}
     const r=await pool.query("SELECT a.id,a.patient_id,p.local_patient_number,p.display_name,a.ward_id,w.name ward_name,a.bed_id,b.bed_code,a.assigned_staff_user_id,s.full_name assigned_staff_name,a.assigned_at FROM patient_ward_assignments a JOIN patients p ON p.id=a.patient_id AND p.hospital_id=a.hospital_id JOIN wards w ON w.id=a.ward_id AND w.hospital_id=a.hospital_id LEFT JOIN beds b ON b.id=a.bed_id AND b.hospital_id=a.hospital_id LEFT JOIN app_users s ON s.id=a.assigned_staff_user_id AND s.hospital_id=a.hospital_id WHERE a.hospital_id=$1 AND a.ended_at IS NULL AND p.admission_status='admitted' "+scope+" ORDER BY w.name,p.local_patient_number",params);
