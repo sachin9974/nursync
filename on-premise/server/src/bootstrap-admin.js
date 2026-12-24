@@ -25,23 +25,31 @@ async function readPassword(prompt){
     stdin.on("data",onData);
   });
 }
+function validIdentity(email,name){
+  return Boolean(email&&name&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&name.length>=2&&name.length<=160);
+}
 const pool=createPool(config.databaseUrl);
 try{
-  const existing=await pool.query("SELECT u.id FROM app_users u JOIN hospitals h ON h.id=u.hospital_id WHERE h.hospital_code=$1 AND u.role='hospital_admin' AND u.is_active=true LIMIT 1",[config.bootstrapHospitalCode]);
-  if(existing.rowCount){stdout.write("Hospital Admin already exists; bootstrap skipped.\n");}
-  else{
-    const email=process.env.NURSYNC_ADMIN_EMAIL?.trim().toLowerCase();const name=process.env.NURSYNC_ADMIN_NAME?.trim();
-    if(!email||!name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||name.length<2||name.length>160)throw new Error("Set a valid NURSYNC_ADMIN_EMAIL and NURSYNC_ADMIN_NAME for the first bootstrap");
-    const password=await readPassword("Create initial Hospital Admin password (12+ chars): ");
-    const confirmation=await readPassword("Confirm password: ");
-    if(password!==confirmation)throw new Error("Passwords do not match");
+  const hospital=await pool.query("INSERT INTO hospitals(hospital_code,name) VALUES($1,$2) ON CONFLICT(hospital_code) DO UPDATE SET name=EXCLUDED.name RETURNING id",[config.bootstrapHospitalCode,config.bootstrapHospitalName]);
+  const hospitalId=hospital.rows[0].id;
+  async function createAccount(role,emailValue,nameValue,label,required){
+    const existing=await pool.query("SELECT id FROM app_users WHERE hospital_id=$1 AND role=$2 AND is_active=true LIMIT 1",[hospitalId,role]);
+    if(existing.rowCount){stdout.write(label+" already exists; bootstrap skipped.\n");return;}
+    const email=String(emailValue??"").trim().toLowerCase();const name=String(nameValue??"").trim();
+    if(!email&&!name&&!required){stdout.write("Optional "+label+" bootstrap not requested.\n");return;}
+    if(!validIdentity(email,name))throw new Error("Set a valid email and name for "+label+" bootstrap");
+    const password=await readPassword("Create "+label+" password (12+ chars): ");
+    const confirmation=await readPassword("Confirm "+label+" password: ");
+    if(password!==confirmation)throw new Error(label+" passwords do not match");
     const passwordHash=await hashPassword(password);const client=await pool.connect();
     try{
       await client.query("BEGIN");
-      const hospital=await client.query("INSERT INTO hospitals(hospital_code,name) VALUES($1,$2) ON CONFLICT(hospital_code) DO UPDATE SET name=EXCLUDED.name RETURNING id",[config.bootstrapHospitalCode,config.bootstrapHospitalName]);
-      const created=await client.query("INSERT INTO app_users(hospital_id,email,full_name,role,password_hash) VALUES($1,$2,$3,'hospital_admin',$4) RETURNING id",[hospital.rows[0].id,email,name,passwordHash]);
-      await client.query("INSERT INTO audit_events(hospital_id,actor_user_id,action,entity_type,entity_id) VALUES($1,$2,'account.initial_admin_created','user',$2)",[hospital.rows[0].id,created.rows[0].id]);
-      await client.query("COMMIT");stdout.write("Initial Hospital Admin created. Remove bootstrap variables and protect the credentials.\n");
+      const created=await client.query("INSERT INTO app_users(hospital_id,email,full_name,role,password_hash) VALUES($1,$2,$3,$4,$5) RETURNING id",[hospitalId,email,name,role,passwordHash]);
+      const action=role==="hospital_admin"?"account.initial_admin_created":"account.initial_super_admin_created";
+      await client.query("INSERT INTO audit_events(hospital_id,actor_user_id,action,entity_type,entity_id) VALUES($1,$2,$3,'user',$2)",[hospitalId,created.rows[0].id,action]);
+      await client.query("COMMIT");stdout.write(label+" created. Remove bootstrap variables and protect the credentials.\n");
     }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
   }
+  await createAccount("hospital_admin",process.env.NURSYNC_ADMIN_EMAIL,process.env.NURSYNC_ADMIN_NAME,"Hospital Admin",true);
+  await createAccount("super_admin",process.env.NURSYNC_SUPER_ADMIN_EMAIL,process.env.NURSYNC_SUPER_ADMIN_NAME,"optional Super Admin",false);
 }finally{await pool.end();}
