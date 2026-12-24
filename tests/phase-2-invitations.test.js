@@ -29,6 +29,7 @@ function invitationFixture({
       lockByDigest: async digest => [...invitations.values()].find(item => item.tokenDigest === digest) ?? null,
       getById: async id => invitations.get(id) ?? null,
       lockById: async id => invitations.get(id) ?? null,
+      findPendingByEmail: async (hospitalId, email) => [...invitations.values()].filter(item => item.hospitalId === hospitalId && item.email === email && item.status === "pending"),
       create: async item => {
         if (invitations.has(item.id)) throw new Error("duplicate invitation id");
         invitations.set(item.id, item);
@@ -38,6 +39,7 @@ function invitationFixture({
     supervisorRequestRepository: {
       getById: async id => requests.get(id) ?? null,
       lockById: async id => requests.get(id) ?? null,
+      findPendingByEmail: async (hospitalId, email) => [...requests.values()].filter(item => item.hospitalId === hospitalId && item.email === email && item.status === "pending_approval"),
       create: async item => requests.set(item.id, item),
       save: async item => requests.set(item.id, item)
     },
@@ -251,4 +253,13 @@ test("revoked invitation cannot be accepted", async () => {
   const revoked = await f.service.revokeInvitation({ invitationId: created.invitation.id, reason: "Withdrawn" });
   assert.equal(revoked.status, "revoked");
   await assert.rejects(() => f.service.acceptInvitation({ token: created.token }), /invalid, revoked, or already used/);
+});
+
+test("duplicate pending invitations and supervisor requests are rejected", async () => {
+  const f = invitationFixture();
+  await f.service.createInvitation({ hospitalId: "h-1", email: "ns@example.org", role: "nursing_superintendent" });
+  await assert.rejects(() => f.service.createInvitation({ hospitalId: "h-1", email: "NS@example.org", role: "nursing_superintendent" }), /pending invitation already exists/);
+  f.setActor({ id: "ns-1", scope: "tenant", role: "nursing_superintendent", hospitalId: "h-1" });
+  await f.service.requestNursingSupervisor({ hospitalId: "h-1", email: "sup@example.org", reason: "Coverage" });
+  await assert.rejects(() => f.service.requestNursingSupervisor({ hospitalId: "h-1", email: "SUP@example.org", reason: "Coverage" }), /request already exists/);
 });
