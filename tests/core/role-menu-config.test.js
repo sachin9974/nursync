@@ -27,12 +27,17 @@ test("Staff Nurse menu is self-service and read-only", () => {
 test("Ward Incharge menu contains only assigned-ward operational workflows", () => {
   const labels = getRoleMenu("ward_incharge").map(item => item[0]);
   for (const expected of ["Dashboard", "Ward Patients", "Duty Roster", "Staff Ward Assignment", "Patient Assignment"]) assert.ok(labels.includes(expected), expected);
-  for (const forbidden of ["Attendance", "Nursing Staff", "Departments & Wards", "Wards / Units", "Reports", "Settings", "Nursing Profile"]) assert.equal(labels.includes(forbidden), false, forbidden);
+  for (const forbidden of ["Attendance", "Nursing Staff", "Departments & Wards", "Wards / Units", "Reports", "Nursing Profile"]) assert.equal(labels.includes(forbidden), false, forbidden);
+  assert.ok(labels.includes("Settings"), "Settings is available to all non-Super Admin roles");
 });
 
-test("Nursing Superintendent receives only Dashboard, Nursing Staff and User Account Management", () => {
+test("Nursing Superintendent receives the approved hospital-wide nursing operations menu", () => {
   const labels = getRoleMenu("nursing_superintendent").map(item => item[0]);
-  assert.deepEqual(labels, ["Dashboard", "Nursing Staff", "User Account Management"]);
+  assert.deepEqual(labels, [
+    "Dashboard", "Nursing Staff", "Patients", "Departments & Wards",
+    "Attendance", "Duty Roster", "Leave & Other Work", "Nursing Handover",
+    "User Account Management", "Reports", "Settings"
+  ]);
 });
 
 test("Assistant Nursing Superintendent receives the approved Assistant Nursing Superintendent menu", () => {
