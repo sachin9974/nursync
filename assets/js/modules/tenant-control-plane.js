@@ -40,11 +40,11 @@ export function createTenantControlPlane({ tenantRepository, configurationReposi
     if (!target || !TRANSITIONS[tenant.status]?.includes(target)) {
       throw new DomainError("INVALID_TENANT_TRANSITION", "Tenant lifecycle transition is not allowed");
     }
-    if (["verify_activate", "suspend", "reactivate", "close"].includes(action) && actor.scope !== "platform") {
+    if (action === "submit_verification" && (actor.scope !== "tenant" || actor.hospitalId !== tenantId)) {\n      throw new AuthorizationError("tenant.verification.submit");\n    }\n    if (["verify_activate", "suspend", "reactivate", "close"].includes(action) && actor.scope !== "platform") {
       throw new AuthorizationError("platform.tenant." + action);
     }
     if (["suspend", "reactivate", "close"].includes(action)) requireText(reason, "reason");
-    if (action === "verify_activate" && tenant.verification?.approved !== true) {
+    if (action === "close" && tenant.closureRequest?.status !== "approved") {\n      throw new DomainError("CLOSURE_APPROVAL_REQUIRED", "Hospital-authorized closure request and platform approval are required");\n    }\n    if (action === "verify_activate" && tenant.verification?.approved !== true) {
       throw new DomainError("VERIFICATION_REQUIRED", "Hospital verification must be approved before activation");
     }
     const updated = Object.freeze({
