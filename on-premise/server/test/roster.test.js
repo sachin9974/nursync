@@ -30,7 +30,7 @@ test("invalid calendar dates are rejected before database writes",async()=>{
 test("only the eight-role roster managers and assigned staff can read rosters",async()=>{
  const calls=[];const pool={async query(sql,params){calls.push({sql,params});return {rows:[],rowCount:0};}};
  const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/rosters?date=2026-12-25"},response,user:{id:nurse,hospital_id:hospital,role:"staff_nurse"},pool,pathname:"/api/v1/rosters"});
- assert.equal(response.status,200);assert.match(calls[0].sql,/r\.user_id=\$2/);assert.deepEqual(calls[0].params,[hospital,nurse,"2026-12-25"]);
+ assert.equal(response.status,200);assert.match(calls[0].sql,/r\.user_id=\$2/);assert.match(calls[0].sql,/a\.check_in_at/);assert.match(calls[0].sql,/LEFT JOIN attendance_records/);assert.deepEqual(calls[0].params,[hospital,nurse,"2026-12-25"]);
 });
 
 test("attendance check-in rejects an OFF roster and does not create attendance",async()=>{
