@@ -15,7 +15,7 @@ function rateAllowed(ip){
   if(!item||now-item.started>60000){attempts.set(ip,{started:now,count:1});return true;}
   item.count+=1;return item.count<=10;
 }
-function clientIp(request){const forwarded=request.headers["x-forwarded-for"];if(typeof forwarded==="string"&&forwarded.trim())return forwarded.split(",")[0].trim().slice(0,64);return request.socket.remoteAddress??"unknown";}
+function clientIp(request){const realIp=request.headers["x-real-ip"];if(typeof realIp==="string"&&realIp.trim())return realIp.trim().slice(0,64);return request.socket.remoteAddress??"unknown";}
 async function handleRequest(request,response,{pool,repo,config,readiness}){
   const url=new URL(request.url??"/","http://localhost");const pathname=url.pathname;
   if(pathname==="/health/live"&&request.method==="GET")return sendJson(response,200,{status:"live",service:"nursync",version:VERSION});
@@ -36,8 +36,8 @@ async function handleRequest(request,response,{pool,repo,config,readiness}){
   if(!pool||!repo)return sendJson(response,503,{error:"service_not_configured"});
   if(pathname==="/api/v1/auth/login"&&request.method==="POST"){
     const ip=clientIp(request);
-    if(!rateAllowed(ip))return sendJson(response,429,{error:"too_many_attempts"});
     const body=await readJson(request,16384);const email=String(body.email??"").trim().toLowerCase();const password=String(body.password??"");
+    if(!rateAllowed("ip:"+ip)||!rateAllowed("account:"+email))return sendJson(response,429,{error:"too_many_attempts"});
     if(email.length>254||password.length>256)return sendJson(response,400,{error:"invalid_credentials"});
     const user=await repo.authenticate(email,hash=>verifyPassword(password,hash));
     if(!user)return sendJson(response,401,{error:"invalid_credentials"});
@@ -47,7 +47,7 @@ async function handleRequest(request,response,{pool,repo,config,readiness}){
     return sendJson(response,200,{token,expires_at:expiresAt.toISOString(),user:{id:user.id,hospital_id:user.hospital_id,email:user.email,full_name:user.full_name,role:user.role}});
   }
   if(pathname==="/api/v1/invitations/accept"&&request.method==="POST"){
-    const ip=request.socket.remoteAddress??"unknown";
+    const ip=clientIp(request);
     if(!rateAllowed(ip))return sendJson(response,429,{error:"too_many_attempts"});
     const body=await readJson(request,16384);const inviteToken=String(body.invite_token??"");const password=String(body.password??"");
     if(inviteToken.length<32||inviteToken.length>128)return sendJson(response,400,{error:"invalid_invitation"});
