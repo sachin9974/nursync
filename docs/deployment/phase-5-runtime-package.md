@@ -38,8 +38,9 @@ The installer interactively creates one Hospital Admin. Passwords are scrypt-has
 Bearer tokens must only travel over HTTPS. Local rate limiting is process-scoped and must be supplemented by hospital network controls.
 
 ## Offline installation and upgrades
-- On an internet-connected staging computer, run `sh on-premise/prepare-offline-bundle.sh` after creating a staging `.env`. Transfer only the image archive and approved release source to the hospital; never transfer the staging `.env` or private keys.
-- At the hospital, load the image archive with `sh on-premise/install-offline.sh`. Keep the hospital `.env` local to that hospital.
+- On an internet-connected staging computer, run `sh on-premise/prepare-offline-bundle.sh` after creating a staging `.env`. Transfer the image archive, its `.sha256` checksum file and approved release source to the hospital; never transfer the staging `.env` or private keys.
+- At the hospital, load the image archive with `sh on-premise/install-offline.sh`. It verifies the SHA-256 checksum and uses the prebuilt image without contacting npm or rebuilding. Keep the hospital `.env` local to that hospital.
+- The checksum detects accidental transfer corruption; it is not a cryptographic publisher signature. Signed release manifests and automatic rollback remain release gates.
 - Before an application/schema upgrade, create and verify an encrypted backup. Deploy the approved versioned image and run its checksummed migration command. Keep the previous image available for application rollback; database rollback must use the hospital-approved restore procedure and a tested backup, not an improvised reverse migration.
 
 ## Encrypted backups
