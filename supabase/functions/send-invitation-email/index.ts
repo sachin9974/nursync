@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
         const recipient = String(payload.email || item.recipient_email || "");
         const fullName = String(payload.full_name || "User");
         const invitationUrl = String(payload.invitation_url || "");
-        const role = String(payload.role || "nursing_supervisor");
+        const role = String(payload.role || "").trim();
         const invitationType = String(payload.invitation_type || "normal_invitation");
         if (!recipient || !invitationUrl.startsWith("https://")) throw new Error("Invalid invitation recipient or URL");
         const content = getInvitationContent(role, invitationType);
