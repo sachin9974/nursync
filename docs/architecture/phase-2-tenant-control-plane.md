@@ -104,6 +104,16 @@ Configuration is tenant-owned and versioned. Candidate configuration domains:
 - Nursing workflow settings and designated approver references.
 - Optional feature/plugin entitlements.
 
+Implemented field allowlists (unknown fields are rejected):
+- `hospital_identity`: legalName, displayName, registrationNumber, address, contactPhone, contactEmail, logoAssetId.
+- `hospital_structure`: floors, departments, wards, rooms, beds.
+- `nursing_policy`: handoverAcknowledgementRequired, handoverFields, medicationRiskLevels, patientAssignmentRules.
+- `roster_policy`: shifts, lateAfterDutyStart, rosterPublicationLeadHours, maxConsecutiveNightShifts.
+- `attendance_policy`: checkInWindowMinutes, checkOutWindowMinutes, lateGraceMinutes, approvalRequiredForCorrections.
+- `hr_workflow`: temporaryIdPrefix, permanentIdPrefix, requiredDocuments, experienceProofRequired, relievingLetterRequired.
+
+Hospital Admin may publish the permitted tenant configuration domains. Nursing Superintendent and HR Manager may publish only their delegated domains when a server-controlled tenant delegation flag is explicitly enabled by Hospital Admin. Values are JSON-only, deeply copied/frozen, and version publication uses a transaction-scoped lock to avoid duplicate versions.
+
 Rules:
 - A hospital can change only its own permitted configuration.
 - A configuration update creates a new version; no silent overwrite of historical configuration.
@@ -174,7 +184,9 @@ The verification evidence checklist and lifecycle authority are approved. A name
 Implemented on this feature branch:
 
 - `assets/js/security/tenant-access.js`: resolves tenant context from a trusted authenticated identity and exactly one membership; denies missing, multiple, revoked, mismatched, or suspended membership/tenant context; rejects a requested tenant mismatch.
-- `assets/js/modules/tenant-control-plane.js`: tenant lifecycle transition rules, verification-before-activation, designated platform-operator capabilities, reasoned suspension/reactivation, approved closure request gate, tenant-scoped configuration publishing, version history, and transaction-bound audit writes.\n- `assets/js/core/ports.js`: trusted identity, actor, membership, tenant, configuration, audit, and unit-of-work ports.\n- `docs/security/tenant-integration-contract.md`: server trust boundary, tenant persistence isolation, RLS requirements, and negative integration matrix.
+- `assets/js/modules/tenant-control-plane.js`: tenant lifecycle transition rules, verification-before-activation, designated platform-operator capabilities, reasoned suspension/reactivation, approved closure request gate, tenant-scoped configuration publishing, version history, and transaction-bound audit writes.
+- `assets/js/core/ports.js`: trusted identity, actor, membership, tenant, configuration, audit, and unit-of-work ports.
+- `docs/security/tenant-integration-contract.md`: server trust boundary, tenant persistence isolation, RLS requirements, and negative integration matrix.
 - `tests/phase-2.test.js` and `tests/phase-2-invitations.test.js`: positive and negative tests for one-hospital membership, malformed/unknown roles, cross-tenant selection, inactive membership/tenant, verification, designated platform capabilities, closure approval, configuration role scope/versioning/field allowlists/immutability, invitation authority, supervisor approvals, verified email, expiry, revocation, replay/concurrent acceptance, and rollback on audit failure.
 - Architecture verification now requires the Phase 2 modules and tests.
 
