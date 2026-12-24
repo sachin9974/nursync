@@ -7,7 +7,10 @@ import {createPool} from "./db.js";
 const root=dirname(fileURLToPath(import.meta.url));
 const config=loadConfig();
 const pool=createPool(process.env.MIGRATION_DATABASE_URL??config.databaseUrl);
+const lockClient=await pool.connect();
 try{
+  await lockClient.query("SELECT pg_advisory_lock(741293820154::bigint)");
+  try{
   await pool.query("DO $body$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='nursync_app') THEN CREATE ROLE nursync_app NOLOGIN; END IF; END $body$");
   await pool.query("CREATE TABLE IF NOT EXISTS schema_migrations(filename text PRIMARY KEY,checksum text NOT NULL,applied_at timestamptz NOT NULL DEFAULT now())");
   const files=(await readdir(join(root,"../migrations"))).filter(x=>x.endsWith(".sql")).sort();
@@ -34,4 +37,5 @@ try{
   await pool.query("REVOKE UPDATE,DELETE ON audit_events FROM nursync_app");
   await pool.query("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT,INSERT,UPDATE,DELETE ON TABLES TO nursync_app");
   await pool.query("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE,SELECT,UPDATE ON SEQUENCES TO nursync_app");
-}finally{await pool.end();}
+  }finally{await lockClient.query("SELECT pg_advisory_unlock(741293820154::bigint)");}
+}finally{lockClient.release();await pool.end();}
