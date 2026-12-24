@@ -74,3 +74,15 @@
 .patient-purge-warning{margin:12px 0;padding:12px;border-left:4px solid #B42318;background:#FFF4F2;color:#8F1D14;font-weight:700}
 .patient-purge-dialog .form-group{margin-top:13px}
 @media(max-width:650px){.patient-directory-actions{width:100%;flex-direction:column;align-items:stretch}.patient-directory-actions #patient-search{max-width:none}.patient-purge-dialog{padding:16px}}
+
+
+/* Admission redesign: grouped steps and dependent hospital-location selectors. */
+.admission-form-block{margin-top:18px;padding:18px;border:1px solid #E1E9F2;border-radius:10px;background:#FBFDFF}
+.admission-form-block:first-child{margin-top:0}
+.admission-form-block h3{margin:0 0 14px;color:#18385F;font-size:14px}
+.admission-form-block>p{margin:-6px 0 14px}
+.admission-location-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.form-group select:disabled{background:#F0F3F7;color:#8795A5;cursor:not-allowed}
+.location-summary{margin-top:14px;padding:11px 13px;border-radius:8px;background:#EAF3FD;color:#18385F;font-size:12px;font-weight:700;line-height:1.5}
+@media(max-width:900px){.admission-location-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.admission-form-block{padding:14px}.admission-location-grid{grid-template-columns:1fr}}
