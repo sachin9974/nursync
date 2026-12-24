@@ -296,7 +296,7 @@ async function protectPatientsPage() {
       return;
     }
 
-    if (!profile || !["hospital_admin", "nursing_superintendent", "staff_nurse", "ward_incharge"].includes(profile.role)) {
+    if (!profile || !["hospital_admin", "nursing_superintendent", "deputy_superintendent", "assistant_nursing_superintendent", "staff_nurse", "ward_incharge"].includes(profile.role)) {
       loadingMessage.hidden = true;
       errorMessage.textContent = "You are not authorized to view patient records.";
       errorMessage.hidden = false;
@@ -313,9 +313,9 @@ async function protectPatientsPage() {
     currentProfile = profile;
   applyRoleSidebar(profile);
     adminName.textContent = profile.full_name || "User";
-    adminRole.textContent = ({ staff_nurse: "Staff Nurse", ward_incharge: "Ward Incharge", hospital_admin: "Hospital Administrator", nursing_superintendent: "Nursing Superintendent (Temporary Admission Setup)" })[profile.role] || profile.role.replaceAll("_", " ");
+    adminRole.textContent = ({ staff_nurse: "Staff Nurse", ward_incharge: "Ward Incharge", deputy_superintendent: "Deputy Nursing Superintendent", assistant_nursing_superintendent: "Assistant Nursing Superintendent", hospital_admin: "Hospital Administrator", nursing_superintendent: "Nursing Superintendent (Temporary Admission Setup)" })[profile.role] || profile.role.replaceAll("_", " ");
 
-    if (["staff_nurse", "ward_incharge"].includes(profile.role)) {
+    if (["staff_nurse", "ward_incharge", "deputy_superintendent", "assistant_nursing_superintendent"].includes(profile.role)) {
       const admissionSection = document.getElementById("admission-section");
       const admissionListSection = document.getElementById("admission-list-section");
       if (admissionSection) admissionSection.hidden = true;
@@ -323,7 +323,7 @@ async function protectPatientsPage() {
       const registrationSection = patientForm.closest(".patient-form-section");
       if (registrationSection) registrationSection.hidden = true;
       const subtitle = document.querySelector(".dashboard-header p");
-      if (subtitle) subtitle.textContent = profile.role === "ward_incharge" ? "View and search patients in your assigned wards only" : "View and search your assigned patients only";
+      if (subtitle) subtitle.textContent = profile.role === "ward_incharge" ? "View and search patients in your assigned wards only" : profile.role === "staff_nurse" ? "View and search your assigned patients only" : "View and search hospital patients";
     }
 
     const pageLoads = [loadPatients()];
