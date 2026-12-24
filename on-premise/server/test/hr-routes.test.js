@@ -53,3 +53,28 @@ test("Nursing Profile updates preserve the existing permanent employee ID",async
  const response=sink();await handleHrRoute({request:request("POST",{user_id:"22222222-2222-4222-8222-222222222222",employee_id:"NUR-AMD-26-0001",gender:"male",designation:"Senior Staff Nurse"}),response,user:{id:"hr1",hospital_id:"h1",role:"hr_manager"},pool,pathname:"/api/v1/hr/profiles"});
  assert.equal(response.status,201);assert.equal(response.body.data.employee_id,"NUR-AMD-26-0001");assert.equal(calls.some(x=>x.sql.startsWith("SELECT id FROM employee_id_reservations")),false);assert.equal(calls.some(x=>x.sql.startsWith("UPDATE employee_id_reservations")),false);
 });
+
+
+test("HR can assign a reserved employee ID to one active Staff Nurse account",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.startsWith("SELECT id FROM app_users"))return {rows:[{id:params[0]}],rowCount:1};if(sql.startsWith("UPDATE employee_id_reservations"))return {rows:[{id:"reservation-1",employee_id:"NUR-AMD-26-0009",status:"linked"}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}};
+ const response=sink();await handleHrRoute({request:request("POST",{user_id:"22222222-2222-4222-8222-222222222222",employee_id:"NUR-AMD-26-0009"}),response,user:{id:"hr1",hospital_id:"h1",role:"hr_manager"},pool,pathname:"/api/v1/hr/employee-ids/assign"});
+ assert.equal(response.status,200);assert.ok(calls.some(x=>x.sql.startsWith("UPDATE employee_id_reservations")));
+});
+
+test("Staff Nurse creates own Nursing Profile using only the HR-assigned employee ID",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.startsWith("SELECT id FROM app_users"))return {rows:[{id:params[0]}],rowCount:1};if(sql.startsWith("SELECT id,employee_id,submission_status FROM employee_profiles"))return {rows:[],rowCount:0};if(sql.startsWith("SELECT id,employee_id FROM employee_id_reservations"))return {rows:[{id:"reservation-1",employee_id:"NUR-AMD-26-0010"}],rowCount:1};if(sql.startsWith("INSERT INTO employee_profiles"))return {rows:[{id:"profile-1",user_id:params[1],employee_id:params[2],title:params[3],gender:params[4],submission_status:"draft"}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}};
+ const response=sink();await handleHrRoute({request:request("POST",{gender:"female",designation:"Staff Nurse"}),response,user:{id:"22222222-2222-4222-8222-222222222222",hospital_id:"h1",role:"staff_nurse"},pool,pathname:"/api/v1/hr/profiles"});
+ assert.equal(response.status,201);assert.equal(response.body.data.employee_id,"NUR-AMD-26-0010");assert.equal(calls.some(x=>x.sql.startsWith("SELECT id,employee_id FROM employee_id_reservations")),true);assert.equal(calls.some(x=>x.sql.startsWith("UPDATE employee_id_reservations")),false);
+});
+
+test("Staff Nurse cannot submit Nursing Profile until all mandatory documents are present",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.startsWith("SELECT id,previous_experience,submission_status"))return {rows:[{id:"profile-1",previous_experience:false,submission_status:"draft"}],rowCount:1};if(sql.startsWith("SELECT DISTINCT ON(document_type)"))return {rows:[{document_type:"identity_proof",verification_status:"pending"}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}};
+ const response=sink();await handleHrRoute({request:request("POST",{}),response,user:{id:"nurse1",hospital_id:"h1",role:"staff_nurse"},pool,pathname:"/api/v1/hr/profiles/submit"});
+ assert.equal(response.status,400);assert.equal(response.body.error,"required_documents_missing");assert.ok(response.body.missing.includes("passport_photo"));assert.equal(calls.some(x=>x.sql.startsWith("UPDATE employee_profiles SET submission_status='submitted'")),false);
+});
+
+test("HR can mark a submitted Nursing Profile as requiring correction",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.startsWith("UPDATE employee_profiles SET submission_status"))return {rows:[{id:params[3],user_id:"nurse1",submission_status:"correction_required",review_note:params[1]}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}};
+ const response=sink();await handleHrRoute({request:request("POST",{status:"correction_required",review_note:"Upload a clearer registration certificate."}),response,user:{id:"hr1",hospital_id:"h1",role:"hr_manager"},pool,pathname:"/api/v1/hr/profiles/11111111-1111-4111-8111-111111111111/review"});
+ assert.equal(response.status,200);assert.equal(response.body.data.submission_status,"correction_required");assert.ok(calls.some(x=>x.sql.includes("INSERT INTO audit_events")));
+});
