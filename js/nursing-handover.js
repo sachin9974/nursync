@@ -1,9 +1,9 @@
-import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-navigation-1";
+import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-menu-stability-2";
 setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { recordHandoverEvent, getWardHandoverProgress, getAssignedWardAdmissionsForHandover, getOrCreateStaffDraftHandover, saveStaffPatientHandover, saveStaffWardHandover, submitStaffHandover, getIncomingHandovers, getIncomingHandoverDetails, getHandoverHistory, getStaffHandoverDashboard, escalateStaffHandoverAlert, createStaffHandoverAlert, getLeaderHandoverMonitor, getLeaderHandoverAlerts, updateLeaderHandoverAlert, getStaffHandoverContext, getStaffPatientHandoverDraft, acknowledgeIncomingHandover, getHandoverPatientRowId } from "./application/use-cases/nursing-handover-workflows.js?v=20261223-overview-auth-init-fix-2";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-navigation-1";
+import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-menu-stability-2";
 import { localDateString, slugify, toLocalDateTimeValue } from "./features/nursing-handover/handover-utils.js";
 import { attachDueCountdown, startDueCountdownRefresh } from "./features/nursing-handover/due-countdown.js";
 import { buildClinicalSuggestionViewModel } from "./features/nursing-handover/clinical-suggestions.js";
