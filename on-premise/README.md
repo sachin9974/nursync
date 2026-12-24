@@ -14,7 +14,7 @@ This directory contains the hospital-owned local server foundation. It is not a 
 - Caddy TLS gateway for managed ward clients.
 - Versioned image selection and guarded application rollback script (database schema/data are not downgraded).
 - Offline Docker image bundle preparation and air-gapped installation scripts.
-- Interactive first Hospital Admin bootstrap.
+- Interactive first Hospital Admin bootstrap and optional one-hospital Super Admin provisioning (aggregate-only, never inviteable).
 - Paired age-encrypted database and Caddy TLS-state backup/restore scripts, plus a sample systemd daily backup timer.
 
 ## Install
