@@ -80,7 +80,7 @@ test("patient-wise handover cannot reference a patient outside its current ward"
 });
 
 test("Hospital Admin cannot assign a Ward Incharge; only Nursing Superintendent can",async()=>{
- const response=responseSink();const pool={async connect(){return {async query(sql){if(sql.startsWith("SELECT role FROM app_users"))return {rows:[{role:"ward_incharge"}],rowCount:1};throw new Error("Unexpected query");},release(){}};}};
+ const response=responseSink();const pool={async connect(){return {async query(sql){if(sql==="BEGIN"||sql==="ROLLBACK")return {rows:[],rowCount:0};if(sql.startsWith("SELECT role FROM app_users"))return {rows:[{role:"ward_incharge"}],rowCount:1};throw new Error("Unexpected query: "+sql);},release(){}};}};
  await handleClinicalRoute({request:{method:"POST",async *[Symbol.asyncIterator](){yield Buffer.from(JSON.stringify({user_id:"33333333-3333-4333-8333-333333333333",ward_id:"44444444-4444-4444-8444-444444444444"}));}},response,user:{id:"admin-1",hospital_id:"hospital-1",role:"hospital_admin"},pool,pathname:"/api/v1/ward-assignments"});
  assert.equal(response.status,403);assert.equal(response.body.error,"only_nursing_superintendent_assigns_ward_incharge");
 });
