@@ -31,13 +31,9 @@ test("Ward Incharge menu contains only assigned-ward operational workflows", () 
   assert.ok(labels.includes("Settings"), "Settings is available to all non-Super Admin roles");
 });
 
-test("Nursing Superintendent receives the approved hospital-wide nursing operations menu", () => {
+test("Nursing Superintendent receives only the approved management menu", () => {
   const labels = getRoleMenu("nursing_superintendent").map(item => item[0]);
-  assert.deepEqual(labels, [
-    "Dashboard", "Nursing Staff", "Patients",
-    "Attendance", "Duty Roster", "Leave & Other Work", "Nursing Handover",
-    "User Account Management", "Reports", "Settings"
-  ]);
+  assert.deepEqual(labels, ["Dashboard", "Nursing Staff", "User Account Management"]);
 });
 
 test("Assistant Nursing Superintendent receives the approved Assistant Nursing Superintendent menu", () => {
