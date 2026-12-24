@@ -1105,3 +1105,89 @@ body:has(#ns-dashboard-overview) #ns-pending-actions {
 .super-admin-department-heading {
   margin: 22px 0 12px;
 }
+
+
+/* ROLE-SPECIFIC DASHBOARD OVERVIEW — shared visual system */
+.role-dashboard-overview {
+  margin: 28px 0 0;
+  padding: 22px;
+  border: 1px solid #DCE9F7;
+  border-radius: 12px;
+  background: #F5FAFF;
+}
+.role-overview-heading {
+  margin: 0 0 18px;
+}
+.role-overview-heading h2 {
+  margin: 0 0 7px;
+  color: #1E3A5F;
+  font-size: 20px;
+}
+.role-overview-heading p {
+  margin: 0;
+  color: #64748B;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.role-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.role-overview-card {
+  min-width: 0;
+  min-height: 126px;
+  padding: 20px;
+  border: 1px solid #D8E6F5;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #FFFFFF 0%, #EAF3FF 100%);
+  box-shadow: none;
+}
+.role-overview-card span {
+  display: block;
+  color: #64748B;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.role-overview-card strong {
+  display: block;
+  margin: 11px 0 6px;
+  color: #2456A6;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.role-overview-card p {
+  margin: 0;
+  color: #64748B;
+  font-size: 12px;
+  line-height: 1.5;
+}
+#role-dashboard-message {
+  margin: 14px 0 0;
+}
+#super-admin-dashboard-overview-heading[hidden] {
+  display: none !important;
+}
+@media (max-width: 900px) {
+  .role-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 650px) {
+  .role-dashboard-overview {
+    margin-top: 20px;
+    padding: 16px;
+  }
+  .role-overview-grid { grid-template-columns: 1fr; gap: 12px; }
+  .role-overview-card { min-height: 112px; padding: 17px; }
+  .role-overview-card strong { font-size: 25px; }
+}
+
+/* Staff Nurse overview follows the same soft ice-blue metric treatment. */
+.staff-overview-card {
+  border-color: #D8E6F5;
+  background: linear-gradient(145deg, #FFFFFF 0%, #EAF3FF 100%);
+  box-shadow: none;
+}
+.staff-overview-card strong { color: #2456A6; }
+.staff-overview-heading { grid-column: 1 / -1; }

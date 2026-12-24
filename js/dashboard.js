@@ -153,6 +153,10 @@ async function protectDashboard() {
       const { initializeHrDashboardOverview } = await import("./features/dashboard/hr-overview.js");
       initializeHrDashboardOverview({ supabase, profile: currentProfile });
     }
+    if (["hospital_admin", "deputy_superintendent", "assistant_nursing_superintendent", "ward_incharge"].includes(profile.role)) {
+      const { initializeRoleDashboardOverview } = await import("./features/dashboard/role-overview.js");
+      initializeRoleDashboardOverview({ supabase, profile: currentProfile });
+    }
 
     await configureAccountManagement(profile.role);
     if (["super_admin", "hospital_admin", "nursing_superintendent"].includes(profile.role)) {
@@ -235,7 +239,7 @@ function configureRoleDashboard(role) {
   if (String(role || "").trim().toLowerCase() === "nursing_superintendent") {
     // NS dashboard exposes only the overview and its pending-action shortcuts.
     document.querySelector(".welcome-section")?.removeAttribute("hidden");
-    document.querySelector(".dashboard-cards")?.setAttribute("hidden", "");
+    document.querySelector('section.dashboard-cards[aria-label="Dashboard summary"]')?.setAttribute("hidden", "");
     document.querySelectorAll(".dashboard-main > .dashboard-content").forEach(section => {
       if (section.id !== "account-management") section.hidden = true;
     });
@@ -262,7 +266,7 @@ function configureRoleDashboard(role) {
       const section = document.getElementById(sectionId);
       if (section) section.hidden = true;
     });
-    const summary = document.querySelector(".dashboard-cards");
+    const summary = document.querySelector('section.dashboard-cards[aria-label="Dashboard summary"]');
     if (summary) summary.hidden = true;
     document.querySelectorAll(".dashboard-content").forEach(section => {
       if (section.id === "staff-profile-review") return;
@@ -273,6 +277,8 @@ function configureRoleDashboard(role) {
       const heading = section.querySelector(":scope > h2");
       if (heading?.textContent.trim() === "Nursing Operations") section.hidden = true;
     });
+    const roleOverview = document.getElementById("role-dashboard-overview");
+    if (roleOverview) roleOverview.hidden = false;
     const welcome = document.querySelector(".welcome-section");
     if (welcome) {
       const heading = welcome.querySelector("h2");
@@ -284,6 +290,12 @@ function configureRoleDashboard(role) {
   }
 
   const roleKey = String(role || "").trim().toLowerCase();
+  if (["hospital_admin", "deputy_superintendent", "assistant_nursing_superintendent", "ward_incharge"].includes(roleKey)) {
+    const genericSummary = document.querySelector('section.dashboard-cards[aria-label="Dashboard summary"]');
+    const roleOverview = document.getElementById("role-dashboard-overview");
+    if (genericSummary) genericSummary.hidden = true;
+    if (roleOverview) roleOverview.hidden = false;
+  }
   if (["hospital_admin", "deputy_superintendent", "assistant_nursing_superintendent", "ward_incharge", "staff_nurse"].includes(roleKey)) {
     renderRoleSidebar(nav, roleKey);
   }

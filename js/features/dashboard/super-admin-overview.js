@@ -141,8 +141,10 @@ function setupSuperAdminNavigation({ supabase, profile }) {
   const nav = document.getElementById("main-sidebar-nav");
   const welcome = document.querySelector(".welcome-section");
   const summaryGrid = document.querySelector(SUMMARY_SELECTOR);
+  const overviewHeading = document.getElementById("super-admin-dashboard-overview-heading");
   const mainSections = [
     welcome,
+    overviewHeading,
     summaryGrid,
     ...document.querySelectorAll(".dashboard-content"),
     document.getElementById("hospitals"),
@@ -157,6 +159,7 @@ function setupSuperAdminNavigation({ supabase, profile }) {
 
     if (target === "dashboard") {
       if (welcome) welcome.hidden = false;
+      if (overviewHeading) overviewHeading.hidden = false;
       if (summaryGrid) summaryGrid.hidden = false;
     } else {
       const selected = document.getElementById(target);

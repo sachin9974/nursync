@@ -12,11 +12,22 @@ function fakeSupabase() {
         eq(column, value) { this.filters.push([column, value]); return this; },
         gte(column, value) { this.filters.push([column, value]); return this; },
         lt(column, value) { this.filters.push([column, value]); return this; },
+        is(column, value) { this.filters.push([column, value]); return this; },
+        not(column, operator, value) { this.filters.push(["not", column, operator, value]); return this; },
         then(resolve, reject) {
-          calls.push({ table: this.table, filters: [...this.filters] });
-          const response = this.table === "staff_attendance"
-            ? { data: [{ nursing_staff_id: "n1", check_out_at: null }, { nursing_staff_id: "n1", check_out_at: "done" }, { nursing_staff_id: "n2", check_out_at: null }], error: null }
-            : { count: ({ nursing_staff: 6, departments: 3, wards: 4 })[this.table], error: null };
+          calls.push({ table: this.table, filters: [...this.filters], selection: this.selection });
+          let response;
+          if (this.table === "staff_attendance" && !this.selection?.options?.head) {
+            const openOnly = this.filters.some(([key, value]) => key === "check_out_at" && value === null);
+            response = openOnly
+              ? { data: [{ nursing_staff_id: "n1" }, { nursing_staff_id: "n2" }], error: null }
+              : { data: [{ nursing_staff_id: "n1", check_out_at: null }, { nursing_staff_id: "n1", check_out_at: "done" }, { nursing_staff_id: "n2", check_out_at: null }], error: null };
+          } else {
+            response = {
+              count: ({ nursing_staff: 6, departments: 3, wards: 4, staff_attendance: 1, nursing_handover_acknowledgements: 2 })[this.table],
+              error: null
+            };
+          }
           return Promise.resolve(response).then(resolve, reject);
         }
       };
@@ -36,7 +47,9 @@ test("NS overview uses hospital-scoped aggregate queries", async () => {
   assert.equal(result.metrics[0][1], 6);
   assert.equal(result.metrics[3][1], 2);
   assert.equal(result.metrics[4][1], 2);
-  assert.equal(calls.length, 4);
+  assert.equal(result.metrics[5][1], 1);
+  assert.equal(result.metrics[6][1], 2);
+  assert.equal(calls.length, 7);
   assert.ok(calls.every(call => call.filters.some(([key, value]) => key === "hospital_id" && value === "hospital-B")));
 });
 

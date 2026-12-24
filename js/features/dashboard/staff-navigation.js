@@ -3,7 +3,8 @@ export function hideStaffNurseDashboardCards() {
   const main = document.querySelector(".dashboard-main");
   if (!main) return;
 
-  main.querySelector(".dashboard-cards")?.setAttribute("hidden", "");
+  main.querySelector('section.dashboard-cards[aria-label="Dashboard summary"]')?.setAttribute("hidden", "");
+  main.querySelector("#ns-overview-cards")?.setAttribute("hidden", "");
   main.querySelector("#roster")?.setAttribute("hidden", "");
   main.querySelector("#reports")?.setAttribute("hidden", "");
   main.querySelector("#settings")?.setAttribute("hidden", "");

@@ -9,7 +9,24 @@ function indiaDateParts(now) {
   }).formatToParts(now);
   const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
   const dateKey = `${values.year}-${values.month}-${values.day}`;
-  return { dateKey, dayStart: new Date(`${dateKey}T00:00:00+05:30`).toISOString() };
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const weekday = date.getUTCDay() || 7;
+  const weekStartDate = new Date(Date.UTC(year, month - 1, day - weekday + 1));
+  const weekEndDate = new Date(Date.UTC(year, month - 1, day - weekday + 7));
+  const monthStartDate = new Date(Date.UTC(year, month - 1, 1));
+  const monthEndDate = new Date(Date.UTC(year, month, 0));
+  const key = value => value.getUTCFullYear() + "-" +
+    String(value.getUTCMonth() + 1).padStart(2, "0") + "-" +
+    String(value.getUTCDate()).padStart(2, "0");
+  return {
+    dateKey,
+    dayStart: new Date(`${dateKey}T00:00:00+05:30`).toISOString(),
+    weekStart: key(weekStartDate),
+    weekEnd: key(weekEndDate),
+    monthStart: key(monthStartDate),
+    monthEnd: key(monthEndDate)
+  };
 }
 
 export async function fetchStaffNurseDashboardData({ supabase, profile, now = new Date() } = {}) {
@@ -31,8 +48,8 @@ export async function fetchStaffNurseDashboardData({ supabase, profile, now = ne
   }
   const staff = activeStaff[0];
 
-  const { dateKey, dayStart } = indiaDateParts(now);
-  const [wardAssignments, attendance, roster, shifts] = await Promise.all([
+  const { dateKey, dayStart, weekStart, weekEnd, monthStart, monthEnd } = indiaDateParts(now);
+  const [wardAssignments, attendance, roster, shifts, weeklyRoster, monthlyRoster, patientAssignments, pendingAcknowledgements] = await Promise.all([
     supabase.from("nursing_staff_ward_assignments")
       .select("ward_id, assignment_type, effective_from, effective_to, created_at")
       .eq("hospital_id", profile.hospital_id)
@@ -51,7 +68,19 @@ export async function fetchStaffNurseDashboardData({ supabase, profile, now = ne
       .eq("hospital_id", profile.hospital_id).eq("staff_id", staff.id)
       .eq("duty_date", dateKey).limit(1).maybeSingle(),
     supabase.from("shifts").select("id, shift_name, start_time, end_time")
-      .eq("hospital_id", profile.hospital_id)
+      .eq("hospital_id", profile.hospital_id),
+    supabase.from("duty_rosters").select("id, status")
+      .eq("hospital_id", profile.hospital_id).eq("staff_id", staff.id)
+      .gte("duty_date", weekStart).lte("duty_date", weekEnd),
+    supabase.from("duty_rosters").select("id, status")
+      .eq("hospital_id", profile.hospital_id).eq("staff_id", staff.id)
+      .gte("duty_date", monthStart).lte("duty_date", monthEnd),
+    supabase.from("nursing_patient_assignments").select("admission_id")
+      .eq("hospital_id", profile.hospital_id).eq("nursing_staff_id", staff.id)
+      .eq("status", "active"),
+    supabase.from("nursing_handover_acknowledgements").select("id")
+      .eq("hospital_id", profile.hospital_id).eq("receiving_staff_id", staff.id)
+      .is("acknowledged_at", null)
   ]);
 
   const assignment = wardAssignments.data?.[0] || null;
@@ -70,6 +99,7 @@ export async function fetchStaffNurseDashboardData({ supabase, profile, now = ne
   return Object.freeze({
     staff, dayStart, ward,
     wardAssignmentError: wardAssignments.error || null,
-    attendance, roster, shifts
+    attendance, roster, shifts, weeklyRoster, monthlyRoster,
+    patientAssignments, pendingAcknowledgements
   });
 }

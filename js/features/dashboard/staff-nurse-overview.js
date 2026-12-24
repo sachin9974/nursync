@@ -21,6 +21,10 @@ export async function loadStaffDashboardOverview({ supabase, profile }) {
       setCard("staff-overview-duty", "Not Available", result.linkState === "ambiguous" ? "HR must resolve the duplicate staff link." : "Staff record is not linked.");
       setCard("staff-overview-ward", "Not Assigned", result.linkState === "ambiguous" ? "HR must resolve the duplicate staff link." : "Staff record is not linked.");
       setCard("staff-overview-attendance", "Not Available", result.linkState === "ambiguous" ? "HR must resolve the duplicate staff link." : "Staff record is not linked.");
+      setCard("staff-overview-patients", "Not Available", "Staff record is not linked.");
+      setCard("staff-overview-weekly-duty", "Not Available", "Staff record is not linked.");
+      setCard("staff-overview-monthly-duty", "Not Available", "Staff record is not linked.");
+      setCard("staff-overview-handover", "Not Available", "Staff record is not linked.");
       return;
     }
 
@@ -32,6 +36,10 @@ export async function loadStaffDashboardOverview({ supabase, profile }) {
     if (result.duty.state === "none") dutyValue?.classList.add("is-no-duty");
     setCard("staff-overview-duty", result.duty.value, result.duty.note);
     setCard("staff-overview-ward", result.ward.value, result.ward.note);
+    setCard("staff-overview-patients", result.assignedPatients.value, result.assignedPatients.note);
+    setCard("staff-overview-weekly-duty", result.weeklyDuty.value, result.weeklyDuty.note);
+    setCard("staff-overview-monthly-duty", result.monthlyDuty.value, result.monthlyDuty.note);
+    setCard("staff-overview-handover", result.pendingHandover.value, result.pendingHandover.note);
   } catch (error) {
     console.error("Staff Nurse dashboard overview failed:", error);
     setCard("staff-overview-profile", "Unavailable", "Unable to load your profile status.");
@@ -40,5 +48,9 @@ export async function loadStaffDashboardOverview({ supabase, profile }) {
     dutyValue?.classList.remove("is-duty-assigned", "is-no-duty");
     setCard("staff-overview-duty", "Unavailable", "Unable to load today's duty.");
     setCard("staff-overview-ward", "Unavailable", "Unable to load ward assignment.");
+    setCard("staff-overview-patients", "Unavailable", "Unable to load assigned patients.");
+    setCard("staff-overview-weekly-duty", "Unavailable", "Unable to load this week's roster.");
+    setCard("staff-overview-monthly-duty", "Unavailable", "Unable to load this month's roster.");
+    setCard("staff-overview-handover", "Unavailable", "Unable to load pending handover acknowledgements.");
   }
 }
