@@ -9,7 +9,7 @@ Default deny. Exact resource/action policies are required before enabling write 
 | HR Manager | Nursing employee onboarding, ID reservation, document verification and nursing profiles | No patient admission or clinical record editing |
 | Nursing Superintendent | Nursing leadership, Ward Incharge assignment, separate attendance oversight | No unrestricted HR/hospital administration |
 | Deputy Superintendent | Delegated nursing management in assigned scope | No automatic full NS access |
-| Nursing Supervisor | Assigned nursing supervision and attendance oversight | No hospital-wide admin by default |
+| Nursing Supervisor (database role: `assistant_nursing_superintendent`) | Approved request-based nursing supervision and attendance oversight | No hospital-wide admin by default |
 | Ward Incharge | Assigned ward roster, staff allocation and ward operations | No cross-ward access by default |
 | Staff Nurse | Own profile, attendance, assigned duty and authorized patient work | No employee administration, admission or cross-hospital access |
 
