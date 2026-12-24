@@ -99,3 +99,22 @@ test("closed tenants cannot be reactivated through an invalid transition", async
     tenantId: "h-1", action: "reactivate", actor: { id: "p-1", scope: "platform" }, reason: "reopen"
   }), /transition is not allowed/);
 });
+
+test("verification submission is tenant-bound and closure requires approved request", async () => {
+  const pending = controlPlaneFixture({ id: "h-1", status: "draft" });
+  await assert.rejects(() => pending.service.transitionTenant({
+    tenantId: "h-1", action: "submit_verification",
+    actor: { id: "admin-2", scope: "tenant", hospitalId: "h-2" }
+  }), /Permission denied/);
+  await pending.service.transitionTenant({
+    tenantId: "h-1", action: "submit_verification",
+    actor: { id: "admin-1", scope: "tenant", hospitalId: "h-1" }
+  });
+  assert.equal(pending.tenants.get("h-1").status, "pending_verification");
+
+  const close = controlPlaneFixture({ id: "h-1", status: "active" });
+  await assert.rejects(() => close.service.transitionTenant({
+    tenantId: "h-1", action: "close",
+    actor: { id: "platform-1", scope: "platform" }, reason: "hospital closure"
+  }), /closure request and platform approval are required/);
+});
