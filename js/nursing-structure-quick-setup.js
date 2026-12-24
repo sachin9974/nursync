@@ -128,7 +128,7 @@ function fillSelect(select, placeholder, rows, label) {
 function refreshDepartmentSuggestions() {
   const type = $("hospital-type").value;
   const floorId = $("quick-department-floor").value;
-  const existing = new Set(active(departments).filter(row => !floorId || row.floor_id === floorId).map(row => norm(row.name)));
+  const existing = new Set(departments.filter(row => !floorId || row.floor_id === floorId).map(row => norm(row.name)));
   const names = DEPARTMENT_CATALOG[type] || [];
   departmentSelection = new Set([...departmentSelection].filter(name => names.includes(name)));
   makeCheckboxList($("department-suggestions"), names, departmentSelection, existing, "dept");
@@ -141,7 +141,7 @@ function refreshWardSuggestions() {
   fillSelect(roomSelect, department ? "Select room" : "Select department first", availableRooms, row => row.name);
   roomSelect.disabled = !department || !availableRooms.length;
   const roomId = roomSelect.value;
-  const existing = new Set(active(wards).filter(row => !roomId || row.room_id === roomId).map(row => norm(row.ward_name)));
+  const existing = new Set(wards.filter(row => !roomId || row.room_id === roomId).map(row => norm(row.ward_name)));
   const names = department ? (WARD_CATALOG[department.name] || DEFAULT_WARDS) : [];
   wardSelection = new Set([...wardSelection].filter(name => names.includes(name)));
   makeCheckboxList($("ward-suggestions"), names, wardSelection, existing, "ward");
