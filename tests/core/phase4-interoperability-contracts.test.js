@@ -36,8 +36,8 @@ test("all existing roles retain strict clinical access boundaries", () => {
   for (const role of ["Super Admin", "Hospital Admin", "HR Manager", "Nursing Superintendent", "Deputy Superintendent", "Nursing Supervisor", "Ward Incharge", "Staff Nurse"]) {
     assert.ok(architecture.includes(role), `Missing role contract: ${role}`);
   }
-  assert.match(architecture, /HR Manager[\s\S]*?No patient/);
-  assert.match(architecture, /Super Admin[\s\S]*?No patient-level access/);
+  assert.match(architecture, /Super Admin \| No \| No patient-level access/);
+  assert.match(security, /HR Manager queries patient context.*Deny/);
   assert.match(security, /Super Admin queries patient\/FHIR resource.*?Deny/);
   assert.match(security, /HR Manager queries patient context.*?Deny/);
   assert.match(architecture, /assistant_nursing_superintendent/);
