@@ -10,8 +10,8 @@ export async function renderStructure(root,user){
  root.innerHTML=pageHead("Hospital structure","Manage the local nursing departments, wards and bed directory.")+blocks.join("")+'<section class="panel"><h3>Departments</h3>'+table(["Department"],departments.data.map(x=>row([escapeHtml(x.name)])))+'</section><section class="panel"><h3>Wards</h3>'+table(["Ward","Department","Floor"],wards.data.map(x=>row([escapeHtml(x.name),escapeHtml(x.department_name),escapeHtml(x.floor||"—")])))+'</section><section class="panel"><h3>Beds and occupancy</h3>'+table(["Bed","Ward","Occupied"],beds.data.map(x=>row([escapeHtml(x.bed_code),escapeHtml(x.ward_name),x.occupied?'<span class="pill">Occupied</span>':'Available'])))+'</section>';
  if(canEdit){
   const forms=root.querySelectorAll("form.app-form");
-  if(forms[0])bindForm(root,async data=>{await api("/api/v1/departments",{method:"POST",body:data});});
-  if(forms[1])bindForm(root,async data=>{await api("/api/v1/wards",{method:"POST",body:data});});
-  if(forms[2])bindForm(root,async data=>{await api("/api/v1/beds",{method:"POST",body:data});});
+  if(forms[0])bindForm(forms[0],async data=>{await api("/api/v1/departments",{method:"POST",body:data});},()=>renderStructure(root,user));
+  if(forms[1])bindForm(forms[1],async data=>{await api("/api/v1/wards",{method:"POST",body:data});},()=>renderStructure(root,user));
+  if(forms[2])bindForm(forms[2],async data=>{await api("/api/v1/beds",{method:"POST",body:data});},()=>renderStructure(root,user));
  }
 }
