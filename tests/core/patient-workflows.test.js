@@ -69,3 +69,34 @@ test("patient writes reject cross-hospital payloads", async () => {
   await assert.rejects(registerPatient({ supabase, profile: profile("hospital_admin"), payload: { hospital_id: "h2" } }), /scope mismatch/);
   assert.equal(calls, 0);
 });
+
+test("Ward Incharge patient directory is limited to active admissions in assigned wards", async () => {
+  const calls = [];
+  const rows = {
+    nursing_incharge_ward_assignments: [{ ward_id: "ward-1", ward: { id: "ward-1", ward_name: "Assigned Ward", is_active: true } }],
+    admissions: [
+      { id: "adm-1", ward_id: "ward-1", patient: { id: "patient-1", patient_number: "P-1", full_name: "Assigned Ward Patient" } }
+    ],
+    nursing_staff: [],
+    nursing_staff_ward_assignments: [],
+    nursing_patient_assignments: []
+  };
+  const supabase = {
+    from(table) {
+      const query = { table, filters: [],
+        select() { return this; }, eq(key,value) { this.filters.push([key,value]); return this; },
+        in(key,value) { this.filters.push([key,value]); return this; }, is(key,value) { this.filters.push([key,value]); return this; },
+        lte(key,value) { this.filters.push([key,value]); return this; }, or(value) { this.filters.push(["or",value]); return this; },
+        order() { return this; }, limit() { return this; },
+        then(resolve,reject) { calls.push({table,filters:this.filters}); return Promise.resolve({data:rows[table]||[],error:null}).then(resolve,reject); }
+      };
+      return query;
+    }
+  };
+  const patients = await getPatientDirectory({ supabase, profile: profile("ward_incharge") });
+  assert.deepEqual(patients.map(patient => patient.id), ["patient-1"]);
+  assert.equal(calls.some(call => call.table === "patients"), false);
+  const admissionQuery = calls.find(call => call.table === "admissions");
+  assert.ok(admissionQuery.filters.some(([key,value]) => key === "hospital_id" && value === "h1"));
+  assert.ok(admissionQuery.filters.some(([key,value]) => key === "ward_id" && value?.includes("ward-1")));
+});

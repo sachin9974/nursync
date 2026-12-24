@@ -18,7 +18,7 @@ export async function fetchPatientAssignmentWorkspace({ supabase, hospitalId, in
   const todayKey = getIndiaDateKey();
   const [admissions, staff, wardStaff, assignments] = await Promise.all([
     supabase.from("admissions")
-      .select("id,ward_id,bed_number,admission_date,status,patient:patients!admissions_patient_hospital_fkey(patient_number,full_name,gender)")
+      .select("id,ward_id,bed_number,admission_date,status,patient:patients!admissions_patient_hospital_fkey(id,patient_number,full_name,date_of_birth,gender,created_at)")
       .eq("hospital_id", hospitalId).in("ward_id", wardIds).is("discharge_date", null).order("bed_number"),
     supabase.from("nursing_staff")
       .select("id,full_name,employee_id,ward_id,employment_status")
