@@ -17,7 +17,7 @@ let currentLocation = null;
 let openAttendance = null;
 let attendanceRows = [];
 let isManager = false;
-let isHRViewer = false;
+let isHRViewer = false;\nlet isWardIncharge = false;
 let canViewHospitalAttendance = false;
 let staffDirectory = [];
 let attendanceStaffMap = new Map();
@@ -263,7 +263,7 @@ function renderAttendance() {
             '<tr><td colspan="6">No attendance records found.</td></tr>';
     } else {
         historyBody.innerHTML = attendanceRows.map(row => {
-            const staff = attendanceStaffMap.get(row.nursing_staff_id) || currentStaff;
+            const staff = attendanceStaffMap.get(row.profile_id || row.nursing_staff_id) || currentStaff;
             return `
             <tr>
                 <td>${escapeHTML(staff?.full_name || "Unknown Staff")}<br><small>${escapeHTML(staff?.employee_id || "")}</small></td>
@@ -636,7 +636,7 @@ async function loadApprovalRequests() {
     );
 
     body.innerHTML = requests.map(row => {
-        const staff = staffMap.get(row.nursing_staff_id);
+        const staff = staffMap.get(row.profile_id || row.nursing_staff_id);
 
         return `
             <tr>
