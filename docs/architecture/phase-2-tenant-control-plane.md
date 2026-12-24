@@ -1,6 +1,6 @@
 # Phase 2 — Multi-Tenant + Control Plane Design
 
-Status: DESIGN DRAFT — implementation is gated on explicit workflow approval.
+Status: POLICY APPROVED — Phase 2 feature-branch implementation in progress; not production-enabled.
 
 Parent foundation: `nursync-2.0/fresh-foundation`  
 Phase 2 branch: `nursync-2.0/phase-2-tenant-control-plane`
@@ -167,3 +167,19 @@ Please review and approve or amend these workflow decisions before Phase 2 code 
 - Tenant closure, retention, and export policy.
 
 The recommended verification authority, configuration ownership, and closure process are approved as the Phase 2 target policy. Exact evidence checklist, named platform operator assignment, field-by-field permission matrix, and retention/export durations must be made explicit in implementation configuration and reviewed in tests. No live production changes are authorized by this approval. Phase 2 implementation may proceed on this feature branch only; Phase 1 remains the verified production-safe baseline.
+
+
+## 12. Phase 2 implementation record
+
+Implemented on this feature branch:
+
+- `assets/js/security/tenant-access.js`: resolves tenant context from a trusted authenticated identity and exactly one membership; denies missing, multiple, revoked, mismatched, or suspended membership/tenant context; rejects a requested tenant mismatch.
+- `assets/js/modules/tenant-control-plane.js`: tenant lifecycle transition rules, verification-before-activation, platform-only lifecycle actions, reasoned suspension/reactivation, approved closure request gate, tenant-scoped configuration publishing, version history, and audit records.
+- `tests/phase-2.test.js`: negative and positive tests for single-hospital membership, cross-tenant selection, inactive membership/tenant, verification, platform authority, closure approval, configuration role scope, and versioning.
+- Architecture verification now requires the Phase 2 modules and tests.
+
+Security boundary: these are domain/application services, not a standalone browser security solution. Production adapters must derive identity and actor claims from a verified server-side session, enforce authorization in server-side endpoints and database RLS, and must never trust client-supplied actor, hospital, or role fields. No browser storage, URL, or request-body value may establish tenant identity.
+
+Verification: GitHub Actions run `51561675815` passed architecture verification, all 24 automated tests, and JavaScript parsing.
+
+Not implemented or authorized: production Supabase schema/RLS/functions/secrets/data changes, production adapter wiring, live provisioning, and GitHub Pages deployment. Those require isolated integration work and separate production approval.
