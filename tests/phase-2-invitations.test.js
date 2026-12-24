@@ -53,7 +53,7 @@ function invitationFixture({
         byEmail.push(item);
       }
     },
-    tenantRepository: { getById: async id => id === tenant.id ? tenant : null },
+    tenantRepository: { lockById: async id => id === tenant.id ? tenant : null },
     actorProvider: { getAuthenticatedActor: async () => currentActor },
     identityProvider: { getAuthenticatedIdentity: async () => currentIdentity },
     tokenProvider: {
