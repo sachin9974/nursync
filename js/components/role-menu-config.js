@@ -70,9 +70,9 @@ export const ROLE_MENUS = Object.freeze({
   ward_incharge: [
     ["Dashboard", "dashboard.html"],
     ["Ward Patients", "patients.html"],
-    ["Duty Roster", "duty_roster.html"],
-    ["Staff Ward Assignment", "staff-ward-assignment.html", { id: "staff-ward-assignment-nav" }],
     ["Patient Assignment", "patient-assignment.html", { id: "patient-assignment-nav" }],
+    ["Staff Ward Assignment", "staff-ward-assignment.html", { id: "staff-ward-assignment-nav" }],
+    ["Duty Roster", "duty_roster.html"],
     ["Settings", "dashboard.html#settings"]
   ],
   staff_nurse: [
