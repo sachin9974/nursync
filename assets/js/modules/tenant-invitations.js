@@ -33,8 +33,8 @@ export function createTenantInvitationService({
   unitOfWork
 }) {
   const required = [
-    invitationRepository?.getByDigest, invitationRepository?.lockByDigest, invitationRepository?.getById, invitationRepository?.lockById, invitationRepository?.create, invitationRepository?.save,
-    supervisorRequestRepository?.getById, supervisorRequestRepository?.lockById, supervisorRequestRepository?.create, supervisorRequestRepository?.save,
+    invitationRepository?.getByDigest, invitationRepository?.lockByDigest, invitationRepository?.getById, invitationRepository?.lockById, invitationRepository?.findPendingByEmail, invitationRepository?.create, invitationRepository?.save,
+    supervisorRequestRepository?.getById, supervisorRequestRepository?.lockById, supervisorRequestRepository?.findPendingByEmail, supervisorRequestRepository?.create, supervisorRequestRepository?.save,
     membershipRepository?.listByIdentity, membershipRepository?.listByVerifiedEmail, membershipRepository?.create,
     tenantRepository?.lockById, actorProvider?.getAuthenticatedActor,
     identityProvider?.getAuthenticatedIdentity, tokenProvider?.issue, tokenProvider?.digest,
@@ -118,6 +118,8 @@ export function createTenantInvitationService({
     });
     return unitOfWork.run(async () => {
       await activeTenantForUpdate(hospitalId);
+      const pending = await invitationRepository.findPendingByEmail(hospitalId, normalizedEmail);
+      if (!Array.isArray(pending) || pending.length) throw new DomainError("INVITATION_ALREADY_PENDING", "A pending invitation already exists for this email and hospital");
       await invitationRepository.create(invitation);
       await audit.record({
         tenantId: hospitalId, actorId: current.id, action: "tenant.invitation.created",
@@ -147,6 +149,8 @@ export function createTenantInvitationService({
     });
     return unitOfWork.run(async () => {
       await activeTenantForUpdate(hospitalId);
+      const pending = await supervisorRequestRepository.findPendingByEmail(hospitalId, normalizedEmail);
+      if (!Array.isArray(pending) || pending.length) throw new DomainError("SUPERVISOR_REQUEST_ALREADY_PENDING", "A pending Nursing Supervisor request already exists for this email and hospital");
       await supervisorRequestRepository.create(request);
       await audit.record({
         tenantId: hospitalId, actorId: current.id, action: "tenant.supervisor_request.created",
