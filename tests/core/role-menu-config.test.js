@@ -42,11 +42,11 @@ test("Staff Nurse menu is self-service and read-only", () => {
   assert.equal(labels.includes("Nursing Profile"), false);
 });
 
-test("Ward Incharge menu contains only assigned-ward operational workflows", () => {
+test("Ward Incharge menu includes self attendance and assigned-ward operational workflows", () => {
   const labels = getRoleMenu("ward_incharge").map(item => item[0]);
-  for (const expected of ["Dashboard", "Ward Patients", "Duty Roster", "Staff Ward Assignment", "Patient Assignment"]) assert.ok(labels.includes(expected), expected);
-  for (const forbidden of ["Attendance", "Nursing Staff", "Departments & Wards", "Wards / Units", "Reports", "Nursing Profile"]) assert.equal(labels.includes(forbidden), false, forbidden);
-  assert.ok(labels.includes("Settings"), "Settings is available to all non-Super Admin roles");
+  for (const expected of ["Dashboard", "Attendance", "Ward Patients", "Duty Roster", "Staff Ward Assignment", "Patient Assignment"]) assert.ok(labels.includes(expected), expected);
+  for (const forbidden of ["Nursing Staff", "Departments & Wards", "Wards / Units", "Reports", "Nursing Profile"]) assert.equal(labels.includes(forbidden), false, forbidden);
+  assert.ok(labels.includes("Settings"), "Settings is available to all non-Super Admin roles");\n  assert.ok(getRoleMenu("ward_incharge").some(item => item[0] === "Attendance" && item[1] === "attendance.html"));
 });
 
 test("Nursing Superintendent receives the restored full sidebar menu", () => {
