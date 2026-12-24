@@ -5,6 +5,30 @@ import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=ns-wo
 import { createNurSyncRuntime } from "./application/runtime.js";
 import { getStaffDashboardOnboarding } from "./application/use-cases/staff-onboarding-workflows.js";
 import { invokeNurSyncEdgeFunction } from "./application/use-cases/invoke-edge-function.js";
+ 
+// Responsive mobile navigation: the shared CSS already defines the collapsed
+// state; this binds the menu control on the dashboard entry point.
+const dashboardSidebar = document.querySelector(".sidebar");
+const dashboardSidebarToggle = dashboardSidebar?.querySelector(".sidebar-toggle");
+const dashboardSidebarNav = dashboardSidebar?.querySelector(".sidebar-nav");
+
+if (dashboardSidebar && dashboardSidebarToggle && dashboardSidebarNav) {
+  dashboardSidebarToggle.addEventListener("click", () => {
+    const isOpen = dashboardSidebar.classList.toggle("mobile-open");
+    dashboardSidebarToggle.setAttribute("aria-expanded", String(isOpen));
+    dashboardSidebarToggle.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
+  });
+
+  dashboardSidebarNav.querySelectorAll("a").forEach(link => {
+    link.addEventListener("click", () => {
+      if (!window.matchMedia("(max-width: 650px)").matches) return;
+      dashboardSidebar.classList.remove("mobile-open");
+      dashboardSidebarToggle.setAttribute("aria-expanded", "false");
+      dashboardSidebarToggle.textContent = "☰ Menu";
+    });
+  });
+}
+
 
 const adminName = document.getElementById("admin-name");
 const adminRole = document.getElementById("admin-role");
