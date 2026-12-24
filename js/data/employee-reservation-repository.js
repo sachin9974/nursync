@@ -29,3 +29,7 @@ export async function listEmployeeReservations({ supabase, hospitalId }) {
 export async function linkReservedEmployeeId({ supabase, reservationId }) {
     return invoke(supabase, "hr-link-reserved-employee-id", { reservation_id: reservationId });
 }
+
+export async function deleteReservedEmployeeId({ supabase, reservationId }) {
+    return invoke(supabase, "hr-delete-reserved-employee-id", { reservation_id: reservationId });
+}

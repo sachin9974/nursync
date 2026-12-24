@@ -1,5 +1,5 @@
 import { assertRolePolicy } from "../../core/authorization.js";
-import { reserveEmployeeId, listEmployeeReservations, linkReservedEmployeeId, createStaffAccount } from "../../data/employee-reservation-repository.js";
+import { reserveEmployeeId, listEmployeeReservations, linkReservedEmployeeId, createStaffAccount, deleteReservedEmployeeId } from "../../data/employee-reservation-repository.js";
 
 function requireHr(profile) {
     assertRolePolicy("employee-reservations.manage", profile);
@@ -48,4 +48,10 @@ export async function linkEmployeeIdReservation({ supabase, profile, reservation
     requireHr(profile);
     if (!reservationId) throw new Error("Reservation ID is required.");
     return linkReservedEmployeeId({ supabase, reservationId });
+}
+
+export async function deleteEmployeeIdReservation({ supabase, profile, reservationId }) {
+    requireHr(profile);
+    if (!reservationId) throw new Error("Reservation ID is required.");
+    return deleteReservedEmployeeId({ supabase, reservationId });
 }

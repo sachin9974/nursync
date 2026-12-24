@@ -41,3 +41,32 @@
     font-weight: 700;
     white-space: nowrap;
 }
+
+#reservations-table-body .delete-reserved-id-button {
+    min-height: 34px;
+    margin: 4px 0 4px 6px;
+    padding: 7px 12px;
+    border: 1px solid #efb6b6;
+    border-radius: 7px;
+    background: #fff5f5;
+    color: #a52828;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+#reservations-table-body .delete-reserved-id-button:hover {
+    border-color: #a52828;
+    background: #a52828;
+    color: #ffffff;
+}
+
+#reservations-table-body .delete-reserved-id-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#reservations-table-body .link-reserved-id-button {
+    margin: 4px 0;
+}
