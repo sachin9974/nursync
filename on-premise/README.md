@@ -12,6 +12,7 @@ This directory contains the hospital-owned local server foundation. It is not a 
 - Ward-scoped attendance and handover APIs.
 - Append-only audit event storage and aggregate-only Super Admin summary.
 - Caddy TLS gateway for managed ward clients.
+- Offline Docker image bundle preparation and air-gapped installation scripts.
 - Interactive first Hospital Admin bootstrap.
 - Age-encrypted backup and restore scripts, plus a sample systemd daily backup timer.
 
