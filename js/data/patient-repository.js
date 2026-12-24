@@ -1,12 +1,38 @@
 export async function fetchPatientDirectory({ supabase, hospitalId }) {
-  const { data, error } = await supabase
-    .from("patients")
-    .select("id,patient_number,full_name,date_of_birth,gender,created_at")
-    .eq("hospital_id", hospitalId)
-    .order("created_at", { ascending: false })
-    .limit(1000);
-  if (error) throw error;
-  return data || [];
+  const [patients, admissions, departments] = await Promise.all([
+    supabase.from("patients")
+      .select("id,patient_number,full_name,date_of_birth,gender,created_at")
+      .eq("hospital_id", hospitalId)
+      .order("created_at", { ascending: false })
+      .limit(1000),
+    supabase.from("admissions")
+      .select("id,patient_id,admission_number,ward_id,bed_id,bed_number,admission_date,status,discharge_date,wards(ward_name,department_id)")
+      .eq("hospital_id", hospitalId)
+      .is("discharge_date", null)
+      .order("admission_date", { ascending: false }),
+    supabase.from("departments")
+      .select("id,name")
+      .eq("hospital_id", hospitalId)
+  ]);
+  for (const result of [patients, admissions, departments]) if (result.error) throw result.error;
+  const departmentById = new Map((departments.data || []).map(row => [row.id, row.name]));
+  const currentByPatient = new Map();
+  for (const admission of admissions.data || []) {
+    if (currentByPatient.has(admission.patient_id)) continue;
+    const ward = Array.isArray(admission.wards) ? admission.wards[0] : admission.wards;
+    currentByPatient.set(admission.patient_id, {
+      admission_number: admission.admission_number,
+      admission_date: admission.admission_date,
+      status: admission.status || "admitted",
+      ward_name: ward?.ward_name || "—",
+      department_name: departmentById.get(ward?.department_id) || "—",
+      bed_number: admission.bed_number || "—"
+    });
+  }
+  return (patients.data || []).map(patient => ({
+    ...patient,
+    current_admission: currentByPatient.get(patient.id) || null
+  }));
 }
 
 export async function fetchAdmissionWorkspace({ supabase, hospitalId }) {
