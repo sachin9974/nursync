@@ -109,8 +109,10 @@ for (const item of ["Create Employee", "Reserve Employee", "Document Verificatio
 }
 if (/nursing_supervisor/.test(hrMenu)) failures.push("HR Manager menu must not expose the retired Nursing Supervisor role.");
 const hrStaffRecords = readFileSync(join(root, "js/hr-nursing-staff-records.js"), "utf8");
-if (!hrStaffRecords.includes('"assistant_nursing_superintendent"') || /"nursing_supervisor"/.test(hrStaffRecords)) {
-  failures.push("Nursing Staff Records must allow Assistant Nursing Superintendent and exclude retired Nursing Supervisor.");
+if (!hrStaffRecords.includes('"assistant_nursing_superintendent"') ||
+    /"nursing_supervisor"/.test(hrStaffRecords) ||
+    /"hr_manager"/.test(hrStaffRecords.match(/const allowedRoles = \[([\s\S]*?)\];/)?.[1] || "")) {
+  failures.push("Legacy Nursing Staff Records must allow Assistant Nursing Superintendent, exclude retired Nursing Supervisor, and stay separate from the HR-only Nursing Profile workspace.");
 }
 const hrReviewWorker = readFileSync(join(root, "supabase/functions/hr-review-staff-profile/index.ts"), "utf8");
 if (!hrReviewWorker.includes('"nms_try_assign_permanent_employee_id"') ||
