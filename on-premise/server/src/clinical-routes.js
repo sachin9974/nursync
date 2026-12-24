@@ -135,7 +135,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
       const w=await c.query("SELECT id FROM wards WHERE id=$1 AND hospital_id=$2 AND is_active=true",[ward,user.hospital_id]);
       if(!w.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"ward_not_found"});return true;}
       if(bed){const valid=await c.query("SELECT id FROM beds WHERE id=$1 AND ward_id=$2 AND hospital_id=$3 AND is_active=true",[bed,ward,user.hospital_id]);if(!valid.rowCount){await c.query("ROLLBACK");sendJson(response,400,{error:"bed_not_in_selected_ward"});return true;}}
-      if(staff){const valid=await c.query("SELECT id FROM app_users WHERE id=$1 AND hospital_id=$2 AND role='staff_nurse' AND is_active=true",[staff,user.hospital_id]);if(!valid.rowCount){await c.query("ROLLBACK");sendJson(response,400,{error:"assigned_staff_not_valid"});return true;}}
+      if(staff){const valid=await c.query("SELECT u.id FROM app_users u JOIN staff_ward_assignments swa ON swa.user_id=u.id AND swa.hospital_id=u.hospital_id WHERE u.id=$1 AND u.hospital_id=$2 AND u.role='staff_nurse' AND u.is_active=true AND swa.ward_id=$3 AND swa.ended_at IS NULL",[staff,user.hospital_id,ward]);if(!valid.rowCount){await c.query("ROLLBACK");sendJson(response,400,{error:"assigned_staff_not_valid_for_ward"});return true;}}
       await c.query("UPDATE patient_ward_assignments SET ended_at=now() WHERE patient_id=$1 AND hospital_id=$2 AND ended_at IS NULL",[patient,user.hospital_id]);
       const ins=await c.query("INSERT INTO patient_ward_assignments(hospital_id,patient_id,ward_id,bed_id,assigned_by,assigned_staff_user_id) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,patient_id,ward_id,bed_id,assigned_staff_user_id,assigned_at",[user.hospital_id,patient,ward,bed,user.id,staff]);
       await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"patient.ward_assigned",entityType:"patient_ward_assignment",entityId:ins.rows[0].id});
@@ -158,9 +158,13 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     requireRoles(user,["staff_nurse","ward_incharge"]);const c=await pool.connect();
     try{
       await c.query("BEGIN");
+      const open=await c.query("SELECT id FROM attendance_records WHERE hospital_id=$1 AND user_id=$2 AND check_in_at IS NOT NULL AND check_out_at IS NULL ORDER BY check_in_at DESC LIMIT 1 FOR UPDATE",[user.hospital_id,user.id]);
+      if(open.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"attendance_already_open"});return true;}
+      const prior=await c.query("SELECT id FROM attendance_records WHERE hospital_id=$1 AND user_id=$2 AND duty_date=CURRENT_DATE LIMIT 1",[user.hospital_id,user.id]);
+      if(prior.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"attendance_already_recorded_today"});return true;}
       const assignment=await c.query("SELECT ward_id FROM staff_ward_assignments WHERE hospital_id=$1 AND user_id=$2 AND ended_at IS NULL ORDER BY assigned_at DESC LIMIT 1",[user.hospital_id,user.id]);
       if(!assignment.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"no_active_ward_assignment"});return true;}
-      const r=await c.query("INSERT INTO attendance_records(hospital_id,user_id,ward_id,check_in_at,status) VALUES($1,$2,$3,now(),'present') ON CONFLICT(user_id,duty_date) DO UPDATE SET check_in_at=COALESCE(attendance_records.check_in_at,now()),ward_id=EXCLUDED.ward_id RETURNING id,duty_date,ward_id,check_in_at,check_out_at,status",[user.hospital_id,user.id,assignment.rows[0].ward_id]);
+      const r=await c.query("INSERT INTO attendance_records(hospital_id,user_id,ward_id,check_in_at,status) VALUES($1,$2,$3,now(),'present') RETURNING id,duty_date,ward_id,check_in_at,check_out_at,status",[user.hospital_id,user.id,assignment.rows[0].ward_id]);
       await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"attendance.check_in",entityType:"attendance",entityId:r.rows[0].id});
       await c.query("COMMIT");sendJson(response,200,{data:r.rows[0]});
     }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}return true;
@@ -169,7 +173,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     requireRoles(user,["staff_nurse","ward_incharge"]);const c=await pool.connect();
     try{
       await c.query("BEGIN");
-      const r=await c.query("UPDATE attendance_records SET check_out_at=now() WHERE hospital_id=$1 AND user_id=$2 AND duty_date=CURRENT_DATE AND check_in_at IS NOT NULL AND check_out_at IS NULL RETURNING id,duty_date,check_in_at,check_out_at,status",[user.hospital_id,user.id]);
+      const r=await c.query("WITH open_shift AS (SELECT id FROM attendance_records WHERE hospital_id=$1 AND user_id=$2 AND check_in_at IS NOT NULL AND check_out_at IS NULL ORDER BY check_in_at DESC LIMIT 1 FOR UPDATE) UPDATE attendance_records a SET check_out_at=now() FROM open_shift o WHERE a.id=o.id RETURNING a.id,a.duty_date,a.check_in_at,a.check_out_at,a.status",[user.hospital_id,user.id]);
       if(!r.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"no_open_check_in"});return true;}
       await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"attendance.check_out",entityType:"attendance",entityId:r.rows[0].id});
       await c.query("COMMIT");sendJson(response,200,{data:r.rows[0]});
