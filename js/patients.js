@@ -27,7 +27,10 @@ const errorMessage = document.getElementById("patient-error");
 const admissionForm = document.getElementById("admission-form");
 const admissionPatient = document.getElementById("admission-patient");
 const admissionWard = document.getElementById("admission-ward");
-const admissionDepartmentDisplay = document.getElementById("admission-department-display");
+const admissionDepartment = document.getElementById("admission-department");
+const admissionFloor = document.getElementById("admission-floor");
+const admissionRoom = document.getElementById("admission-room");
+const admissionLocationSummary = document.getElementById("admission-location-summary");
 const admissionBed = document.getElementById("admission-bed");
 const admissionDate = document.getElementById("admission-date");
 const admissionType = document.getElementById("admission-type");
@@ -64,6 +67,8 @@ let patientPurgeSnapshot = null;
 let currentProfile = null;
 let allPatients = [];
 let allDepartments = [];
+let allFloors = [];
+let allRooms = [];
 let allWards = [];
 let allBeds = [];
 let activeAdmissions = [];
@@ -151,6 +156,15 @@ function localDateTimeValue() {
   return local.toISOString().slice(0, 16);
 }
 
+function setSelectOptions(select, placeholder, rows, label, selected = "") {
+  select.replaceChildren(new Option(placeholder, ""));
+  rows.forEach(row => select.add(new Option(label(row), row.id)));
+  if (selected && [...select.options].some(option => option.value === selected)) {
+    select.value = selected;
+  }
+  select.disabled = rows.length === 0;
+}
+
 function populateAdmissionOptions() {
   const currentPatient = admissionPatient.value;
   const admittedPatientIds = new Set(activeAdmissions.map(item => item.patient_id));
@@ -164,20 +178,68 @@ function populateAdmissionOptions() {
     admissionPatient.value = currentPatient;
   }
 
-  const currentWard = admissionWard.value;
-  admissionWard.replaceChildren(new Option("Select ward", ""));
-  allWards.forEach(ward => admissionWard.add(new Option(ward.ward_name, ward.id)));
-  if ([...admissionWard.options].some(option => option.value === currentWard)) {
-    admissionWard.value = currentWard;
-  }
-  updateAdmissionDepartment();
-  populateBedOptions();
+  setSelectOptions(admissionDepartment, "Select department", allDepartments, row => row.name);
+  admissionFloor.replaceChildren(new Option("Select department first", ""));
+  admissionRoom.replaceChildren(new Option("Select floor first", ""));
+  admissionWard.replaceChildren(new Option("Select room first", ""));
+  admissionBed.replaceChildren(new Option("Select ward first", ""));
+  admissionFloor.disabled = true;
+  admissionRoom.disabled = true;
+  admissionWard.disabled = true;
+  admissionBed.disabled = true;
+  admissionLocationSummary.textContent = "Select a department to begin bed allocation.";
 }
 
-function updateAdmissionDepartment() {
-  const ward = allWards.find(item => item.id === admissionWard.value);
-  const departmentName = ward?.departments?.name || allDepartments.find(item => item.id === ward?.department_id)?.name || "Department not assigned";
-  if (admissionDepartmentDisplay) admissionDepartmentDisplay.textContent = ward ? departmentName : "Select a ward to view its department";
+function updateAdmissionFloors() {
+  const department = allDepartments.find(row => row.id === admissionDepartment.value);
+  const floors = department ? allFloors.filter(row => row.id === department.floor_id) : [];
+  setSelectOptions(admissionFloor, department ? "Select floor" : "Select department first", floors, row => row.name);
+  admissionRoom.replaceChildren(new Option("Select floor first", ""));
+  admissionWard.replaceChildren(new Option("Select room first", ""));
+  admissionBed.replaceChildren(new Option("Select ward first", ""));
+  admissionRoom.disabled = true;
+  admissionWard.disabled = true;
+  admissionBed.disabled = true;
+  admissionLocationSummary.textContent = department
+    ? `${department.name} selected. Confirm its configured floor.`
+    : "Select a department to begin bed allocation.";
+}
+
+function updateAdmissionRooms() {
+  const department = allDepartments.find(row => row.id === admissionDepartment.value);
+  const rooms = allRooms.filter(row =>
+    row.department_id === department?.id && row.floor_id === admissionFloor.value
+  );
+  setSelectOptions(admissionRoom, "Select room", rooms, row => row.name);
+  admissionWard.replaceChildren(new Option("Select room first", ""));
+  admissionBed.replaceChildren(new Option("Select ward first", ""));
+  admissionWard.disabled = true;
+  admissionBed.disabled = true;
+  admissionLocationSummary.textContent = rooms.length
+    ? "Select a room to view its wards / units."
+    : "No active rooms are configured for this department and floor.";
+}
+
+function updateAdmissionWards() {
+  const wards = allWards.filter(row => row.room_id === admissionRoom.value);
+  setSelectOptions(admissionWard, "Select ward / unit", wards, row => row.ward_name);
+  admissionBed.replaceChildren(new Option("Select ward first", ""));
+  admissionBed.disabled = true;
+  admissionLocationSummary.textContent = wards.length
+    ? "Select a ward / unit to view available beds."
+    : "No active wards / units are configured in this room.";
+}
+
+function updateAdmissionDepartmentSummary() {
+  const department = allDepartments.find(row => row.id === admissionDepartment.value);
+  const floor = allFloors.find(row => row.id === admissionFloor.value);
+  const room = allRooms.find(row => row.id === admissionRoom.value);
+  const ward = allWards.find(row => row.id === admissionWard.value);
+  const bed = allBeds.find(row => row.id === admissionBed.value);
+  const parts = [department?.name, floor?.name, room?.name, ward?.ward_name, bed?.bed_name].filter(Boolean);
+  admissionLocationSummary.textContent = parts.length
+    ? parts.join("  ›  ")
+    : "Select a department to begin bed allocation.";
 }
 
 function bedOptionValue(bed) {
@@ -199,21 +261,25 @@ function populateBedOptions() {
   );
 
   admissionBed.replaceChildren(new Option(
-    availableBeds.length ? "Select available bed" : "No available bed — assign without bed",
+    availableBeds.length ? "Select available bed (optional)" : "No available bed — admit without bed",
     ""
   ));
   availableBeds.forEach(bed => {
-    const label = `${bedOptionValue(bed)}${bed.bed_type ? ` (${bed.bed_type})` : ""}`;
+    const label = `${bed.bed_name}${bed.bed_type ? ` (${bed.bed_type})` : ""}`;
     admissionBed.add(new Option(label, bed.id));
   });
+  admissionBed.disabled = false;
   if ([...admissionBed.options].some(option => option.value === currentBed)) {
     admissionBed.value = currentBed;
   }
+  updateAdmissionDepartmentSummary();
 }
 
 async function loadAdmissionOptions() {
   const workspace = await getAdmissionWorkspace({ supabase, profile: currentProfile });
   allDepartments = workspace.departments || [];
+  allFloors = workspace.floors || [];
+  allRooms = workspace.rooms || [];
   allWards = workspace.wards;
   const activeWardIds = new Set(allWards.map(ward => ward.id));
   allBeds = workspace.beds.map(bed => ({
@@ -493,7 +559,11 @@ patientForm.addEventListener("submit", async event => {
 });
 
 admissionDate.value = localDateTimeValue();
-admissionWard?.addEventListener("change", () => { updateAdmissionDepartment(); populateBedOptions(); });
+admissionDepartment?.addEventListener("change", updateAdmissionFloors);
+admissionFloor?.addEventListener("change", updateAdmissionRooms);
+admissionRoom?.addEventListener("change", updateAdmissionWards);
+admissionWard?.addEventListener("change", populateBedOptions);
+admissionBed?.addEventListener("change", updateAdmissionDepartmentSummary);
 admissionPaymentCategory?.addEventListener("change", () => {
   const needsInsurer = ["insurance", "tpa"].includes(admissionPaymentCategory.value);
   admissionInsurerGroup.hidden = !needsInsurer;
@@ -508,8 +578,10 @@ admissionForm?.addEventListener("submit", async event => {
     return;
   }
   const selectedWard = allWards.find(ward => ward.id === admissionWard.value);
-  if (!admissionPatient.value || !admissionWard.value || !selectedWard?.department_id || !admissionDate.value) {
-    showAdmissionMessage("Please select a patient, a ward linked to a department, and admission date/time.", "error");
+  const selectedRoom = allRooms.find(room => room.id === admissionRoom.value);
+  const selectedDepartment = allDepartments.find(department => department.id === admissionDepartment.value);
+  if (!admissionPatient.value || !selectedDepartment || !admissionFloor.value || !selectedRoom || !selectedWard || !admissionDate.value) {
+    showAdmissionMessage("Please select a patient, department, floor, room, ward / unit and admission date/time.", "error");
     return;
   }
   const selectedDate = new Date(admissionDate.value);
@@ -583,7 +655,7 @@ admissionForm?.addEventListener("submit", async event => {
     if (admissionSaveError) throw admissionSaveError;
     admissionForm.reset();
     admissionDate.value = localDateTimeValue();
-    allBeds = [];
+    populateAdmissionOptions();
     showAdmissionMessage("Patient admitted successfully.", "success");
     await loadAdmissionOptions();
   } catch (error) {
