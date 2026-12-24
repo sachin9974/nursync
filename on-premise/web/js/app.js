@@ -9,12 +9,13 @@ import {renderRoster} from "./pages/roster.js";
 import {renderAttendance} from "./pages/attendance.js";
 import {renderHandover} from "./pages/handover.js";
 import {renderAudit} from "./pages/audit.js";
+import {renderAccount} from "./pages/account.js";
 
 const root=document.getElementById("app");
 let user=null,activePage="dashboard";
-const pages={dashboard:renderDashboard,structure:renderStructure,patients:renderPatients,staff:renderStaff,roster:renderRoster,attendance:renderAttendance,handover:renderHandover,audit:renderAudit};
+const pages={dashboard:renderDashboard,structure:renderStructure,patients:renderPatients,staff:renderStaff,roster:renderRoster,attendance:renderAttendance,handover:renderHandover,audit:renderAudit,account:renderAccount};
 function navItems(role){
- const items=[["dashboard","Dashboard"]];
+ const items=[["dashboard","Dashboard"],["account","My Account"]];
  if(role==="hospital_admin")items.push(["structure","Departments / Wards / Beds"],["patients","Patients"],["staff","Staff / Invitations"],["attendance","Attendance"],["audit","Audit Events"]);
  if(role==="hr_manager")items.push(["staff","Staff Directory / Invitations"],["attendance","Attendance"]);
  if(["nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent"].includes(role))items.push(["staff","Staff / Ward Assignments"],["roster","Duty Roster"],["patients","Patients"],["attendance","Attendance"],["handover","Nursing Handover"]);
