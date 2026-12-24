@@ -7,6 +7,8 @@ This directory contains the hospital-owned local server foundation. It is not a 
 - Node.js API with offline password authentication and hashed sessions.
 - Eight-role allowlist and one-hospital database boundary.
 - Local one-time account invitations.
+- HR workspace for employee ID reservations, Nursing Profiles, document upload and approval, leave requests/review and summary reports.
+- PDF/JPEG/PNG employee documents stored in the hospital PostgreSQL database (maximum 4 MB per document).
 - Department, ward and bed setup APIs.
 - Patient admission, ward/staff assignment and discharge APIs.
 - Ward-scoped attendance and handover APIs.
