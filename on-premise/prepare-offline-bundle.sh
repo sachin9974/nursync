@@ -14,5 +14,7 @@ echo "Building the NurSync local API image..."
 docker compose --env-file on-premise/.env -f on-premise/compose.yaml build nursync
 echo "Saving all runtime and build images into an offline bundle..."
 docker save postgres:16-alpine caddy:2-alpine node:22-alpine nursync/on-premise:0.3.0 | gzip -c > "$OUT"
+sha256sum "$OUT" | cut -d ' ' -f1 > "$OUT.sha256"
 echo "Offline image bundle ready: $OUT"
+echo "Transfer the matching checksum file: $OUT.sha256"
 echo "Transfer this bundle and the source release to the hospital. Never include .env or private keys."
