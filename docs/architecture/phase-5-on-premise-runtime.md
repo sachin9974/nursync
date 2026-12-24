@@ -49,9 +49,9 @@ A release cannot be called on-premise-ready until:
 
 ## 5. Current verification
 Latest complete successful CI revision (3e2291b548936fde7a39fa12e54d89748e30c887) reports:
-- Root test suite: 520 passed, 0 failed.
+- Root test suite: 522 passed, 0 failed.
 - Source/core test suite: 404 passed, 0 failed.
-- On-premise server/package suite: 63 passed, 0 failed.
+- On-premise server/package suite: 65 passed, 0 failed.
 - Handover role/tenant suite: 16 passed, 0 failed.
 - PostgreSQL migrations, architecture verification, JavaScript parsing, shell syntax, Compose validation, source/import audits and Docker image build: PASS.
 
