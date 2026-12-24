@@ -7,9 +7,6 @@ import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=20261
 import { createNurSyncRuntime } from "./application/runtime.js";
 import { getStaffDashboardOnboarding } from "./application/use-cases/staff-onboarding-workflows.js";
 import { invokeNurSyncEdgeFunction } from "./application/use-cases/invoke-edge-function.js";
- 
-// Mobile sidebar behavior is registered once after role setup via staff-navigation.js.
-
 const adminName = document.getElementById("admin-name");
 const adminRole = document.getElementById("admin-role");
 const logoutButton = document.getElementById("logout-button");
@@ -124,11 +121,7 @@ async function protectDashboard() {
     dashboardNav = roleNav?.querySelector('a[href="dashboard.html"]') || null;
     accountNav = roleNav?.querySelector("#account-nav") || null;
     staffProfileReviewNav = roleNav?.querySelector("#staff-profile-review-nav") || null;
-    // Load the small shared navigation helper only after the authenticated role is known.
-    const staffNavigation = await import("./features/dashboard/staff-navigation.js");
-    staffNavigation.setupMobileSidebar();
-
-    if (profile.role === "nursing_superintendent") {
+if (profile.role === "nursing_superintendent") {
       const { loadNsDashboardOverview } = await import("./features/dashboard/nursing-superintendent-overview.js");
       loadNsDashboardOverview({ supabase, profile: currentProfile });
     }
