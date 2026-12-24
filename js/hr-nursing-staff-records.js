@@ -12,10 +12,9 @@ import {
 const $ = id => document.getElementById(id);
 const allowedRoles = [
         "hospital_admin",
-    "hr_manager",
     "nursing_superintendent",
     "deputy_superintendent",
-    "nursing_supervisor"
+    "assistant_nursing_superintendent"
 ];
 
 let profile = null;
