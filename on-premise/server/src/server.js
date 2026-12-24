@@ -52,6 +52,7 @@ async function handleRequest(request,response,{pool,repo,config,readiness}){
     if(!rateAllowed(ip))return sendJson(response,429,{error:"too_many_attempts"});
     const body=await readJson(request,16384);const inviteToken=String(body.invite_token??"");const password=String(body.password??"");
     if(inviteToken.length<32||inviteToken.length>128)return sendJson(response,400,{error:"invalid_invitation"});
+    if(password.length<12||password.length>256)return sendJson(response,400,{error:"invalid_password"});
     const client=await pool.connect();
     try{
       await client.query("BEGIN");
