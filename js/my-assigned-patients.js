@@ -6,20 +6,6 @@ import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-navigation-1";
 import { getMyAssignedPatients } from "./application/use-cases/my-assigned-patients.js?v=staff-nurse-assigned-patients-repair-20261223-1";
 
 const $ = id => document.getElementById(id);
-const sidebarToggle = document.querySelector(".sidebar-toggle");
-sidebarToggle?.addEventListener("click", () => {
-  const sidebar = document.querySelector(".sidebar");
-  const isOpen = sidebar.classList.toggle("mobile-open");
-  sidebarToggle.setAttribute("aria-expanded", String(isOpen));
-  sidebarToggle.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
-});
-document.querySelectorAll(".sidebar-nav a").forEach(link => {
-  link.addEventListener("click", () => {
-    document.querySelector(".sidebar")?.classList.remove("mobile-open");
-    sidebarToggle?.setAttribute("aria-expanded", "false");
-    if (sidebarToggle) sidebarToggle.textContent = "☰ Menu";
-  });
-});
 let profile = null;
 
 function message(text, error = false) {
