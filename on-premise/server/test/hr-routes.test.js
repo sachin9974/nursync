@@ -32,7 +32,7 @@ test("Staff Nurse can submit a leave request only for their own account",async()
   async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.startsWith("INSERT INTO leave_requests"))return {rows:[{id:"leave-1",status:"pending",leave_type:"sick"}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}
  };
  const response=sink();await handleHrRoute({request:request("POST",{leave_type:"sick",start_date:"2026-12-28",end_date:"2026-12-29",reason:"Fever and rest"}),response,user:{id:"nurse1",hospital_id:"h1",role:"staff_nurse"},pool,pathname:"/api/v1/leave-requests"});
- assert.equal(response.status,201);assert.equal(response.body.data.status,"pending");assert.deepEqual(calls[0].params,["h1","nurse1","sick","2026-12-28","2026-12-29","Fever and rest"]);
+ assert.equal(response.status,201);assert.equal(response.body.data.status,"pending");assert.deepEqual(calls.find(x=>x.sql.startsWith("INSERT INTO leave_requests")).params,["h1","nurse1","sick","2026-12-28","2026-12-29","Fever and rest"]);
 });
 
 test("leave review requires a reason when rejecting and rejects non-reviewer roles",async()=>{
