@@ -45,7 +45,7 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
  }
  if(pathname==="/api/v1/hr/employee-ids/assign"&&request.method==="POST"){
   requireRoles(user,HR);const b=await readJson(request);const userId=String(b.user_id??"");const employeeId=String(b.employee_id??"").trim();
-  if(!UUID.test(userId)||!/^NUR-[A-Z0-9_-]{2,24}-\\d{2}-\\d{4,}$/.test(employeeId)){sendJson(response,400,{error:"invalid_employee_id_assignment"});return true;}
+  if(!UUID.test(userId)||!/^NUR-[A-Z0-9_-]{2,24}-\d{2}-\d{4,}$/.test(employeeId)){sendJson(response,400,{error:"invalid_employee_id_assignment"});return true;}
   const c=await pool.connect();try{await c.query("BEGIN");
    const target=await c.query("SELECT id FROM app_users WHERE id=$1 AND hospital_id=$2 AND role='staff_nurse' AND is_active=true",[userId,user.hospital_id]);
    if(!target.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"staff_nurse_not_found"});return true;}
@@ -66,7 +66,7 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
   const isHr=user?.role==="hr_manager";if(isHr)requireRoles(user,HR);else requireRoles(user,["staff_nurse"]);
   const b=await readJson(request,32768);const userId=isHr?String(b.user_id??""):user.id;const employeeId=String(b.employee_id??"").trim();const gender=String(b.gender??"");const title=gender==="female"?"Staff Sister":gender==="male"?"Staff Brother":"";
   const phone=String(b.phone??"").trim();const designation=String(b.designation??"Staff Nurse").trim();const qualification=String(b.qualification??"").trim();const registration=String(b.nursing_registration_number??"").trim();const employer=String(b.previous_employer??"").trim();
-  if(!UUID.test(userId)||(isHr&&!/^NUR-[A-Z0-9_-]{2,24}-\\d{2}-\\d{4,}$/.test(employeeId))||(!isHr&&employeeId&&!/^NUR-[A-Z0-9_-]{2,24}-\\d{2}-\\d{4,}$/.test(employeeId))||!["female","male"].includes(gender)||phone.length>20||designation.length<2||designation.length>100||qualification.length>160||registration.length>100||employer.length>160||(b.date_of_birth&&!validDate(b.date_of_birth))||(b.date_of_joining&&!validDate(b.date_of_joining))){sendJson(response,400,{error:"invalid_employee_profile"});return true;}
+  if(!UUID.test(userId)||(isHr&&!/^NUR-[A-Z0-9_-]{2,24}-\d{2}-\d{4,}$/.test(employeeId))||(!isHr&&employeeId&&!/^NUR-[A-Z0-9_-]{2,24}-\d{2}-\d{4,}$/.test(employeeId))||!["female","male"].includes(gender)||phone.length>20||designation.length<2||designation.length>100||qualification.length>160||registration.length>100||employer.length>160||(b.date_of_birth&&!validDate(b.date_of_birth))||(b.date_of_joining&&!validDate(b.date_of_joining))){sendJson(response,400,{error:"invalid_employee_profile"});return true;}
   const c=await pool.connect();
   try{
    await c.query("BEGIN");
