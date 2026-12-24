@@ -37,4 +37,10 @@ echo "Creating the first Hospital Admin. This step is interactive."
 docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml run --rm -e NURSYNC_ADMIN_EMAIL="${NURSYNC_ADMIN_EMAIL:-}" -e NURSYNC_ADMIN_NAME="${NURSYNC_ADMIN_NAME:-}" nursync npm run bootstrap-admin
 echo "Starting the NurSync API and LAN TLS gateway..."
 docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml up -d
+READY=false
+for attempt in $(seq 1 30); do
+  if docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml exec -T nursync node -e "fetch('http://127.0.0.1:8080/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then READY=true; break; fi
+  sleep 2
+done
+[ "$READY" = true ] || { echo "NurSync did not become ready. Check hospital server logs before retrying."; exit 1; }
 echo "Export the Caddy root CA and install it on hospital-managed ward devices before access."
