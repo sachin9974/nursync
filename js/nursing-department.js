@@ -2,7 +2,7 @@ import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261
 setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-department-admin-only-2";
+import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-navigation-1";
 import { getNursingStructure, saveNursingStructure, changeNursingStructureStatus } from "./application/use-cases/nursing-structure-workflows.js";
 import { canUseRolePolicy } from "./core/authorization.js?v=20261224-nursing-admin-only-2";
 
