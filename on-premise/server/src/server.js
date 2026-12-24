@@ -138,7 +138,7 @@ export function createNurSyncServer({pool,config,readiness}={}){
       const mapped=databaseErrors[error.code];
       const status=Number.isInteger(error.status)?error.status:(mapped?.[0]??500);
       const publicCode=Number.isInteger(error.status)?(error.code??"request_failed"):(mapped?.[1]??(status===500?"internal_error":"request_failed"));
-      if(status>=500)process.stderr.write("NurSync request failed: "+String(error.message??error)+"\n");
+      if(status>=500)process.stderr.write("NurSync request failed ["+status+"] "+publicCode+"\n");
       if(!response.headersSent)sendJson(response,status,{error:publicCode});
       else response.destroy();
     });
