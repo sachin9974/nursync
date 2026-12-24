@@ -8,6 +8,7 @@ import { canUseRolePolicy } from "./core/authorization.js?v=20261224-nursing-adm
 
 const $ = id => document.getElementById(id);
 const MANAGE_ROLES = ["hospital_admin"];
+const NON_ADMITTING_DEPARTMENTS = new Set(["operation theatre", "radiology", "laboratory", "blood bank", "dialysis"]);
 let profile = null;
 let canManage = false;
 let floors = [];
@@ -66,7 +67,7 @@ async function loadRecords() {
   msg("Loading floor, department, room, ward and bed records...");
   const result = await getNursingStructure({ supabase, profile });
   floors = result.floors || [];
-  departments = result.departments || [];
+  departments = (result.departments || []).filter(row => !NON_ADMITTING_DEPARTMENTS.has(String(row.name || "").trim().toLocaleLowerCase()));
   rooms = result.rooms || [];
   wards = result.wards || [];
   beds = result.beds || [];
