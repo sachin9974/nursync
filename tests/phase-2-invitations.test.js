@@ -114,6 +114,8 @@ test("platform operator can invite Hospital Admin only with exact capability; ho
   const created = await f.service.createInvitation({ hospitalId: "h-1", email: "admin@example.org", role: "hospital_admin" });
   assert.equal(created.invitation.role, "hospital_admin");
   assert.equal(created.invitation.hospitalId, "h-1");
+  assert.equal(Object.hasOwn(created.invitation, "token"), false);
+  assert.equal(JSON.stringify(f.audits).includes(created.token), false);
   f.setActor({ id: "super-1", scope: "tenant", role: "super_admin", hospitalId: "h-1" });
   await assert.rejects(() => f.service.createInvitation({ hospitalId: "h-1", email: "x@example.org", role: "hospital_admin" }), /Permission denied/);
 });
