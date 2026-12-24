@@ -96,3 +96,9 @@ test("Hospital Admin staff directory can manage hospital roles but never Super A
  const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/staff"},response,user:{id:"admin-1",hospital_id:"hospital-1",role:"hospital_admin"},pool,pathname:"/api/v1/staff"});
  assert.equal(response.status,200);assert.match(calls[0].sql,/u\.role<>'super_admin'/);
 });
+
+test("HR Manager ward assignment listing is restricted to Staff Nurses",async()=>{
+ const calls=[];const pool={async query(sql,params){calls.push({sql,params});return {rows:[],rowCount:0};}};
+ const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/ward-assignments"},response,user:{id:"hr-2",hospital_id:"hospital-1",role:"hr_manager"},pool,pathname:"/api/v1/ward-assignments"});
+ assert.equal(response.status,200);assert.match(calls[0].sql,/u\.role='staff_nurse'/);
+});
