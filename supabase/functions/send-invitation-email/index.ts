@@ -38,11 +38,13 @@ function getInvitationContent(role: string, invitationType: string) {
       return { title: "Deputy Superintendent", subject: "Your NurSync Deputy Superintendent Invitation", message: "You have been invited to join NurSync as a Deputy Superintendent." };
     case "ward_incharge":
       return { title: "Ward Incharge", subject: "Your NurSync Ward Incharge Invitation", message: "You have been invited to join NurSync as a Ward Incharge." };
-    case "nursing_supervisor":
+    case "assistant_nursing_superintendent":
       return {
-        title: "Nursing Supervisor",
-        subject: "Your NurSync Nursing Supervisor Invitation",
-        message: invitationType === "approved_request" ? "Your Nursing Supervisor account request has been approved." : "You have been invited to join NurSync as a Nursing Supervisor.",
+        title: "Assistant Nursing Superintendent",
+        subject: "Your NurSync Assistant Nursing Superintendent Invitation",
+        message: invitationType === "approved_request"
+          ? "Your Assistant Nursing Superintendent account request has been approved."
+          : "You have been invited to join NurSync as an Assistant Nursing Superintendent.",
       };
     default:
       throw new Error("Unsupported invitation role");
