@@ -4,7 +4,7 @@ setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-menu-stability-2";
-import { getLinkedAttendanceStaff, getAttendanceStaffDirectory, getAttendanceRows, getPendingAttendanceReviews, checkInAttendance, checkOutAttendance, decideAttendanceReview, uploadStaffAttendancePhoto } from "./application/use-cases/attendance-workflows.js";
+import { getLinkedAttendanceStaff, getAttendanceStaffDirectory, getAttendanceRows, getPendingAttendanceReviews, checkInAttendance, checkOutAttendance, decideAttendanceReview, uploadStaffAttendancePhoto } from "./application/use-cases/attendance-workflows.js?v=20261224-ward-incharge-attendance-1";
 
 const $ = (id) => document.getElementById(id);
 
