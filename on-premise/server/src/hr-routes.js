@@ -58,27 +58,34 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
   sendJson(response,200,{data:r.rows});return true;
  }
  if(pathname==="/api/v1/hr/profiles"&&request.method==="POST"){
-  requireRoles(user,HR);
-  const b=await readJson(request,32768);const userId=String(b.user_id??"");const employeeId=String(b.employee_id??"").trim();const gender=String(b.gender??"");const title=gender==="female"?"Staff Sister":gender==="male"?"Staff Brother":"";
+  const isHr=user?.role==="hr_manager";if(isHr)requireRoles(user,HR);else requireRoles(user,["staff_nurse"]);
+  const b=await readJson(request,32768);const userId=isHr?String(b.user_id??""):user.id;const employeeId=String(b.employee_id??"").trim();const gender=String(b.gender??"");const title=gender==="female"?"Staff Sister":gender==="male"?"Staff Brother":"";
   const phone=String(b.phone??"").trim();const designation=String(b.designation??"Staff Nurse").trim();const qualification=String(b.qualification??"").trim();const registration=String(b.nursing_registration_number??"").trim();const employer=String(b.previous_employer??"").trim();
-  if(!UUID.test(userId)||!/^NUR-[A-Z0-9_-]{2,24}-\d{2}-\d{4,}$/.test(employeeId)||!["female","male"].includes(gender)||phone.length>20||designation.length<2||designation.length>100||qualification.length>160||registration.length>100||employer.length>160||(b.date_of_birth&&!validDate(b.date_of_birth))||(b.date_of_joining&&!validDate(b.date_of_joining))){sendJson(response,400,{error:"invalid_employee_profile"});return true;}
+  if(!UUID.test(userId)||(isHr&&!/^NUR-[A-Z0-9_-]{2,24}-\\d{2}-\\d{4,}$/.test(employeeId))||(!isHr&&employeeId&&!/^NUR-[A-Z0-9_-]{2,24}-\\d{2}-\\d{4,}$/.test(employeeId))||!["female","male"].includes(gender)||phone.length>20||designation.length<2||designation.length>100||qualification.length>160||registration.length>100||employer.length>160||(b.date_of_birth&&!validDate(b.date_of_birth))||(b.date_of_joining&&!validDate(b.date_of_joining))){sendJson(response,400,{error:"invalid_employee_profile"});return true;}
   const c=await pool.connect();
   try{
    await c.query("BEGIN");
    const target=await c.query("SELECT id FROM app_users WHERE id=$1 AND hospital_id=$2 AND role='staff_nurse' AND is_active=true",[userId,user.hospital_id]);
    if(!target.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"staff_nurse_not_found"});return true;}
-   const existing=await c.query("SELECT id,employee_id FROM employee_profiles WHERE user_id=$1 AND hospital_id=$2 FOR UPDATE",[userId,user.hospital_id]);
+   const existing=await c.query("SELECT id,employee_id,submission_status FROM employee_profiles WHERE user_id=$1 AND hospital_id=$2 FOR UPDATE",[userId,user.hospital_id]);
    let reservation=null;let assignedEmployeeId=employeeId;
-   if(existing.rowCount){if(employeeId!==existing.rows[0].employee_id){await c.query("ROLLBACK");sendJson(response,409,{error:"employee_id_immutable"});return true;}assignedEmployeeId=existing.rows[0].employee_id;}
-   else{
+   if(existing.rowCount){
+    if(employeeId&&employeeId!==existing.rows[0].employee_id){await c.query("ROLLBACK");sendJson(response,409,{error:"employee_id_immutable"});return true;}
+    if(!isHr&&!["draft","correction_required"].includes(existing.rows[0].submission_status)){await c.query("ROLLBACK");sendJson(response,409,{error:"profile_not_editable"});return true;}
+    assignedEmployeeId=existing.rows[0].employee_id;
+   }else if(isHr){
     const found=await c.query("SELECT id FROM employee_id_reservations WHERE hospital_id=$1 AND employee_id=$2 AND status='reserved' FOR UPDATE",[user.hospital_id,employeeId]);
     if(!found.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"employee_id_not_reserved"});return true;}
     reservation=found.rows[0];
+   }else{
+    const found=await c.query("SELECT id,employee_id FROM employee_id_reservations WHERE hospital_id=$1 AND linked_user_id=$2 AND status='linked' FOR UPDATE",[user.hospital_id,user.id]);
+    if(!found.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"employee_id_not_assigned"});return true;}
+    reservation=found.rows[0];assignedEmployeeId=reservation.employee_id;
    }
-   const saved=await c.query("INSERT INTO employee_profiles(hospital_id,user_id,employee_id,title,gender,date_of_birth,phone,designation,date_of_joining,qualification,nursing_registration_number,previous_experience,previous_employer,created_by,updated_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14) ON CONFLICT(user_id) DO UPDATE SET title=EXCLUDED.title,gender=EXCLUDED.gender,date_of_birth=EXCLUDED.date_of_birth,phone=EXCLUDED.phone,designation=EXCLUDED.designation,date_of_joining=EXCLUDED.date_of_joining,qualification=EXCLUDED.qualification,nursing_registration_number=EXCLUDED.nursing_registration_number,previous_experience=EXCLUDED.previous_experience,previous_employer=EXCLUDED.previous_employer,updated_by=EXCLUDED.updated_by,updated_at=now() WHERE employee_profiles.hospital_id=EXCLUDED.hospital_id RETURNING id,user_id,employee_id,title,gender,employment_status",[user.hospital_id,userId,assignedEmployeeId,title,gender,b.date_of_birth||null,phone||null,designation,b.date_of_joining||null,qualification||null,registration||null,b.previous_experience===true||b.previous_experience==="true",employer||null,user.id]);
+   const saved=await c.query("INSERT INTO employee_profiles(hospital_id,user_id,employee_id,title,gender,date_of_birth,phone,designation,date_of_joining,qualification,nursing_registration_number,previous_experience,previous_employer,created_by,updated_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14) ON CONFLICT(user_id) DO UPDATE SET title=EXCLUDED.title,gender=EXCLUDED.gender,date_of_birth=EXCLUDED.date_of_birth,phone=EXCLUDED.phone,designation=EXCLUDED.designation,date_of_joining=EXCLUDED.date_of_joining,qualification=EXCLUDED.qualification,nursing_registration_number=EXCLUDED.nursing_registration_number,previous_experience=EXCLUDED.previous_experience,previous_employer=EXCLUDED.previous_employer,submission_status=CASE WHEN employee_profiles.submission_status='correction_required' THEN 'draft' ELSE employee_profiles.submission_status END,review_note=CASE WHEN employee_profiles.submission_status='correction_required' THEN NULL ELSE employee_profiles.review_note END,reviewed_by=CASE WHEN employee_profiles.submission_status='correction_required' THEN NULL ELSE employee_profiles.reviewed_by END,reviewed_at=CASE WHEN employee_profiles.submission_status='correction_required' THEN NULL ELSE employee_profiles.reviewed_at END,updated_by=EXCLUDED.updated_by,updated_at=now() WHERE employee_profiles.hospital_id=EXCLUDED.hospital_id RETURNING id,user_id,employee_id,title,gender,employment_status,submission_status",[user.hospital_id,userId,assignedEmployeeId,title,gender,b.date_of_birth||null,phone||null,designation,b.date_of_joining||null,qualification||null,registration||null,b.previous_experience===true||b.previous_experience==="true",employer||null,user.id]);
    if(!saved.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"profile_conflict"});return true;}
-   if(reservation)await c.query("UPDATE employee_id_reservations SET status='linked',linked_user_id=$1,linked_at=now() WHERE id=$2",[userId,reservation.id]);
-   await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"hr.employee_profile_saved",entityType:"employee_profile",entityId:saved.rows[0].id,metadata:{employee_id:employeeId}});
+   if(reservation&&isHr)await c.query("UPDATE employee_id_reservations SET status='linked',linked_user_id=$1,linked_at=now() WHERE id=$2",[userId,reservation.id]);
+   await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"hr.employee_profile_saved",entityType:"employee_profile",entityId:saved.rows[0].id,metadata:{employee_id:assignedEmployeeId,submitted_by_staff:!isHr}});
    await c.query("COMMIT");sendJson(response,201,{data:saved.rows[0]});return true;
   }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
  }
