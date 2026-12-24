@@ -17,8 +17,8 @@ export async function renderPatients(root,user){
  searchInput.addEventListener("input",()=>{
   clearTimeout(searchTimer);
   const query=searchInput.value.trim();
+  const sequence=++searchSequence;
   searchTimer=setTimeout(async()=>{
-   const sequence=++searchSequence;
    try{
     const result=(await api("/api/v1/patients?q="+encodeURIComponent(query))).data||[];
     if(sequence!==searchSequence)return;
