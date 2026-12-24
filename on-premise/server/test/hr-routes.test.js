@@ -85,3 +85,11 @@ test("HR cannot approve Nursing Profile while mandatory documents remain unverif
  const response=sink();await handleHrRoute({request:request("POST",{status:"approved"}),response,user:{id:"hr1",hospital_id:"h1",role:"hr_manager"},pool,pathname:"/api/v1/hr/profiles/11111111-1111-4111-8111-111111111111/review"});
  assert.equal(response.status,409);assert.equal(response.body.error,"required_documents_not_approved");assert.equal(calls.some(x=>x.sql.startsWith("UPDATE employee_profiles SET submission_status")),false);
 });
+
+
+test("Staff Nurse cannot change uploaded documents after profile submission until HR requests correction",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.startsWith("SELECT id,user_id,submission_status"))return {rows:[{id:params[0],user_id:"22222222-2222-4222-8222-222222222222",submission_status:"submitted"}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}};
+ const body={employee_profile_id:"11111111-1111-4111-8111-111111111111",document_type:"identity_proof",file_name:"proof.png",mime_type:"image/png",content_base64:Buffer.from([137,80,78,71,13,10,26,10]).toString("base64")};
+ const response=sink();await handleHrRoute({request:request("POST",body),response,user:{id:"22222222-2222-4222-8222-222222222222",hospital_id:"h1",role:"staff_nurse"},pool,pathname:"/api/v1/hr/documents"});
+ assert.equal(response.status,409);assert.equal(response.body.error,"profile_not_editable");assert.equal(calls.some(x=>x.sql.startsWith("INSERT INTO employee_documents")),false);
+});
