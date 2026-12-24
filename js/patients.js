@@ -343,9 +343,9 @@ async function protectPatientsPage() {
     currentProfile = profile;
   applyRoleSidebar(profile);
     adminName.textContent = profile.full_name || "User";
-    adminRole.textContent = ({ staff_nurse: "Staff Nurse", ward_incharge: "Ward Incharge", deputy_superintendent: "Deputy Nursing Superintendent", assistant_nursing_superintendent: "Assistant Nursing Superintendent", hospital_admin: "Hospital Administrator", nursing_superintendent: "Nursing Superintendent (Temporary Admission Setup)" })[profile.role] || profile.role.replaceAll("_", " ");
+    adminRole.textContent = ({ staff_nurse: "Staff Nurse", ward_incharge: "Ward Incharge", deputy_superintendent: "Deputy Nursing Superintendent", assistant_nursing_superintendent: "Assistant Nursing Superintendent", hospital_admin: "Hospital Administrator", nursing_superintendent: "Nursing Superintendent" })[profile.role] || profile.role.replaceAll("_", " ");
 
-    if (["staff_nurse", "ward_incharge", "deputy_superintendent", "assistant_nursing_superintendent"].includes(profile.role)) {
+    if (profile.role !== "hospital_admin") {
       const admissionSection = document.getElementById("admission-section");
       const admissionListSection = document.getElementById("admission-list-section");
       if (admissionSection) admissionSection.hidden = true;
@@ -357,8 +357,8 @@ async function protectPatientsPage() {
     }
 
     const pageLoads = [loadPatients()];
-    // Only Hospital Admin and Nursing Superintendent manage admissions.
-    if (admissionForm && ["hospital_admin", "nursing_superintendent"].includes(profile.role)) {
+    // Patient registration and admission are Hospital Admin responsibilities only.
+    if (admissionForm && profile.role === "hospital_admin") {
       pageLoads.push(loadAdmissions());
     }
     await Promise.all(pageLoads);
@@ -373,8 +373,8 @@ async function protectPatientsPage() {
 patientForm.addEventListener("submit", async event => {
   event.preventDefault();
 
-  if (!currentProfile || !["hospital_admin", "nursing_superintendent"].includes(currentProfile.role)) {
-    showFormMessage("You are not authorized to register patients.", "error");
+  if (!currentProfile || currentProfile.role !== "hospital_admin") {
+    showFormMessage("Only Hospital Admin can register patients.", "error");
     return;
   }
 
@@ -433,7 +433,7 @@ admissionPaymentCategory?.addEventListener("change", () => {
 admissionForm?.addEventListener("submit", async event => {
   event.preventDefault();
   if (!currentProfile || !["hospital_admin", "nursing_superintendent"].includes(currentProfile.role)) {
-    showAdmissionMessage("You are not authorized to admit patients.", "error");
+    showAdmissionMessage("Only Hospital Admin can admit patients.", "error");
     return;
   }
   const selectedWard = allWards.find(ward => ward.id === admissionWard.value);
