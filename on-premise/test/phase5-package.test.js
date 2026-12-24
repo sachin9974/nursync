@@ -67,3 +67,9 @@ test("schema migrations are serialized with a PostgreSQL advisory lock",async()=
  const migration=await read("../server/src/migrate.js");
  assert.match(migration,/pg_advisory_lock/);assert.match(migration,/pg_advisory_unlock/);
 });
+
+test("nursing leadership attendance page separates Staff Nurse and Ward Incharge records",async()=>{
+ const attendance=await read("../web/js/pages/attendance.js");
+ assert.match(attendance,/Staff Nurse attendance/);assert.match(attendance,/Ward Incharge attendance/);
+ assert.match(attendance,/x\.role==="staff_nurse"/);assert.match(attendance,/x\.role==="ward_incharge"/);
+});
