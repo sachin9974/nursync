@@ -48,7 +48,17 @@ Proposed transitions:
 - Reactivate: authorized platform action after checks pass; record reason and audit event.
 - Close: separate, explicitly approved process. No hard delete or automatic data erasure in this phase.
 
-These are proposed lifecycle rules, not live behavior. The exact verification evidence, authority, and closure/retention policy require approval before implementation.
+These are proposed lifecycle rules, not live behavior.
+
+#### Recommended default for approval — verification and lifecycle authority
+
+- **Evidence:** legal hospital registration/licence or equivalent government-issued establishment proof; official hospital name and operating address; and proof that the submitting contact is authorized to represent the hospital. Collect only what is necessary for verification.
+- **Verify/activate:** a designated platform verification operator reviews evidence and records the outcome, actor, timestamp, and reason. No self-verification by the applicant and no automatic activation solely because a form was submitted.
+- **Suspend:** designated platform authority only, with a mandatory reason and an auditable event. Provide a clear tenant status and support/contact route; do not erase tenant data.
+- **Reactivate:** designated platform authority after the blocking issue is resolved and required checks are repeated.
+- **Close:** hospital-authorized closure request plus separate platform approval. Preserve an export opportunity and an auditable closure record; no immediate hard deletion.
+
+The exact evidence accepted and the platform job title/authorized person remain approval items.
 
 ## 5. Membership and tenant-context workflow — proposed
 
@@ -101,7 +111,14 @@ Rules:
 - Configuration changes do not rewrite historical attendance, roster, handover, or patient records.
 - Global platform defaults are templates only; tenant overrides are explicit and tenant-scoped.
 
-Exact fields, defaults, edit authority, and effective-date behavior need approval before implementation.
+#### Recommended default ownership — for approval
+
+- **Hospital Admin:** hospital identity/display details, floor/department/ward/room/bed master structure, and hospital-level configuration delegated to the role.
+- **Nursing Superintendent:** nursing operational policy proposals such as shift patterns, roster rules, attendance exception rules, and nursing workflow settings, within Hospital Admin-approved hospital policy.
+- **HR Manager:** nursing workforce/profile/document workflow settings only where explicitly delegated; cannot change patient-care or nursing approval policy.
+- **Platform Super Admin:** platform-wide defaults/templates and tenant lifecycle metadata only; cannot silently override a hospital's published operational policy.
+
+A change must be previewed, explicitly published by the authorized hospital role, versioned, timestamped, and audited. Role ownership above is a recommendation, not a permission grant; final field-by-field authority must be approved before implementation.
 
 ## 8. Data and integration boundaries
 
@@ -149,4 +166,4 @@ Please review and approve or amend these workflow decisions before Phase 2 code 
 - Exact tenant configuration fields and who may edit/publish each.
 - Tenant closure, retention, and export policy.
 
-Hospital verification authority/evidence, tenant configuration edit/publish authority, and closure/retention/export policy remain open decisions. Until those are approved, this branch remains design-only; Phase 1 remains the last verified implementation baseline.
+The recommended verification, configuration ownership, and closure defaults are proposals only. Hospital verification authority/evidence, field-by-field configuration edit/publish authority, and closure/retention/export policy remain open decisions. Until those are approved, this branch remains design-only; Phase 1 remains the last verified implementation baseline.
