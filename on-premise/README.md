@@ -1,0 +1,26 @@
+# NurSync On-Premise Package
+
+This directory contains the hospital-owned local server foundation. It is not a production clinical release yet.
+
+## Included
+- PostgreSQL 16 on a private Docker network.
+- Node.js API with offline password authentication and hashed sessions.
+- Eight-role allowlist and one-hospital database boundary.
+- Local one-time account invitations.
+- HR workspace for employee ID reservations, Nursing Profiles, document upload and approval, leave requests/review and summary reports.
+- PDF/JPEG/PNG employee documents stored in the hospital PostgreSQL database (maximum 4 MB per document).
+- Department, ward and bed setup APIs.
+- Patient admission, ward/staff assignment and discharge APIs.
+- Ward-scoped attendance and handover APIs.
+- Append-only audit event storage and aggregate-only Super Admin summary.
+- Caddy TLS gateway for managed ward clients.
+- Versioned image selection and guarded application rollback script (database schema/data are not downgraded).
+- Offline Docker image bundle preparation and air-gapped installation scripts.
+- Interactive first Hospital Admin bootstrap and optional one-hospital Super Admin provisioning (aggregate-only, never inviteable).
+- Paired age-encrypted database and Caddy TLS-state backup/restore scripts, plus a sample systemd daily backup timer.
+
+## Install
+Follow the deployment contract in docs/deployment/phase-5-runtime-package.md. Never commit production credentials. The .env.example file contains placeholders only.
+
+## Clinical release warning
+A separate local LAN interface is included for dashboard, structure, patient census, staff invitations, roster, attendance, handover and audit. The GitHub Pages interface remains cloud-connected and is not the offline runtime. Keep this package on a synthetic-data test LAN until all release gates pass; do not use for patient care, live attendance or clinical handover.
