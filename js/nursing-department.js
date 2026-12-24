@@ -124,11 +124,13 @@ async function toggleEntity(entity,id){
 ["floor","department","room","ward","bed"].forEach(entity=>{
  $(entity+"-form").addEventListener("submit",e=>saveEntity(entity,e));
  $("cancel-"+entity).addEventListener("click",()=>resetForm(entity));
- $(entity+"-list").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-action]");if(!b)return;
-  if(b.dataset.action==="edit")editRecord(entity,b.dataset.id);
-  else toggleEntity(entity,b.dataset.id);
- });
+ if(entity!=="department"){
+  $(entity+"-list").addEventListener("click",e=>{
+   const b=e.target.closest("button[data-action]");if(!b)return;
+   if(b.dataset.action==="edit")editRecord(entity,b.dataset.id);
+   else toggleEntity(entity,b.dataset.id);
+  });
+ }
 });
 [
  ["floor","Floors",()=>floors.length],
