@@ -5,7 +5,7 @@ import { createTenantInvitationService } from "../assets/js/modules/tenant-invit
 function invitationFixture({
   actor = { id: "ha-1", scope: "tenant", role: "hospital_admin", hospitalId: "h-1" },
   identity = { authenticated: true, subject: "u-new", emailVerified: true, verifiedEmail: "nurse@example.org" },
-  tenant = { id: "h-1", status: "active" },
+  tenant = { id: "h-1", status: "active", onboardingEmail: "admin@example.org" },
   memberships = [],
   emailMemberships = [],
   now = 1000
@@ -268,10 +268,16 @@ test("platform can invite Hospital Admin before activation and acceptance preser
   const f = invitationFixture({
     actor: { id: "operator-1", scope: "platform", kind: "platform_operator", capabilities: ["tenant.invitation.hospital_admin.create"] },
     identity: { authenticated: true, subject: "ha-new", emailVerified: true, verifiedEmail: "admin@example.org" },
-    tenant: { id: "h-1", status: "draft" }
+    tenant: { id: "h-1", status: "draft", onboardingEmail: "admin@example.org" }
   });
   const created = await f.service.createInvitation({ hospitalId: "h-1", email: "admin@example.org", role: "hospital_admin" });
   const accepted = await f.service.acceptInvitation({ token: created.token });
   assert.equal(accepted.membership.roles[0], "hospital_admin");
   assert.equal(accepted.membership.hospitalId, "h-1");
+});
+
+test("initial Hospital Admin invitation must match the registered hospital onboarding contact", async () => {
+  const f = invitationFixture({ actor: { id: "operator-1", scope: "platform", kind: "platform_operator", capabilities: ["tenant.invitation.hospital_admin.create"] } });
+  await assert.rejects(() => f.service.createInvitation({ hospitalId: "h-1", email: "unrelated@example.org", role: "hospital_admin" }), /Permission denied/);
+  assert.equal(f.invitations.size, 0);
 });
