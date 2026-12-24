@@ -14,13 +14,15 @@ if([...architectureSection.matchAll(/^\d+\. /gm)].length!==12)failures.push("Exp
 const tenantControl=await readFile("assets/js/modules/tenant-control-plane.js","utf8");
 if(!tenantControl.includes("actorProvider.getAuthenticatedActor"))failures.push("Tenant control plane must resolve actor from trusted actor provider");
 if(!tenantControl.includes("unitOfWork.run"))failures.push("Tenant mutations must be committed with audit through a unit of work");
+if(!tenantControl.includes("tenantRepository.lockById")||!tenantControl.includes("configurationRepository.lockLatest"))failures.push("Tenant lifecycle and config version writes must use transaction-scoped locks");
+if(!tenantControl.includes("CONFIG_FIELDS")||!tenantControl.includes("freezeJson"))failures.push("Tenant configuration must enforce field allowlists and immutable JSON values");
 const ports=await readFile("assets/js/core/ports.js","utf8");
 if(!ports.includes("class UnitOfWorkPort"))failures.push("Missing transaction boundary port");
 if(/transitionTenant\(\{[^}]*actor\s*[,}:]/s.test(tenantControl)||/publishConfiguration\(\{[^}]*actor\s*[,}:]/s.test(tenantControl))failures.push("Tenant control plane must not accept caller-supplied actor claims");
 const integration=await readFile("docs/security/tenant-integration-contract.md","utf8");
 for(const term of ["verified server session","RLS","audit","cross-tenant"])if(!integration.toLowerCase().includes(term.toLowerCase()))failures.push("Tenant integration contract missing: "+term);
 const invitations=await readFile("assets/js/modules/tenant-invitations.js","utf8");
-for(const term of ["emailVerified","verifiedEmail","ONE_ACCOUNT_ONE_HOSPITAL","lockByDigest","lockById","unitOfWork.run","tenant.supervisor_request.approve","hospital_admin","nursing_superintendent","hr_manager"])if(!invitations.includes(term))failures.push("Invitation workflow missing security contract: "+term);
+for(const term of ["emailVerified","verifiedEmail","ONE_ACCOUNT_ONE_HOSPITAL","lockByDigest","lockById","unitOfWork.run","supervisor_request.reviewNursingSupervisorRequest","hospital_admin","nursing_superintendent","hr_manager"])if(!invitations.includes(term))failures.push("Invitation workflow missing security contract: "+term);
 if(invitations.includes("token: issued.token")){}else failures.push("Invitation creation must return an opaque token only to the trusted delivery boundary");
 if(/roles:\s*\[[^\]]*super_admin/.test(invitations))failures.push("Invitation workflow must never assign hospital Super Admin");
 const invitationTests=await readFile("tests/phase-2-invitations.test.js","utf8");
