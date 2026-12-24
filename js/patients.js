@@ -677,7 +677,7 @@ admissionForm?.addEventListener("submit", async event => {
     admissionDate.value = localDateTimeValue();
     populateAdmissionOptions();
     showAdmissionMessage("Patient admitted successfully.", "success");
-    await loadAdmissionOptions();
+    await Promise.all([loadAdmissionOptions(), loadPatients()]);
   } catch (error) {
     console.error("Admission save error:", error);
     showAdmissionMessage(error.message || "Admission could not be saved. Check ward and admission permissions.", "error");
