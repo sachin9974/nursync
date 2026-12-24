@@ -113,9 +113,15 @@ test("Ward Incharge patient directory is limited to active admissions in assigne
 
 test("only Hospital Admin can preview and purge the current hospital patient data", async () => {
   const calls = [];
-  const supabase = { rpc(name,args) { calls.push({name,args}); return Promise.resolve({data:name==="nms_preview_patient_data_purge"
-    ? {hospital_id:"h1",hospital_name:"Test Hospital",patient_count:3,admission_count:2}
-    : {hospital_id:"h1",completed:true,patient_count:3,admission_count:2},error:null}); } };
+  const supabase = { rpc(name,args) {
+    calls.push({name,args});
+    if (name === "nms_delete_all_patient_data" && args.p_hospital_name !== "Test Hospital") {
+      return Promise.resolve({data:null,error:new Error("Hospital name or deletion confirmation phrase did not match.")});
+    }
+    return Promise.resolve({data:name==="nms_preview_patient_data_purge"
+      ? {hospital_id:"h1",hospital_name:"Test Hospital",patient_count:3,admission_count:2}
+      : {hospital_id:"h1",completed:true,patient_count:3,admission_count:2},error:null});
+  } };
   const preview = await (await import("../../js/application/use-cases/patient-workflows.js")).getPatientPurgePreview({supabase,profile:profile("hospital_admin")});
   assert.equal(preview.hospital_name,"Test Hospital");
   const result = await (await import("../../js/application/use-cases/patient-workflows.js")).purgeHospitalPatientData({
