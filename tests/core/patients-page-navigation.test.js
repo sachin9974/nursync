@@ -20,6 +20,7 @@ test("Patients page relies on central role navigation and keeps Staff Nurse regi
   assert.match(source, /registrationSection\.hidden = true/);
   assert.match(source, /profile\.role !== "hospital_admin"/);
   assert.match(source, /admissionForm && profile\.role === "hospital_admin"/);
+  assert.match(source, /!currentProfile \|\| currentProfile\.role !== "hospital_admin"/);
   assert.doesNotMatch(source, /menuItems/);
   assert.doesNotMatch(source, /staff-profile-page-nav/);
   assert.doesNotMatch(source, /staffNurseMenuOrder/);
