@@ -114,9 +114,11 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
  if(pathname==="/api/v1/leave-requests"&&request.method==="POST"){
   requireRoles(user,["staff_nurse"]);const b=await readJson(request);const type=String(b.leave_type??"");const start=String(b.start_date??"");const end=String(b.end_date??"");const reason=String(b.reason??"").trim();
   if(!["casual","sick","earned","other"].includes(type)||!validDate(start)||!validDate(end)||end<start||reason.length<3||reason.length>1000){sendJson(response,400,{error:"invalid_leave_request"});return true;}
-  const r=await pool.query("INSERT INTO leave_requests(hospital_id,user_id,leave_type,start_date,end_date,reason) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,leave_type,start_date,end_date,reason,status,created_at",[user.hospital_id,user.id,type,start,end,reason]);
-  await audit(pool,user,"leave.requested","leave_request",r.rows[0].id,{leave_type:type});
-  sendJson(response,201,{data:r.rows[0]});return true;
+  const client=await pool.connect();try{await client.query("BEGIN");
+   const r=await client.query("INSERT INTO leave_requests(hospital_id,user_id,leave_type,start_date,end_date,reason) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,leave_type,start_date,end_date,reason,status,created_at",[user.hospital_id,user.id,type,start,end,reason]);
+   await writeAudit(client,{hospitalId:user.hospital_id,actorId:user.id,action:"leave.requested",entityType:"leave_request",entityId:r.rows[0].id,metadata:{leave_type:type}});
+   await client.query("COMMIT");sendJson(response,201,{data:r.rows[0]});return true;
+  }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
  }
  const leaveMatch=pathname.match(/^\/api\/v1\/leave-requests\/([0-9a-f-]{36})\/review$/i);
  if(leaveMatch&&request.method==="POST"){
