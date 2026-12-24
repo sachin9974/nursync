@@ -1,4 +1,4 @@
-import { getRoleMenu } from "./role-menu-config.js?v=20261224-ns-menu-restore-3";
+import { getRoleMenu } from "./role-menu-config.js?v=20261224-ward-incharge-attendance-2";
 
 export function renderRoleSidebar(nav, role) {
   const menuItems = getRoleMenu(role);
