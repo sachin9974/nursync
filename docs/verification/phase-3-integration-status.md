@@ -33,6 +33,12 @@ A second read-only pass identified two schema/grant blockers that were not visib
 
 A read-only SQL contract harness now checks these invariants and was executed against the live project without changing data. It correctly failed only on the two confirmed blockers: 56 anon grants across eight tables, and nullable profiles.hospital_id. RLS coverage, absence of anon policies, server-only table grants, eight-role constraint, no anon-executable SECURITY DEFINER functions, Auth/role/tenant binding on all 23 authenticated-callable SECURITY DEFINER functions, fixed search_path, private Storage buckets, Storage role boundaries, and Super Admin aggregate RPC checks passed. It is not a substitute for JWT tests.
 
+## Remediation artifacts prepared
+
+- Draft-only SQL candidate: supabase/drafts/phase3-tenant-hardening-candidate.sql. It enforces profiles.hospital_id NOT NULL after a fail-closed NULL precheck and revokes only anon privileges from the eight audited tables. It is outside supabase/migrations and has NOT been applied.
+- Role/JWT test plan: docs/verification/phase-3-jwt-test-matrix.md. Covers all eight database roles, two populated hospital tenants, Storage, RPC, invitations, replay/expiry, Super Admin aggregate-only access and explicit denial cases.
+- Automated Node tests verify the SQL contract harness is read-only, the hardening candidate remains draft-only, and the eight-role test matrix is complete.
+
 ## Release gates not proven
 
 - No isolated Supabase test project or two-hospital test dataset was available during this pass. Supabase currently has no development branches. Creating a branch requires a cost quote and explicit cost/organization confirmation, so no paid branch was created.
