@@ -159,6 +159,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
       await c.query("BEGIN");
       const person=await c.query("SELECT role FROM app_users WHERE id=$1 AND hospital_id=$2 AND is_active=true",[target,user.hospital_id]);
       if(!person.rowCount||!["staff_nurse","ward_incharge"].includes(person.rows[0].role)){await c.query("ROLLBACK");sendJson(response,400,{error:"target_user_not_assignable"});return true;}
+      if(person.rows[0].role==="ward_incharge"&&user.role!=="nursing_superintendent"){await c.query("ROLLBACK");sendJson(response,403,{error:"only_nursing_superintendent_assigns_ward_incharge"});return true;}
       const w=await c.query("SELECT id FROM wards WHERE id=$1 AND hospital_id=$2 AND is_active=true",[ward,user.hospital_id]);
       if(!w.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"ward_not_found"});return true;}
       await c.query("UPDATE staff_ward_assignments SET ended_at=now() WHERE hospital_id=$1 AND user_id=$2 AND ended_at IS NULL",[user.hospital_id,target]);
