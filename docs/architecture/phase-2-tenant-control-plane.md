@@ -58,7 +58,7 @@ These are the approved target lifecycle rules; they are not live behavior until 
 - **Reactivate:** designated platform authority after the blocking issue is resolved and required checks are repeated.
 - **Close:** hospital-authorized closure request plus separate platform approval. Preserve an export opportunity and an auditable closure record; no immediate hard deletion.
 
-The exact evidence checklist and named platform operator assignment must be configured before tenant activation is enabled.
+The evidence references are verified against the hospital tenant and evidence category before submission is accepted. The exact evidence checklist and named platform operator assignment must be configured before tenant activation is enabled.
 
 ## 5. Membership and tenant-context workflow — proposed
 
