@@ -1,4 +1,4 @@
-import { renderRoleSidebar } from "./role-sidebar-renderer.js?v=hybrid-menu-20261221-3";
+import { renderRoleSidebar } from "./role-sidebar-renderer.js?v=20261224-navigation-1";
 
 const $ = id => document.getElementById(id);
 
