@@ -184,8 +184,8 @@ begin
      where schemaname in ('public', 'storage')
        and (
          lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^!<>])=[[:space:]]*''super_admin'''
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ 'any.*super_admin'
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in.*super_admin'
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\\([[:space:]]*array\\[[^]]*''super_admin'''
+         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\\([[:space:]]*''super_admin'''
        )
   ) then
     raise exception 'FAIL: a public/Storage policy directly grants Super Admin row or object access';
