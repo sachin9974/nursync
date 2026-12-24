@@ -22,14 +22,24 @@ function requireText(value, field) {
   return value.trim();
 }
 
-export function createTenantControlPlane({ tenantRepository, configurationRepository, audit, clock }) {
-  if (!tenantRepository?.getById || !tenantRepository?.save || !configurationRepository?.getLatest || !configurationRepository?.save || !audit?.record || !clock?.now) {
-    throw new TypeError("Tenant, configuration, audit, and clock ports are required");
+export function createTenantControlPlane({ tenantRepository, configurationRepository, audit, clock, actorProvider }) {
+  if (!tenantRepository?.getById || !tenantRepository?.save || !configurationRepository?.getLatest ||
+      !configurationRepository?.save || !audit?.record || !clock?.now || !actorProvider?.getAuthenticatedActor) {
+    throw new TypeError("Tenant, configuration, audit, clock, and trusted actor ports are required");
   }
 
-  async function transitionTenant({ tenantId, action, actor, reason }) {
+  async function authenticatedActor() {
+    const actor = await actorProvider.getAuthenticatedActor();
+    if (!actor || typeof actor.id !== "string" || !actor.id.trim() ||
+        !["tenant", "platform"].includes(actor.scope)) {
+      throw new AuthorizationError("actor.authenticated");
+    }
+    return actor;
+  }
+
+  async function transitionTenant({ tenantId, action, reason }) {
+    const actor = await authenticatedActor();
     requireText(tenantId, "tenantId");
-    requireText(actor?.id, "actor.id");
     const tenant = await tenantRepository.getById(tenantId);
     if (!tenant) throw new DomainError("TENANT_NOT_FOUND", "Hospital tenant not found");
     const target = action === "submit_verification" ? "pending_verification" :
@@ -74,10 +84,10 @@ export function createTenantControlPlane({ tenantRepository, configurationReposi
     return updated;
   }
 
-  async function publishConfiguration({ tenantId, domain, values, actor }) {
+  async function publishConfiguration({ tenantId, domain, values }) {
+    const actor = await authenticatedActor();
     requireText(tenantId, "tenantId");
     requireText(domain, "domain");
-    requireText(actor?.id, "actor.id");
     if (!values || typeof values !== "object" || Array.isArray(values)) {
       throw new DomainError("VALIDATION_ERROR", "Configuration values must be an object");
     }
