@@ -145,9 +145,10 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
   const data=Buffer.from(encoded,"base64");
   if(!data.length||data.length>4*1024*1024||data.toString("base64")!==encoded||!hasMagic(data,mime)){sendJson(response,400,{error:"invalid_document_file"});return true;}
   const c=await pool.connect();try{await c.query("BEGIN");
-   const profile=await c.query("SELECT id,user_id FROM employee_profiles WHERE id=$1 AND hospital_id=$2",[profileId,user.hospital_id]);
+   const profile=await c.query("SELECT id,user_id,submission_status FROM employee_profiles WHERE id=$1 AND hospital_id=$2",[profileId,user.hospital_id]);
    if(!profile.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"employee_profile_not_found"});return true;}
    if(user.role==="staff_nurse"&&profile.rows[0].user_id!==user.id){await c.query("ROLLBACK");sendJson(response,404,{error:"employee_profile_not_found"});return true;}
+   if(user.role==="staff_nurse"&&!["draft","correction_required"].includes(profile.rows[0].submission_status)){await c.query("ROLLBACK");sendJson(response,409,{error:"profile_not_editable"});return true;}
    const saved=await c.query("INSERT INTO employee_documents(hospital_id,employee_profile_id,document_type,file_name,mime_type,byte_size,file_data,uploaded_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,employee_profile_id,document_type,file_name,mime_type,byte_size,verification_status,uploaded_at",[user.hospital_id,profileId,type,name,mime,data.length,data,user.id]);
    await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"hr.document_uploaded",entityType:"employee_document",entityId:saved.rows[0].id,metadata:{document_type:type,byte_size:data.length}});
    await c.query("COMMIT");sendJson(response,201,{data:saved.rows[0]});return true;
