@@ -22,7 +22,7 @@ The request handler must:
 | `AuthenticatedIdentityPort` | Return authenticated subject and authentication status from a verified server session. |
 | `TenantActorPort` | Return the current server-derived actor: immutable actor ID, `tenant` or `platform` scope, validated hospital ID and one authorized role where applicable. |
 | `MembershipRepositoryPort` | Query all membership states for the immutable identity subject; never filter out revoked/suspended/duplicate rows before the invariant check. |
-| `TenantRepositoryPort` | Read/write tenant registry records using parameterized, tenant-aware persistence; provide transaction-scoped `lockById`. |
+| `TenantRepositoryPort` | Create and read/write tenant registry records using parameterized, tenant-aware persistence; provide transaction-scoped `lockById`. |
 | `TenantConfigurationRepositoryPort` | Read latest, transaction-lock latest version, and persist immutable configuration versions keyed by tenant and domain. |
 | `AuditPort` | Append-only audit entries; actor and tenant references, action, outcome, timestamp and correlation ID; no clinical payloads. |
 | `ClockPort` | Supply server time only. |
@@ -35,7 +35,7 @@ Adapters must fail closed on timeouts, missing rows, duplicate rows, malformed c
 ## Endpoint contract
 
 - Tenant operations derive tenant context from the authenticated identity and membership. A requested hospital ID may be accepted only as a consistency assertion; mismatch is denied.
-- Platform lifecycle endpoints require a separately designated `platform_operator` actor created by a trusted platform authentication path and the exact capability `tenant.lifecycle.<action>`. Merely having platform scope is insufficient. The hospital `super_admin` role remains aggregate-read-only and is not a tenant lifecycle operator. A tenant Hospital Admin cannot set `scope: "platform"` or self-assign platform capabilities.
+- Platform lifecycle endpoints require a separately designated `platform_operator` actor created by a trusted platform authentication path and the exact capability `tenant.lifecycle.<action>`. Tenant registration requires `tenant.create`; verification review requires `tenant.verification.review`; closure review/export recording requires their separate exact capabilities. Merely having platform scope is insufficient. The hospital `super_admin` role remains aggregate-read-only and is not a tenant lifecycle operator. A tenant Hospital Admin cannot set `scope: "platform"` or self-assign platform capabilities.
 - Tenant lifecycle methods accept tenant ID, action and reason only. Actor identity is resolved internally through `TenantActorPort`.
 - Configuration publishing accepts tenant ID, domain and values only. Actor identity and role are resolved internally. Nursing Superintendent and HR Manager require an explicit server-controlled tenant delegation flag for the relevant configuration domain; Hospital Admin owns the delegation. Configuration fields are allowlisted by domain and nested values must be JSON-compatible immutable snapshots.
 - Every repository query and mutation must include tenant scope. Database row-level security is a second enforcement layer, not a replacement for endpoint authorization.
@@ -60,7 +60,7 @@ A Nursing Supervisor request is created by a Nursing Superintendent and can be a
 
 ### Invitation data and acceptance
 
-- Invitation tenant ID, normalized destination email, role, creator, authority, creation time and expiry are immutable after creation. The role and tenant are never read from acceptance request payload.
+- Platform may issue the initial Hospital Admin invitation while the tenant is `draft` or `pending_verification`; acceptance grants only onboarding access until the hospital is activated. All other invitations require an active tenant. Invitation tenant ID, normalized destination email, role, creator, authority, creation time and expiry are immutable after creation. The role and tenant are never read from acceptance request payload.
 - Supported invitation roles are Hospital Admin, Nursing Superintendent, Deputy Superintendent, Ward Incharge and Staff Nurse under their respective authority. Nursing Supervisor is issued only after Hospital Admin approval. Hospital Super Admin is never an inviteable hospital role.
 - Generate high-entropy opaque one-time tokens on the server. Persist only a cryptographic digest; never persist, audit or log the raw token. Return the raw token only to a trusted email-delivery adapter, never to browser UI or client logs.
 - Acceptance requires an authenticated identity with a verified email claim from the identity provider. Normalize and compare that verified email with the invitation email; do not accept a client-supplied email as proof.
@@ -68,7 +68,7 @@ A Nursing Supervisor request is created by a Nursing Superintendent and can be a
 - Membership is created with exactly the invitation's hospital ID and exactly one invited role. Additional roles require a separate authorized role-assignment workflow; invitation acceptance cannot grant them.
 - Invitation acceptance, invitation status consumption, membership creation and audit write share one database transaction. Lock the invitation row by token digest inside that transaction. Concurrent replay must result in at most one accepted membership.
 - Supervisor request review and invitation revocation also use row locks inside the same transaction as their state mutation and audit entry.
-- Enforce database unique constraints for identity ID, normalized verified email, invitation token digest, and any pending invitation/request idempotency key. Application pre-checks are not a substitute for those constraints.
+- Enforce database unique constraints for identity ID, normalized verified email, invitation token digest, and one pending invitation or Nursing Supervisor request per normalized email and hospital. Application pre-checks are not a substitute for those constraints.
 - Pending invitations expire after seven days. Expired, revoked, accepted or unknown tokens fail closed. Revocation requires a reason and is permitted only to the authority that owns the invited role or a designated platform operator with the explicit revoke capability.
 - Invitation email delivery is a separate trusted adapter. Delivery failure must leave an auditable, retryable pending invitation or trigger an explicit revoke; it must not silently create membership.
 
@@ -121,7 +121,7 @@ No Supabase schema, RLS, edge function, secret, production data, account, invita
 ## Adapter implementation checklist (before any production wiring)
 
 - Implement invitation, supervisor-request, membership and tenant repositories with parameterized queries and the row-lock methods required by the ports.
-- The row-lock methods must use the active transaction and lock the matching tenant ID, configuration tenant/domain version, invitation digest/ID, or supervisor request ID; an in-memory lock or UI-only state is insufficient.
+- The row-lock methods must use the active transaction and lock the matching tenant ID, configuration tenant/domain version, invitation digest/ID, or supervisor request ID; an in-memory lock or UI-only state is insufficient.\n- The Hospital Admin onboarding endpoint must use `resolveOnboarding` only and expose verification submission; it must not reuse the normal tenant operational context before activation.
 - Enforce unique constraints for identity, normalized verified email, token digest and role/tenant invitation identifiers.
 - Ensure the unit-of-work adapter uses one database transaction with rollback on any audit or repository error.
 - The token provider must use a cryptographically secure random generator and a one-way digest; token values must be redacted from logs, traces, errors and analytics.
