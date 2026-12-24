@@ -70,7 +70,7 @@ function options(element, placeholder, rows, label, selected = "") {
 function panelForms() {
   ["floor-form", "department-form", "room-form", "ward-form", "bed-form"].forEach(id => {
     const form = $(id);
-    if (form) form.hidden = !canManage;
+    if (form) form.hidden = true;
   });
 }
 
@@ -169,7 +169,7 @@ function nameOf(rows, id) {
 
 function resetForm(entity) {
   const form = $(entity + "-form");
-  if (form) form.reset();
+  if (form) { form.reset(); form.hidden = true; }
   const idField = $(entity + "-id");
   if (idField) idField.value = "";
 
@@ -186,6 +186,7 @@ function editRecord(entity, id) {
   if (!record) return;
 
   $(entity + "-id").value = record.id;
+  $(entity + "-form").hidden = false;
   const values = {
     floor: { "floor-name": record.name, "floor-description": record.description },
     department: { "department-floor": record.floor_id, "department-name": record.name, "department-description": record.description },
@@ -279,6 +280,30 @@ async function toggleEntity(entity, id) {
     msg(error?.message || "Unable to update status.", "error");
   }
 }
+
+document.querySelectorAll("[data-open-form]").forEach(button => {
+  button.addEventListener("click", () => {
+    const form = $(button.dataset.openForm);
+    if (!form || !canManage) return;
+    form.hidden = false;
+    form.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+});
+
+document.addEventListener("nursync:structure-updated", async () => {
+  try {
+    const result = await getNursingStructure({ supabase, profile });
+    floors = result.floors || [];
+    departments = result.departments || [];
+    rooms = result.rooms || [];
+    wards = result.wards || [];
+    beds = result.beds || [];
+    occupiedBedIds = new Set(result.occupiedBedIds || []);
+    renderAll();
+  } catch (error) {
+    console.error("Unable to refresh nursing structure after template setup:", error);
+  }
+});
 
 ["floor", "department", "room", "ward", "bed"].forEach(entity => {
   const form = $(entity + "-form");
