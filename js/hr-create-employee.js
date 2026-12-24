@@ -1,6 +1,7 @@
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js?v=hybrid-menu-20261221-3";
+import { createStaffAccountForHr } from "./application/use-cases/employee-reservation-workflows.js";
 
 const $ = id => document.getElementById(id);
 const employeeIdForm = $("employee-id-form");
@@ -130,18 +131,17 @@ employeeIdForm?.addEventListener("submit", async event => {
     showMessage("Creating employee login, temporary password and Employee ID...", "info");
 
     try {
-        const { data, error } = await supabase.functions.invoke("hr-create-staff", {
-            body: {
+        const data = await createStaffAccountForHr({
+            supabase,
+            profile: currentProfile,
+            payload: {
                 full_name: fullName,
                 temp_employee_id: employeeId,
                 email,
                 mobile_number: mobile
             }
         });
-        if (error) {
-            const detail = data?.error || error.message;
-            throw new Error(detail || "Unable to create employee account.");
-        }
+
         if (!data?.success || !data?.temporary_password) {
             throw new Error(data?.error || "The employee account was not fully created.");
         }
