@@ -1,79 +1,81 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#2456A6">
-  <title>Login | NurSync</title>
-
+  <meta name="theme-color" content="#F5FAFF">
+  <meta name="description" content="Secure sign in to NurSync, the Nursing Management System.">
+  <title>Sign In | NurSync</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/login.css?v=20261220-combined-1">
+  <link rel="stylesheet" href="css/login.css?v=20261224-login-refresh-1">
 </head>
-
-<body>
+<body class="login-page">
   <main class="login-container">
-    <section class="login-card">
-
-      <div class="brand">
+    <section class="login-card" aria-labelledby="login-title">
+      <header class="brand">
+        <div class="brand-mark" aria-hidden="true">N</div>
         <h1>NurSync</h1>
-        <p>Hospital Nursing Management System</p>
+        <p class="brand-caption">LEARN <span>•</span> PRACTISE <span>•</span> GROW</p>
+      </header>
+
+      <div class="login-heading">
+        <p class="eyebrow">NURSING MANAGEMENT SYSTEM</p>
+        <h2 id="login-title">Welcome back</h2>
+        <p class="login-subtitle">Sign in securely to continue to your hospital workspace.</p>
       </div>
 
-      <h2>Welcome Back</h2>
-      <p class="login-subtitle">Sign in to your hospital account</p>
-
       <form id="login-form">
-
-        <label for="email">Email Address</label>
-        <input
-          type="email"
-          id="email"
-          name="email"
-          placeholder="Enter your email"
-          autocomplete="username"
-          required
-        >
-
-        <label for="password">Password</label>
-        <input
-          type="password"
-          id="password"
-          name="password"
-          placeholder="Enter your password"
-          autocomplete="current-password"
-          required
-        >
-
-        <div class="consent-box">
+        <div class="form-field">
+          <label for="email">Email address</label>
           <input
-            type="checkbox"
-            id="login-consent"
-            name="login-consent"
+            type="email"
+            id="email"
+            name="email"
+            placeholder="name@hospital.com"
+            autocomplete="username"
+            inputmode="email"
+            autocapitalize="none"
+            spellcheck="false"
             required
           >
+        </div>
+
+        <div class="form-field">
+          <label for="password">Password</label>
+          <div class="password-field">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+              aria-describedby="password-hint"
+            >
+            <button type="button" class="password-toggle" id="password-toggle" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
+          <span id="password-hint" class="field-hint">Your password is case-sensitive.</span>
+        </div>
+
+        <div class="consent-box">
+          <input type="checkbox" id="login-consent" name="login-consent" required>
           <label for="login-consent">
-            I confirm that I am authorized to access NurSync
-            and agree to its privacy and security policies.
+            I confirm that I am authorized to access NurSync and agree to its privacy and security policies.
           </label>
         </div>
 
-        <button type="submit" id="login-button">
-          Sign In
-        </button>
-
+        <button type="submit" id="login-button">Sign in <span aria-hidden="true">→</span></button>
         <p id="login-message" role="status" aria-live="polite"></p>
-
       </form>
 
       <footer class="login-footer">
-        <p>Secure Hospital Nursing Management System</p>
-        <p>© 2026 NurSync</p>
+        <span class="security-note"><span class="security-dot" aria-hidden="true"></span> Secure hospital access</span>
+        <p>© 2026 NurSync. All rights reserved.</p>
       </footer>
-
     </section>
+    <p class="page-caption">Nursing care. Connected teams. Better coordination.</p>
   </main>
 
-  <script type="module" src="js/login.js?v=20261220-combined-1"></script>
+  <script type="module" src="js/login.js?v=20261224-login-refresh-1"></script>
 </body>
 </html>
