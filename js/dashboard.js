@@ -77,6 +77,51 @@ async function invokeFunction(functionName, body) {
   return invokeNurSyncEdgeFunction({ supabase, functionName, body });
 }
 
+// STAFF NURSE WORKSPACE NAVIGATION
+function setupStaffNurseNavigation({ profilePanel, profileLink, homeLink }) {
+  const main = document.querySelector(".dashboard-main");
+  const header = main?.querySelector(".dashboard-header");
+  if (!main || !profilePanel) return;
+
+  const sections = Array.from(main.children).filter(node => node !== header);
+  const initialVisibility = new Map(sections.map(node => [node, node.hidden]));
+
+  const showProfile = () => {
+    sections.forEach(node => { node.hidden = node !== profilePanel; });
+    profilePanel.hidden = false;
+    profileLink?.classList.add("active");
+    profileLink?.setAttribute("aria-current", "page");
+    homeLink?.classList.remove("active");
+    homeLink?.removeAttribute("aria-current");
+    if (window.location.hash !== "#staff-onboarding") {
+      history.replaceState(null, "", "dashboard.html#staff-onboarding");
+    }
+    loadStaffOnboarding();
+  };
+
+  const showDashboard = () => {
+    sections.forEach(node => { node.hidden = initialVisibility.get(node); });
+    profileLink?.classList.remove("active");
+    profileLink?.removeAttribute("aria-current");
+    homeLink?.classList.add("active");
+    homeLink?.setAttribute("aria-current", "page");
+  };
+
+  profileLink?.addEventListener("click", event => {
+    event.preventDefault();
+    showProfile();
+  });
+  homeLink?.addEventListener("click", event => {
+    if (window.location.hash === "#staff-onboarding") {
+      event.preventDefault();
+      history.replaceState(null, "", "dashboard.html");
+      showDashboard();
+    }
+  });
+
+  if (window.location.hash === "#staff-onboarding") showProfile();
+}
+
 // DASHBOARD ACCESS PROTECTION
 async function protectDashboard() {
   try {
@@ -175,8 +220,11 @@ if (profile.role === "nursing_superintendent") {
     if (profile.role === "staff_nurse") {
       const { loadStaffDashboardOverview } = await import("./features/dashboard/staff-nurse-overview.js");
       loadStaffDashboardOverview({ supabase, profile: currentProfile });
-      staffNavigation.setupStaffProfileNavigation({ staffOnboardingPanel, staffProfileNav, dashboardNav });
-      staffNavigation.setupStaffNurseModuleNavigation();
+      setupStaffNurseNavigation({
+        profilePanel: staffOnboardingPanel,
+        profileLink: staffProfileNav,
+        homeLink: dashboardNav
+      });
     }
 
     // Staff Nurse profile navigation and summary are managed by this dashboard module.
