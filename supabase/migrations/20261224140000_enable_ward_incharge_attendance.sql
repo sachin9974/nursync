@@ -93,6 +93,12 @@ begin
   v_profile_id := v_user_id;
  end if;
 
+ if pg_catalog.array_length(pg_catalog.string_to_array(p_photo_path, '/'), 1) <> 3
+    or pg_catalog.split_part(p_photo_path, '/', 1) <> v_hospital_id::text
+    or pg_catalog.split_part(p_photo_path, '/', 2) <> coalesce(v_staff_id, v_profile_id)::text then
+  raise exception 'Attendance photo path is outside the authenticated staff scope' using errcode = '42501';
+ end if;
+
  if exists (
   select 1 from public.staff_attendance a
   where a.hospital_id=v_hospital_id and a.check_out_at is null
@@ -149,6 +155,12 @@ begin
      and p.role='ward_incharge' and p.is_active=true;
   if v_profile_count <> 1 then raise exception 'An active Ward Incharge profile is required'; end if;
   v_profile_id := v_user_id;
+ end if;
+
+ if pg_catalog.array_length(pg_catalog.string_to_array(p_photo_path, '/'), 1) <> 3
+    or pg_catalog.split_part(p_photo_path, '/', 1) <> v_hospital_id::text
+    or pg_catalog.split_part(p_photo_path, '/', 2) <> coalesce(v_staff_id, v_profile_id)::text then
+  raise exception 'Checkout photo path is outside the authenticated staff scope' using errcode = '42501';
  end if;
 
  update public.staff_attendance a
