@@ -15,6 +15,7 @@ function rateAllowed(ip){
   if(!item||now-item.started>60000){attempts.set(ip,{started:now,count:1});return true;}
   item.count+=1;return item.count<=10;
 }
+function clientIp(request){const forwarded=request.headers["x-forwarded-for"];if(typeof forwarded==="string"&&forwarded.trim())return forwarded.split(",")[0].trim().slice(0,64);return request.socket.remoteAddress??"unknown";}
 async function handleRequest(request,response,{pool,repo,config,readiness}){
   const url=new URL(request.url??"/","http://localhost");const pathname=url.pathname;
   if(pathname==="/health/live"&&request.method==="GET")return sendJson(response,200,{status:"live",service:"nursync",version:VERSION});
@@ -34,7 +35,7 @@ async function handleRequest(request,response,{pool,repo,config,readiness}){
   }
   if(!pool||!repo)return sendJson(response,503,{error:"service_not_configured"});
   if(pathname==="/api/v1/auth/login"&&request.method==="POST"){
-    const ip=request.socket.remoteAddress??"unknown";
+    const ip=clientIp(request);
     if(!rateAllowed(ip))return sendJson(response,429,{error:"too_many_attempts"});
     const body=await readJson(request,16384);const email=String(body.email??"").trim().toLowerCase();const password=String(body.password??"");
     if(email.length>254||password.length>256)return sendJson(response,400,{error:"invalid_credentials"});
@@ -67,7 +68,7 @@ async function handleRequest(request,response,{pool,repo,config,readiness}){
     }finally{client.release();}
   }
   if(pathname==="/api/v1/auth/password-reset/complete"&&request.method==="POST"){
-    const resetIp=request.socket.remoteAddress??"unknown";if(!rateAllowed(resetIp))return sendJson(response,429,{error:"too_many_attempts"});
+    const resetIp=clientIp(request);if(!rateAllowed(resetIp))return sendJson(response,429,{error:"too_many_attempts"});
     const body=await readJson(request,16384);const resetToken=String(body.reset_token??"");const newPassword=String(body.new_password??"");
     if(resetToken.length<32||resetToken.length>128||newPassword.length<12||newPassword.length>256)return sendJson(response,400,{error:"invalid_or_expired_reset"});
     const client=await pool.connect();
