@@ -12,10 +12,11 @@ import {renderAudit} from "./pages/audit.js";
 import {renderAccount} from "./pages/account.js";
 import {renderHr} from "./pages/hr.js";
 import {renderLeave} from "./pages/leave.js";
+import {renderMyProfile} from "./pages/my-profile.js";
 
 const root=document.getElementById("app");
 let user=null,activePage="dashboard";
-const pages={dashboard:renderDashboard,structure:renderStructure,patients:renderPatients,staff:renderStaff,roster:renderRoster,attendance:renderAttendance,handover:renderHandover,audit:renderAudit,account:renderAccount,hr:renderHr,leave:renderLeave};
+const pages={dashboard:renderDashboard,structure:renderStructure,patients:renderPatients,staff:renderStaff,roster:renderRoster,attendance:renderAttendance,handover:renderHandover,audit:renderAudit,account:renderAccount,hr:renderHr,leave:renderLeave,myProfile:renderMyProfile};
 function navItems(role){
  const items=[["dashboard","Dashboard"],["account","My Account"]];
  if(role==="hospital_admin")items.push(["structure","Departments / Wards / Beds"],["patients","Patients"],["staff","Staff / Invitations"],["attendance","Attendance"],["audit","Audit Events"]);
@@ -23,7 +24,7 @@ function navItems(role){
  if(["nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent"].includes(role))items.push(["staff","Staff / Ward Assignments"],["roster","Duty Roster"],["patients","Patients"],["attendance","Attendance"],["handover","Nursing Handover"]);
  if(["nursing_superintendent","deputy_superintendent"].includes(role))items.push(["leave","Leave Management"]);
  if(role==="ward_incharge")items.push(["staff","Ward Staff"],["roster","Ward Roster"],["patients","Ward Patients"],["attendance","Ward Attendance"],["handover","Nursing Handover"]);
- if(role==="staff_nurse")items.push(["patients","My Patients"],["roster","My Duty Roster"],["attendance","My Attendance"],["handover","Nursing Handover"],["leave","My Leave"]);
+ if(role==="staff_nurse")items.push(["myProfile","My Profile"],["patients","My Patients"],["roster","My Duty Roster"],["attendance","My Attendance"],["handover","Nursing Handover"],["leave","My Leave"]);
  return items;
 }
 function renderLogin(error=""){
