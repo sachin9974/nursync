@@ -10,7 +10,7 @@ try{
   if(existing.rowCount){stdout.write("Hospital Admin already exists; bootstrap skipped.\n");}
   else{
     const email=process.env.NURSYNC_ADMIN_EMAIL?.trim().toLowerCase();const name=process.env.NURSYNC_ADMIN_NAME?.trim();
-    if(!email||!name||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||name.length<2||name.length>160)throw new Error("Set a valid NURSYNC_ADMIN_EMAIL and NURSYNC_ADMIN_NAME for the first bootstrap");
+    if(!email||!name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||name.length<2||name.length>160)throw new Error("Set a valid NURSYNC_ADMIN_EMAIL and NURSYNC_ADMIN_NAME for the first bootstrap");
     const rl=createInterface({input:stdin,output:stdout});
     try{
       const password=await rl.question("Create initial Hospital Admin password (12+ chars): ");
@@ -22,7 +22,7 @@ try{
         const hospital=await client.query("INSERT INTO hospitals(hospital_code,name) VALUES($1,$2) ON CONFLICT(hospital_code) DO UPDATE SET name=EXCLUDED.name RETURNING id",[config.bootstrapHospitalCode,config.bootstrapHospitalName]);
         const created=await client.query("INSERT INTO app_users(hospital_id,email,full_name,role,password_hash) VALUES($1,$2,$3,'hospital_admin',$4) RETURNING id",[hospital.rows[0].id,email,name,passwordHash]);
         await client.query("INSERT INTO audit_events(hospital_id,actor_user_id,action,entity_type,entity_id) VALUES($1,$2,'account.initial_admin_created','user',$2)",[hospital.rows[0].id,created.rows[0].id]);
-        await client.query("COMMIT");stdout.write("Initial Hospital Admin created. Remove bootstrap variables and protect the credentials.\\n");
+        await client.query("COMMIT");stdout.write("Initial Hospital Admin created. Remove bootstrap variables and protect the credentials.\n");
       }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
     }finally{rl.close();}
   }
