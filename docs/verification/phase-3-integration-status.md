@@ -31,13 +31,13 @@ A second read-only pass identified two schema/grant blockers that were not visib
 - Storage object policies are authenticated-only, all three buckets are private, and each object policy explicitly excludes Super Admin.
 - The eight database roles are consistent across the profile role constraint and Edge Function allowlist. The UI workflow label "Nursing Supervisor" maps to assistant_nursing_superintendent; no ninth database role should be added.
 
-A read-only SQL contract harness now checks these invariants and was executed against the live project without changing data. It correctly failed only on the two confirmed blockers: 56 anon grants across eight tables, and nullable profiles.hospital_id. RLS coverage, absence of anon policies, server-only table grants, eight-role constraint, no anon-executable SECURITY DEFINER functions, fixed search_path, private Storage buckets, Storage role boundaries, and Super Admin aggregate RPC checks passed. It is not a substitute for JWT tests.
+A read-only SQL contract harness now checks these invariants and was executed against the live project without changing data. It correctly failed only on the two confirmed blockers: 56 anon grants across eight tables, and nullable profiles.hospital_id. RLS coverage, absence of anon policies, server-only table grants, eight-role constraint, no anon-executable SECURITY DEFINER functions, Auth/role/tenant binding on all 23 authenticated-callable SECURITY DEFINER functions, fixed search_path, private Storage buckets, Storage role boundaries, and Super Admin aggregate RPC checks passed. It is not a substitute for JWT tests.
 
 ## Release gates not proven
 
-- No isolated Supabase test project or two-hospital test dataset was available during this pass.
+- No isolated Supabase test project or two-hospital test dataset was available during this pass. Supabase currently has no development branches. Creating a branch requires a cost quote and explicit cost/organization confirmation, so no paid branch was created.
 - SQL connector sessions run as the database owner and have no authenticated `auth.uid()`; they cannot prove real JWT RLS behavior.
-- Authenticated role matrix, two-hospital REST/Storage/RPC isolation, browser/device E2E, Edge Function end-to-end, and deployment regression remain NOT RUN.
+- Authenticated role matrix, two-hospital REST/Storage/RPC isolation, browser/device E2E, Edge Function end-to-end, and deployment regression remain NOT RUN. The full eight-role/two-hospital test matrix is documented at docs/verification/phase-3-jwt-test-matrix.md.
 - No production migration, grant, policy, function, secret, user, or data was changed. No frontend deployment or merge to `main` was performed.
 
 ## Decision
