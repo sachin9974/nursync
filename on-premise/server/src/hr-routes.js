@@ -38,6 +38,18 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
   const r=await pool.query("SELECT r.id,r.employee_id,r.status,r.reserved_at,r.linked_at,u.full_name linked_employee FROM employee_id_reservations r LEFT JOIN app_users u ON u.id=r.linked_user_id AND u.hospital_id=r.hospital_id WHERE r.hospital_id=$1 ORDER BY r.reserved_at DESC LIMIT 300",[user.hospital_id]);
   sendJson(response,200,{data:r.rows});return true;
  }
+ if(pathname==="/api/v1/hr/employee-ids/assign"&&request.method==="POST"){
+  requireRoles(user,HR);const b=await readJson(request);const userId=String(b.user_id??"");const employeeId=String(b.employee_id??"").trim();
+  if(!UUID.test(userId)||!/^NUR-[A-Z0-9_-]{2,24}-\\d{2}-\\d{4,}$/.test(employeeId)){sendJson(response,400,{error:"invalid_employee_id_assignment"});return true;}
+  const c=await pool.connect();try{await c.query("BEGIN");
+   const target=await c.query("SELECT id FROM app_users WHERE id=$1 AND hospital_id=$2 AND role='staff_nurse' AND is_active=true",[userId,user.hospital_id]);
+   if(!target.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"staff_nurse_not_found"});return true;}
+   const r=await c.query("UPDATE employee_id_reservations SET status='linked',linked_user_id=$1,linked_at=now() WHERE hospital_id=$2 AND employee_id=$3 AND status='reserved' AND linked_user_id IS NULL RETURNING id,employee_id,status,linked_at",[userId,user.hospital_id,employeeId]);
+   if(!r.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"employee_id_not_available"});return true;}
+   await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"hr.employee_id_assigned",entityType:"employee_id_reservation",entityId:r.rows[0].id,metadata:{employee_id:employeeId,user_id:userId}});
+   await c.query("COMMIT");sendJson(response,200,{data:r.rows[0]});return true;
+  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
+ }
  if(pathname==="/api/v1/hr/profiles"&&request.method==="GET"){
   requireRoles(user,HR);
   const r=await pool.query("SELECT p.id,p.user_id,p.employee_id,p.title,p.gender,p.date_of_birth,p.phone,p.designation,p.date_of_joining,p.qualification,p.nursing_registration_number,p.employment_status,p.previous_experience,p.previous_employer,u.full_name,u.email,(SELECT count(*)::int FROM employee_documents d WHERE d.employee_profile_id=p.id) document_count,(SELECT count(*)::int FROM employee_documents d WHERE d.employee_profile_id=p.id AND d.verification_status='pending') pending_documents FROM employee_profiles p JOIN app_users u ON u.id=p.user_id AND u.hospital_id=p.hospital_id WHERE p.hospital_id=$1 ORDER BY u.full_name",[user.hospital_id]);
