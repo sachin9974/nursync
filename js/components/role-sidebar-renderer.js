@@ -1,4 +1,4 @@
-import { getRoleMenu } from "./role-menu-config.js?v=ns-workspaces-20261223-1";
+import { getRoleMenu } from "./role-menu-config.js?v=ns-menu-20261224-1";
 
 export function renderRoleSidebar(nav, role) {
   const menuItems = getRoleMenu(role);
