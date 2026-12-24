@@ -1,13 +1,14 @@
 {
   "name": "nursync-on-premise-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=20"
-  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "pg": "8.13.1" },
   "scripts": {
     "start": "node src/server.js",
+    "migrate": "node src/migrate.js",
+    "bootstrap-admin": "node src/bootstrap-admin.js",
     "test": "node --test"
   }
 }
