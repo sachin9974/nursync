@@ -40,13 +40,13 @@ Proposed states:
 `draft → pending_verification → active → suspended → active`; terminal closure is `closed`.
 
 Proposed transitions:
-- Create registry entry: platform-authorized action; generates immutable tenant ID.
+- Create registry entry: platform operator with `tenant.create` registers a draft tenant with an immutable tenant ID and verified onboarding contact.
 - Submit verification details: hospital onboarding contact supplies required details.
 - Verify: authorized platform action with recorded outcome and reason.
 - Activate: only after verification and minimum configuration checks pass.
 - Suspend: authorized platform action with mandatory reason; tenant operations are blocked without deleting hospital data.
 - Reactivate: authorized platform action after checks pass; record reason and audit event.
-- Close: separate, explicitly approved process. No hard delete or automatic data erasure in this phase.
+- Close: Hospital Admin requests closure and chooses export requested/declined; any requested export is recorded complete before separate platform closure approval. Closing is a terminal state, not a hard delete or automatic data erasure.
 
 These are the approved target lifecycle rules; they are not live behavior until implementation and deployment are separately authorized.
 
@@ -83,7 +83,7 @@ The following existing NurSync workflow decisions are binding tenant-scoped rule
 - **HR Manager → nursing employees:** HR Manager owns nursing employee onboarding, employee-ID reservation, profile/document verification within that hospital.
 - **Staff Nurse and Ward Incharge accounts:** onboarding remains within the hospital's approved HR/staff workflow; no platform-wide cross-hospital invitation authority is implied.
 
-All invitations are bound to the one hospital tenant and the exact role requested. Acceptance must not silently grant another role. The above preserves existing delegation; this phase does not add role escalation or new approval steps.
+All invitations are bound to the one hospital tenant and the exact role requested. The designated platform operator may invite the initial Hospital Admin while the tenant is draft/pending verification; that account receives onboarding-only access until activation. Other invitations require an active tenant. Acceptance must not silently grant another role. The above preserves existing delegation; this phase does not add role escalation or new approval steps.
 
 ## 6. Role and control-plane boundaries
 
@@ -183,7 +183,7 @@ The verification evidence checklist and lifecycle authority are approved. A name
 
 Implemented on this feature branch:
 
-- `assets/js/security/tenant-access.js`: resolves tenant context from a trusted authenticated identity and exactly one membership; denies missing, multiple, revoked, mismatched, or suspended membership/tenant context; rejects a requested tenant mismatch.
+- `assets/js/security/tenant-access.js`: resolves active tenant context from a trusted authenticated identity and exactly one membership; denies missing, multiple, revoked, mismatched, or suspended membership/tenant context; also exposes a restricted Hospital Admin onboarding context for draft/pending-verification tenants that permits verification submission only.
 - `assets/js/modules/tenant-control-plane.js`: tenant lifecycle transition rules, verification-before-activation, designated platform-operator capabilities, reasoned suspension/reactivation, approved closure request gate, tenant-scoped configuration publishing, version history, and transaction-bound audit writes.
 - `assets/js/core/ports.js`: trusted identity, actor, membership, tenant, configuration, audit, and unit-of-work ports.
 - `docs/security/tenant-integration-contract.md`: server trust boundary, tenant persistence isolation, RLS requirements, and negative integration matrix.
