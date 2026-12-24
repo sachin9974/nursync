@@ -1,0 +1,140 @@
+# Phase 2 — Multi-Tenant + Control Plane Design
+
+Status: DESIGN DRAFT — implementation is gated on explicit workflow approval.
+
+Parent foundation: `nursync-2.0/fresh-foundation`  
+Phase 2 branch: `nursync-2.0/phase-2-tenant-control-plane`
+
+## 1. Goal and boundary
+
+Support multiple independent hospitals on one NurSync (Nursing Management System) platform. The platform control plane manages hospital tenancy and platform-level metadata. Each hospital tenant owns its nursing operations, staff records, patient/admission records, ward structure, attendance, roster, handover, and hospital policy configuration.
+
+This phase establishes isolation and control-plane contracts. It does not implement clinical workflows, change existing role permissions, or convert NurSync into a general Hospital Management System.
+
+## 2. Non-negotiable trust rules
+
+1. Tenant identity is resolved from a verified authenticated session and an active hospital membership. A browser field, URL parameter, local storage value, or request body cannot establish tenant identity.
+2. Every tenant-owned read, write, background job, event, cache entry, file operation, and export is tenant-scoped.
+3. Missing, ambiguous, inactive, or mismatched tenant context fails closed.
+4. Server-side authorization is mandatory. Hiding a menu or button is not a security boundary.
+5. A user may access only a hospital for which an active membership exists. If multi-hospital membership is supported, switching hospitals must revalidate membership server-side on every request.
+6. Tenant-owned records are never exposed to another tenant. No cross-tenant patient/staff search.
+7. Audit records include tenant, actor, action, target reference, outcome, timestamp, and correlation reference; avoid copying sensitive clinical content into platform-wide logs.
+8. Platform-level visibility does not grant hospital operational access.
+
+## 3. Control plane responsibilities
+
+The control plane is limited to:
+- Hospital tenant registry and stable tenant identifier.
+- Tenant lifecycle metadata and status.
+- Tenant-level configuration metadata and configuration version history.
+- Hospital activation/suspension administration and auditable reason.
+- Verified membership/tenant association metadata.
+- Platform health and aggregate operational counts only.
+
+The control plane must not become a second source of truth for patient, employee, attendance, roster, handover, or clinical records. Those remain inside their owning hospital modules.
+
+## 4. Hospital tenant lifecycle — proposed workflow
+
+Proposed states:
+`draft → pending_verification → active → suspended → active`; terminal closure is `closed`.
+
+Proposed transitions:
+- Create registry entry: platform-authorized action; generates immutable tenant ID.
+- Submit verification details: hospital onboarding contact supplies required details.
+- Verify: authorized platform action with recorded outcome and reason.
+- Activate: only after verification and minimum configuration checks pass.
+- Suspend: authorized platform action with mandatory reason; tenant operations are blocked without deleting hospital data.
+- Reactivate: authorized platform action after checks pass; record reason and audit event.
+- Close: separate, explicitly approved process. No hard delete or automatic data erasure in this phase.
+
+These are proposed lifecycle rules, not live behavior. The exact verification evidence, authority, and closure/retention policy require approval before implementation.
+
+## 5. Membership and tenant-context workflow — proposed
+
+1. An authenticated identity is distinct from a hospital membership.
+2. Membership links one identity to one tenant and one or more explicitly assigned hospital roles.
+3. Membership states are proposed as `invited`, `active`, `suspended`, and `revoked`.
+4. Invitations are tenant-bound and role-bound; accepting an invitation cannot change the tenant or grant a broader role.
+5. A session obtains tenant context only after server-side membership validation.
+6. No active membership means deny access to tenant data.
+7. Revocation or suspension must take effect on subsequent authorized requests; cached membership cannot silently preserve access.
+8. Hospital Admin manages only the memberships and roles already delegated to Hospital Admin by the approved role workflow. No role escalation is implied here.
+
+Existing invitation ownership and approval chains must remain unchanged unless separately approved.
+
+## 6. Role and control-plane boundaries
+
+- **Super Admin:** platform-level hospital registry and aggregate hospital counts only. Read-only aggregate view for hospital-level totals and approved operational counts. No patient/staff record access and no create/edit/delete/approve/reject action inside hospital operations.
+- **Hospital Admin:** manages that hospital's permitted configuration and hospital-level administration; cannot view or administer another tenant.
+- **HR Manager:** nursing workforce and profile/document work only within the assigned hospital.
+- **Nursing Superintendent, Deputy Superintendent, Nursing Supervisor, Ward Incharge, Staff Nurse:** remain governed by the already approved nursing role and workflow matrix; their access is tenant-scoped and ward/department-scoped where applicable.
+
+This phase does not add new roles or silently alter any existing role's menu, permissions, or approval authority.
+
+## 7. Tenant configuration model — proposed
+
+Configuration is tenant-owned and versioned. Candidate configuration domains:
+- Hospital identity and display settings.
+- Department, floor, ward, room, and bed structure references.
+- Nursing shift/roster settings.
+- Attendance rules and exception settings.
+- Nursing workflow settings and designated approver references.
+- Optional feature/plugin entitlements.
+
+Rules:
+- A hospital can change only its own permitted configuration.
+- A configuration update creates a new version; no silent overwrite of historical configuration.
+- Published configuration has an effective timestamp and actor/audit reference.
+- Configuration changes do not rewrite historical attendance, roster, handover, or patient records.
+- Global platform defaults are templates only; tenant overrides are explicit and tenant-scoped.
+
+Exact fields, defaults, edit authority, and effective-date behavior need approval before implementation.
+
+## 8. Data and integration boundaries
+
+Phase 2 may define contracts and test fixtures, but must not:
+- Alter production Supabase schemas, RLS, policies, functions, secrets, or data.
+- Provision or migrate live hospital tenants.
+- Change authentication provider or invitation delivery.
+- Deploy to the live GitHub Pages site.
+- Add cross-tenant analytics over identifiable records.
+- Create microservices or duplicate authoritative business data.
+
+Any later persistence/RLS integration must be separately reviewed against the tenant threat model and tested in an isolated environment before production approval.
+
+## 9. Required failure and abuse tests
+
+- Missing tenant context is denied.
+- Forged tenant ID in URL/body/header cannot switch tenant.
+- User with membership in Hospital A cannot read/write Hospital B data.
+- Suspended/revoked membership is denied.
+- Suspended tenant blocks tenant operations without deleting data.
+- Invitation for Hospital A cannot be accepted as Hospital B membership.
+- Role escalation through invitation payload or client-side edits is denied.
+- Cache, event, background job, file, export, and read-model keys include tenant scope.
+- Tenant A configuration updates cannot affect Tenant B.
+- Platform Super Admin aggregate view cannot retrieve identifiable patient/staff records.
+- Audit entries are tenant-scoped and do not leak clinical payloads.
+
+## 10. Phase 2 completion gates
+
+Phase 2 is complete only when:
+1. Tenant lifecycle and membership workflows are approved.
+2. Control-plane and tenant-context contracts are documented.
+3. Isolation boundaries are enforced in the application architecture (not UI-only).
+4. Automated cross-tenant negative tests pass.
+5. Configuration versioning and audit behavior are tested.
+6. Architecture verification, test suite, syntax checks, and CI pass on one final commit.
+7. No production database, RLS, or live deployment is changed without a separate explicit approval.
+
+## 11. Approval required before implementation
+
+Please review and approve or amend these workflow decisions before Phase 2 code is written:
+- Hospital verification evidence and who can verify/activate/suspend/reactivate/close a tenant.
+- Whether one login identity may hold active memberships in multiple hospitals.
+- Who may invite each hospital role, preserving the existing role assignment and approval chain.
+- Exact tenant configuration fields and who may edit/publish each.
+- Tenant closure, retention, and export policy.
+
+Until those decisions are approved, this branch contains design only. Phase 1 remains the last verified implementation baseline.
