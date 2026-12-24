@@ -521,9 +521,50 @@
             </p>
         </section>
 
-        <section class="dashboard-content" id="settings">
+        <section class="dashboard-content user-settings-workspace" id="settings" hidden>
             <h2>Settings</h2>
-            <p>Nursing management settings and configuration.</p>
+            <p class="section-description">Manage your personal account information and get help using NurSync.</p>
+            <section class="settings-panel" aria-labelledby="settings-profile-title">
+                <h3 id="settings-profile-title">My Profile</h3>
+                <p>Your account information currently registered with NurSync.</p>
+                <div class="settings-profile-grid">
+                    <div><span>Full Name</span><strong id="settings-profile-name">Loading...</strong></div>
+                    <div><span>Role</span><strong id="settings-profile-role">Loading...</strong></div>
+                    <div><span>Email Address</span><strong id="settings-profile-email">Loading...</strong></div>
+                    <div><span>Hospital</span><strong id="settings-profile-hospital">—</strong></div>
+                    <div><span>Department</span><strong id="settings-profile-department">—</strong></div>
+                    <div><span>Account Status</span><strong id="settings-profile-status">Active account</strong></div>
+                </div>
+                <p class="settings-note">Profile identity and employment details are managed through your hospital's authorized workflow. Contact your hospital administrator or HR team for corrections.</p>
+            </section>
+            <section class="settings-panel" aria-labelledby="settings-security-title">
+                <h3 id="settings-security-title">Account &amp; Security</h3>
+                <p>Change your sign-in email or password. Email changes require confirmation from your new email address.</p>
+                <form id="settings-email-form" class="settings-form">
+                    <label for="settings-new-email">New Email Address</label>
+                    <input id="settings-new-email" type="email" autocomplete="email" required>
+                    <button type="submit">Request Email Change</button>
+                    <p id="settings-email-message" class="form-message" role="status" aria-live="polite"></p>
+                </form>
+                <form id="settings-password-form" class="settings-form">
+                    <label for="settings-new-password">New Password</label>
+                    <input id="settings-new-password" type="password" minlength="8" autocomplete="new-password" required>
+                    <label for="settings-confirm-password">Confirm New Password</label>
+                    <input id="settings-confirm-password" type="password" minlength="8" autocomplete="new-password" required>
+                    <button type="submit">Update Password</button>
+                    <p id="settings-password-message" class="form-message" role="status" aria-live="polite"></p>
+                </form>
+                <p class="settings-note">Never share your password or verification links. Sign out when using a shared device.</p>
+            </section>
+            <section class="settings-panel" aria-labelledby="settings-help-title">
+                <h3 id="settings-help-title">Help &amp; Support</h3>
+                <div class="settings-help-list">
+                    <article><h4>NurSync User Guide</h4><p>Use the sidebar to open the modules available for your role. Your access is controlled by your hospital's assigned permissions.</p></article>
+                    <article><h4>Account or Profile Help</h4><p>For name, employee ID, department or role corrections, contact your hospital administrator or HR team.</p></article>
+                    <article><h4>Technical Issue</h4><p>When reporting a technical issue, share the page name, what you were trying to do, the error message and a screenshot with your hospital's designated support contact.</p></article>
+                    <article><h4>About NurSync</h4><p>NurSync — Nursing Management System.</p></article>
+                </div>
+            </section>
         </section>
 
         <footer class="page-footer">
