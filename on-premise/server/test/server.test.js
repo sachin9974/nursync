@@ -27,3 +27,12 @@ test("password change verifies current password, stores a new hash, and revokes 
  assert.equal(calls.filter(x=>x.sql.startsWith("UPDATE auth_sessions SET revoked_at")).length,1);
  assert.equal(calls.filter(x=>x.sql.includes("account.password_changed")).length,1);
 });
+
+test("login rate limit applies to the account and client address",async()=>{
+ let attempts=0;const repo={async authenticate(){attempts++;return null;}};
+ await withServer({pool:{},repo},async base=>{
+  for(let i=0;i<10;i++){const r=await fetch(base+"/api/v1/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:"limit-test@hospital.local",password:"wrong-password"})});assert.equal(r.status,401);}
+  const blocked=await fetch(base+"/api/v1/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:"limit-test@hospital.local",password:"wrong-password"})});
+  assert.equal(blocked.status,429);assert.equal(attempts,10);
+ });
+});
