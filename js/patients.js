@@ -1,7 +1,7 @@
 
 import { supabase } from "./core/supabase.js";
 import { demoPatients } from "./data/demo-patients.js";
-import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient } from "./application/use-cases/patient-workflows.js?v=20261223-staff-patient-scope-2";
+import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient, getPatientPurgePreview, purgeHospitalPatientData } from "./application/use-cases/patient-workflows.js?v=20261224-patient-purge-1";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=ward-incharge-fix-20261223-1";
 
@@ -49,6 +49,16 @@ const admissionLoading = document.getElementById("admission-loading");
 const admissionEmpty = document.getElementById("admission-empty");
 const admissionError = document.getElementById("admission-error");
 
+
+const patientPurgeOpen = document.getElementById("patient-purge-open");
+const patientPurgeDialog = document.getElementById("patient-purge-dialog");
+const patientPurgeForm = document.getElementById("patient-purge-form");
+const patientPurgePreview = document.getElementById("patient-purge-preview");
+const patientPurgeHospitalName = document.getElementById("patient-purge-hospital-name");
+const patientPurgePhrase = document.getElementById("patient-purge-phrase");
+const patientPurgeMessage = document.getElementById("patient-purge-message");
+const patientPurgeConfirm = document.getElementById("patient-purge-confirm");
+let patientPurgeSnapshot = null;
 
 const demoPatientSearch = document.getElementById("demo-patient-search");
 const demoPatientTableBody = document.getElementById("demo-patient-table-body");
@@ -347,6 +357,10 @@ async function protectPatientsPage() {
     adminName.textContent = profile.full_name || "User";
     adminRole.textContent = ({ staff_nurse: "Staff Nurse", ward_incharge: "Ward Incharge", deputy_superintendent: "Deputy Nursing Superintendent", assistant_nursing_superintendent: "Assistant Nursing Superintendent", hospital_admin: "Hospital Administrator", nursing_superintendent: "Nursing Superintendent" })[profile.role] || profile.role.replaceAll("_", " ");
 
+    if (profile.role === "hospital_admin" && patientPurgeOpen) {
+      patientPurgeOpen.hidden = false;
+    }
+
     if (profile.role !== "hospital_admin") {
       const admissionSection = document.getElementById("admission-section");
       const admissionListSection = document.getElementById("admission-list-section");
@@ -535,6 +549,77 @@ admissionForm?.addEventListener("reset", () => {
 
 demoPatientSearch?.addEventListener("input", () => renderDemoPatients(demoPatientSearch.value));
 renderDemoPatients();
+
+patientPurgeOpen?.addEventListener("click", async () => {
+  if (!currentProfile || currentProfile.role !== "hospital_admin") return;
+  patientPurgeMessage.textContent = "";
+  patientPurgeMessage.className = "form-message";
+  patientPurgePreview.textContent = "Checking patient records for this hospital...";
+  patientPurgeHospitalName.value = "";
+  patientPurgePhrase.value = "";
+  patientPurgeConfirm.disabled = true;
+  patientPurgeSnapshot = null;
+  patientPurgeDialog.showModal();
+  try {
+    patientPurgeSnapshot = await getPatientPurgePreview({ supabase, profile: currentProfile });
+    const p = patientPurgeSnapshot;
+    patientPurgePreview.textContent = [
+      "Hospital: " + p.hospital_name,
+      "Patient profiles: " + p.patient_count,
+      "Admissions: " + p.admission_count,
+      "Nursing assignments: " + p.assignment_count,
+      "Patient-specific handover records: " + p.handover_patient_count,
+      "Patient acknowledgements: " + p.acknowledgement_count,
+      "Patient-specific handover alerts: " + p.patient_alert_count
+    ].join("\n");
+    patientPurgeConfirm.disabled = false;
+  } catch (error) {
+    console.error("Patient purge preview error:", error);
+    patientPurgePreview.textContent = error.message || "Secure deletion preview is unavailable. The backend migration must be installed before this action can be used.";
+    patientPurgeMessage.textContent = "Deletion is disabled until the secure hospital-scoped backend is available.";
+    patientPurgeMessage.className = "form-message error";
+  }
+});
+
+patientPurgeCancel?.addEventListener("click", () => patientPurgeDialog.close());
+
+patientPurgeForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentProfile || currentProfile.role !== "hospital_admin" || !patientPurgeSnapshot) return;
+  if (patientPurgeHospitalName.value !== patientPurgeSnapshot.hospital_name) {
+    patientPurgeMessage.textContent = "Hospital name does not match exactly.";
+    patientPurgeMessage.className = "form-message error";
+    return;
+  }
+  if (patientPurgePhrase.value !== "DELETE ALL PATIENT DATA") {
+    patientPurgeMessage.textContent = "Confirmation phrase does not match.";
+    patientPurgeMessage.className = "form-message error";
+    return;
+  }
+  patientPurgeConfirm.disabled = true;
+  patientPurgeConfirm.textContent = "Deleting patient data...";
+  try {
+    const result = await purgeHospitalPatientData({
+      supabase,
+      profile: currentProfile,
+      hospitalName: patientPurgeHospitalName.value,
+      confirmationPhrase: patientPurgePhrase.value
+    });
+    patientPurgeMessage.textContent = "Deleted " + result.patient_count + " patient profiles and " + result.admission_count + " admissions.";
+    patientPurgeMessage.className = "form-message success";
+    patientPurgePreview.textContent = "Patient data purge completed. Ward-level handover records were preserved.";
+    await Promise.all([loadPatients(), loadAdmissions()]);
+    patientPurgeHospitalName.value = "";
+    patientPurgePhrase.value = "";
+    patientPurgeConfirm.textContent = "Deleted";
+  } catch (error) {
+    console.error("Patient purge error:", error);
+    patientPurgeMessage.textContent = error.message || "Patient data could not be deleted.";
+    patientPurgeMessage.className = "form-message error";
+    patientPurgeConfirm.disabled = false;
+    patientPurgeConfirm.textContent = "Delete permanently";
+  }
+});
 
 patientSearch.addEventListener("input", () => {
   renderPatients(patientSearch.value);
