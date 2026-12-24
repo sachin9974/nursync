@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {handleClinicalRoute} from "../src/clinical-routes.js";
+
+function responseSink(){return {status:0,body:null,writeHead(status){this.status=status;},end(body){this.body=JSON.parse(body);}};}
+function postRequest(body){return {method:"POST",url:"/api/v1/rosters",async *[Symbol.asyncIterator](){yield Buffer.from(JSON.stringify(body));}};}
+const hospital="11111111-1111-4111-8111-111111111111";
+const nurse="22222222-2222-4222-8222-222222222222";
+const ward="33333333-3333-4333-8333-333333333333";
+const manager={id:"44444444-4444-4444-8444-444444444444",hospital_id:hospital,role:"nursing_superintendent"};
+
+test("Nursing Superintendent can assign a roster only to active staff assigned to the ward",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.startsWith("SELECT role FROM app_users"))return {rows:[{role:"staff_nurse"}],rowCount:1};if(sql.startsWith("SELECT id FROM staff_ward_assignments"))return {rows:[{id:"assignment"}],rowCount:1};if(sql.startsWith("SELECT id FROM attendance_records"))return {rows:[],rowCount:0};if(sql.startsWith("INSERT INTO duty_rosters"))return {rows:[{id:"roster",user_id:nurse,ward_id:ward,duty_date:"2026-12-25",shift_code:"N"}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}};
+ const response=responseSink();await handleClinicalRoute({request:postRequest({user_id:nurse,ward_id:ward,duty_date:"2026-12-25",shift_code:"N"}),response,user:manager,pool,pathname:"/api/v1/rosters"});
+ assert.equal(response.status,200);assert.equal(response.body.data.shift_code,"N");assert.ok(calls.some(x=>x.sql.startsWith("INSERT INTO duty_rosters")));
+});
+
+test("Ward Incharge can roster Staff Nurse only inside their own assigned ward",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.startsWith("SELECT role FROM app_users"))return {rows:[{role:"staff_nurse"}],rowCount:1};if(sql.startsWith("SELECT id FROM staff_ward_assignments"))return {rows:[{id:"assignment"}],rowCount:1};if(sql.startsWith("SELECT id FROM attendance_records"))return {rows:[],rowCount:0};if(sql.startsWith("INSERT INTO duty_rosters"))return {rows:[{id:"roster",shift_code:"M"}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}};
+ const response=responseSink();await handleClinicalRoute({request:postRequest({user_id:nurse,ward_id:ward,duty_date:"2026-12-25",shift_code:"M"}),response,user:{id:"55555555-5555-4555-8555-555555555555",hospital_id:hospital,role:"ward_incharge"},pool,pathname:"/api/v1/rosters"});
+ assert.equal(response.status,200);assert.equal(calls.filter(x=>x.sql.startsWith("SELECT id FROM staff_ward_assignments")).length,2);
+});
+
+test("invalid calendar dates are rejected before database writes",async()=>{
+ let connected=false;const pool={async connect(){connected=true;throw Error("should not connect");}};
+ const response=responseSink();await handleClinicalRoute({request:postRequest({user_id:nurse,ward_id:ward,duty_date:"2026-02-30",shift_code:"M"}),response,user:manager,pool,pathname:"/api/v1/rosters"});
+ assert.equal(response.status,400);assert.equal(connected,false);
+});
+
+test("only the eight-role roster managers and assigned staff can read rosters",async()=>{
+ const calls=[];const pool={async query(sql,params){calls.push({sql,params});return {rows:[],rowCount:0};}};
+ const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/rosters?date=2026-12-25"},response,user:{id:nurse,hospital_id:hospital,role:"staff_nurse"},pool,pathname:"/api/v1/rosters"});
+ assert.equal(response.status,200);assert.match(calls[0].sql,/r\.user_id=\$2/);assert.deepEqual(calls[0].params,[hospital,nurse,"2026-12-25"]);
+});
