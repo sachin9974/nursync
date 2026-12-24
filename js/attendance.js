@@ -29,29 +29,6 @@ const managerRoles = [
     "assistant_nursing_superintendent"
 ];
 
-function setupAttendanceSidebar() {
-    const sidebar = document.querySelector(".sidebar");
-    const toggle = document.querySelector(".sidebar-toggle");
-    const nav = sidebar?.querySelector(".sidebar-nav");
-    if (!sidebar || !toggle || !nav) return;
-
-    toggle.addEventListener("click", () => {
-        const open = sidebar.classList.toggle("mobile-open");
-        toggle.setAttribute("aria-expanded", String(open));
-        toggle.textContent = open ? "✕ Close Menu" : "☰ Menu";
-    });
-
-    nav.querySelectorAll("a").forEach(link => {
-        link.addEventListener("click", () => {
-            if (window.matchMedia("(max-width: 650px)").matches) {
-                sidebar.classList.remove("mobile-open");
-                toggle.setAttribute("aria-expanded", "false");
-                toggle.textContent = "☰ Menu";
-            }
-        });
-    });
-}
-
 function showMessage(message, type = "info") {
     const box = $("attendance-message");
     if (!box) return;
@@ -163,9 +140,7 @@ async function initializePage() {
         isManager = managerRoles.includes(currentProfile.role);
         isHRViewer = currentProfile.role === "hr_manager";
         canViewHospitalAttendance = isManager || isHRViewer;
-        setupAttendanceSidebar();
-
-        if (canViewHospitalAttendance) {
+if (canViewHospitalAttendance) {
             document.querySelector(".attendance-form")?.closest(".attendance-card")?.setAttribute("hidden", "");
         }
 
