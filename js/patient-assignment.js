@@ -1,9 +1,9 @@
-import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-navigation-1";
+import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-menu-stability-2";
 setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { getPatientAssignmentWorkspace, getAdditionalAssignmentStaff, assignPatientToStaff } from "./application/use-cases/patient-assignment-workflows.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-navigation-1";
+import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-menu-stability-2";
 
 const $ = id => document.getElementById(id);
 let profile = null;
