@@ -109,3 +109,22 @@ test("Ward Incharge patient directory is limited to active admissions in assigne
   assert.ok(admissionQuery.filters.some(([key,value]) => key === "hospital_id" && value === "h1"));
   assert.ok(admissionQuery.filters.some(([key,value]) => key === "ward_id" && value?.includes("ward-1")));
 });
+
+
+test("only Hospital Admin can preview and purge the current hospital patient data", async () => {
+  const calls = [];
+  const supabase = { rpc(name,args) { calls.push({name,args}); return Promise.resolve({data:name==="nms_preview_patient_data_purge"
+    ? {hospital_id:"h1",hospital_name:"Test Hospital",patient_count:3,admission_count:2}
+    : {hospital_id:"h1",completed:true,patient_count:3,admission_count:2},error:null}); } };
+  const preview = await (await import("../../js/application/use-cases/patient-workflows.js")).getPatientPurgePreview({supabase,profile:profile("hospital_admin")});
+  assert.equal(preview.hospital_name,"Test Hospital");
+  const result = await (await import("../../js/application/use-cases/patient-workflows.js")).purgeHospitalPatientData({
+    supabase,profile:profile("hospital_admin"),hospitalName:"Test Hospital",confirmationPhrase:"DELETE ALL PATIENT DATA"
+  });
+  assert.equal(result.completed,true);
+  assert.deepEqual(calls.map(x=>x.name),["nms_preview_patient_data_purge","nms_delete_all_patient_data"]);
+  await assert.rejects((await import("../../js/application/use-cases/patient-workflows.js")).getPatientPurgePreview({supabase,profile:profile("nursing_superintendent")}));
+  await assert.rejects((await import("../../js/application/use-cases/patient-workflows.js")).purgeHospitalPatientData({
+    supabase,profile:profile("hospital_admin"),hospitalName:"Other Hospital",confirmationPhrase:"DELETE ALL PATIENT DATA"
+  }),/Exact hospital name/);
+});
