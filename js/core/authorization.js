@@ -1,5 +1,5 @@
 import { createPolicyCatalog } from "./policy-catalog.js";
-import { NURSYNC_ROLE_POLICIES } from "./role-policies.js?v=20261224-patient-purge-1";
+import { NURSYNC_ROLE_POLICIES } from "./role-policies.js?v=20261224-single-patient-delete-1";
 
 const catalog=createPolicyCatalog(NURSYNC_ROLE_POLICIES);
 
