@@ -39,3 +39,10 @@ test("every local account can reach password management through the shared navig
  assert.match(app,/\["account","My Account"\]/);assert.match(app,/account:renderAccount/);
  assert.match(page,/auth\/change-password/);assert.match(page,/confirm_password/);
 });
+
+test("bootstrap administrator details are one-time and are not retained in the runtime service",async()=>{
+ const compose=await read("../compose.yaml"),bootstrap=await read("../server/src/bootstrap-admin.js"),install=await read("../install.sh");
+ assert.doesNotMatch(compose,/NURSYNC_ADMIN_EMAIL|NURSYNC_ADMIN_NAME/);
+ assert.ok(bootstrap.indexOf("Hospital Admin already exists")<bootstrap.indexOf("NURSYNC_ADMIN_EMAIL"));
+ assert.match(install,/NURSYNC_ADMIN_EMAIL/);assert.match(install,/npm run bootstrap-admin/);
+});
