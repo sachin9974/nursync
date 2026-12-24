@@ -67,6 +67,7 @@ async function handleRequest(request,response,{pool,repo,config,readiness}){
     }finally{client.release();}
   }
   if(pathname==="/api/v1/auth/password-reset/complete"&&request.method==="POST"){
+    const resetIp=request.socket.remoteAddress??"unknown";if(!rateAllowed(resetIp))return sendJson(response,429,{error:"too_many_attempts"});
     const body=await readJson(request,16384);const resetToken=String(body.reset_token??"");const newPassword=String(body.new_password??"");
     if(resetToken.length<32||resetToken.length>128||newPassword.length<12||newPassword.length>256)return sendJson(response,400,{error:"invalid_or_expired_reset"});
     const client=await pool.connect();
