@@ -115,6 +115,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
   if(pathname==="/api/v1/ward-assignments"&&request.method==="GET"){
     requireRoles(user,[...MANAGERS,"ward_incharge","staff_nurse"]);const params=[user.hospital_id];let scope="";
     if(user.role==="staff_nurse"){params.push(user.id);scope="AND a.user_id=$2";}
+    else if(user.role==="hr_manager"){scope="AND u.role='staff_nurse'";}
     else if(user.role==="ward_incharge"){params.push(user.id);scope="AND EXISTS(SELECT 1 FROM staff_ward_assignments own WHERE own.hospital_id=a.hospital_id AND own.user_id=$2 AND own.ward_id=a.ward_id AND own.ended_at IS NULL)";}
     const r=await pool.query("SELECT a.id,a.user_id,u.full_name,u.email,u.role,a.ward_id,w.name ward_name,a.assigned_at FROM staff_ward_assignments a JOIN app_users u ON u.id=a.user_id AND u.hospital_id=a.hospital_id JOIN wards w ON w.id=a.ward_id AND w.hospital_id=a.hospital_id WHERE a.hospital_id=$1 AND a.ended_at IS NULL "+scope+" ORDER BY w.name,u.full_name",params);
     sendJson(response,200,{data:r.rows});return true;
