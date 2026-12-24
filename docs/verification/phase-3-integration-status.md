@@ -27,11 +27,11 @@ Project: `nms-hospital-management` (`ap-south-1`).
 A second read-only pass identified two schema/grant blockers that were not visible from row counts alone:
 
 - profiles.hospital_id is nullable at the schema level. All six current profiles have a hospital_id, and profiles.id is the Auth user primary key, but the one-account/one-hospital invariant is not enforced for future rows.
-- Eight public tables retain full table-level grants for anon: nursing_beds, nursing_buildings, nursing_floors, nursing_rooms, nursing_staff_ward_assignments, staff_document_types, staff_documents, and staff_employment_history. There are currently no anon/PUBLIC RLS policies, so these grants do not currently expose rows through RLS, but the broad grants (including TRUNCATE) violate least privilege and must be reviewed/revoked in an isolated migration after compatibility tests.
+- Eight public tables retain 56 broad table-level privilege grants for anon: nursing_beds, nursing_buildings, nursing_floors, nursing_rooms, nursing_staff_ward_assignments, staff_document_types, staff_documents, and staff_employment_history. There are currently no anon/PUBLIC RLS policies, so these grants do not currently expose rows through RLS, but the broad grants (including TRUNCATE) violate least privilege and must be reviewed/revoked in an isolated migration after compatibility tests.
 - Storage object policies are authenticated-only, all three buckets are private, and each object policy explicitly excludes Super Admin.
 - The eight database roles are consistent across the profile role constraint and Edge Function allowlist. The UI workflow label "Nursing Supervisor" maps to assistant_nursing_superintendent; no ninth database role should be added.
 
-A read-only SQL contract harness now checks these invariants and intentionally fails while the two blockers above remain. It is not a substitute for JWT tests.
+A read-only SQL contract harness now checks these invariants and was executed against the live project without changing data. It correctly failed only on the two confirmed blockers: 56 anon grants across eight tables, and nullable profiles.hospital_id. RLS coverage, absence of anon policies, server-only table grants, eight-role constraint, no anon-executable SECURITY DEFINER functions, fixed search_path, private Storage buckets, Storage role boundaries, and Super Admin aggregate RPC checks passed. It is not a substitute for JWT tests.
 
 ## Release gates not proven
 
