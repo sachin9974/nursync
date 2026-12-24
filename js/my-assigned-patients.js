@@ -1,8 +1,8 @@
-import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-navigation-1";
+import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-menu-stability-2";
 setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-navigation-1";
+import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-menu-stability-2";
 import { getMyAssignedPatients } from "./application/use-cases/my-assigned-patients.js?v=staff-nurse-assigned-patients-repair-20261223-1";
 
 const $ = id => document.getElementById(id);
