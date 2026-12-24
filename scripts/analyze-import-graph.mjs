@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const jsRoots = [join(root, "js"), join(root, "assets/js")];
+const jsRoots = [join(root, "js"), join(root, "assets/js"), join(root, "on-premise/web/js")];
 const jsFiles = [];
 
 function walk(directory) {
@@ -20,17 +20,18 @@ const graph = new Map();
 const missing = [];
 const entrypoints = new Set();
 
-for (const name of readdirSync(root)) {
-  if (!name.endsWith(".html")) continue;
-  const html = readFileSync(join(root, name), "utf8");
-  for (const match of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+\.js)(?:[?#][^"']*)?["']/gi)) {
+const htmlFiles = readdirSync(root).filter(name => name.endsWith(".html")).map(name => join(root,name));
+const webRoot=join(root,"on-premise/web");
+for(const name of readdirSync(webRoot))if(name.endsWith(".html"))htmlFiles.push(join(webRoot,name));
+for (const htmlFile of htmlFiles) {
+  const html = readFileSync(htmlFile, "utf8");
+  for (const match of html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+\\.js)(?:[?#][^"']*)?["']/gi)) {
     const src = match[1];
-    if (/^(?:[a-z]+:|\/\/)/i.test(src)) continue;
-    const target = resolve(root, src);
+    if (/^(?:[a-z]+:|\\/\\/)/i.test(src)) continue;
+    const target = resolve(dirname(htmlFile), src);
     if (known.has(target)) entrypoints.add(target);
   }
 }
-
 for (const file of jsFiles) {
   const source = readFileSync(file, "utf8");
   // A standalone entrypoint is intentionally importable by external/legacy
