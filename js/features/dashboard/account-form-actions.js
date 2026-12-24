@@ -3,40 +3,40 @@
 export function initializeAccountFormActions({ profile, hospitalAdminForm, superintendentForm, supervisorRequestForm, accountMessage, invokeFunction, showMessage, setFormLoading, refreshNsInvitations, refreshNsSupervisorRequests }) {
   if (!profile?.role) return;
 
-// SUPER ADMIN: DIRECT CREATE HOSPITAL ADMIN
-hospitalAdminForm.addEventListener("submit", async (event) => {
+// SUPER ADMIN: INVITE HOSPITAL ADMIN THROUGH THE VERIFIED INVITATION FLOW
+hospitalAdminForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   if (profile?.role !== "super_admin") return;
 
   showMessage(accountMessage, "");
-  setFormLoading(hospitalAdminForm, true, "Creating account...");
+  setFormLoading(hospitalAdminForm, true, "Sending invitation...");
 
   try {
     const fullName = document.getElementById("ha-full-name").value.trim();
     const email = document.getElementById("ha-email").value.trim();
-    const password = document.getElementById("ha-password").value;
+    const verificationReference = document.getElementById("ha-verification-reference").value.trim();
 
-    const result = await invokeFunction(
-      "super-admin-manage-hospital-admin",
-      {
-        action: "create",
-        full_name: fullName,
-        email,
-        temporary_password: password
-      }
-    );
+    const result = await invokeFunction("provision-hospital-role", {
+      full_name: fullName,
+      email,
+      target_role: "hospital_admin",
+      verification_reference: verificationReference
+    });
 
+    const deliveryStatus = result.email_delivery_status;
     showMessage(
       accountMessage,
-      result.message || "Hospital Admin account created successfully.",
-      "success"
+      result.message || (deliveryStatus === "sent"
+        ? "Hospital Admin invitation sent."
+        : "Hospital Admin invitation created; email delivery is pending."),
+      deliveryStatus === "failed" ? "error" : deliveryStatus === "sent" ? "success" : "info"
     );
 
     hospitalAdminForm.reset();
 
   } catch (error) {
-    console.error("Hospital Admin creation error:", error);
+    console.error("Hospital Admin invitation error:", error);
     showMessage(accountMessage, error.message, "error");
   } finally {
     setFormLoading(hospitalAdminForm, false);
