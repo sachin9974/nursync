@@ -203,9 +203,12 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
       if(open.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"attendance_already_open"});return true;}
       const prior=await c.query("SELECT id FROM attendance_records WHERE hospital_id=$1 AND user_id=$2 AND duty_date=CURRENT_DATE LIMIT 1",[user.hospital_id,user.id]);
       if(prior.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"attendance_already_recorded_today"});return true;}
-      const assignment=await c.query("SELECT ward_id FROM staff_ward_assignments WHERE hospital_id=$1 AND user_id=$2 AND ended_at IS NULL ORDER BY assigned_at DESC LIMIT 1",[user.hospital_id,user.id]);
+      const roster=await c.query("SELECT ward_id,shift_code FROM duty_rosters WHERE hospital_id=$1 AND user_id=$2 AND duty_date=CURRENT_DATE FOR UPDATE",[user.hospital_id,user.id]);
+      if(!roster.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"no_roster_assigned"});return true;}
+      if(roster.rows[0].shift_code==="OFF"){await c.query("ROLLBACK");sendJson(response,409,{error:"off_day"});return true;}
+      const assignment=await c.query("SELECT id FROM staff_ward_assignments WHERE hospital_id=$1 AND user_id=$2 AND ward_id=$3 AND ended_at IS NULL",[user.hospital_id,user.id,roster.rows[0].ward_id]);
       if(!assignment.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"no_active_ward_assignment"});return true;}
-      const r=await c.query("INSERT INTO attendance_records(hospital_id,user_id,ward_id,check_in_at,status) VALUES($1,$2,$3,now(),'present') RETURNING id,duty_date,ward_id,check_in_at,check_out_at,status",[user.hospital_id,user.id,assignment.rows[0].ward_id]);
+      const r=await c.query("INSERT INTO attendance_records(hospital_id,user_id,ward_id,check_in_at,status) VALUES($1,$2,$3,now(),'present') RETURNING id,duty_date,ward_id,check_in_at,check_out_at,status",[user.hospital_id,user.id,roster.rows[0].ward_id]);
       await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"attendance.check_in",entityType:"attendance",entityId:r.rows[0].id});
       await c.query("COMMIT");sendJson(response,200,{data:r.rows[0]});
     }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}return true;
