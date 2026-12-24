@@ -17,7 +17,7 @@ This phase establishes isolation and control-plane contracts. It does not implem
 2. Every tenant-owned read, write, background job, event, cache entry, file operation, and export is tenant-scoped.
 3. Missing, ambiguous, inactive, or mismatched tenant context fails closed.
 4. Server-side authorization is mandatory. Hiding a menu or button is not a security boundary.
-5. A user may access only a hospital for which an active membership exists. If multi-hospital membership is supported, switching hospitals must revalidate membership server-side on every request.
+5. One login identity/account is permanently associated with exactly one hospital tenant for its NurSync access. Multi-hospital membership and hospital switching are not supported. Access is allowed only for that account's one hospital after active membership validation.
 6. Tenant-owned records are never exposed to another tenant. No cross-tenant patient/staff search.
 7. Audit records include tenant, actor, action, target reference, outcome, timestamp, and correlation reference; avoid copying sensitive clinical content into platform-wide logs.
 8. Platform-level visibility does not grant hospital operational access.
@@ -133,7 +133,7 @@ Phase 2 is complete only when:
 
 Please review and approve or amend these workflow decisions before Phase 2 code is written:
 - Hospital verification evidence and who can verify/activate/suspend/reactivate/close a tenant.
-- Whether one login identity may hold active memberships in multiple hospitals.
+- **Confirmed decision — one account, one hospital:** one login identity is linked to exactly one hospital; no multi-hospital membership or hospital switching. A separate account is required for another hospital.
 - Who may invite each hospital role, preserving the existing role assignment and approval chain.
 - Exact tenant configuration fields and who may edit/publish each.
 - Tenant closure, retention, and export policy.
