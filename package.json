@@ -1,0 +1,13 @@
+{
+  "name": "nursync-2-fresh-foundation",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify:architecture": "node scripts/verify-architecture.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

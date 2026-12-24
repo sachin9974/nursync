@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const jsRoot = join(root, "js");
+const jsRoots = [join(root, "js"), join(root, "assets/js")];
 const jsFiles = [];
 
 function walk(directory) {
@@ -14,7 +14,7 @@ function walk(directory) {
   }
 }
 
-walk(jsRoot);
+for (const jsRoot of jsRoots) walk(jsRoot);
 const known = new Set(jsFiles);
 const graph = new Map();
 const missing = [];

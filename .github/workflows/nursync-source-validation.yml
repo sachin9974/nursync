@@ -33,7 +33,7 @@ jobs:
             echo "Checking $file"
             node --input-type=module --check < "$file"
             count=$((count + 1))
-          done < <(find js -type f -name '*.js' -print0)
+          done < <(find js assets/js -type f -name '*.js' -print0)
           test "$count" -gt 0
           echo "Validated $count JavaScript files."
       - name: Run core unit tests
