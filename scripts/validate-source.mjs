@@ -100,6 +100,35 @@ const attendanceWorkflows = readFileSync(join(root, "js/application/use-cases/at
 if (!attendanceWorkflows.includes('"assistant_nursing_superintendent"') || /"nursing_supervisor"/.test(attendanceWorkflows)) {
   failures.push("Attendance manager roles must use Assistant Nursing Superintendent and exclude the retired Nursing Supervisor role.");
 }
+
+const hrMenuStart = menu.indexOf("  hr_manager: [");
+const hrMenuEnd = menu.indexOf("\n  ],", hrMenuStart);
+const hrMenu = hrMenuStart >= 0 && hrMenuEnd > hrMenuStart ? menu.slice(hrMenuStart, hrMenuEnd) : "";
+for (const item of ["Create Employee", "Reserve Employee", "Document Verification", "Nursing Profile"]) {
+  if (!hrMenu.includes('["' + item + '"')) failures.push("HR Manager menu is missing its required workspace: " + item);
+}
+if (/nursing_supervisor/.test(hrMenu)) failures.push("HR Manager menu must not expose the retired Nursing Supervisor role.");
+const hrStaffRecords = readFileSync(join(root, "js/hr-nursing-staff-records.js"), "utf8");
+if (!hrStaffRecords.includes('"assistant_nursing_superintendent"') || /"nursing_supervisor"/.test(hrStaffRecords)) {
+  failures.push("Nursing Staff Records must allow Assistant Nursing Superintendent and exclude retired Nursing Supervisor.");
+}
+const hrReviewWorker = readFileSync(join(root, "supabase/functions/hr-review-staff-profile/index.ts"), "utf8");
+if (!hrReviewWorker.includes('"nms_try_assign_permanent_employee_id"') ||
+    !hrReviewWorker.includes("Compare-and-set the review state") ||
+    !hrReviewWorker.includes("if (!updatedStaff)")) {
+  failures.push("HR profile approval must atomically guard review state and assign the permanent Employee ID.");
+}
+const staffSubmitWorker = readFileSync(join(root, "supabase/functions/staff-submit-onboarding/index.ts"), "utf8");
+if (!staffSubmitWorker.includes("onboarding_status.in.(id_assigned,profile_in_progress,correction_required)") ||
+    !staffSubmitWorker.includes("if (!updatedStaff)")) {
+  failures.push("Staff onboarding submission must not overwrite a profile already reviewed by HR.");
+}
+const hrLinkWorker = readFileSync(join(root, "supabase/functions/hr-link-reserved-employee-id/index.ts"), "utf8");
+const hrLinkMigration = readFileSync(join(root, "supabase/migrations/20261222124000_atomic_reserved_employee_id_link.sql"), "utf8");
+if (!hrLinkWorker.includes('"nms_link_reserved_employee_id"') ||
+    !hrLinkMigration.includes("CREATE OR REPLACE FUNCTION public.nms_link_reserved_employee_id")) {
+  failures.push("Reserved Employee ID linking must use the atomic hospital-scoped database function.");
+}
 const inchargeAssignmentModule = readFileSync(join(root, "js/features/dashboard/incharge-ward-assignment.js"), "utf8");
 if (!inchargeAssignmentModule.includes("workspaceSection.appendChild(inchargeWardAssignmentPanel)") || /accountSection/.test(inchargeAssignmentModule)) {
   failures.push("Nursing Superintendent Ward Incharge assignments must be outside User Account Management.");
