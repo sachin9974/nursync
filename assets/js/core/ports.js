@@ -22,3 +22,7 @@ export class TenantConfigurationRepositoryPort {
   async getLatest(){throw new Error("TenantConfigurationRepositoryPort.getLatest must be implemented")}
   async save(){throw new Error("TenantConfigurationRepositoryPort.save must be implemented")}
 }
+
+export class UnitOfWorkPort {
+  async run(){throw new Error("UnitOfWorkPort.run must be implemented")}
+}
