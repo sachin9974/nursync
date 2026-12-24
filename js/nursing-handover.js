@@ -1,3 +1,5 @@
+import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-navigation-1";
+setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { recordHandoverEvent, getWardHandoverProgress, getAssignedWardAdmissionsForHandover, getOrCreateStaffDraftHandover, saveStaffPatientHandover, saveStaffWardHandover, submitStaffHandover, getIncomingHandovers, getIncomingHandoverDetails, getHandoverHistory, getStaffHandoverDashboard, escalateStaffHandoverAlert, createStaffHandoverAlert, getLeaderHandoverMonitor, getLeaderHandoverAlerts, updateLeaderHandoverAlert, getStaffHandoverContext, getStaffPatientHandoverDraft, acknowledgeIncomingHandover, getHandoverPatientRowId } from "./application/use-cases/nursing-handover-workflows.js?v=20261223-overview-auth-init-fix-2";
 import { getSession, getProfile, logout } from "./core/auth.js";
