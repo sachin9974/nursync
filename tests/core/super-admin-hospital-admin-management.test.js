@@ -4,6 +4,16 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../../supabase/functions/super-admin-manage-hospital-admin/index.ts", import.meta.url), "utf8");
 
+test("Super Admin UI creates Hospital Admin through the verified invitation workflow", async () => {
+  const actions = readFileSync(new URL("../../js/features/dashboard/account-form-actions.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../../dashboard.html", import.meta.url), "utf8");
+  assert.match(actions, /invokeFunction\("provision-hospital-role",\s*\{[\s\S]*?target_role:\s*"hospital_admin"/);
+  assert.match(actions, /verification_reference:\s*verificationReference/);
+  assert.doesNotMatch(actions, /temporary_password|action:\s*"create"/);
+  assert.match(html, /id="ha-verification-reference"/);
+  assert.doesNotMatch(html, /id="ha-password"/);
+});
+
 test("Hospital Admin management cannot create Auth accounts outside invitation acceptance", () => {
   assert.doesNotMatch(source, /auth\.admin\.createUser/);
   assert.doesNotMatch(source, /temporary_password/);
