@@ -2,7 +2,6 @@ import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261
 setupSharedNavigation();
 
 import { supabase } from "./core/supabase.js";
-import { demoPatients } from "./data/demo-patients.js";
 import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient, getPatientPurgePreview, purgeHospitalPatientData } from "./application/use-cases/patient-workflows.js?v=20261224-patient-purge-1";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-navigation-1";
@@ -61,34 +60,6 @@ const patientPurgePhrase = document.getElementById("patient-purge-phrase");
 const patientPurgeMessage = document.getElementById("patient-purge-message");
 const patientPurgeConfirm = document.getElementById("patient-purge-confirm");
 let patientPurgeSnapshot = null;
-
-const demoPatientSearch = document.getElementById("demo-patient-search");
-const demoPatientTableBody = document.getElementById("demo-patient-table-body");
-const demoPatientEmpty = document.getElementById("demo-patient-empty");
-
-function renderDemoPatients(searchTerm = "") {
-  if (!demoPatientTableBody) return;
-  const term = searchTerm.trim().toLowerCase();
-  const rows = demoPatients.filter(patient =>
-    [patient.id, patient.name, patient.department, patient.ward, patient.diagnosis]
-      .some(value => String(value).toLowerCase().includes(term))
-  );
-  demoPatientTableBody.replaceChildren();
-  demoPatientEmpty.hidden = rows.length !== 0;
-  rows.forEach(patient => {
-    const row = document.createElement("tr");
-    [
-      patient.id, patient.name, patient.age, patient.gender, patient.department,
-      patient.ward, patient.bed, patient.diagnosis,
-      new Date(patient.admissionDate + "T00:00:00").toLocaleDateString("en-IN")
-    ].forEach(value => {
-      const cell = document.createElement("td");
-      cell.textContent = String(value ?? "—");
-      row.appendChild(cell);
-    });
-    demoPatientTableBody.appendChild(row);
-  });
-}
 
 let currentProfile = null;
 let allPatients = [];
@@ -548,9 +519,6 @@ admissionForm?.addEventListener("reset", () => {
   admissionInsurerGroup.hidden = true;
   admissionInsurer.required = false;
 });
-
-demoPatientSearch?.addEventListener("input", () => renderDemoPatients(demoPatientSearch.value));
-renderDemoPatients();
 
 patientPurgeOpen?.addEventListener("click", async () => {
   if (!currentProfile || currentProfile.role !== "hospital_admin") return;
