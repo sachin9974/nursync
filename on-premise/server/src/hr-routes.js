@@ -51,8 +51,10 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
   }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
  }
  if(pathname==="/api/v1/hr/profiles"&&request.method==="GET"){
-  requireRoles(user,HR);
-  const r=await pool.query("SELECT p.id,p.user_id,p.employee_id,p.title,p.gender,p.date_of_birth,p.phone,p.designation,p.date_of_joining,p.qualification,p.nursing_registration_number,p.employment_status,p.previous_experience,p.previous_employer,u.full_name,u.email,(SELECT count(*)::int FROM employee_documents d WHERE d.employee_profile_id=p.id) document_count,(SELECT count(*)::int FROM employee_documents d WHERE d.employee_profile_id=p.id AND d.verification_status='pending') pending_documents FROM employee_profiles p JOIN app_users u ON u.id=p.user_id AND u.hospital_id=p.hospital_id WHERE p.hospital_id=$1 ORDER BY u.full_name",[user.hospital_id]);
+  if(user?.role==="hr_manager")requireRoles(user,HR);else requireRoles(user,["staff_nurse"]);
+  const params=[user.hospital_id];let scope="";
+  if(user.role==="staff_nurse"){params.push(user.id);scope=" AND p.user_id=$2";}
+  const r=await pool.query("SELECT p.id,p.user_id,p.employee_id,p.title,p.gender,p.date_of_birth,p.phone,p.designation,p.date_of_joining,p.qualification,p.nursing_registration_number,p.employment_status,p.previous_experience,p.previous_employer,p.submission_status,p.submitted_at,p.review_note,u.full_name,u.email,(SELECT count(*)::int FROM employee_documents d WHERE d.employee_profile_id=p.id) document_count,(SELECT count(*)::int FROM employee_documents d WHERE d.employee_profile_id=p.id AND d.verification_status='pending') pending_documents FROM employee_profiles p JOIN app_users u ON u.id=p.user_id AND u.hospital_id=p.hospital_id WHERE p.hospital_id=$1"+scope+" ORDER BY u.full_name",params);
   sendJson(response,200,{data:r.rows});return true;
  }
  if(pathname==="/api/v1/hr/profiles"&&request.method==="POST"){
