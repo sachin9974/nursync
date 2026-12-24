@@ -62,3 +62,8 @@ test("local handover workspace includes patient-wise and common-ward structured 
  for(const key of ["patient_condition","pending_tasks","medication_notes","equipment_status","important_medicine_notes","ward_common_notes"])assert.ok(handover.includes(key));
  assert.match(handover,/handover_payload/);assert.match(structure,/Room/);
 });
+
+test("schema migrations are serialized with a PostgreSQL advisory lock",async()=>{
+ const migration=await read("../server/src/migrate.js");
+ assert.match(migration,/pg_advisory_lock/);assert.match(migration,/pg_advisory_unlock/);
+});
