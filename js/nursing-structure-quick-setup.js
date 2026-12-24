@@ -150,6 +150,12 @@ async function loadQuickSetupData() {
   const session = await getSession();
   if (!session) return;
   profile = await getProfile(session);
+  const canManage = ["hospital_admin", "nursing_superintendent", "deputy_superintendent", "assistant_nursing_superintendent"].includes(profile?.role);
+  if (!canManage) {
+    $("department-quick-form").hidden = true;
+    $("ward-quick-form").hidden = true;
+    return;
+  }
   const data = await getNursingStructure({ supabase, profile });
   floors = data.floors || [];
   departments = data.departments || [];
