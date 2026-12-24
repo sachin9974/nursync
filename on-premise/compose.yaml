@@ -6,6 +6,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      TZ: Asia/Kolkata
     volumes:
       - nursync-db:/var/lib/postgresql/data
     healthcheck:
@@ -30,6 +31,7 @@ services:
       NURSYNC_HOSPITAL_CODE: ${NURSYNC_HOSPITAL_CODE:?Set NURSYNC_HOSPITAL_CODE}
       NURSYNC_HOSPITAL_NAME: ${NURSYNC_HOSPITAL_NAME:?Set NURSYNC_HOSPITAL_NAME}
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      TZ: Asia/Kolkata
     depends_on:
       db:
         condition: service_healthy
