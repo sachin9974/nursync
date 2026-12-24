@@ -41,8 +41,13 @@ Bearer tokens must only travel over HTTPS. Local rate limiting is process-scoped
 ## Offline installation and upgrades
 - On an internet-connected staging computer, run `sh on-premise/prepare-offline-bundle.sh` after creating a staging `.env`. Transfer the image archive, its `.sha256` checksum file and approved release source to the hospital; never transfer the staging `.env` or private keys.
 - At the hospital, load the image archive with `sh on-premise/install-offline.sh`. It verifies the SHA-256 checksum and uses the prebuilt image without contacting npm or rebuilding. Keep the hospital `.env` local to that hospital.
-- The checksum detects accidental transfer corruption; it is not a cryptographic publisher signature. Signed release manifests and automatic rollback remain release gates.
+- The checksum detects accidental transfer corruption; it is not a cryptographic publisher signature. Signed release manifests remain a release gate.
 - Before an application/schema upgrade, create and verify an encrypted backup. Deploy the approved versioned image and run its checksummed migration command. Keep the previous image available for application rollback; database rollback must use the hospital-approved restore procedure and a tested backup, not an improvised reverse migration.
+
+## Application rollback
+- Set `NURSYNC_IMAGE_TAG` to the approved image version in the hospital `.env` and keep the previous approved image locally before upgrading.
+- If the new application image fails, run `bash on-premise/rollback.sh [previous-image-tag]`. The script verifies the previous image exists, saves the current environment, switches the application and gateway back, and waits for readiness.
+- This rolls back the application image only. It does not downgrade PostgreSQL schema or revert patient data. Use the verified encrypted backup restore process only when a database restore is explicitly required.
 
 ## Encrypted backups
 Set `NURSYNC_BACKUP_AGE_RECIPIENT` to the hospital's age public key and run `bash on-premise/backup.sh`. Backups are encrypted before writing to disk. Keep the private age identity offline and separate from the server.
