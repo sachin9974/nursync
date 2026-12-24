@@ -1,0 +1,20 @@
+name: NurSync 2.0 Foundation Verification
+on:
+  push:
+    branches: ["nursync-2.0/**"]
+  pull_request:
+    branches: [main, "nursync-2.0/**"]
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm run verify:architecture
+      - name: Parse JavaScript
+        run: |
+          find assets/js scripts \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check

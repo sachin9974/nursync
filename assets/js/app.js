@@ -1,0 +1,1 @@
+const status=document.querySelector("#foundation-status");if(status){status.textContent="Version 2.0 · Fresh architecture shell initialized. Business modules are not activated yet.";}

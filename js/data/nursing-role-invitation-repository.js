@@ -1,2 +1,0 @@
-export async function listHospitalAdminNsInvitations({supabase,hospitalId}){const {data,error}=await supabase.from("user_invitations").select("id,full_name,email,status,expires_at,created_at").eq("hospital_id",hospitalId).eq("role","nursing_superintendent").eq("status","invited").order("created_at",{ascending:false}).limit(10);if(error)throw error;return data||[];}
-export async function listNsCreatedRoleInvitations({supabase}){const {data,error}=await supabase.rpc("nms_list_superintendent_invitations");if(error)throw error;return data||[];}
