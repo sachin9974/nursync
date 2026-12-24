@@ -25,7 +25,9 @@ function invitationFixture({
   const service = createTenantInvitationService({
     invitationRepository: {
       getByDigest: async digest => [...invitations.values()].find(item => item.tokenDigest === digest) ?? null,
+      lockByDigest: async digest => [...invitations.values()].find(item => item.tokenDigest === digest) ?? null,
       getById: async id => invitations.get(id) ?? null,
+      lockById: async id => invitations.get(id) ?? null,
       create: async item => {
         if (invitations.has(item.id)) throw new Error("duplicate invitation id");
         invitations.set(item.id, item);
@@ -34,6 +36,7 @@ function invitationFixture({
     },
     supervisorRequestRepository: {
       getById: async id => requests.get(id) ?? null,
+      lockById: async id => requests.get(id) ?? null,
       create: async item => requests.set(item.id, item),
       save: async item => requests.set(item.id, item)
     },
