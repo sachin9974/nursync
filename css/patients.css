@@ -25,9 +25,9 @@
 .optional-grid{margin-top:18px}
 .form-group{display:flex;flex-direction:column;gap:7px;min-width:0}
 .form-group label{color:#18385F;font-size:12px;font-weight:700}
-.form-group input,.form-group select,.form-group textarea,#patient-search,#demo-patient-search{width:100%;min-height:43px;padding:10px 12px;border:1px solid #D8E2EE;border-radius:8px;background:#fff;color:#25364A;font:inherit;font-size:13px;outline:none}
+.form-group input,.form-group select,.form-group textarea,#patient-search{width:100%;min-height:43px;padding:10px 12px;border:1px solid #D8E2EE;border-radius:8px;background:#fff;color:#25364A;font:inherit;font-size:13px;outline:none}
 .form-group textarea{min-height:82px;resize:vertical}
-.form-group input:focus,.form-group select:focus,.form-group textarea:focus,#patient-search:focus,#demo-patient-search:focus{border-color:#2456A6;box-shadow:0 0 0 3px rgba(36,86,166,.1)}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus,#patient-search:focus:focus{border-color:#2456A6;box-shadow:0 0 0 3px rgba(36,86,166,.1)}
 .form-readonly-value{display:flex;align-items:center;min-height:43px;padding:10px 12px;border:1px solid #D8E2EE;border-radius:8px;background:#F5F8FC;color:#53657A;font-size:13px}
 .field-hint{color:#718096;font-size:10px}
 .form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
@@ -49,7 +49,7 @@
 .admission-consent-group label{display:flex;align-items:flex-start;gap:8px;color:#35465B;font-size:11px;line-height:1.5}
 .admission-consent-group input{margin-top:2px;accent-color:#2456A6}
 .patient-list-header{align-items:flex-end}
-#patient-search,#demo-patient-search{max-width:280px}
+#patient-search{max-width:280px}
 .patient-table-wrapper{width:100%;overflow-x:auto}
 .patient-table{width:100%;border-collapse:collapse;white-space:nowrap}
 .patient-table th,.patient-table td{padding:12px 11px;border-bottom:1px solid #E8EEF5;text-align:left;font-size:11px}
@@ -58,11 +58,8 @@
 .patient-state{padding:17px;color:var(--muted);font-size:12px;text-align:center}
 .admission-section[hidden],#admission-list-section[hidden]{display:none!important}
 #admission-table-body td{white-space:nowrap}
-.demo-patient-section{border:1px dashed #D59B35}
-.demo-patient-count{display:inline-block;margin-left:6px;padding:3px 8px;border-radius:20px;background:#FFF3D6;color:#805500;font-size:10px;vertical-align:middle}
-.demo-patient-notice{margin:0 0 14px;padding:10px 12px;border-radius:7px;background:#FFF8E8;color:#76520B;font-size:10px;font-weight:800}
 @media(max-width:900px){.form-grid,.admission-core-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:650px){.patients-welcome{align-items:flex-start;flex-direction:column;padding:21px}.patient-total{width:100%}.workflow-strip{gap:8px;padding:13px 10px}.workflow-step{gap:6px}.workflow-step>span{width:27px;height:27px;flex-basis:27px}.workflow-step small{font-size:9px}.workflow-connector{min-width:8px}.form-grid,.admission-core-grid{grid-template-columns:1fr}.workspace-card,.patient-form-section,.patient-list-section{padding:16px}.section-heading,.patient-list-header{align-items:stretch;flex-direction:column}.form-actions{flex-direction:column-reverse}.primary-button,.secondary-button{width:100%}#patient-search,#demo-patient-search{max-width:none}}
+@media(max-width:650px){.patients-welcome{align-items:flex-start;flex-direction:column;padding:21px}.patient-total{width:100%}.workflow-strip{gap:8px;padding:13px 10px}.workflow-step{gap:6px}.workflow-step>span{width:27px;height:27px;flex-basis:27px}.workflow-step small{font-size:9px}.workflow-connector{min-width:8px}.form-grid,.admission-core-grid{grid-template-columns:1fr}.workspace-card,.patient-form-section,.patient-list-section{padding:16px}.section-heading,.patient-list-header{align-items:stretch;flex-direction:column}.form-actions{flex-direction:column-reverse}.primary-button,.secondary-button{width:100%}#patient-search{max-width:none}}
 
 
 .patient-directory-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
