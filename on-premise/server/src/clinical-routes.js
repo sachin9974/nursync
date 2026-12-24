@@ -82,7 +82,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
       "SELECT (SELECT count(*)::int FROM patients WHERE hospital_id=$1 AND admission_status='admitted') patient_total, " +
       "(SELECT count(*)::int FROM departments WHERE hospital_id=$1 AND is_active=true) department_total, " +
       "(SELECT count(*)::int FROM app_users WHERE hospital_id=$1 AND role IN ('staff_nurse','ward_incharge')) nursing_staff_total, " +
-      "(SELECT count(*)::int FROM attendance_records WHERE hospital_id=$1 AND duty_date=(now() AT TIME ZONE 'Asia/Kolkata')::date AND status='present') present_today, " +
+      "(SELECT count(*)::int FROM attendance_records WHERE hospital_id=$1 AND duty_date=(now() AT TIME ZONE 'Asia/Kolkata')::date AND status IN ('present','late')) present_today, " +
       "(SELECT count(*)::int FROM attendance_records WHERE hospital_id=$1 AND duty_date=(now() AT TIME ZONE 'Asia/Kolkata')::date AND check_in_at IS NOT NULL AND check_out_at IS NULL) currently_working, " +
       "(SELECT count(*)::int FROM attendance_records WHERE hospital_id=$1 AND check_out_at IS NOT NULL) completed_shifts",
       [user.hospital_id]
