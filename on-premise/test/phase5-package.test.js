@@ -89,3 +89,8 @@ test("installer waits for the local API readiness probe before returning success
  const install=await read("../install.sh");
  assert.match(install,/health\/ready/);assert.match(install,/NurSync did not become ready/);
 });
+
+test("sample environment quotes space-containing values for shell-loaded scripts",async()=>{
+ const env=await read("../.env.example");
+ assert.match(env,/NURSYNC_HOSPITAL_NAME='Local Hospital'/);assert.match(env,/NURSYNC_ADMIN_NAME='REPLACE_WITH_ADMIN_NAME'/);
+});
