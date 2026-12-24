@@ -2,7 +2,7 @@ import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261
 setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js?v=hybrid-menu-20261221-3";
+import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js?v=20261224-navigation-1";
 import { fetchNursingStaffRecords } from "./data/nursing-staff-data.js?v=20261220-shared-3";
 import { getHospitalStaffDocuments } from "./application/use-cases/hr-staff-workflows.js";
 
