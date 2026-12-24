@@ -30,17 +30,18 @@ export function createTenantInvitationService({
   actorProvider,
   identityProvider,
   tokenProvider,
+  idProvider,
   clock,
   audit,
   unitOfWork
 }) {
   const required = [
-    invitationRepository?.getByDigest, invitationRepository?.create, invitationRepository?.save,
+    invitationRepository?.getByDigest, invitationRepository?.getById, invitationRepository?.create, invitationRepository?.save,
     supervisorRequestRepository?.getById, supervisorRequestRepository?.create, supervisorRequestRepository?.save,
     membershipRepository?.listByIdentity, membershipRepository?.listByVerifiedEmail, membershipRepository?.create,
     tenantRepository?.getById, actorProvider?.getAuthenticatedActor,
     identityProvider?.getAuthenticatedIdentity, tokenProvider?.issue, tokenProvider?.digest,
-    clock?.now, audit?.record, unitOfWork?.run
+    idProvider?.createId, clock?.now, audit?.record, unitOfWork?.run
   ];
   if (required.some(item => typeof item !== "function")) {
     throw new TypeError("Invitation, request, membership, tenant, trusted identity/actor, token, clock, audit and unit-of-work ports are required");
@@ -143,7 +144,7 @@ export function createTenantInvitationService({
     const requestReason = requiredText(reason, "reason");
     const now = clock.now();
     const request = Object.freeze({
-      id: requiredText("sr-" + String(now) + "-" + current.id, "requestId"),
+      id: requiredText(idProvider.createId(), "requestId"),
       hospitalId, email: normalizedEmail, role: "nursing_supervisor",
       status: "pending_approval", reason: requestReason,
       requestedBy: current.id, createdAt: now,
@@ -252,7 +253,7 @@ export function createTenantInvitationService({
       throw new DomainError("ONE_ACCOUNT_ONE_HOSPITAL", "This login identity or verified email is already linked to a hospital");
     }
     const membership = Object.freeze({
-      id: requiredText("membership-" + invitation.id, "membershipId"),
+      id: requiredText(idProvider.createId(), "membershipId"),
       identityId: identity.subject,
       verifiedEmail,
       hospitalId: invitation.hospitalId,
@@ -283,10 +284,16 @@ export function createTenantInvitationService({
     const revokeReason = requiredText(reason, "reason");
     const invitation = await invitationRepository.getById(id);
     if (!invitation) throw new DomainError("INVITATION_NOT_FOUND", "Invitation not found");
-    if (current.scope !== "platform" &&
-        (current.scope !== "tenant" || current.hospitalId !== invitation.hospitalId ||
-         !["hospital_admin", "nursing_superintendent", "hr_manager"].includes(current.role))) {
-      throw new AuthorizationError("invitation.revoke");
+    if (current.scope === "tenant") {
+      if (current.hospitalId !== invitation.hospitalId) throw new AuthorizationError("tenant.scope");
+      const canRevoke = {
+        hospital_admin: ["nursing_superintendent", "nursing_supervisor"],
+        nursing_superintendent: ["deputy_superintendent", "ward_incharge"],
+        hr_manager: ["staff_nurse"]
+      };
+      if (!canRevoke[current.role]?.includes(invitation.role)) {
+        throw new AuthorizationError("invitation.revoke");
+      }
     }
     if (current.scope === "platform" &&
         (current.kind !== "platform_operator" ||
