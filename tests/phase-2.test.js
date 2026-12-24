@@ -54,8 +54,9 @@ function controlPlaneFixture(initialTenant = { id: "h-1", status: "pending_verif
   let actor = {
     id: "platform-operator-1", scope: "platform", kind: "platform_operator",
     capabilities: [
-      "tenant.lifecycle.verify_activate", "tenant.lifecycle.suspend",
-      "tenant.lifecycle.reactivate", "tenant.lifecycle.close"
+      "tenant.create", "tenant.verification.review", "tenant.closure.review",
+      "tenant.closure.export_record", "tenant.lifecycle.verify_activate", "tenant.lifecycle.suspend",
+      "tenant.lifecycle.reactivate", "tenant.lifecycle.close", "tenant.lifecycle.return_to_draft"
     ]
   };
   const service = createTenantControlPlane({
@@ -239,4 +240,40 @@ test("pending hospital grants Hospital Admin onboarding-only access, never opera
     tenant: { id: "h-1", status: "pending_verification" }
   });
   await assert.rejects(() => nurseGuard.resolveOnboarding(), /Permission denied/);
+});
+
+test("platform registers a draft tenant with a unique immutable ID", async () => {
+  const f = controlPlaneFixture({ id: "h-1", status: "active" });
+  f.setActor({ id: "operator-1", scope: "platform", kind: "platform_operator", capabilities: ["tenant.create"] });
+  const tenant = await f.service.registerTenant({ tenantId: "h-2", legalName: "Example Hospital", onboardingEmail: "contact@example.org" });
+  assert.equal(tenant.status, "draft");
+  assert.equal(tenant.id, "h-2");
+  await assert.rejects(() => f.service.registerTenant({ tenantId: "h-2", legalName: "Duplicate", onboardingEmail: "contact@example.org" }), /already exists/);
+});
+test("hospital verification requires evidence and a separate platform review before activation", async () => {
+  const f = controlPlaneFixture({ id: "h-1", status: "draft" });
+  f.setActor({ id: "ha-1", scope: "tenant", role: "hospital_admin", hospitalId: "h-1" });
+  await assert.rejects(() => f.service.transitionTenant({ tenantId: "h-1", action: "submit_verification" }), /evidence is required/);
+  await f.service.transitionTenant({ tenantId: "h-1", action: "submit_verification", evidence: { registrationProof: "doc-1", hospitalIdentityProof: "doc-2", authorizedRepresentativeProof: "doc-3" } });
+  f.setActor({ id: "operator-1", scope: "platform", kind: "platform_operator", capabilities: ["tenant.verification.review"] });
+  const reviewed = await f.service.reviewVerification({ tenantId: "h-1", decision: "approve", reason: "Evidence verified" });
+  assert.equal(reviewed.verification.approved, true);
+  f.setActor({ id: "operator-1", scope: "platform", kind: "platform_operator", capabilities: ["tenant.lifecycle.verify_activate"] });
+  const active = await f.service.transitionTenant({ tenantId: "h-1", action: "verify_activate" });
+  assert.equal(active.status, "active");
+});
+test("closure requires Hospital Admin request, export outcome, platform approval, then close", async () => {
+  const f = controlPlaneFixture({ id: "h-1", status: "active" });
+  f.setActor({ id: "ha-1", scope: "tenant", role: "hospital_admin", hospitalId: "h-1" });
+  await f.service.requestClosure({ tenantId: "h-1", reason: "Hospital operations ended", exportPreference: "request_export" });
+  f.setActor({ id: "operator-1", scope: "platform", kind: "platform_operator", capabilities: ["tenant.closure.review"] });
+  await assert.rejects(() => f.service.reviewClosureRequest({ tenantId: "h-1", decision: "approve", reason: "Await export" }), /export must be completed/);
+  f.setActor({ id: "operator-1", scope: "platform", kind: "platform_operator", capabilities: ["tenant.closure.export_record"] });
+  await f.service.recordClosureExport({ tenantId: "h-1", outcome: "completed", reason: "Export package delivered", exportReference: "export-ref-1" });
+  f.setActor({ id: "operator-1", scope: "platform", kind: "platform_operator", capabilities: ["tenant.closure.review"] });
+  await f.service.reviewClosureRequest({ tenantId: "h-1", decision: "approve", reason: "Export completed" });
+  f.setActor({ id: "operator-1", scope: "platform", kind: "platform_operator", capabilities: ["tenant.lifecycle.close"] });
+  const closed = await f.service.transitionTenant({ tenantId: "h-1", action: "close", reason: "Closure approved" });
+  assert.equal(closed.status, "closed");
+  assert.equal(closed.closureRequest.exportStatus, "completed");
 });
