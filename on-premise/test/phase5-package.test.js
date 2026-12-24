@@ -33,3 +33,9 @@ test("air-gapped bundle includes every required image and keeps secrets out of t
  for(const image of ["postgres:16-alpine","caddy:2-alpine","node:22-alpine","nursync/on-premise:0.3.0"])assert.ok(s.includes(image));
  assert.match(s,/docker save/);assert.match(install,/docker load/);assert.doesNotMatch(s,/POSTGRES_PASSWORD|NURSYNC_SESSION_SECRET/);
 });
+
+test("every local account can reach password management through the shared navigation",async()=>{
+ const app=await read("../web/js/app.js"),page=await read("../web/js/pages/account.js");
+ assert.match(app,/\["account","My Account"\]/);assert.match(app,/account:renderAccount/);
+ assert.match(page,/auth\/change-password/);assert.match(page,/confirm_password/);
+});
