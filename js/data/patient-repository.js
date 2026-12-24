@@ -37,10 +37,9 @@ export async function fetchAdmissionWorkspace({ supabase, hospitalId }) {
       .is("discharge_date", null)
       .order("admission_date", { ascending: false }),
     supabase.from("nursing_beds")
-      .select("id,bed_name,bed_type,nursing_rooms!inner(id,name,ward_id,floor_id,department_id,is_active)")
+      .select("id,bed_name,bed_type,ward_id,room_id,is_active")
       .eq("hospital_id", hospitalId)
       .eq("is_active", true)
-      .eq("nursing_rooms.is_active", true)
   ]);
 
   for (const result of [wards, departments, floors, rooms, admissions, beds]) {
