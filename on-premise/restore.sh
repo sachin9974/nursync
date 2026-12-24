@@ -23,5 +23,11 @@ if [ -n "$CADDY_BACKUP" ]; then
   age -d -i "$IDENTITY" "$CADDY_BACKUP" | docker compose --env-file on-premise/.env -f on-premise/compose.yaml run --rm -T --no-deps --entrypoint sh gateway -c 'tar -xzf - -C /data'
 fi
 docker compose --env-file on-premise/.env -f on-premise/compose.yaml up -d
+READY=false
+for attempt in $(seq 1 30); do
+  if docker compose --env-file on-premise/.env -f on-premise/compose.yaml exec -T nursync node -e "fetch('http://127.0.0.1:8080/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then READY=true; break; fi
+  sleep 2
+done
+[ "$READY" = true ] || { echo "Restored NurSync did not become ready; keep the system offline and investigate."; exit 1; }
 echo "Restore command completed. Perform the documented post-restore acceptance checks."
 [ -z "$CADDY_BACKUP" ] || echo "Caddy TLS CA data restored; verify ward clients trust the restored root certificate."
