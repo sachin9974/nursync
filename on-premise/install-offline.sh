@@ -10,4 +10,4 @@ docker compose version >/dev/null 2>&1 || { echo "Docker Compose plugin is requi
 echo "Loading the offline image bundle..."
 gzip -dc "$BUNDLE" | docker load
 echo "Starting the standard installation without pulling external images..."
-sh on-premise/install.sh
+NURSYNC_SKIP_BUILD=true sh on-premise/install.sh
