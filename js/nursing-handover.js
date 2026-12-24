@@ -1403,40 +1403,6 @@ function configureHandoverNavigation(profile) {
   }
 }
 
-function setupHandoverShell() {
-  const sidebar = document.querySelector(".sidebar");
-  const toggle = document.querySelector(".sidebar-toggle");
-  const logoutButton = document.getElementById("logout-button");
-
-  if (sidebar && toggle) {
-    toggle.addEventListener("click", () => {
-      const isOpen = sidebar.classList.toggle("mobile-open");
-      toggle.setAttribute("aria-expanded", String(isOpen));
-      toggle.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
-    });
-    sidebar.addEventListener("click", event => {
-      const link = event.target.closest(".sidebar-nav a");
-      if (!link || !window.matchMedia("(max-width: 650px)").matches) return;
-      sidebar.classList.remove("mobile-open");
-      toggle.setAttribute("aria-expanded", "false");
-      toggle.textContent = "☰ Menu";
-    });
-  }
-
-  logoutButton?.addEventListener("click", async () => {
-    logoutButton.disabled = true;
-    logoutButton.textContent = "Signing out...";
-    try {
-      await logout();
-      window.location.replace("login.html");
-    } catch (error) {
-      console.error("Handover logout error:", error);
-      logoutButton.disabled = false;
-      logoutButton.textContent = "Sign Out";
-    }
-  });
-}
-
 async function loadNurseWardContext() {
   if (!profileContext || !profileContext.hospital_id) {
     setText("handover-data-status", "Your authorized hospital profile could not be loaded.");
@@ -1507,7 +1473,6 @@ document.addEventListener("click", event => {
 tabs.forEach(tab => tab.addEventListener("click", () => showHandoverView(tab.dataset.view)));
 document.querySelectorAll("[data-open-view]").forEach(button => button.addEventListener("click", () => showHandoverView(button.dataset.openView)));
 
-setupHandoverShell();
 showHandoverView("overview");
 async function initializeNursingHandoverPage() {
   try {
