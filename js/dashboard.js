@@ -250,7 +250,7 @@ function configureRoleDashboard(role) {
     const pageHeading = document.querySelector(".dashboard-header h1");
     const pageSubtitle = document.querySelector(".dashboard-header p");
     if (pageHeading) pageHeading.textContent = "Nursing Superintendent Dashboard";
-    if (pageSubtitle) pageSubtitle.textContent = "Nursing operations and management";
+    if (pageSubtitle) pageSubtitle.textContent = "Nursing administration and management";
     renderRoleSidebar(nav, role);
   }
 
@@ -274,8 +274,6 @@ function configureRoleDashboard(role) {
         section.hidden = true;
         return;
       }
-      const heading = section.querySelector(":scope > h2");
-      if (heading?.textContent.trim() === "Nursing Operations") section.hidden = true;
     });
     const roleOverview = document.getElementById("role-dashboard-overview");
     if (roleOverview) roleOverview.hidden = false;
