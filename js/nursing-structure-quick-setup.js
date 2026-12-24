@@ -183,7 +183,7 @@ async function loadQuickSetupData() {
   const session = await getSession();
   if (!session) return;
   profile = await getProfile(session);
-  const canManage = ["hospital_admin", "nursing_superintendent", "deputy_superintendent", "assistant_nursing_superintendent"].includes(profile?.role);
+  const canManage = profile?.role === "hospital_admin";
   if (!canManage) return;
   $("department-quick-form").hidden = false;
   $("ward-quick-form").hidden = false;
