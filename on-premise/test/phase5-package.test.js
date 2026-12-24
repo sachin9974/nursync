@@ -94,3 +94,8 @@ test("sample environment quotes space-containing values for shell-loaded scripts
  const env=await read("../.env.example");
  assert.match(env,/NURSYNC_HOSPITAL_NAME='Local Hospital'/);assert.match(env,/NURSYNC_ADMIN_NAME='REPLACE_WITH_ADMIN_NAME'/);
 });
+
+test("patient allocation UI filters occupied beds and shows full ward location",async()=>{
+ const patients=await read("../web/js/pages/patients.js");
+ assert.match(patients,/filter\(x=>!x\.occupied\)/);assert.match(patients,/x\.floor/);assert.match(patients,/x\.room/);
+});
