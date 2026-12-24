@@ -22,6 +22,17 @@ Project: `nms-hospital-management` (`ap-south-1`).
 - The live `profiles` table has one row per Auth user ID (primary key) and every current profile has a non-null `hospital_id`. Invitation acceptance checks that the verified email and Auth user ID have no existing profile before creating the single hospital-bound profile. One live hospital is present, so two-hospital isolation cannot be demonstrated against the current production dataset.
 - All three Storage buckets (`attendance-photos`, `staff-documents`, `staff-photos`) are private. Their object policies scope reads/writes by authenticated role, hospital folder, and linked staff identity; Super Admin is explicitly excluded from object reads.
 
+## Additional release preflight findings (2026-12-24)
+
+A second read-only pass identified two schema/grant blockers that were not visible from row counts alone:
+
+- profiles.hospital_id is nullable at the schema level. All six current profiles have a hospital_id, and profiles.id is the Auth user primary key, but the one-account/one-hospital invariant is not enforced for future rows.
+- Eight public tables retain full table-level grants for anon: nursing_beds, nursing_buildings, nursing_floors, nursing_rooms, nursing_staff_ward_assignments, staff_document_types, staff_documents, and staff_employment_history. There are currently no anon/PUBLIC RLS policies, so these grants do not currently expose rows through RLS, but the broad grants (including TRUNCATE) violate least privilege and must be reviewed/revoked in an isolated migration after compatibility tests.
+- Storage object policies are authenticated-only, all three buckets are private, and each object policy explicitly excludes Super Admin.
+- The eight database roles are consistent across the profile role constraint and Edge Function allowlist. The UI workflow label "Nursing Supervisor" maps to assistant_nursing_superintendent; no ninth database role should be added.
+
+A read-only SQL contract harness now checks these invariants and intentionally fails while the two blockers above remain. It is not a substitute for JWT tests.
+
 ## Release gates not proven
 
 - No isolated Supabase test project or two-hospital test dataset was available during this pass.
