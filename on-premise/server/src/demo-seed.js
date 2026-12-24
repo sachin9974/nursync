@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { loadConfig } from "./config.js";
 import { createPool } from "./db.js";
 import { hashPassword } from "./security.js";
+import { pathToFileURL } from "node:url";
 
 export async function seedDemo(pool,{enabled=process.env.NURSYNC_DEMO_MODE==="1"}={}) {
   if(!enabled)throw new Error("Demo seed is disabled. Set NURSYNC_DEMO_MODE=1 explicitly.");
@@ -99,7 +100,7 @@ export async function seedDemo(pool,{enabled=process.env.NURSYNC_DEMO_MODE==="1"
   }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
 }
 
-if(import.meta.url===new URL(process.argv[1]??"","file:").href){
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const config=loadConfig();const pool=createPool(config.databaseUrl);
   try{
     const result=await seedDemo(pool);
