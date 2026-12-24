@@ -8,6 +8,7 @@
 | Air-gapped install | Offline bundle scripts and image tags | Install from transferred image bundle with WAN disconnected |
 | Schema | PostgreSQL migration integration | Fresh install and upgrade test |
 | One hospital | Singleton DB constraint test | Verify hospital isolation |
+| Super Admin privacy | Aggregate-only endpoint and department counts | Confirm no patient names, IDs or record-level endpoints are visible |
 | Local login | scrypt/session unit tests | Login with internet disconnected |
 | Role policy | API role guards and DB role constraints | Positive and negative tests for all eight roles |
 | Attendance timing | Shift-start comparison and late-status migration | Validate M/G/E/N boundary times against the hospital clock |
