@@ -19,7 +19,16 @@ export async function getPatientDirectory({ supabase, profile }) {
     const patients = new Map();
     for (const admission of workspace.admissions || []) {
       const patient = Array.isArray(admission.patient) ? admission.patient[0] : admission.patient;
-      if (patient?.id) patients.set(patient.id, patient);
+      if (patient?.id) {
+        const ward = (workspace.wards || []).find(item => item.id === admission.ward_id);
+        patients.set(patient.id, { ...patient, current_admission: {
+          status: admission.status || "Admitted",
+          admission_date: admission.admission_date,
+          ward_name: ward?.ward_name || "—",
+          department_name: "—",
+          bed_number: admission.bed_number || "—"
+        } });
+      }
     }
     return [...patients.values()];
   }
@@ -39,7 +48,16 @@ export async function getPatientDirectory({ supabase, profile }) {
     const patients = new Map();
     for (const admission of workspace.admissions || []) {
       const patient = Array.isArray(admission.patient) ? admission.patient[0] : admission.patient;
-      if (patient?.id) patients.set(patient.id, patient);
+      if (patient?.id) {
+        const ward = (workspace.wards || []).find(item => item.id === admission.ward_id);
+        patients.set(patient.id, { ...patient, current_admission: {
+          status: admission.status || "Admitted",
+          admission_date: admission.admission_date,
+          ward_name: ward?.ward_name || "—",
+          department_name: "—",
+          bed_number: admission.bed_number || "—"
+        } });
+      }
     }
     return [...patients.values()];
   }
