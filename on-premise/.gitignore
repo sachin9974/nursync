@@ -4,3 +4,5 @@ backups/
 *.dump.age
 *.key
 *.pem
+*.age
+*.crt
