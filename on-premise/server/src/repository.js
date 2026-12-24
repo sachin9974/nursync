@@ -27,7 +27,7 @@ export function createRepository(pool, sessionSecret) {
       return result.rows[0] ?? null;
     },
     async revokeSession(token) {
-      await pool.query("UPDATE auth_sessions SET revoked_at=now() WHERE token_hash=$1 AND revoked_at IS NULL", [hashToken(token)]);
+      await pool.query("UPDATE auth_sessions SET revoked_at=now() WHERE token_hash=$1 AND revoked_at IS NULL", [hashToken(token,sessionSecret)]);
     }
   };
 }
