@@ -180,11 +180,11 @@ CREATE INDEX IF NOT EXISTS assignments_ward_active_idx ON patient_ward_assignmen
 CREATE INDEX IF NOT EXISTS handovers_ward_time_idx ON handover_entries(hospital_id, ward_id, created_at DESC);
 
 CREATE OR REPLACE FUNCTION nursync_reject_audit_mutation() RETURNS trigger
-LANGUAGE plpgsql AS $
+LANGUAGE plpgsql AS $nursync$
 BEGIN
   RAISE EXCEPTION 'audit_events is append-only';
 END;
-$;
+$nursync$;
 DROP TRIGGER IF EXISTS audit_events_append_only ON audit_events;
 CREATE TRIGGER audit_events_append_only
 BEFORE UPDATE OR DELETE ON audit_events
