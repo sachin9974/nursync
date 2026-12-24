@@ -52,8 +52,8 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     }catch(error){await c.query("ROLLBACK");throw error;}finally{c.release();}return true;
   }
   if(pathname==="/api/v1/wards"&&request.method==="POST"){
-    requireRoles(user,["hospital_admin"]);const b=await readJson(request);const department=String(b.department_id??"");const name=String(b.name??"").trim();const floor=String(b.floor??"").trim();
-    if(!/^[0-9a-f-]{36}$/i.test(department)||name.length<1||name.length>100||floor.length>60){sendJson(response,400,{error:"invalid_ward"});return true;}
+    requireRoles(user,["hospital_admin"]);const b=await readJson(request);const department=String(b.department_id??"");const name=String(b.name??"").trim();const floor=String(b.floor??"").trim();const room=String(b.room??"").trim();
+    if(!/^[0-9a-f-]{36}$/i.test(department)||name.length<1||name.length>100||floor.length>60||room.length>60){sendJson(response,400,{error:"invalid_ward"});return true;}
     const c=await pool.connect();try{await c.query("BEGIN");
       const r=await c.query("INSERT INTO wards(hospital_id,department_id,name,floor) SELECT $1,id,$3,$4 FROM departments WHERE id=$2 AND hospital_id=$1 AND is_active=true RETURNING id,name,floor,department_id",[user.hospital_id,department,name,floor||null]);
       if(!r.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"department_not_found"});return true;}
@@ -97,7 +97,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
   if (pathname === "/api/v1/wards" && request.method === "GET") {
     requireRoles(user,STRUCTURE_READERS);const params=[user.hospital_id];let scope="";
     if(["staff_nurse","ward_incharge"].includes(user.role)){params.push(user.id);scope="AND EXISTS(SELECT 1 FROM staff_ward_assignments own WHERE own.hospital_id=w.hospital_id AND own.user_id=$2 AND own.ward_id=w.id AND own.ended_at IS NULL)";}
-    const r=await pool.query("SELECT w.id,w.name,w.floor,d.name department_name FROM wards w JOIN departments d ON d.id=w.department_id AND d.hospital_id=w.hospital_id WHERE w.hospital_id=$1 AND w.is_active=true "+scope+" ORDER BY d.name,w.name",params);
+    const r=await pool.query("SELECT w.id,w.name,w.floor,w.room,d.name department_name FROM wards w JOIN departments d ON d.id=w.department_id AND d.hospital_id=w.hospital_id WHERE w.hospital_id=$1 AND w.is_active=true "+scope+" ORDER BY d.name,w.name",params);
     sendJson(response,200,{data:r.rows}); return true;
   }
   if(pathname==="/api/v1/staff"&&request.method==="GET"){
@@ -268,7 +268,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
   }
   if(pathname==="/api/v1/handovers"&&request.method==="GET"){
     requireRoles(user,STAFF);const params=[user.hospital_id];const scope=["staff_nurse","ward_incharge"].includes(user.role)?"AND EXISTS(SELECT 1 FROM staff_ward_assignments s WHERE s.hospital_id=h.hospital_id AND s.ward_id=h.ward_id AND s.user_id=$2 AND s.ended_at IS NULL)":"";if(scope)params.push(user.id);
-    const r=await pool.query("SELECT h.id,h.ward_id,w.name ward_name,w.floor,d.name department_name,h.patient_id,p.local_patient_number,p.display_name patient_name,h.shift_code,h.handover_text,h.handover_payload,h.created_at,u.full_name created_by FROM handover_entries h JOIN wards w ON w.id=h.ward_id AND w.hospital_id=h.hospital_id JOIN departments d ON d.id=w.department_id AND d.hospital_id=w.hospital_id JOIN app_users u ON u.id=h.created_by AND u.hospital_id=h.hospital_id LEFT JOIN patients p ON p.id=h.patient_id AND p.hospital_id=h.hospital_id WHERE h.hospital_id=$1 "+scope+" ORDER BY h.created_at DESC LIMIT 500",params);
+    const r=await pool.query("SELECT h.id,h.ward_id,w.name ward_name,w.floor,w.room,d.name department_name,h.patient_id,p.local_patient_number,p.display_name patient_name,h.shift_code,h.handover_text,h.handover_payload,h.created_at,u.full_name created_by FROM handover_entries h JOIN wards w ON w.id=h.ward_id AND w.hospital_id=h.hospital_id JOIN departments d ON d.id=w.department_id AND d.hospital_id=w.hospital_id JOIN app_users u ON u.id=h.created_by AND u.hospital_id=h.hospital_id LEFT JOIN patients p ON p.id=h.patient_id AND p.hospital_id=h.hospital_id WHERE h.hospital_id=$1 "+scope+" ORDER BY h.created_at DESC LIMIT 500",params);
     sendJson(response,200,{data:r.rows});return true;
   }
   const ackList=pathname.match(/^\/api\/v1\/handovers\/([0-9a-f-]{36})\/acknowledgements$/i);
