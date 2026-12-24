@@ -10,6 +10,7 @@
 | One hospital | Singleton DB constraint test | Verify hospital isolation |
 | Local login | scrypt/session unit tests | Login with internet disconnected |
 | Role policy | API role guards and DB role constraints | Positive and negative tests for all eight roles |
+| Attendance timing | Shift-start comparison and late-status migration | Validate M/G/E/N boundary times against the hospital clock |
 | Ward scope | Assignment query contracts | Two wards verify cross-ward denial |
 | Duty roster | Role-scoped roster API and OFF-day check-in guard | NS and Ward Incharge create rosters; OFF cannot check in |
 | Attendance | Staff Nurse personal history and Ward Incharge ward scope | NS sees Staff Nurse and Ward Incharge attendance separately |
