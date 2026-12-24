@@ -1,5 +1,5 @@
 import {api} from "./api.js";
-import {signIn,signOut,currentUser} from "./auth.js";
+import {signIn,signOut,currentUser,acceptInvite,finishPasswordReset} from "./auth.js";
 import {escapeHtml,message} from "./ui.js";
 import {renderDashboard} from "./pages/dashboard.js";
 import {renderStructure} from "./pages/structure.js";
@@ -42,5 +42,10 @@ async function navigate(page){
  const target=root.querySelector("#page-content");target.innerHTML='<div class="panel"><span class="subtle">Loading…</span></div>';
  try{await pages[page](target,user,()=>navigate(page));}catch(error){target.innerHTML=message(error.message,"error");}
 }
-async function start(){user=await currentUser();if(user)await renderShell();else renderLogin();}
+function renderTokenFlow(kind,token){
+ const invite=kind==="invite";const title=invite?"Accept your NurSync invitation":"Reset your NurSync password";const action=invite?"Create account":"Set new password";
+ root.innerHTML='<main class="login-wrap"><section class="login-card"><div class="brand">NurSync</div><p class="eyebrow">LOCAL HOSPITAL NETWORK</p><h1>'+title+'</h1><p class="subtle">'+(invite?"Set a secure password to activate your hospital account.":"Set a new password. Your other active sessions will be signed out.")+'</p><form id="token-form"><div class="field"><label>New password (minimum 12 characters)</label><input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required></div><div class="field"><label>Confirm password</label><input name="confirm_password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required></div><button class="primary full" type="submit">'+action+'</button><p id="token-feedback"></p></form></section></main>';
+ root.querySelector("#token-form").addEventListener("submit",async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));const feedback=root.querySelector("#token-feedback");const button=e.currentTarget.querySelector("button");if(data.password!==data.confirm_password){feedback.innerHTML=message("Passwords do not match.","error");return;}button.disabled=true;try{if(invite)await acceptInvite(token,data.password);else await finishPasswordReset(token,data.password);root.innerHTML='<main class="login-wrap"><section class="login-card"><div class="brand">NurSync</div><h1>Account ready</h1>'+message(invite?"Invitation accepted. You can now sign in.":"Password reset complete. You can now sign in.","success")+'<button class="primary full" id="go-login">Go to sign in</button></section></main>';root.querySelector("#go-login").addEventListener("click",()=>{history.replaceState(null,"",window.location.pathname);renderLogin();});}catch(error){feedback.innerHTML=message(error.message,"error");button.disabled=false;}});
+}
+async function start(){const params=new URLSearchParams(window.location.search);const invite=params.get("invite");const reset=params.get("reset");if(invite){renderTokenFlow("invite",invite);return;}if(reset){renderTokenFlow("reset",reset);return;}user=await currentUser();if(user)await renderShell();else renderLogin();}
 start();
