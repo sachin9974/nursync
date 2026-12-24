@@ -9,7 +9,7 @@ const payloadFields=[
  ["equipment_status","Equipment status (working / non-working)"],
  ["ward_common_notes","Common ward updates / safety notes"]
 ];
-function locationLabel(ward){return [ward.department_name,ward.floor,ward.name].filter(Boolean).join(" / ");}
+function locationLabel(ward){return [ward.department_name,ward.floor,ward.room,ward.name].filter(Boolean).join(" / ");}
 export async function renderHandover(root,user){
  const [handovers,wards,patients]=await Promise.all([api("/api/v1/handovers"),api("/api/v1/wards"),api("/api/v1/patients").catch(()=>({data:[]}))]);
  const fields=[
