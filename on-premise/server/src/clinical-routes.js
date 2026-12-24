@@ -7,6 +7,62 @@ const MANAGERS = ["hospital_admin","hr_manager","nursing_superintendent","deputy
 const ASSIGNERS = ["hospital_admin","nursing_superintendent","deputy_superintendent"];
 
 export async function handleClinicalRoute({request,response,user,pool,pathname}) {
+  if(pathname==="/api/v1/invitations"&&request.method==="POST"){
+    const roleMap={
+      hospital_admin:["hr_manager","nursing_superintendent"],
+      hr_manager:["staff_nurse"],
+      nursing_superintendent:["deputy_superintendent","assistant_nursing_superintendent","ward_incharge"]
+    };
+    requireRoles(user,Object.keys(roleMap));
+    const b=await readJson(request);const email=String(b.email??"").trim().toLowerCase();const name=String(b.full_name??"").trim();const role=String(b.role??"");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||name.length<2||name.length>160||!roleMap[user.role].includes(role)){sendJson(response,400,{error:"invalid_invitation"});return true;}
+    const {newInvitationToken,hashToken}=await import("./security.js");const token=newInvitationToken();const c=await pool.connect();
+    try{await c.query("BEGIN");
+      const ins=await c.query("INSERT INTO local_invitations(hospital_id,email,full_name,role,token_hash,created_by,expires_at) VALUES($1,$2,$3,$4,$5,$6,now()+interval '24 hours') RETURNING id,email,full_name,role,expires_at",[user.hospital_id,email,name,role,hashToken(token),user.id]);
+      await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"invitation.created",entityType:"invitation",entityId:ins.rows[0].id,metadata:{role}});
+      await c.query("COMMIT");sendJson(response,201,{data:ins.rows[0],invite_token:token,delivery:"copy_and_share_securely_within_hospital"});
+    }catch(e){await c.query("ROLLBACK");if(e.code==="23505"){sendJson(response,409,{error:"pending_invitation_exists"});return true;}throw e;}finally{c.release();}return true;
+  }
+  if(pathname==="/api/v1/invitations"&&request.method==="GET"){
+    requireRoles(user,["hospital_admin","hr_manager","nursing_superintendent"]);
+    const r=await pool.query("SELECT id,email,full_name,role,expires_at,accepted_at,revoked_at FROM local_invitations WHERE hospital_id=$1 AND ($2='hospital_admin' OR created_by=$3) ORDER BY created_at DESC LIMIT 200",[user.hospital_id,user.role,user.id]);
+    sendJson(response,200,{data:r.rows});return true;
+  }
+  if(pathname==="/api/v1/invitations/revoke"&&request.method==="POST"){
+    requireRoles(user,["hospital_admin","hr_manager","nursing_superintendent"]);
+    const b=await readJson(request);const id=String(b.invitation_id??"");
+    if(!/^[0-9a-f-]{36}$/i.test(id)){sendJson(response,400,{error:"invalid_invitation_id"});return true;}
+    const r=await pool.query("UPDATE local_invitations SET revoked_at=now() WHERE id=$1 AND hospital_id=$2 AND accepted_at IS NULL AND revoked_at IS NULL AND ($3='hospital_admin' OR created_by=$4) RETURNING id",[id,user.hospital_id,user.role,user.id]);
+    if(!r.rowCount){sendJson(response,404,{error:"invitation_not_found"});return true;}
+    await pool.query("INSERT INTO audit_events(hospital_id,actor_user_id,action,entity_type,entity_id) VALUES($1,$2,'invitation.revoked','invitation',$3)",[user.hospital_id,user.id,id]);
+    sendJson(response,200,{revoked:true});return true;
+  }
+  if(pathname==="/api/v1/departments"&&request.method==="POST"){
+    requireRoles(user,["hospital_admin"]);const b=await readJson(request);const name=String(b.name??"").trim();
+    if(name.length<2||name.length>100){sendJson(response,400,{error:"invalid_department_name"});return true;}
+    const r=await pool.query("INSERT INTO departments(hospital_id,name) VALUES($1,$2) RETURNING id,name",[user.hospital_id,name]);
+    await pool.query("INSERT INTO audit_events(hospital_id,actor_user_id,action,entity_type,entity_id) VALUES($1,$2,'department.created','department',$3)",[user.hospital_id,user.id,r.rows[0].id]);
+    sendJson(response,201,{data:r.rows[0]});return true;
+  }
+  if(pathname==="/api/v1/wards"&&request.method==="POST"){
+    requireRoles(user,["hospital_admin"]);const b=await readJson(request);const department=String(b.department_id??"");const name=String(b.name??"").trim();const floor=String(b.floor??"").trim();
+    if(!/^[0-9a-f-]{36}$/i.test(department)||name.length<1||name.length>100||floor.length>60){sendJson(response,400,{error:"invalid_ward"});return true;}
+    const r=await pool.query("INSERT INTO wards(hospital_id,department_id,name,floor) SELECT $1,id,$3,$4 FROM departments WHERE id=$2 AND hospital_id=$1 AND is_active=true RETURNING id,name,floor,department_id",[user.hospital_id,department,name,floor||null]);
+    if(!r.rowCount){sendJson(response,404,{error:"department_not_found"});return true;}
+    sendJson(response,201,{data:r.rows[0]});return true;
+  }
+  if(pathname==="/api/v1/beds"&&request.method==="POST"){
+    requireRoles(user,["hospital_admin"]);const b=await readJson(request);const ward=String(b.ward_id??"");const code=String(b.bed_code??"").trim();
+    if(!/^[0-9a-f-]{36}$/i.test(ward)||code.length<1||code.length>32){sendJson(response,400,{error:"invalid_bed"});return true;}
+    const r=await pool.query("INSERT INTO beds(hospital_id,ward_id,bed_code) SELECT $1,id,$3 FROM wards WHERE id=$2 AND hospital_id=$1 AND is_active=true RETURNING id,ward_id,bed_code",[user.hospital_id,ward,code]);
+    if(!r.rowCount){sendJson(response,404,{error:"ward_not_found"});return true;}
+    sendJson(response,201,{data:r.rows[0]});return true;
+  }
+  if(pathname==="/api/v1/audit-events"&&request.method==="GET"){
+    requireRoles(user,["hospital_admin"]);const r=await pool.query("SELECT id,actor_user_id,action,entity_type,entity_id,metadata,created_at FROM audit_events WHERE hospital_id=$1 ORDER BY created_at DESC LIMIT 500",[user.hospital_id]);
+    sendJson(response,200,{data:r.rows});return true;
+  }
+
   if (pathname === "/api/v1/super-admin/summary" && request.method === "GET") {
     requireRoles(user, ["super_admin"]);
     const r = await pool.query(
