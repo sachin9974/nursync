@@ -35,7 +35,7 @@ test("inactive, mismatched, or malformed membership and inactive tenant are deni
   await assert.rejects(() => accessFixture({ memberships: [
     { id: "m-1", identityId: "u-1", hospitalId: " ", status: "active" }
   ] }).resolve(), /Permission denied/);
-  await assert.rejects(() => accessFixture({ tenant: { id: "h-1", status: "suspended" } }).resolve(), /Permission denied/);
+  await assert.rejects(() => accessFixture({ memberships: [{ id: "m-1", identityId: "u-1", hospitalId: "h-1", status: "active", roles: ["root_admin"] }] }).resolve(), /Permission denied/);\n  await assert.rejects(() => accessFixture({ memberships: [{ id: "m-1", identityId: "u-1", hospitalId: "h-1", status: "active", roles: ["staff_nurse", "staff_nurse"] }] }).resolve(), /Permission denied/);\n  await assert.rejects(() => accessFixture({ tenant: { id: "h-1", status: "suspended" } }).resolve(), /Permission denied/);
 });
 
 test("missing and unauthenticated identities are denied", async () => {
@@ -50,7 +50,7 @@ function controlPlaneFixture(initialTenant = { id: "h-1", status: "pending_verif
   const configs = new Map();
   const audits = [];
   let time = 1000;
-  let actor = { id: "platform-1", scope: "platform" };
+  let actor = { id: "platform-1", scope: "platform", kind: "platform_operator", capabilities: ["tenant.lifecycle.verify_activate", "tenant.lifecycle.suspend", "tenant.lifecycle.reactivate", "tenant.lifecycle.close"] };
   const service = createTenantControlPlane({
     tenantRepository: { getById: async id => tenants.get(id) ?? null, save: async tenant => tenants.set(tenant.id, tenant) },
     configurationRepository: {
@@ -67,7 +67,7 @@ function controlPlaneFixture(initialTenant = { id: "h-1", status: "pending_verif
 test("hospital activation requires approved verification and trusted platform authority", async () => {
   const { service, setActor } = controlPlaneFixture({ id: "h-1", status: "pending_verification", verification: { approved: false } });
   await assert.rejects(() => service.transitionTenant({ tenantId: "h-1", action: "verify_activate" }), /verification must be approved/);
-  setActor({ id: "h-1", scope: "tenant", hospitalId: "h-1" });
+  setActor({ id: "h-1", scope: "tenant", role: "hospital_admin", hospitalId: "h-1" });
   await assert.rejects(() => service.transitionTenant({ tenantId: "h-1", action: "verify_activate" }), /Permission denied/);
 });
 
@@ -139,6 +139,24 @@ test("malformed or absent trusted actor is denied", async () => {
   const { service, setActor } = controlPlaneFixture({ id: "h-1", status: "active" });
   setActor(null);
   await assert.rejects(() => service.transitionTenant({ tenantId: "h-1", action: "suspend", reason: "test" }), /Permission denied/);
-  setActor({ id: " ", scope: "platform" });
+  setActor({ id: " ", scope: "platform", kind: "platform_operator", capabilities: ["tenant.lifecycle.suspend"] });
   await assert.rejects(() => service.transitionTenant({ tenantId: "h-1", action: "suspend", reason: "test" }), /Permission denied/);
+});
+
+test("platform scope alone cannot invoke lifecycle actions without designated capability", async () => {
+  const { service, setActor, tenants } = controlPlaneFixture({ id: "h-1", status: "active" });
+  setActor({ id: "ordinary-platform-session", scope: "platform", kind: "platform_operator", capabilities: [] });
+  await assert.rejects(() => service.transitionTenant({ tenantId: "h-1", action: "suspend", reason: "test" }), /Permission denied/);
+  assert.equal(tenants.get("h-1").status, "active");
+});
+test("tenant actor with unknown role or no hospital binding is denied", async () => {
+  const { service, setActor } = controlPlaneFixture({ id: "h-1", status: "active" });
+  for (const actor of [
+    { id: "x", scope: "tenant", hospitalId: "h-1", role: "superuser" },
+    { id: "x", scope: "tenant", role: "hospital_admin" },
+    { id: "x", scope: "platform", role: "super_admin", capabilities: ["tenant.lifecycle.suspend"] }
+  ]) {
+    setActor(actor);
+    await assert.rejects(() => service.transitionTenant({ tenantId: "h-1", action: "suspend", reason: "test" }), /Permission denied/);
+  }
 });
