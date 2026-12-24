@@ -1,4 +1,4 @@
-import { getRoleMenu } from "./role-menu-config.js?v=20261224-department-admin-only-2";
+import { getRoleMenu } from "./role-menu-config.js?v=20261224-navigation-1";
 
 export function renderRoleSidebar(nav, role) {
   const menuItems = getRoleMenu(role);
