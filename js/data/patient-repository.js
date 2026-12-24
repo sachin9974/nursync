@@ -70,3 +70,19 @@ export async function insertAdmission({ supabase, payload }) {
   const { error } = await supabase.from("admissions").insert(payload);
   if (error) throw error;
 }
+
+
+export async function fetchPatientPurgePreview({ supabase }) {
+  const { data, error } = await supabase.rpc("nms_preview_patient_data_purge");
+  if (error) throw error;
+  return data;
+}
+
+export async function executePatientDataPurge({ supabase, hospitalName, confirmationPhrase }) {
+  const { data, error } = await supabase.rpc("nms_delete_all_patient_data", {
+    p_hospital_name: hospitalName,
+    p_confirmation_phrase: confirmationPhrase
+  });
+  if (error) throw error;
+  return data;
+}
