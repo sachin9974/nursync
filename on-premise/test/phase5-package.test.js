@@ -99,3 +99,8 @@ test("patient allocation UI filters occupied beds and shows full ward location",
  const patients=await read("../web/js/pages/patients.js");
  assert.match(patients,/filter\(x=>!x\.occupied\)/);assert.match(patients,/x\.floor/);assert.match(patients,/x\.room/);
 });
+
+test("roster workspace displays attendance status and supports refresh",async()=>{
+ const roster=await read("../web/js/pages/roster.js");
+ assert.match(roster,/attendanceStatus/);assert.match(roster,/Late — checked in/);assert.match(roster,/refresh-roster/);
+});
