@@ -6,6 +6,8 @@
 - Keep at least one encrypted copy outside the application server (hospital-controlled removable/offsite storage).
 - Define retention and recovery-point objectives with hospital IT; the sample timer runs once daily at 02:00 and is not a substitute for the hospital policy.
 - Do not store the private age identity or database passwords on the NurSync server.
+- Export the Caddy root certificate with `sh on-premise/export-ca.sh` and retain the public certificate in hospital IT configuration records.
+- The database backup does not contain the Caddy data volume or TLS CA private key. Preserve the Docker volume with the hospital's encrypted host-level backup policy. If that volume cannot be restored, Caddy will create a new internal CA and IT must distribute the new root certificate to every managed ward workstation before HTTPS access.
 
 ## Enable the sample daily timer
 The sample systemd unit assumes the repository is installed at `/opt/nursync` and the server has a configured `on-premise/.env`.
@@ -27,4 +29,4 @@ Check each run with `journalctl -u nursync-backup.service`. Copy encrypted backu
 4. Verify hospital identity, schema migration ledger, admin login, wards, synthetic patient records, attendance and handover history.
 5. Record restore duration and any data loss against hospital-approved recovery objectives.
 
-A successful backup command does not prove recoverability. Only a completed restore drill does.
+A successful backup command does not prove recoverability. Only a completed restore drill does. Include a separate TLS trust recovery drill: restore the Caddy data volume or deliberately reissue the internal CA and confirm that all managed ward clients trust the correct root certificate.
