@@ -1,4 +1,4 @@
-import { assertRolePolicy } from "../../core/authorization.js";
+import { assertRolePolicy } from "../../core/authorization.js?v=20261224-nursing-admin-only-2";
 import {fetchNursingStructure,saveStructureEntity,toggleStructureEntity} from "../../data/nursing-structure-repository.js";
 const ENTITY_ROWS=Object.freeze({floor:"floors",department:"departments",room:"rooms",ward:"wards",bed:"beds"});
 function requireRole(profile,write=false){assertRolePolicy(write?"nursing-structure.manage":"nursing-structure.read",profile);}
