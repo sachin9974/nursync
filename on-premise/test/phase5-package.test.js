@@ -23,9 +23,9 @@ test("LAN gateway serves the self-contained local web application with strict CS
  assert.match(html,/js\/app\.js/);assert.match(html,/styles\.css/);
 });
 test("local browser modules do not import cloud SDKs or external assets",async()=>{
- const app=await read("../web/js/app.js"),api=await read("../web/js/api.js"),css=await read("../web/styles.css");
+ const app=await read("../web/js/app.js"),api=await read("../web/js/api.js"),auth=await read("../web/js/auth.js"),css=await read("../web/styles.css");
  assert.match(app,/renderDashboard/);assert.match(app,/renderTokenFlow/);
- assert.match(api,/\/api\/v1/);assert.doesNotMatch(app+api,/supabase|esm\.sh|https:\/\//i);
+ assert.match(auth,/\/api\/v1\/auth\/login/);assert.match(api,/fetch\(path/);assert.doesNotMatch(app+api+auth,/supabase|esm\.sh|https:\/\//i);
  assert.match(css,/--blue:#2456A6/);
 });
 test("air-gapped bundle includes every required image and keeps secrets out of the bundle script",async()=>{
