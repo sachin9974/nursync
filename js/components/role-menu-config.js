@@ -32,10 +32,10 @@ export const ROLE_MENUS = Object.freeze({
     ["Departments & Wards", "nursing-department.html"],
     ["Attendance", "attendance.html"],
     ["Duty Roster", "duty_roster.html"],
-    ["Leave & Other Work", "leave-other-work.html"],
+    ["Leave & Other Work", "dashboard.html#leave-other-work", { disabled: true }],
     ["Nursing Handover", "nursing-handover.html", { id: "nursing-handover-nav" }],
     ["User Account Management", "dashboard.html#account-management", { id: "account-nav" }],
-    ["Reports", "reports.html"],
+    ["Reports", "dashboard.html#reports", { disabled: true }],
     ["Profile / Settings", "dashboard.html#settings"]
   ],
   deputy_superintendent: [
