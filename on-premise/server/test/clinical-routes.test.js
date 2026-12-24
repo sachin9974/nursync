@@ -126,3 +126,9 @@ test("Super Admin summary returns aggregate department counts without patient de
  assert.equal(response.status,200);assert.equal(response.body.data.patient_total,5);assert.equal(response.body.data.department_patient_counts.length,2);
  assert.match(calls[0],/assistant_nursing_superintendent/);assert.match(calls[0],/ward_incharge/);assert.match(calls[1],/COUNT\(DISTINCT p\.id\)/i);assert.doesNotMatch(calls[1],/p\.display_name|p\.local_patient_number/i);
 });
+
+test("repeated handover acknowledgement is idempotent and does not add duplicate audit events",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push(sql);if(sql.startsWith("SELECT id,ward_id FROM handover_entries"))return {rows:[{id:"handover-1",ward_id:"ward-1"}],rowCount:1};if(sql.startsWith("INSERT INTO handover_acknowledgements"))return {rows:[],rowCount:0};return {rows:[],rowCount:1};},release(){}};}};
+ const response=responseSink();await handleClinicalRoute({request:{method:"POST"},response,user:{id:"ns-2",hospital_id:"hospital-1",role:"nursing_superintendent"},pool,pathname:"/api/v1/handovers/11111111-1111-4111-8111-111111111111/acknowledge"});
+ assert.equal(response.status,200);assert.equal(response.body.acknowledged,true);assert.equal(calls.some(x=>x.includes("INSERT INTO audit_events")),false);
+});
