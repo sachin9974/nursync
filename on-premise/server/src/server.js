@@ -79,7 +79,7 @@ async function handleRequest(request,response,{pool,repo,config,readiness}){
   return sendJson(response,404,{error:"not_found"});
 }
 export function createNurSyncServer({pool,config,readiness}={}){
-  const repo=pool?createRepository(pool):null;
+  const repo=pool?createRepository(pool,config?.sessionSecret):null;
   const server=createHttpServer((request,response)=>{
     handleRequest(request,response,{pool,repo,config,readiness}).catch(error=>{
       const status=Number.isInteger(error.status)?error.status:500;
