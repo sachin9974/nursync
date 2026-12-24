@@ -4,7 +4,7 @@ Every workflow is designed as a state machine before UI or persistence. Each tra
 
 | Workflow | Owner / actor | Outcome |
 |---|---|---|
-| Hospital registration | Super Admin | Hospital tenant activated |
+| Hospital registration | Designated platform operator | Draft tenant created; evidence reviewed; tenant activated only after approval |
 | Hospital setup | Hospital Admin | Hospital structure configured |
 | Employee onboarding | HR Manager | Nursing employee provisioned |
 | Nursing profile verification | HR Manager | Documents reviewed and status recorded |
