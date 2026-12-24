@@ -44,7 +44,7 @@ Record one positive and one negative authorization test for each role.
 |---|---|---|---|
 | Super Admin | Aggregate-only summary | Patient-level endpoint denied | |
 | Hospital Admin | Hospital setup and approved administration | Cannot assign Ward Incharge | |
-| HR Manager | Staff Nurse onboarding/management scope | Cannot view patient census or manage nursing leadership | |
+| HR Manager | Staff Nurse directory, invitation and password-reset scope | Cannot view patient census or manage nursing leadership | |
 | Nursing Superintendent | Hospital-wide nursing oversight and Ward Incharge assignment | Cannot access another hospital | |
 | Deputy Superintendent | Delegated nursing and roster workflow | Cannot assign Ward Incharge | |
 | Nursing Supervisor (assistant_nursing_superintendent) | Delegated nursing workflow | Cannot access another hospital | |
