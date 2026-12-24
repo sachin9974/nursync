@@ -74,8 +74,25 @@ export async function getStaffNurseDashboardOverview({ supabase, profile, now = 
           note: myWard?.assignment_source === "permanent_assignment" ? "Your permanent ward / unit" : "Existing ward link"
         };
 
+  const countScheduled = result => {
+    if (result?.error) return { value: "Unavailable", note: "Roster details could not be loaded." };
+    const entries = (result?.data || []).filter(row => String(row.status || "").toLowerCase() === "scheduled");
+    return { value: entries.length, note: "Scheduled duty entries in this period" };
+  };
+  const assignedPatients = data.patientAssignments?.error
+    ? { value: "Unavailable", note: "Assigned patient count could not be loaded." }
+    : { value: new Set((data.patientAssignments?.data || []).map(row => row.admission_id).filter(Boolean)).size,
+        note: "Patients currently assigned to you" };
+  const pendingHandover = data.pendingAcknowledgements?.error
+    ? { value: "Unavailable", note: "Handover acknowledgement status could not be loaded." }
+    : { value: (data.pendingAcknowledgements?.data || []).length,
+        note: "Patient-wise / ward-wise acknowledgements awaiting your response" };
+
   return Object.freeze({
     linked: true, profile: profileSummary, attendance: attendanceSummary,
-    duty: dutySummary, ward: wardSummary
+    duty: dutySummary, ward: wardSummary,
+    weeklyDuty: countScheduled(data.weeklyRoster),
+    monthlyDuty: countScheduled(data.monthlyRoster),
+    assignedPatients, pendingHandover
   });
 }
