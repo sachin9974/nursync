@@ -121,15 +121,16 @@ function tableRows(id, rows, columns, entity) {
 
 function renderAll() {
   tableRows("floor-list", floors, ["name", "description", row => status(row)], "floor");
+  tableRows("department-list", departments, ["name", row => nameOf(floors, row.floor_id), "description", row => status(row)], "department");
   tableRows("room-list", rooms, ["name", row => nameOf(departments, row.department_id), "description", row => status(row)], "room");
   tableRows("ward-list", wards, ["ward_name", row => nameOf(rooms, row.room_id), "bed_capacity", row => status(row)], "ward");
   tableRows("bed-list", beds, ["bed_name", row => nameOf(wards, row.ward_id), "bed_type", row => occupiedBedIds.has(row.id) ? "Occupied" : "Available", row => status(row)], "bed");
 
-  const counts = { floor: floors.length, room: rooms.length, ward: wards.length, bed: beds.length };
+  const counts = { floor: floors.length, department: departments.length, room: rooms.length, ward: wards.length, bed: beds.length };
   Object.entries(counts).forEach(([key, count]) => {
     const summary = $("toggle-" + key + "-list");
     if (!summary || !summary.parentElement) return;
-    const label = { floor: "Floors", room: "Rooms", ward: "Wards / Units", bed: "Beds" }[key];
+    const label = { floor: "Floors", department: "Departments", room: "Rooms", ward: "Wards / Units", bed: "Beds" }[key];
     summary.textContent = (summary.parentElement.open ? "Hide " : "View ") + label + " (" + count + ")";
   });
 
@@ -286,7 +287,7 @@ async function toggleEntity(entity, id) {
   const cancel = $("cancel-" + entity);
   if (cancel) cancel.addEventListener("click", () => resetForm(entity));
 
-  if (entity !== "department") {
+  {
     const list = $(entity + "-list");
     if (list) list.addEventListener("click", event => {
       const button = event.target.closest("button[data-action]");
@@ -299,6 +300,7 @@ async function toggleEntity(entity, id) {
 
 [
   ["floor", "Floors", () => floors.length],
+  ["department", "Departments", () => departments.length],
   ["room", "Rooms", () => rooms.length],
   ["ward", "Wards / Units", () => wards.length],
   ["bed", "Beds", () => beds.length]
