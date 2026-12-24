@@ -95,8 +95,9 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     sendJson(response,200,{data:r.rows}); return true;
   }
   if (pathname === "/api/v1/wards" && request.method === "GET") {
-    requireRoles(user,STRUCTURE_READERS);
-    const r=await pool.query("SELECT w.id,w.name,w.floor,d.name department_name FROM wards w JOIN departments d ON d.id=w.department_id AND d.hospital_id=w.hospital_id WHERE w.hospital_id=$1 AND w.is_active=true ORDER BY d.name,w.name",[user.hospital_id]);
+    requireRoles(user,STRUCTURE_READERS);const params=[user.hospital_id];let scope="";
+    if(["staff_nurse","ward_incharge"].includes(user.role)){params.push(user.id);scope="AND EXISTS(SELECT 1 FROM staff_ward_assignments own WHERE own.hospital_id=w.hospital_id AND own.user_id=$2 AND own.ward_id=w.id AND own.ended_at IS NULL)";}
+    const r=await pool.query("SELECT w.id,w.name,w.floor,d.name department_name FROM wards w JOIN departments d ON d.id=w.department_id AND d.hospital_id=w.hospital_id WHERE w.hospital_id=$1 AND w.is_active=true "+scope+" ORDER BY d.name,w.name",params);
     sendJson(response,200,{data:r.rows}); return true;
   }
   if(pathname==="/api/v1/staff"&&request.method==="GET"){
@@ -118,6 +119,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     requireRoles(user,STRUCTURE_READERS);const params=[user.hospital_id];let scope="";
     const wardFilter=new URL(request.url??"/","http://localhost").searchParams.get("ward_id");
     if(wardFilter){if(!/^[0-9a-f-]{36}$/i.test(wardFilter)){sendJson(response,400,{error:"invalid_ward_id"});return true;}params.push(wardFilter);scope="AND b.ward_id=$2";}
+    if(["staff_nurse","ward_incharge"].includes(user.role)){params.push(user.id);scope+=" AND EXISTS(SELECT 1 FROM staff_ward_assignments own WHERE own.hospital_id=b.hospital_id AND own.user_id=$"+params.length+" AND own.ward_id=b.ward_id AND own.ended_at IS NULL)";}
     const r=await pool.query("SELECT b.id,b.ward_id,w.name ward_name,b.bed_code,EXISTS(SELECT 1 FROM patient_ward_assignments a WHERE a.hospital_id=b.hospital_id AND a.bed_id=b.id AND a.ended_at IS NULL) occupied FROM beds b JOIN wards w ON w.id=b.ward_id AND w.hospital_id=b.hospital_id WHERE b.hospital_id=$1 AND b.is_active=true "+scope+" ORDER BY w.name,b.bed_code",params);
     sendJson(response,200,{data:r.rows});return true;
   }
