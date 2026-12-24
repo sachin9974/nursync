@@ -78,3 +78,9 @@ test("patient census UI includes local search over visible patient rows",async()
  const patients=await read("../web/js/pages/patients.js");
  assert.match(patients,/patient-search/);assert.ok(patients.includes("/api/v1/patients?q="));
 });
+
+test("application rollback verifies a local image, waits for readiness and never downgrades the database",async()=>{
+ const rollback=await read("../rollback.sh"),compose=await read("../compose.yaml");
+ assert.match(rollback,/docker image inspect/);assert.match(rollback,/health\/ready/);assert.match(rollback,/database is not rolled back/);
+ assert.match(rollback,/--no-build/);assert.match(compose,/NURSYNC_IMAGE_TAG/);
+});
