@@ -282,11 +282,16 @@ async function loadAdmissionOptions() {
   allRooms = workspace.rooms || [];
   allWards = workspace.wards;
   const activeWardIds = new Set(allWards.map(ward => ward.id));
+  const roomsById = new Map(allRooms.map(room => [room.id, room]));
   allBeds = workspace.beds.map(bed => ({
     ...bed,
-    ward_id: bed.nursing_rooms?.ward_id,
-    room_name: bed.nursing_rooms?.name || "Room"
-  })).filter(bed => bed.ward_id && activeWardIds.has(bed.ward_id));
+    room_name: roomsById.get(bed.room_id)?.name || "Room"
+  })).filter(bed =>
+    bed.ward_id &&
+    bed.room_id &&
+    activeWardIds.has(bed.ward_id) &&
+    roomsById.has(bed.room_id)
+  );
   activeAdmissions = workspace.admissions;
   populateAdmissionOptions();
   renderAdmissions();
@@ -590,7 +595,8 @@ admissionForm?.addEventListener("submit", async event => {
       selectedRoom.department_id !== selectedDepartment.id ||
       selectedRoom.floor_id !== selectedFloor.id ||
       selectedWard.room_id !== selectedRoom.id ||
-      (admissionBed.value && (!selectedBed || selectedBed.ward_id !== selectedWard.id))) {
+      selectedWard.department_id !== selectedDepartment.id ||
+      (admissionBed.value && (!selectedBed || selectedBed.ward_id !== selectedWard.id || selectedBed.room_id !== selectedRoom.id))) {
     showAdmissionMessage("The selected department, floor, room, ward and bed do not match. Please reselect the location.", "error");
     return;
   }
