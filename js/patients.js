@@ -64,6 +64,8 @@ const patientPurgeMessage = document.getElementById("patient-purge-message");
 const patientPurgeConfirm = document.getElementById("patient-purge-confirm");
 let patientPurgeSnapshot = null;
 
+const NON_ADMITTING_DEPARTMENTS = new Set(["operation theatre", "radiology", "laboratory", "blood bank", "dialysis"]);
+
 let currentProfile = null;
 let allPatients = [];
 let allDepartments = [];
@@ -277,7 +279,7 @@ function populateBedOptions() {
 
 async function loadAdmissionOptions() {
   const workspace = await getAdmissionWorkspace({ supabase, profile: currentProfile });
-  allDepartments = workspace.departments || [];
+  allDepartments = (workspace.departments || []).filter(row => !NON_ADMITTING_DEPARTMENTS.has(String(row.name || "").trim().toLocaleLowerCase()));
   allFloors = workspace.floors || [];
   allRooms = workspace.rooms || [];
   allWards = workspace.wards;
