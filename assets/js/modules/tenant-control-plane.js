@@ -20,9 +20,9 @@ function requireText(value, field) {
   if (typeof value !== "string" || !value.trim()) throw new DomainError("VALIDATION_ERROR", field + " is required");
   return value.trim();
 }
-export function createTenantControlPlane({ tenantRepository, configurationRepository, audit, clock, actorProvider }) {
+export function createTenantControlPlane({ tenantRepository, configurationRepository, audit, clock, actorProvider, unitOfWork }) {
   if (!tenantRepository?.getById || !tenantRepository?.save || !configurationRepository?.getLatest ||
-      !configurationRepository?.save || !audit?.record || !clock?.now || !actorProvider?.getAuthenticatedActor) {
+      !configurationRepository?.save || !audit?.record || !clock?.now || !actorProvider?.getAuthenticatedActor || !unitOfWork?.run) {
     throw new TypeError("Tenant, configuration, audit, clock, and trusted actor ports are required");
   }
   async function authenticatedActor() {
