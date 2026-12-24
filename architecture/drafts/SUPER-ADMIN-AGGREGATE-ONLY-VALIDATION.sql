@@ -39,14 +39,14 @@ begin
   if lower(v_manager_definition) not like '%hospital_admin%'
      or lower(v_manager_definition) not like '%nursing_superintendent%'
      or lower(v_manager_definition) not like '%deputy_superintendent%'
-     or lower(v_manager_definition) not like '%nursing_supervisor%' then
+     or lower(v_manager_definition) not like '%assistant_nursing_superintendent%' then
     raise exception 'FAIL: nms_is_manager lost an approved nursing leadership role';
   end if;
 
   if lower(v_clinical_definition) not like '%hospital_admin%'
      or lower(v_clinical_definition) not like '%nursing_superintendent%'
      or lower(v_clinical_definition) not like '%deputy_superintendent%'
-     or lower(v_clinical_definition) not like '%nursing_supervisor%' then
+     or lower(v_clinical_definition) not like '%assistant_nursing_superintendent%' then
     raise exception 'FAIL: nms_is_clinical_leader lost an approved nursing leadership role';
   end if;
 
