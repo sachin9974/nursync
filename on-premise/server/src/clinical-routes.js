@@ -205,7 +205,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     const r=await pool.query("SELECT h.id,h.ward_id,w.name ward_name,h.patient_id,h.shift_code,h.handover_text,h.created_at,u.full_name created_by FROM handover_entries h JOIN wards w ON w.id=h.ward_id AND w.hospital_id=h.hospital_id JOIN app_users u ON u.id=h.created_by AND u.hospital_id=h.hospital_id WHERE h.hospital_id=$1 "+scope+" ORDER BY h.created_at DESC LIMIT 500",params);
     sendJson(response,200,{data:r.rows});return true;
   }
-  const ackList=pathname.match(/^\\/api\\/v1\\/handovers\\/([0-9a-f-]{36})\\/acknowledgements$/i);
+  const ackList=pathname.match(/^\/api\/v1\/handovers\/([0-9a-f-]{36})\/acknowledgements$/i);
   if(ackList&&request.method==="GET"){
     requireRoles(user,STAFF);const params=[ackList[1],user.hospital_id];let scope="";
     if(["staff_nurse","ward_incharge"].includes(user.role)){params.push(user.id);scope="AND EXISTS(SELECT 1 FROM staff_ward_assignments own WHERE own.hospital_id=h.hospital_id AND own.user_id=$3 AND own.ward_id=h.ward_id AND own.ended_at IS NULL)";}
