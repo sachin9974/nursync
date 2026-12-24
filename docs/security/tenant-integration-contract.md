@@ -60,7 +60,7 @@ Adapters must fail closed on timeouts, missing rows, duplicate rows, malformed c
 9. Tenant A cannot read/write Tenant B configuration, records, files, cache, events, exports or search results.
 10. Audit failure rolls back or prevents reporting success for the protected mutation.
 11. Cross-tenant foreign-key references and guessed record IDs are rejected.
-12. Platform aggregate endpoints return only approved non-identifying aggregate fields.
+12. Platform aggregate endpoints return only approved non-identifying aggregate fields.\n13. A failed audit write rolls back the corresponding tenant or configuration mutation; no partial success is returned.
 
 ## Explicitly out of scope
 
