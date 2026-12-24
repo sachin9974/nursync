@@ -2,7 +2,7 @@ import { randomBytes, scrypt as scryptCallback, timingSafeEqual, createHash, cre
 import { promisify } from "node:util";
 const scrypt = promisify(scryptCallback);
 
-export function hashToken(token) { return createHash("sha256").update(token).digest("hex"); }
+export function hashToken(token, secret) { return secret ? createHmac("sha256", secret).update(token).digest("hex") : createHash("sha256").update(token).digest("hex"); }
 export function signSessionToken(secret, token) {
   return createHmac("sha256", secret).update(token).digest("hex");
 }
