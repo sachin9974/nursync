@@ -63,6 +63,15 @@ function panelForms() {
   });
 }
 
+window.addEventListener("focus", () => {
+  if (profile?.role === "hospital_admin" && document.visibilityState === "visible") {
+    loadRecords().catch(error => {
+      console.error("Department and bed occupancy refresh failed:", error);
+      msg(error?.message || "Unable to refresh bed occupancy.", "error");
+    });
+  }
+});
+
 async function loadRecords() {
   msg("Loading floor, department, room, ward and bed records...");
   const result = await getNursingStructure({ supabase, profile });
