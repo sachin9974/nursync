@@ -89,6 +89,31 @@ if (JSON.stringify([...new Set(menuRoles)].sort()) !== JSON.stringify([...expect
   failures.push("Role menu configuration does not define exactly the eight approved NurSync roles.");
 }
 
+const superAdminMenuStart = menu.indexOf("  super_admin: [");
+const superAdminMenuEnd = menu.indexOf("\n  ],", superAdminMenuStart);
+const superAdminMenu = superAdminMenuStart >= 0 && superAdminMenuEnd > superAdminMenuStart ? menu.slice(superAdminMenuStart, superAdminMenuEnd) : "";
+const superAdminLabels = [...superAdminMenu.matchAll(/\["([^"]+)"/g)].map(match => match[1]);
+if (JSON.stringify(superAdminLabels) !== JSON.stringify(["Dashboard", "Hospitals", "Hospital Overview", "User Account Management"])) {
+  failures.push("Super Admin menu must stay limited to Dashboard, Hospitals, Hospital Overview and User Account Management.");
+}
+const superAdminOverview = readFileSync(join(root, "js/features/dashboard/super-admin-overview.js"), "utf8");
+if (!superAdminOverview.includes("nms_super_admin_aggregate_summary") ||
+    /supabase\s*\.\s*from\s*\(/.test(superAdminOverview) ||
+    !superAdminOverview.includes("Patient Records") ||
+    !superAdminOverview.includes("Today's Present") ||
+    !superAdminOverview.includes("Currently Working") ||
+    !superAdminOverview.includes("Pending Approval") ||
+    !superAdminOverview.includes("Completed Shifts")) {
+  failures.push("Super Admin dashboard must use the aggregate RPC and render only approved aggregate metrics.");
+}
+const superAdminAccountActions = readFileSync(join(root, "js/features/dashboard/account-form-actions.js"), "utf8");
+if (!superAdminAccountActions.includes('"provision-hospital-role"') ||
+    !superAdminAccountActions.includes('target_role: "hospital_admin"') ||
+    !superAdminAccountActions.includes("verification_reference: verificationReference") ||
+    /temporary_password|action:\s*"create"/.test(superAdminAccountActions)) {
+  failures.push("Super Admin Hospital Admin creation must use the verified invitation workflow, never direct password creation.");
+}
+
 const nsMenuStart = menu.indexOf("  nursing_superintendent: [");
 const nsMenuEnd = menu.indexOf("\n  ],", nsMenuStart);
 const nsMenu = nsMenuStart >= 0 && nsMenuEnd > nsMenuStart ? menu.slice(nsMenuStart, nsMenuEnd) : "";
