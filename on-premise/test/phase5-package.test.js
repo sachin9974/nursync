@@ -84,3 +84,8 @@ test("application rollback verifies a local image, waits for readiness and never
  assert.match(rollback,/docker image inspect/);assert.match(rollback,/health\/ready/);assert.match(rollback,/database is not rolled back/);
  assert.match(rollback,/--no-build/);assert.match(compose,/NURSYNC_IMAGE_TAG/);
 });
+
+test("installer waits for the local API readiness probe before returning success",async()=>{
+ const install=await read("../install.sh");
+ assert.match(install,/health\/ready/);assert.match(install,/NurSync did not become ready/);
+});
