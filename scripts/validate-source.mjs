@@ -89,11 +89,11 @@ if (JSON.stringify([...new Set(menuRoles)].sort()) !== JSON.stringify([...expect
   failures.push("Role menu configuration does not define exactly the eight approved NurSync roles.");
 }
 
-const superAdminMenuStart = menu.indexOf("  super_admin: [");
-const superAdminMenuEnd = menu.indexOf("\n  ],", superAdminMenuStart);
-const superAdminMenu = superAdminMenuStart >= 0 && superAdminMenuEnd > superAdminMenuStart ? menu.slice(superAdminMenuStart, superAdminMenuEnd) : "";
-const superAdminLabels = [...superAdminMenu.matchAll(/\["([^"]+)"/g)].map(match => match[1]);
-if (JSON.stringify(superAdminLabels) !== JSON.stringify(["Dashboard", "Hospitals", "Hospital Overview", "User Account Management"])) {
+const superAdminMenuBlockBlockStart = menu.indexOf("  super_admin: [");
+const superAdminMenuBlockBlockEnd = menu.indexOf("\n  ],", superAdminMenuBlockBlockStart);
+const superAdminMenuBlock = superAdminMenuBlockBlockStart >= 0 && superAdminMenuBlockBlockEnd > superAdminMenuBlockBlockStart ? menu.slice(superAdminMenuBlockBlockStart, superAdminMenuBlockBlockEnd) : "";
+const superAdminMenuBlockLabels = [...superAdminMenuBlock.matchAll(/\["([^"]+)"/g)].map(match => match[1]);
+if (JSON.stringify(superAdminMenuBlockLabels) !== JSON.stringify(["Dashboard", "Hospitals", "Hospital Overview", "User Account Management"])) {
   failures.push("Super Admin menu must stay limited to Dashboard, Hospitals, Hospital Overview and User Account Management.");
 }
 const superAdminOverview = readFileSync(join(root, "js/features/dashboard/super-admin-overview.js"), "utf8");
