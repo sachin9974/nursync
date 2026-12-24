@@ -55,7 +55,7 @@ test("Ward Incharge migration preserves nursing staff rows and adds profile-boun
  assert.match(sql, /alter column nursing_staff_id drop not null/i);
  assert.match(sql, /staff_attendance_subject_exactly_one/i);
  assert.match(sql, /p\.role='ward_incharge'/i);
- assert.match(sql, /profile_id=v_user_id/i);
+ assert.match(sql, /v_profile_id := v_user_id/i);
  assert.match(sql, /profile_id = \(select auth\.uid\(\)\)/i);
  assert.match(sql, /storage\.foldername\(objects\.name\).*auth\.uid/s);
  assert.match(sql, /revoke all on function public\.nms_attendance_check_in/i);
