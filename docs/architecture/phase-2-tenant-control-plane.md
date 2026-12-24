@@ -87,7 +87,7 @@ All invitations are bound to the one hospital tenant and the exact role requeste
 
 ## 6. Role and control-plane boundaries
 
-- **Super Admin:** platform-level hospital registry and aggregate hospital counts only. Read-only aggregate view for hospital-level totals and approved operational counts. No patient/staff record access and no create/edit/delete/approve/reject action inside hospital operations.
+- **Super Admin:** aggregate hospital counts only. Read-only; no tenant registry mutation, invitation, lifecycle action, patient/staff row access, or create/edit/delete/approve/reject action. Registry and lifecycle operations belong to separately designated platform operators.
 - **Hospital Admin:** manages that hospital's permitted configuration and hospital-level administration; cannot view or administer another tenant.
 - **HR Manager:** nursing workforce and profile/document work only within the assigned hospital.
 - **Nursing Superintendent, Deputy Superintendent, Nursing Supervisor, Ward Incharge, Staff Nurse:** remain governed by the already approved nursing role and workflow matrix; their access is tenant-scoped and ward/department-scoped where applicable.
