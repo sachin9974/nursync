@@ -12,7 +12,8 @@ test("PostgreSQL schema enforces singleton hospital, approved roles and tenant-s
     const hash=await hashPassword("test-password-strong-123");assert.equal(await verifyPassword("test-password-strong-123",hash),true);
     const u=await c.query("INSERT INTO app_users(hospital_id,email,full_name,role,password_hash) VALUES($1,'admin@test.local','Test Admin','hospital_admin',$2) RETURNING id",[hospitalId,hash]);
     const dept=await c.query("INSERT INTO departments(hospital_id,name) VALUES($1,'Medicine') RETURNING id",[hospitalId]);
-    const ward=await c.query("INSERT INTO wards(hospital_id,department_id,name) VALUES($1,$2,'Ward A') RETURNING id",[hospitalId,dept.rows[0].id]);
+    const ward=await c.query("INSERT INTO wards(hospital_id,department_id,name,floor,room) VALUES($1,$2,'Ward A','2nd Floor','Room 204') RETURNING id,floor,room",[hospitalId,dept.rows[0].id]);
+    assert.equal(ward.rows[0].floor,"2nd Floor");assert.equal(ward.rows[0].room,"Room 204");
     const p=await c.query("INSERT INTO patients(hospital_id,local_patient_number,display_name,created_by) VALUES($1,'P-001','Synthetic Patient',$2) RETURNING id",[hospitalId,u.rows[0].id]);
     await c.query("INSERT INTO patient_ward_assignments(hospital_id,patient_id,ward_id,assigned_by) VALUES($1,$2,$3,$4)",[hospitalId,p.rows[0].id,ward.rows[0].id,u.rows[0].id]);
     const late=await c.query("INSERT INTO attendance_records(hospital_id,user_id,ward_id,status) VALUES($1,$2,$3,'late') RETURNING status",[hospitalId,u.rows[0].id,ward.rows[0].id]);
