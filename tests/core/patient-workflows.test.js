@@ -132,5 +132,5 @@ test("only Hospital Admin can preview and purge the current hospital patient dat
   await assert.rejects((await import("../../js/application/use-cases/patient-workflows.js")).getPatientPurgePreview({supabase,profile:profile("nursing_superintendent")}));
   await assert.rejects((await import("../../js/application/use-cases/patient-workflows.js")).purgeHospitalPatientData({
     supabase,profile:profile("hospital_admin"),hospitalName:"Other Hospital",confirmationPhrase:"DELETE ALL PATIENT DATA"
-  }),/Exact hospital name/);
+  }),/Hospital name/);
 });
