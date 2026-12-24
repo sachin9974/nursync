@@ -263,3 +263,15 @@ test("duplicate pending invitations and supervisor requests are rejected", async
   await f.service.requestNursingSupervisor({ hospitalId: "h-1", email: "sup@example.org", reason: "Coverage" });
   await assert.rejects(() => f.service.requestNursingSupervisor({ hospitalId: "h-1", email: "SUP@example.org", reason: "Coverage" }), /request already exists/);
 });
+
+test("platform can invite Hospital Admin before activation and acceptance preserves onboarding boundary", async () => {
+  const f = invitationFixture({
+    actor: { id: "operator-1", scope: "platform", kind: "platform_operator", capabilities: ["tenant.invitation.hospital_admin.create"] },
+    identity: { authenticated: true, subject: "ha-new", emailVerified: true, verifiedEmail: "admin@example.org" },
+    tenant: { id: "h-1", status: "draft" }
+  });
+  const created = await f.service.createInvitation({ hospitalId: "h-1", email: "admin@example.org", role: "hospital_admin" });
+  const accepted = await f.service.acceptInvitation({ token: created.token });
+  assert.equal(accepted.membership.roles[0], "hospital_admin");
+  assert.equal(accepted.membership.hospitalId, "h-1");
+});
