@@ -68,6 +68,15 @@ export function createTenantInvitationService({
     return tenant;
   }
 
+  async function tenantForInvitation(hospitalId, role, authority) {
+    requiredText(hospitalId, "hospitalId");
+    const tenant = await tenantRepository.lockById(hospitalId);
+    const allowedStatuses = role === "hospital_admin" && authority === "platform_operator"
+      ? ["draft", "pending_verification", "active"] : ["active"];
+    if (!tenant || tenant.id !== hospitalId || !allowedStatuses.includes(tenant.status)) throw new AuthorizationError("tenant.invitation.status");
+    return tenant;
+  }
+
   function assertInvitationAuthority(current, hospitalId, role) {
     if (current.scope === "platform") {
       if (role !== "hospital_admin" ||
@@ -117,7 +126,7 @@ export function createTenantInvitationService({
       version: 1
     });
     return unitOfWork.run(async () => {
-      await activeTenantForUpdate(hospitalId);
+      await tenantForInvitation(hospitalId, role, authority);
       const pending = await invitationRepository.findPendingByEmail(hospitalId, normalizedEmail);
       if (!Array.isArray(pending) || pending.length) throw new DomainError("INVITATION_ALREADY_PENDING", "A pending invitation already exists for this email and hospital");
       await invitationRepository.create(invitation);
@@ -252,7 +261,7 @@ export function createTenantInvitationService({
       }
       const verifiedEmail = normalizeEmail(identity.verifiedEmail);
       if (verifiedEmail !== invitation.email) throw new AuthorizationError("invitation.email_match");
-      await activeTenantForUpdate(invitation.hospitalId);
+      await tenantForInvitation(invitation.hospitalId, invitation.role, invitation.authority);
       const byIdentity = await membershipRepository.listByIdentity(identity.subject);
       const byEmail = await membershipRepository.listByVerifiedEmail(verifiedEmail);
       if (!Array.isArray(byIdentity) || byIdentity.length !== 0 ||
