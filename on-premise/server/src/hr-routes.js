@@ -33,6 +33,11 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
    await c.query("COMMIT");sendJson(response,201,{data:reserved.rows[0]});return true;
   }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
  }
+ if(pathname==="/api/v1/hr/my-employee-id"&&request.method==="GET"){
+  requireRoles(user,["staff_nurse"]);
+  const r=await pool.query("SELECT employee_id FROM employee_id_reservations WHERE hospital_id=$1 AND linked_user_id=$2 AND status='linked' LIMIT 1",[user.hospital_id,user.id]);
+  sendJson(response,200,{data:r.rows[0]??null});return true;
+ }
  if(pathname==="/api/v1/hr/employee-ids"&&request.method==="GET"){
   requireRoles(user,HR);
   const r=await pool.query("SELECT r.id,r.employee_id,r.status,r.reserved_at,r.linked_at,u.full_name linked_employee FROM employee_id_reservations r LEFT JOIN app_users u ON u.id=r.linked_user_id AND u.hospital_id=r.hospital_id WHERE r.hospital_id=$1 ORDER BY r.reserved_at DESC LIMIT 300",[user.hospital_id]);
