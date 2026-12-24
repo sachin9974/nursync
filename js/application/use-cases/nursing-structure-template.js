@@ -35,16 +35,16 @@ export const DEFAULT_HOSPITAL_DEPARTMENTS = Object.freeze([
 ].map(([name, floorName]) => Object.freeze({ name, floorName })));
 
 const GENERAL_WARDS = Object.freeze([
-  ["General Medicine - Male Ward", "General Medicine", 35],
-  ["General Medicine - Female Ward", "General Medicine", 35],
-  ["General Surgery - Male Ward", "General Surgery", 35],
-  ["General Surgery - Female Ward", "General Surgery", 35],
-  ["Obstetrics & Gynaecology Ward", "Obstetrics & Gynaecology", 35],
-  ["Paediatric Ward", "Paediatrics", 35],
-  ["Orthopaedic Ward", "Orthopaedics", 34],
-  ["Cardiology & Neurology Ward", "Cardiology", 34],
-  ["Respiratory & Oncology Ward", "Pulmonology", 34],
-  ["General IPD - Other Specialties", "General Medicine", 34]
+  ["General Medicine - Male Ward", "General Medicine", 34],
+  ["General Medicine - Female Ward", "General Medicine", 34],
+  ["General Surgery - Male Ward", "General Surgery", 34],
+  ["General Surgery - Female Ward", "General Surgery", 34],
+  ["Obstetrics & Gynaecology Ward", "Obstetrics & Gynaecology", 34],
+  ["Paediatric Ward", "Paediatrics", 33],
+  ["Orthopaedic Ward", "Orthopaedics", 33],
+  ["Cardiology & Neurology Ward", "Cardiology", 33],
+  ["Respiratory & Oncology Ward", "Pulmonology", 33],
+  ["General IPD - Other Specialties", "General Medicine", 33]
 ]);
 
 const SPECIAL_UNITS = Object.freeze([
@@ -67,7 +67,7 @@ export const DEFAULT_HOSPITAL_WARDS = Object.freeze([
   Object.freeze({
     name: "Isolation Ward",
     departmentName: "Emergency",
-    bedCount: 0,
+    bedCount: 10,
     bedType: "isolation"
   })
 ]);
@@ -98,7 +98,8 @@ function uniqueRoomName(existingRooms, departmentId, baseName) {
 /**
  * Adds missing records from the standard 10-floor / 25-department template.
  * Existing records are reused and never overwritten or deactivated.
- * The 500-bed distribution follows the IPHS 2022 area-wise 500-bed DH table.
+ * The 500-bed allocation is IPHS 2022-informed; 10 isolation beds are reserved
+ * within the total capacity so the template never exceeds 500 beds.
  */
 export async function ensureDefaultNursingStructure({ supabase, profile }) {
   assertRolePolicy("nursing-structure.manage", profile);
