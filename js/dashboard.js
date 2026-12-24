@@ -41,6 +41,7 @@ let currentProfile = null;
 let appRuntime = null;
 let refreshNsInvitations = null;
 let refreshNsSupervisorRequests = null;
+let dashboardProfileVerified = false;
 
 const roleNames = {
   super_admin: "Super Administrator",
@@ -142,6 +143,7 @@ async function protectDashboard() {
     }
 
     currentProfile = profile;
+    dashboardProfileVerified = true;
     appRuntime = createNurSyncRuntime({ profile });
     if (!appRuntime.policyCatalog.evaluate("dashboard.view", profile)) {
       throw new Error("Dashboard access is not available for this role.");
@@ -230,15 +232,34 @@ if (profile.role === "nursing_superintendent") {
     // Staff Nurse profile navigation and summary are managed by this dashboard module.
 
   } catch (error) {
-    console.error("Dashboard verification error:", error);
+    console.error("Dashboard initialization error:", error);
 
-    try {
-      await logout();
-    } catch (logoutError) {
-      console.error("Session cleanup failed:", logoutError);
+    // A verified, active session must not be destroyed because a dashboard
+    // module, optional widget, or role workspace failed to initialize.
+    if (!dashboardProfileVerified) {
+      try {
+        await logout();
+      } catch (logoutError) {
+        console.error("Invalid-session cleanup failed:", logoutError);
+      }
+      window.location.replace("login.html");
+      return;
     }
 
-    window.location.replace("login.html");
+    const main = document.querySelector(".dashboard-main");
+    if (main) {
+      let notice = document.getElementById("dashboard-initialization-error");
+      if (!notice) {
+        notice = document.createElement("div");
+        notice.id = "dashboard-initialization-error";
+        notice.className = "form-message error";
+        notice.setAttribute("role", "alert");
+        const header = main.querySelector(".dashboard-header");
+        if (header?.nextSibling) main.insertBefore(notice, header.nextSibling);
+        else main.prepend(notice);
+      }
+      notice.textContent = "Dashboard ka ek section load nahi ho paya. Aapka login active hai; page refresh karein ya support se sampark karein.";
+    }
   }
 }
 
