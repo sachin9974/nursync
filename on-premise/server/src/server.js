@@ -5,6 +5,7 @@ import {createRepository} from "./repository.js";
 import {verifyPassword,newSessionToken,newInvitationToken,hashToken,hashPassword} from "./security.js";
 import {readJson,bearerToken,sendJson} from "./http.js";
 import {handleClinicalRoute} from "./clinical-routes.js";
+import {handleHrRoute} from "./hr-routes.js";
 
 const VERSION="0.3.0";
 const attempts=new Map();
@@ -126,6 +127,8 @@ async function handleRequest(request,response,{pool,repo,config,readiness}){
     const r=await pool.query("SELECT id,hospital_code,name FROM hospitals WHERE id=$1",[user.hospital_id]);
     return sendJson(response,200,{data:r.rows[0]??null});
   }
+  const hrHandled=await handleHrRoute({request,response,user,pool,pathname});
+  if(hrHandled)return;
   const handled=await handleClinicalRoute({request,response,user,pool,pathname});
   if(handled)return;
   return sendJson(response,404,{error:"not_found"});
