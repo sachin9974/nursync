@@ -87,7 +87,7 @@ export async function seedDemo(pool,{enabled=process.env.NURSYNC_DEMO_MODE==="1"
       for(const type of types){
         const pending=(i===0&&(type==="identity_proof"||type==="nursing_registration_certificate"))||(i===1&&type==="passport_photo");
         const status=pending?"pending":"approved";
-        await client.query("INSERT INTO employee_documents(hospital_id,employee_profile_id,document_type,file_name,mime_type,byte_size,file_data,verification_status,uploaded_by,reviewed_by,reviewed_at) VALUES($1,$2,$3,$4,'application/pdf',$5,$6,$7,$8,CASE WHEN $7='approved' THEN $8 ELSE NULL END,CASE WHEN $7='approved' THEN now() ELSE NULL END)",[hospitalId,profiles[i].id,type,"demo-"+type+"-"+(i+1)+".pdf",samplePdf.length,samplePdf,status,ids.hr]);
+        await client.query("INSERT INTO employee_documents(hospital_id,employee_profile_id,document_type,file_name,mime_type,byte_size,file_data,verification_status,uploaded_by,reviewed_by,reviewed_at) VALUES($1,$2,$3,$4,'application/pdf',$5,$6,$7::text,$8::uuid,CASE WHEN $7::text='approved' THEN $8::uuid ELSE NULL::uuid END,CASE WHEN $7::text='approved' THEN now() ELSE NULL END)",[hospitalId,profiles[i].id,type,"demo-"+type+"-"+(i+1)+".pdf",samplePdf.length,samplePdf,status,ids.hr]);
       }
     }
 
