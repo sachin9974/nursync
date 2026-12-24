@@ -28,6 +28,8 @@ test("verified role runtime includes module catalog without granting Super Admin
     profile: { role: "hospital_admin", hospital_id: "hospital-1", is_active: true }
   });
   assert.equal(runtime.moduleCatalog.list().length, 12);
+  assert.equal(typeof runtime.moduleCatalog.foundation.createTenantControlPlane, "function");
+  assert.equal(typeof runtime.moduleCatalog.foundation.createTenantInvitationService, "function");
   assert.equal(runtime.capabilities.moduleCatalog, true);
   assert.deepEqual(ROLES, APPROVED_NURSYNC_ROLES);
   const superAdminRuntime = createNurSyncRuntime({
