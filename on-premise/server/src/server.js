@@ -134,9 +134,12 @@ export function createNurSyncServer({pool,config,readiness}={}){
   const repo=pool?createRepository(pool,config?.sessionSecret):null;
   const server=createHttpServer((request,response)=>{
     handleRequest(request,response,{pool,repo,config,readiness}).catch(error=>{
-      const status=Number.isInteger(error.status)?error.status:500;
+      const databaseErrors={"23505":[409,"conflict"],"23503":[400,"invalid_reference"],"23514":[400,"constraint_violation"],"23502":[400,"missing_required_field"]};
+      const mapped=databaseErrors[error.code];
+      const status=Number.isInteger(error.status)?error.status:(mapped?.[0]??500);
+      const publicCode=Number.isInteger(error.status)?(error.code??"request_failed"):(mapped?.[1]??(status===500?"internal_error":"request_failed"));
       if(status>=500)process.stderr.write("NurSync request failed: "+String(error.message??error)+"\n");
-      if(!response.headersSent)sendJson(response,status,{error:error.code??(status===500?"internal_error":"request_failed")});
+      if(!response.headersSent)sendJson(response,status,{error:publicCode});
       else response.destroy();
     });
   });
