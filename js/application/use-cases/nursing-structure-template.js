@@ -26,12 +26,7 @@ export const DEFAULT_HOSPITAL_DEPARTMENTS = Object.freeze([
   ["CCU", "5th Floor"],
   ["PICU", "5th Floor"],
   ["NICU", "6th Floor"],
-  ["Operation Theatre", "6th Floor"],
   ["Labour Room", "6th Floor"],
-  ["Dialysis", "7th Floor"],
-  ["Radiology", "7th Floor"],
-  ["Laboratory", "8th Floor"],
-  ["Blood Bank", "8th Floor"],
   ["Rehabilitation", "9th Floor"]
 ].map(([name, floorName]) => Object.freeze({ name, floorName })));
 
@@ -90,7 +85,7 @@ function uniqueRoomName(existingRooms, departmentId, baseName) {
 }
 
 /**
- * Adds missing records from the standard 10-floor / 25-department template.
+ * Adds missing records from the standard 10-floor / 20-inpatient-department template.
  * Existing records are reused and never overwritten or deactivated.
  * The 500-bed allocation is IPHS 2022-informed; 10 isolation beds are reserved
  * within the total capacity so the template never exceeds 500 beds.
