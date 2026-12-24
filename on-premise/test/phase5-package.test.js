@@ -105,3 +105,9 @@ test("roster workspace displays attendance status and supports refresh",async()=
  const roster=await read("../web/js/pages/roster.js");
  assert.match(roster,/attendanceStatus/);assert.match(roster,/Late — checked in/);assert.match(roster,/refresh-roster/);
 });
+
+test("release manifest requires an external minisign key and verifies signed checksums",async()=>{
+ const s=await read("../release-manifest.sh");
+ assert.match(s,/minisign -S/);assert.match(s,/minisign -Vm/);assert.match(s,/sha256sum -c/);
+ assert.match(s,/SECRET_KEY/);assert.match(s,/PUBLIC_KEY/);assert.doesNotMatch(s,/BEGIN.*PRIVATE KEY/);
+});
