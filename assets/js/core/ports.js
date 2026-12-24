@@ -37,12 +37,14 @@ export class InvitationRepositoryPort {
   async lockByDigest(){throw new Error("InvitationRepositoryPort.lockByDigest must be implemented")}
   async getById(){throw new Error("InvitationRepositoryPort.getById must be implemented")}
   async lockById(){throw new Error("InvitationRepositoryPort.lockById must be implemented")}
+  async findPendingByEmail(){throw new Error("InvitationRepositoryPort.findPendingByEmail must be implemented")}
   async create(){throw new Error("InvitationRepositoryPort.create must be implemented")}
   async save(){throw new Error("InvitationRepositoryPort.save must be implemented")}
 }
 export class SupervisorRequestRepositoryPort {
   async getById(){throw new Error("SupervisorRequestRepositoryPort.getById must be implemented")}
   async lockById(){throw new Error("SupervisorRequestRepositoryPort.lockById must be implemented")}
+  async findPendingByEmail(){throw new Error("SupervisorRequestRepositoryPort.findPendingByEmail must be implemented")}
   async create(){throw new Error("SupervisorRequestRepositoryPort.create must be implemented")}
   async save(){throw new Error("SupervisorRequestRepositoryPort.save must be implemented")}
 }
