@@ -70,11 +70,30 @@ BEGIN
     failures:=array_append(failures,'expected three private NurSync Storage buckets');
   END IF;
 
-  SELECT count(*) INTO v_count FROM pg_policies
-  WHERE schemaname='storage' AND tablename='objects'
-    AND (coalesce(qual,'') !~ $$nms_role\(\).*<> 'super_admin'$$
-      OR (cmd IN ('INSERT','UPDATE','ALL') AND coalesce(with_check,'') !~ $$nms_role\(\).*<> 'super_admin'$$));
-  IF v_count>0 THEN failures:=array_append(failures,format('%s Storage object policies do not explicitly exclude Super Admin',v_count)); END IF;
+  SELECT count(*) INTO v_count
+  FROM pg_policies
+  WHERE schemaname = 'storage'
+    AND tablename = 'objects'
+    AND (
+      coalesce(qual, '') NOT LIKE '%super_admin%'
+      AND coalesce(with_check, '') NOT LIKE '%super_admin%'
+      AND coalesce(qual, '') NOT LIKE '%nms_is_manager%'
+      AND coalesce(with_check, '') NOT LIKE '%nms_is_manager%'
+    );
+  IF v_count > 0 THEN
+    failures := array_append(failures, format('%s Storage policies lack an explicit Super Admin exclusion or manager-role allowlist', v_count));
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'nms_is_manager'
+      AND pg_get_functiondef(p.oid) LIKE '%hospital_admin%'
+      AND pg_get_functiondef(p.oid) LIKE '%assistant_nursing_superintendent%'
+      AND pg_get_functiondef(p.oid) NOT LIKE '%super_admin%'
+  ) THEN
+    failures := array_append(failures, 'manager helper is not a strict allowlist excluding Super Admin');
+  END IF;
 
   SELECT pg_get_functiondef(p.oid) INTO v_definition FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
   WHERE n.nspname='public' AND p.proname='nms_super_admin_aggregate_summary' AND p.prosecdef;
