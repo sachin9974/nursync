@@ -17,7 +17,8 @@ let currentLocation = null;
 let openAttendance = null;
 let attendanceRows = [];
 let isManager = false;
-let isHRViewer = false;\nlet isWardIncharge = false;
+let isHRViewer = false;
+let isWardIncharge = false;
 let canViewHospitalAttendance = false;
 let staffDirectory = [];
 let attendanceStaffMap = new Map();
@@ -139,6 +140,7 @@ async function initializePage() {
 
         isManager = managerRoles.includes(currentProfile.role);
         isHRViewer = currentProfile.role === "hr_manager";
+        isWardIncharge = currentProfile.role === "ward_incharge";
         canViewHospitalAttendance = isManager || isHRViewer;
 if (canViewHospitalAttendance) {
             document.querySelector(".attendance-form")?.closest(".attendance-card")?.setAttribute("hidden", "");
