@@ -15,7 +15,7 @@ export async function renderMyProfile(root,user){
  const canEdit=!profile||["draft","correction_required"].includes(profile.submission_status);
  const required=[...requiredDocs,...(profile?.previous_experience?[optionalDocs[0],optionalDocs[1]]:[])];
  const docRows=docs.map(d=>row([escapeHtml(labelFor(d.document_type)),escapeHtml(d.file_name),'<span class="pill">'+escapeHtml(d.verification_status)+'</span>',escapeHtml(d.review_note||"—")]));
- const completed=required.every(([type])=>docs.some(d=>d.document_type===type&&d.verification_status!=="rejected"));
+ const completed=required.every(([type])=>{const latest=docs.filter(d=>d.document_type===type).sort((a,b)=>new Date(b.uploaded_at)-new Date(a.uploaded_at))[0];return Boolean(latest&&latest.verification_status!=="rejected");});
  root.innerHTML=pageHead("My Nursing Profile","Complete your employee information and upload the required documents for HR verification.")+
  (!employeeId?'<section class="panel">'+message("HR Manager has not assigned your Employee ID yet. Please contact HR before submitting your profile.","info")+'</section>':
  '<section class="panel"><div class="toolbar"><strong>Employee ID</strong><span class="pill">'+escapeHtml(employeeId)+'</span><span class="pill">'+escapeHtml(profile?.submission_status||"profile not started")+'</span></div>'+(profile?.review_note?message("HR feedback: "+profile.review_note,"error"):"")+
