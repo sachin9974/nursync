@@ -10,7 +10,7 @@ chmod 600 "$ENV_FILE"
 set -a
 . "$ENV_FILE"
 set +a
-for key in NURSYNC_LAN_BIND_IP NURSYNC_DOMAIN NURSYNC_HOSPITAL_CODE NURSYNC_HOSPITAL_NAME NURSYNC_SESSION_SECRET NURSYNC_ADMIN_EMAIL NURSYNC_ADMIN_NAME POSTGRES_PASSWORD NURSYNC_DB_APP_PASSWORD DATABASE_URL MIGRATION_DATABASE_URL NURSYNC_BACKUP_AGE_RECIPIENT; do
+for key in NURSYNC_LAN_BIND_IP NURSYNC_DOMAIN NURSYNC_HOSPITAL_CODE NURSYNC_HOSPITAL_NAME NURSYNC_SESSION_SECRET POSTGRES_PASSWORD NURSYNC_DB_APP_PASSWORD DATABASE_URL MIGRATION_DATABASE_URL NURSYNC_BACKUP_AGE_RECIPIENT; do
   eval "value=\${$key:-}"
   [ -n "$value" ] || { echo "Missing required setting: $key"; exit 1; }
   case "$value" in *REPLACE_WITH*) echo "Replace the placeholder value for $key before installation."; exit 1;; esac
@@ -26,7 +26,7 @@ docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml build nursync
 echo "Applying versioned schema migrations with the separate database administrator credential..."
 docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml run --rm -e DATABASE_URL="$MIGRATION_DATABASE_URL" nursync npm run migrate
 echo "Creating the first Hospital Admin. This step is interactive."
-docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml run --rm nursync npm run bootstrap-admin
+docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml run --rm -e NURSYNC_ADMIN_EMAIL="${NURSYNC_ADMIN_EMAIL:-}" -e NURSYNC_ADMIN_NAME="${NURSYNC_ADMIN_NAME:-}" nursync npm run bootstrap-admin
 echo "Starting the NurSync API and LAN TLS gateway..."
 docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml up -d
 echo "Export the Caddy root CA and install it on hospital-managed ward devices before access."
