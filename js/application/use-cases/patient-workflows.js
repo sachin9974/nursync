@@ -1,5 +1,5 @@
 import { assertRolePolicy } from "../../core/authorization.js?v=20261223-ward-patient-read-1";
-import { fetchPatientDirectory, fetchAdmissionWorkspace, insertPatient, insertAdmission } from "../../data/patient-repository.js";
+import { fetchPatientDirectory, fetchAdmissionWorkspace, insertPatient, insertAdmission, fetchPatientPurgePreview, executePatientDataPurge } from "../../data/patient-repository.js?v=20261224-patient-purge-1";
 import { findOwnStaffId, fetchMyAssignedPatients } from "../../data/my-assigned-patients-repository.js?v=20261223-staff-patient-scope-2";
 import { getPatientAssignmentWorkspace } from "./patient-assignment-workflows.js";
 
@@ -66,8 +66,7 @@ export async function admitPatient({ supabase, profile, payload }) {
 
 export async function getPatientPurgePreview({ supabase, profile }) {
   requireHospital(profile, "patients.purge");
-  const { data, error } = await supabase.rpc("nms_preview_patient_data_purge");
-  if (error) throw error;
+  const data = await fetchPatientPurgePreview({ supabase });
   if (!data || data.hospital_id !== profile.hospital_id) throw new Error("Patient deletion preview hospital scope mismatch.");
   return data;
 }
@@ -77,11 +76,7 @@ export async function purgeHospitalPatientData({ supabase, profile, hospitalName
   if (!String(hospitalName || "").trim() || confirmationPhrase !== "DELETE ALL PATIENT DATA") {
     throw new Error("Exact hospital name and deletion confirmation phrase are required.");
   }
-  const { data, error } = await supabase.rpc("nms_delete_all_patient_data", {
-    p_hospital_name: hospitalName,
-    p_confirmation_phrase: confirmationPhrase
-  });
-  if (error) throw error;
+  const data = await executePatientDataPurge({ supabase, hospitalName, confirmationPhrase });
   if (!data || data.hospital_id !== profile.hospital_id || data.completed !== true) {
     throw new Error("Patient deletion did not return a verified hospital-scoped completion result.");
   }
