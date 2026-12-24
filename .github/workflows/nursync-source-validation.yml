@@ -5,9 +5,11 @@ on:
     branches:
       - main
       - "architecture/**"
+      - "deployment/**"
   pull_request:
     branches:
       - main
+      - "deployment/**"
   workflow_dispatch:
 
 permissions:
@@ -33,11 +35,13 @@ jobs:
             echo "Checking $file"
             node --input-type=module --check < "$file"
             count=$((count + 1))
-          done < <(find js assets/js -type f -name '*.js' -print0)
+          done < <(find js assets/js on-premise/server/src -type f -name '*.js' -print0)
           test "$count" -gt 0
           echo "Validated $count JavaScript files."
       - name: Run core unit tests
         run: node --experimental-default-type=module --test tests/core/*.test.js
+      - name: Test on-premise server foundation
+        run: node --test on-premise/server/test/*.test.js
       - name: Check local imports, page assets, and approved roles
         run: node scripts/validate-source.mjs
       - name: Audit local JavaScript import graph
