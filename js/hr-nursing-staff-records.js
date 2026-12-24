@@ -1,3 +1,5 @@
+import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-navigation-2";
+setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js";
