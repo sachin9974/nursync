@@ -74,3 +74,11 @@ test("role ownership matches approved NurSync workflows", () => {
   assert.equal(catalog.evaluate("attendance.review", { role: "assistant_nursing_superintendent" }), true);
   assert.equal(catalog.evaluate("attendance.review", { role: "staff_nurse" }), false);
 });
+
+test("Nursing Superintendent cannot directly access Departments and Wards management", () => {
+  assert.equal(catalog.evaluate("nursing-structure.read", { role: "nursing_superintendent" }), false);
+  assert.equal(catalog.evaluate("nursing-structure.manage", { role: "nursing_superintendent" }), false);
+  assert.equal(catalog.evaluate("nursing-structure.manage", { role: "hospital_admin" }), true);
+  assert.equal(catalog.evaluate("nursing-structure.manage", { role: "deputy_superintendent" }), true);
+  assert.equal(catalog.evaluate("nursing-structure.manage", { role: "assistant_nursing_superintendent" }), true);
+});
