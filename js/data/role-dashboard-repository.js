@@ -89,7 +89,15 @@ async function fetchWardInchargeOverview({ supabase, hospitalId, profileId, toda
     .eq("nursing_incharge_id", profileId)
     .eq("is_active", true);
   if (assignmentError) {
-    return Object.freeze({ role: "ward_incharge", assignedWards: { count: null, error: assignmentError } });
+    const unavailable = { data: null, count: null, error: assignmentError };
+    return Object.freeze({
+      role: "ward_incharge",
+      assignedWards: unavailable,
+      assignedStaff: unavailable,
+      admissions: unavailable,
+      rosterToday: unavailable,
+      patientAssignments: unavailable
+    });
   }
 
   const wardIds = [...new Set((assignments || []).map(row => row.ward_id).filter(Boolean))];
