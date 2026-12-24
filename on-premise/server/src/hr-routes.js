@@ -90,19 +90,22 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
   }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
  }
  if(pathname==="/api/v1/hr/documents"&&request.method==="GET"){
-  requireRoles(user,HR);
-  const r=await pool.query("SELECT d.id,d.employee_profile_id,p.employee_id,u.full_name,d.document_type,d.file_name,d.mime_type,d.byte_size,d.verification_status,d.review_note,d.uploaded_at,d.reviewed_at FROM employee_documents d JOIN employee_profiles p ON p.id=d.employee_profile_id AND p.hospital_id=d.hospital_id JOIN app_users u ON u.id=p.user_id AND u.hospital_id=p.hospital_id WHERE d.hospital_id=$1 ORDER BY d.uploaded_at DESC LIMIT 500",[user.hospital_id]);
+  if(user?.role==="hr_manager")requireRoles(user,HR);else requireRoles(user,["staff_nurse"]);
+  const params=[user.hospital_id];let scope="";
+  if(user.role==="staff_nurse"){params.push(user.id);scope=" AND p.user_id=$2";}
+  const r=await pool.query("SELECT d.id,d.employee_profile_id,p.employee_id,u.full_name,d.document_type,d.file_name,d.mime_type,d.byte_size,d.verification_status,d.review_note,d.uploaded_at,d.reviewed_at FROM employee_documents d JOIN employee_profiles p ON p.id=d.employee_profile_id AND p.hospital_id=d.hospital_id JOIN app_users u ON u.id=p.user_id AND u.hospital_id=p.hospital_id WHERE d.hospital_id=$1"+scope+" ORDER BY d.uploaded_at DESC LIMIT 500",params);
   sendJson(response,200,{data:r.rows});return true;
  }
  if(pathname==="/api/v1/hr/documents"&&request.method==="POST"){
-  requireRoles(user,HR);
+  if(user?.role==="hr_manager")requireRoles(user,HR);else requireRoles(user,["staff_nurse"]);
   const b=await readJson(request,6*1024*1024);const profileId=String(b.employee_profile_id??"");const type=String(b.document_type??"");const mime=String(b.mime_type??"");const name=cleanFileName(b.file_name);const encoded=String(b.content_base64??"");
   if(!UUID.test(profileId)||!DOCUMENT_TYPES.has(type)||!MIME_TYPES.has(mime)||!name||encoded.length>Math.ceil(4*1024*1024*4/3)+8||!/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)){sendJson(response,400,{error:"invalid_document"});return true;}
   const data=Buffer.from(encoded,"base64");
   if(!data.length||data.length>4*1024*1024||data.toString("base64")!==encoded||!hasMagic(data,mime)){sendJson(response,400,{error:"invalid_document_file"});return true;}
   const c=await pool.connect();try{await c.query("BEGIN");
-   const profile=await c.query("SELECT id FROM employee_profiles WHERE id=$1 AND hospital_id=$2",[profileId,user.hospital_id]);
+   const profile=await c.query("SELECT id,user_id FROM employee_profiles WHERE id=$1 AND hospital_id=$2",[profileId,user.hospital_id]);
    if(!profile.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"employee_profile_not_found"});return true;}
+   if(user.role==="staff_nurse"&&profile.rows[0].user_id!==user.id){await c.query("ROLLBACK");sendJson(response,404,{error:"employee_profile_not_found"});return true;}
    const saved=await c.query("INSERT INTO employee_documents(hospital_id,employee_profile_id,document_type,file_name,mime_type,byte_size,file_data,uploaded_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,employee_profile_id,document_type,file_name,mime_type,byte_size,verification_status,uploaded_at",[user.hospital_id,profileId,type,name,mime,data.length,data,user.id]);
    await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"hr.document_uploaded",entityType:"employee_document",entityId:saved.rows[0].id,metadata:{document_type:type,byte_size:data.length}});
    await c.query("COMMIT");sendJson(response,201,{data:saved.rows[0]});return true;
@@ -110,8 +113,10 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
  }
  const fileMatch=pathname.match(/^\/api\/v1\/hr\/documents\/([0-9a-f-]{36})\/file$/i);
  if(fileMatch&&request.method==="GET"){
-  requireRoles(user,HR);
-  const r=await pool.query("SELECT file_name,mime_type,file_data FROM employee_documents WHERE id=$1 AND hospital_id=$2",[fileMatch[1],user.hospital_id]);
+  if(user?.role==="hr_manager")requireRoles(user,HR);else requireRoles(user,["staff_nurse"]);
+  const params=[fileMatch[1],user.hospital_id];let scope="";
+  if(user.role==="staff_nurse"){params.push(user.id);scope=" AND p.user_id=$3";}
+  const r=await pool.query("SELECT d.file_name,d.mime_type,d.file_data FROM employee_documents d JOIN employee_profiles p ON p.id=d.employee_profile_id AND p.hospital_id=d.hospital_id WHERE d.id=$1 AND d.hospital_id=$2"+scope,params);
   if(!r.rowCount){sendJson(response,404,{error:"document_not_found"});return true;}
   response.writeHead(200,{"content-type":r.rows[0].mime_type,"content-length":r.rows[0].file_data.length,"content-disposition":"attachment; filename*=UTF-8''"+encodeURIComponent(r.rows[0].file_name),"cache-control":"no-store","x-content-type-options":"nosniff","content-security-policy":"default-src 'none'; frame-ancestors 'none'"});response.end(r.rows[0].file_data);return true;
  }
