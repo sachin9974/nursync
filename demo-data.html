@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2456A6">
+  <title>Demo Hospital Data | NurSync</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/demo-data.css">
+</head>
+<body class="demo-data-page">
+  <main class="demo-shell">
+    <header class="demo-header">
+      <div>
+        <p class="demo-eyebrow">NURSING MANAGEMENT SYSTEM</p>
+        <h1>Hospital Demo Data</h1>
+        <p class="demo-subtitle">Sample records for product walkthrough and testing.</p>
+      </div>
+      <span class="demo-tag">DEMO ONLY · NOT LIVE DATA</span>
+    </header>
+
+    <section class="demo-notice" role="note">
+      <strong>Demo environment</strong>
+      <span>All records on this page are fictional and are loaded from a local JavaScript file. Nothing is written to or read from Supabase.</span>
+    </section>
+
+    <section class="demo-stats" aria-label="Demo record totals">
+      <article><span>Patients</span><strong id="count-patients">50</strong></article>
+      <article><span>Ward Incharges</span><strong id="count-incharges">10</strong></article>
+      <article><span>Staff Nurses</span><strong id="count-nurses">30</strong></article>
+      <article><span>Nursing Superintendents</span><strong id="count-superintendents">5</strong></article>
+      <article><span>Wards</span><strong id="count-wards">10</strong></article>
+    </section>
+
+    <section class="demo-browser">
+      <div class="demo-controls">
+        <label for="record-type">Show records</label>
+        <select id="record-type">
+          <option value="patients">Patients (50)</option>
+          <option value="wardIncharges">Ward Incharges (10)</option>
+          <option value="staffNurses">Staff Nurses (30)</option>
+          <option value="superintendents">Nursing Superintendents (5)</option>
+          <option value="wards">Wards (10)</option>
+        </select>
+        <label class="demo-search-label" for="record-search">Search</label>
+        <input id="record-search" type="search" placeholder="Search name, ID, ward or department">
+      </div>
+      <div class="demo-table-heading">
+        <h2 id="table-title">Patients</h2>
+        <span id="visible-count" aria-live="polite">50 records</span>
+      </div>
+      <div class="demo-table-wrap">
+        <table class="demo-table">
+          <thead id="table-head"></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+      <p class="demo-footnote">Sample names, IDs, dates, beds and clinical descriptions are fictional. Do not use for patient care or operational decisions.</p>
+    </section>
+  </main>
+  <script type="module" src="js/demo-data.js"></script>
+</body>
+</html>
