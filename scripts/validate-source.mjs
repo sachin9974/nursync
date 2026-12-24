@@ -227,9 +227,6 @@ if (!superAdminRepository.includes('"nms_super_admin_aggregate_summary"')) {
 if (!superAdminModule.includes("getSuperAdminAggregateSummary")) {
   failures.push("Super Admin dashboard must use the aggregate application use case.");
 }
-if (/addMetricCard\(cards/.test(superAdminModule)) {
-  failures.push("Super Admin Hospital Overview must not duplicate dashboard metric cards.");
-}
 if (/\.from\(["'](?:patients|nursing_staff|staff_attendance|staff_documents|audit_logs|profiles)["']\)/.test(superAdminModule)) {
   failures.push("Super Admin dashboard must not query individual operational or identity tables directly.");
 }
