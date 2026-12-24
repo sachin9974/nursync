@@ -1,48 +1,43 @@
 # Phase 5 — On-Premise Runtime Package
 
-**Status:** Implementation in progress. Not yet approved for clinical use.
+**Status:** Implementation in progress; not yet approved for clinical use.
 
 ## Architecture
-
 - One hospital-owned Linux server runs PostgreSQL, the NurSync API and a Caddy TLS gateway.
 - All ward workstations use the same API/database over the hospital LAN.
 - PostgreSQL is private to the Docker network and has no published host port.
-- Caddy exposes HTTPS only on the hospital server's configured LAN IP.
-- Caddy uses an internal certificate authority. Hospital IT must distribute and trust its root certificate on managed ward devices and provide local DNS for the configured domain.
-- Core API runtime has no cloud/Supabase dependency. Do not enable internet-facing access.
+- Caddy exposes HTTPS only on the configured hospital LAN IP.
+- Caddy uses an internal certificate authority. Hospital IT must distribute its root certificate to managed ward devices and provide local DNS.
+- Core API has no cloud/Supabase runtime dependency.
 
 ## Install on a test server
-
-1. Install Docker Engine, Docker Compose, and `age` on the hospital server.
+1. Install Docker Engine, Docker Compose and `age`.
 2. Copy `on-premise/.env.example` to `on-premise/.env`.
-3. Set a real static LAN IP, local DNS name, unique hospital code/name, strong unique PostgreSQL password and a random 32-byte-or-longer session secret. Keep the actual secrets outside Git.
-4. Set the same PostgreSQL password in `POSTGRES_PASSWORD` and `DATABASE_URL`.
-5. Restrict the file: `chmod 600 on-premise/.env`.
+3. Set static LAN IP, local DNS name, hospital code/name, strong PostgreSQL password, matching `DATABASE_URL`, and a random 32-byte-or-longer session secret.
+4. Set `NURSYNC_BACKUP_AGE_RECIPIENT` to the hospital backup public key.
+5. Restrict secrets: `chmod 600 on-premise/.env`.
 6. Run `sh on-premise/install.sh`.
-7. Retrieve Caddy's internal root certificate from the gateway data volume and distribute it through hospital IT device management. Do not instruct staff to bypass browser certificate warnings.
-8. Confirm `https://NURSYNC_DOMAIN/health/live` and `/health/ready` respond successfully from a trusted ward workstation.
+7. Export the local TLS root certificate using `sh on-premise/export-ca.sh`. Distribute it through hospital IT to trusted ward workstations. Do not bypass certificate warnings.
+8. Confirm `https://NURSYNC_DOMAIN/health/live` and `/health/ready` from a trusted ward workstation.
 
 ## First administrator
-
-The installer interactively creates one Hospital Admin. The password is hashed with scrypt; only a hash is stored. Do not share the initial password or leave bootstrap secrets in shell history.
+The installer interactively creates one Hospital Admin. Passwords are scrypt-hashed. Remove bootstrap environment variables after setup and store credentials securely.
 
 ## Local API foundation
+- Auth: `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`
+- Hospital: `GET /api/v1/hospital`
+- Structure: `GET /api/v1/departments`, `GET /api/v1/wards`
+- Patients: `GET/POST /api/v1/patients`, `POST /api/v1/patient-assignments`, `POST /api/v1/patients/{id}/discharge`
+- Staff ward assignment: `POST /api/v1/ward-assignments`
+- Attendance: `POST /api/v1/attendance/check-in`, `POST /api/v1/attendance/check-out`, `GET /api/v1/attendance`
+- Handover: `GET/POST /api/v1/handovers`, `POST /api/v1/handovers/{id}/acknowledge`
+- Super Admin aggregate-only: `GET /api/v1/super-admin/summary`
 
-- `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`
-- `GET /api/v1/hospital`
-- `GET /api/v1/departments`, `GET /api/v1/wards`
-- `GET /api/v1/patients`, `POST /api/v1/patients` (admission restricted to Hospital Admin)
-- `POST /api/v1/attendance/check-in`, `POST /api/v1/attendance/check-out`, `GET /api/v1/attendance`
-- `GET /api/v1/handovers`, `POST /api/v1/handovers`, `POST /api/v1/handovers/{id}/acknowledge`
-
-API tokens are bearer tokens. Use HTTPS; never send them over plain HTTP. Rate limiting is process-local and must be supplemented by hospital firewall/network controls.
+Bearer tokens must only travel over HTTPS. Local rate limiting is process-scoped and must be supplemented by hospital network controls.
 
 ## Encrypted backups
+Set `NURSYNC_BACKUP_AGE_RECIPIENT` to the hospital's age public key and run `sh on-premise/backup.sh`. Backups are encrypted before writing to disk. Keep the private age identity offline and separate from the server.
+Restore is destructive. Verify the hospital and backup, then run `AGE_IDENTITY_FILE=/secure/path/age.key sh on-premise/restore.sh /path/to/backup.dump.age`. Perform post-restore checks before clinical access.
 
-Use an age public key controlled by the hospital backup custodian. Set `NURSYNC_BACKUP_AGE_RECIPIENT`, then run `sh on-premise/backup.sh`. Keep encrypted backups on a separate, access-controlled storage target. Keep the private age identity offline and separate from the server.
-
-Restore is destructive. Stop services, verify the target hospital and backup provenance, then run `AGE_IDENTITY_FILE=/secure/path/age.key sh on-premise/restore.sh /path/to/backup.dump.age`. Complete post-restore checks before allowing clinical access.
-
-## Current hard limits
-
-This is a local server/API foundation, not yet a complete migration of the existing browser UI or all workflows. User/staff provisioning beyond the first Hospital Admin, HR document lifecycle, duty rosters, leave, shift scheduling, role/ward assignment UI, full patient transfer/discharge, reporting, audit viewer, and compatibility adapters still need implementation and testing. Do not use it for patient care or production attendance/handover until the full release gates pass.
+## Release boundary
+This server/API foundation does not yet replace the existing browser frontend or every workflow. HR employee onboarding/documents, invitations and password reset, full roster and leave, complete patient transfer, acknowledgement listing, reports, audit viewer, local UI auth/data adapters, automated TLS certificate distribution, database least-privilege split, signed update/rollback and real hospital multi-ward acceptance remain outstanding. Do not use for patient care or production attendance/handover.
