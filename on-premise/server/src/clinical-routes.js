@@ -261,7 +261,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
   }
   if(pathname==="/api/v1/handovers"&&request.method==="GET"){
     requireRoles(user,STAFF);const params=[user.hospital_id];const scope=["staff_nurse","ward_incharge"].includes(user.role)?"AND EXISTS(SELECT 1 FROM staff_ward_assignments s WHERE s.hospital_id=h.hospital_id AND s.ward_id=h.ward_id AND s.user_id=$2 AND s.ended_at IS NULL)":"";if(scope)params.push(user.id);
-    const r=await pool.query("SELECT h.id,h.ward_id,w.name ward_name,h.patient_id,h.shift_code,h.handover_text,h.created_at,u.full_name created_by FROM handover_entries h JOIN wards w ON w.id=h.ward_id AND w.hospital_id=h.hospital_id JOIN app_users u ON u.id=h.created_by AND u.hospital_id=h.hospital_id WHERE h.hospital_id=$1 "+scope+" ORDER BY h.created_at DESC LIMIT 500",params);
+    const r=await pool.query("SELECT h.id,h.ward_id,w.name ward_name,h.patient_id,p.local_patient_number,p.display_name patient_name,h.shift_code,h.handover_text,h.created_at,u.full_name created_by FROM handover_entries h JOIN wards w ON w.id=h.ward_id AND w.hospital_id=h.hospital_id JOIN app_users u ON u.id=h.created_by AND u.hospital_id=h.hospital_id LEFT JOIN patients p ON p.id=h.patient_id AND p.hospital_id=h.hospital_id WHERE h.hospital_id=$1 "+scope+" ORDER BY h.created_at DESC LIMIT 500",params);
     sendJson(response,200,{data:r.rows});return true;
   }
   const ackList=pathname.match(/^\/api\/v1\/handovers\/([0-9a-f-]{36})\/acknowledgements$/i);
@@ -274,12 +274,13 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     sendJson(response,200,{data:r.rows});return true;
   }
   if(pathname==="/api/v1/handovers"&&request.method==="POST"){
-    requireRoles(user,STAFF);const b=await readJson(request);const ward=String(b.ward_id??"");const shift=String(b.shift_code??"");const note=String(b.handover_text??"").trim();
-    if(!/^[0-9a-f-]{36}$/i.test(ward)||!["M","G","E","N","OFF"].includes(shift)||!note||note.length>10000){sendJson(response,400,{error:"invalid_handover"});return true;}
+    requireRoles(user,STAFF);const b=await readJson(request);const ward=String(b.ward_id??"");const shift=String(b.shift_code??"");const note=String(b.handover_text??"").trim();const patientId=b.patient_id?String(b.patient_id):null;
+    if(!/^[0-9a-f-]{36}$/i.test(ward)||(patientId&&!/^[0-9a-f-]{36}$/i.test(patientId))||!["M","G","E","N","OFF"].includes(shift)||!note||note.length>10000){sendJson(response,400,{error:"invalid_handover"});return true;}
     if(["staff_nurse","ward_incharge"].includes(user.role)){const assigned=await pool.query("SELECT id FROM staff_ward_assignments WHERE hospital_id=$1 AND user_id=$2 AND ward_id=$3 AND ended_at IS NULL",[user.hospital_id,user.id,ward]);if(!assigned.rowCount){sendJson(response,403,{error:"ward_not_assigned"});return true;}}
     const c=await pool.connect();try{
       await c.query("BEGIN");
-      const r=await c.query("INSERT INTO handover_entries(hospital_id,ward_id,patient_id,shift_code,handover_text,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,ward_id,patient_id,shift_code,handover_text,created_at",[user.hospital_id,ward,b.patient_id??null,shift,note,user.id]);
+      if(patientId){const patient=await c.query("SELECT p.id FROM patients p JOIN patient_ward_assignments a ON a.patient_id=p.id AND a.hospital_id=p.hospital_id WHERE p.id=$1 AND p.hospital_id=$2 AND p.admission_status='admitted' AND a.ward_id=$3 AND a.ended_at IS NULL",[patientId,user.hospital_id,ward]);if(!patient.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"patient_not_in_ward"});return true;}}
+      const r=await c.query("INSERT INTO handover_entries(hospital_id,ward_id,patient_id,shift_code,handover_text,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,ward_id,patient_id,shift_code,handover_text,created_at",[user.hospital_id,ward,patientId,shift,note,user.id]);
       await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"handover.created",entityType:"handover",entityId:r.rows[0].id});
       await c.query("COMMIT");sendJson(response,201,{data:r.rows[0]});
     }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}return true;
