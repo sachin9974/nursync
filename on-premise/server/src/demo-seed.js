@@ -80,10 +80,15 @@ export async function seedDemo(pool,{enabled=process.env.NURSYNC_DEMO_MODE==="1"
       const profile=(await client.query("INSERT INTO employee_profiles(hospital_id,user_id,employee_id,title,gender,phone,designation,date_of_joining,qualification,nursing_registration_number,previous_experience,previous_employer,submission_status,submitted_at,created_by,updated_by) VALUES($1,$2,$3,$4,$5,$6,'Staff Nurse',CURRENT_DATE-180,'GNM','GNC-DEMO-'+$7,false,NULL,$8,CASE WHEN $8='submitted' THEN now() ELSE NULL END,$9,$9) RETURNING id,user_id,employee_id",[hospitalId,ids.nurses[i],employeeId,i===1?"Staff Brother":"Staff Sister",i===1?"male":"female","+91-900000000"+(i+1),String(i+1),i<2?"submitted":"draft",ids.hr])).rows[0];
       profiles.push(profile);
     }
-    const samplePdf=Buffer.from("%PDF-1.4\n% NurSync synthetic demo document\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+    const samplePdf=Buffer.from("%PDF-1.4\\n% NurSync synthetic demo document\\n1 0 obj<<>>endobj\\ntrailer<<>>\\n%%EOF\\n");
+    const mandatoryTypes=["identity_proof","passport_photo","class_10_marksheet","class_12_marksheet","nursing_qualification_certificate","nursing_marksheet","nursing_registration_certificate"];
     for(let i=0;i<profiles.length;i++){
-      await client.query("INSERT INTO employee_documents(hospital_id,employee_profile_id,document_type,file_name,mime_type,byte_size,file_data,verification_status,uploaded_by,reviewed_by,reviewed_at) VALUES($1,$2,'identity_proof',$3,'application/pdf',$4,$5,$6,$7,$8,CASE WHEN $6='approved' THEN now() ELSE NULL END)",[hospitalId,profiles[i].id,"demo-identity-"+(i+1)+".pdf",samplePdf.length,samplePdf,i===0?"pending":"approved",ids.hr,i===0?null:ids.hr]);
-      if(i<2)await client.query("INSERT INTO employee_documents(hospital_id,employee_profile_id,document_type,file_name,mime_type,byte_size,file_data,verification_status,uploaded_by,reviewed_by,reviewed_at) VALUES($1,$2,'nursing_registration_certificate',$3,'application/pdf',$4,$5,'pending',$6,NULL,NULL)",[hospitalId,profiles[i].id,"demo-registration-"+(i+1)+".pdf",samplePdf.length,samplePdf,ids.hr]);
+      const types=i<2?mandatoryTypes:["identity_proof"];
+      for(const type of types){
+        const pending=(i===0&&(type==="identity_proof"||type==="nursing_registration_certificate"))||(i===1&&type==="passport_photo");
+        const status=pending?"pending":"approved";
+        await client.query("INSERT INTO employee_documents(hospital_id,employee_profile_id,document_type,file_name,mime_type,byte_size,file_data,verification_status,uploaded_by,reviewed_by,reviewed_at) VALUES($1,$2,$3,$4,'application/pdf',$5,$6,$7,$8,CASE WHEN $7='approved' THEN now() ELSE NULL END)",[hospitalId,profiles[i].id,type,"demo-"+type+"-"+(i+1)+".pdf",samplePdf.length,samplePdf,status,ids.hr]);
+      }
     }
 
     await client.query("INSERT INTO duty_rosters(hospital_id,user_id,ward_id,duty_date,shift_code,assigned_by) VALUES($1,$2,$3,(now() AT TIME ZONE 'Asia/Kolkata')::date,'M',$4),($1,$5,$3,(now() AT TIME ZONE 'Asia/Kolkata')::date,'G',$4),($1,$6,$7,(now() AT TIME ZONE 'Asia/Kolkata')::date,'E',$4),($1,$8,$9,(now() AT TIME ZONE 'Asia/Kolkata')::date,'N',$4),($1,$10,$3,(now() AT TIME ZONE 'Asia/Kolkata')::date,'OFF',$4)",[hospitalId,ids.nurses[0],wards[0].id,ids.ns,ids.nurses[1],ids.nurses[2],wards[2].id,ids.nurses[3],wards[4].id,ids.incharges[0]]);
