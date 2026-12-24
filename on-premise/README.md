@@ -20,4 +20,4 @@ This directory contains the hospital-owned local server foundation. It is not a 
 Follow the deployment contract in docs/deployment/phase-5-runtime-package.md. Never commit production credentials. The .env.example file contains placeholders only.
 
 ## Clinical release warning
-The existing NurSync browser UI has not yet been migrated to these local APIs. Some workflows and security acceptance gates remain outstanding. Do not use this package for patient care, live attendance or clinical handover.
+A separate local LAN interface is included for dashboard, structure, patient census, staff invitations, roster, attendance, handover and audit. The GitHub Pages interface remains cloud-connected and is not the offline runtime. Keep this package on a synthetic-data test LAN until all release gates pass; do not use for patient care, live attendance or clinical handover.
