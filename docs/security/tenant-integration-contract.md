@@ -32,7 +32,7 @@ Adapters must fail closed on timeouts, missing rows, duplicate rows, malformed c
 ## Endpoint contract
 
 - Tenant operations derive tenant context from the authenticated identity and membership. A requested hospital ID may be accepted only as a consistency assertion; mismatch is denied.
-- Platform lifecycle endpoints require a platform actor created by a trusted platform authentication path. A tenant Hospital Admin cannot set `scope: "platform"`.
+- Platform lifecycle endpoints require a separately designated `platform_operator` actor created by a trusted platform authentication path and the exact capability `tenant.lifecycle.<action>`. Merely having platform scope is insufficient. The hospital `super_admin` role remains aggregate-read-only and is not a tenant lifecycle operator. A tenant Hospital Admin cannot set `scope: "platform"` or self-assign platform capabilities.
 - Tenant lifecycle methods accept tenant ID, action and reason only. Actor identity is resolved internally through `TenantActorPort`.
 - Configuration publishing accepts tenant ID, domain and values only. Actor identity and role are resolved internally.
 - Every repository query and mutation must include tenant scope. Database row-level security is a second enforcement layer, not a replacement for endpoint authorization.
@@ -54,7 +54,7 @@ Adapters must fail closed on timeouts, missing rows, duplicate rows, malformed c
 3. A valid Hospital A session requesting Hospital B is denied at the endpoint and persistence layer.
 4. A client-supplied actor ID, role, hospital ID, or platform scope is ignored; server actor remains authoritative.
 5. Tenant actors cannot invoke platform lifecycle actions.
-6. Platform actors cannot read or mutate hospital clinical/workforce records through control-plane scope.
+6. Platform actors cannot read or mutate hospital clinical/workforce records through control-plane scope.\n7. Platform scope without the exact lifecycle capability is denied; the hospital `super_admin` role cannot act as a platform lifecycle operator.
 7. Closed/suspended tenant operations are denied without deleting tenant data.
 8. Invitation acceptance cannot create a second membership or change the invited tenant/role.
 9. Tenant A cannot read/write Tenant B configuration, records, files, cache, events, exports or search results.
