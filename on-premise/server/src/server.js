@@ -2,7 +2,7 @@ import {createServer as createHttpServer} from "node:http";
 import {loadConfig} from "./config.js";
 import {createPool} from "./db.js";
 import {createRepository} from "./repository.js";
-import {verifyPassword,newSessionToken,hashToken,hashPassword} from "./security.js";
+import {verifyPassword,newSessionToken,newInvitationToken,hashToken,hashPassword} from "./security.js";
 import {readJson,bearerToken,sendJson} from "./http.js";
 import {handleClinicalRoute} from "./clinical-routes.js";
 
@@ -66,7 +66,41 @@ async function handleRequest(request,response,{pool,repo,config,readiness}){
       throw error;
     }finally{client.release();}
   }
+  if(pathname==="/api/v1/auth/password-reset/complete"&&request.method==="POST"){
+    const body=await readJson(request,16384);const resetToken=String(body.reset_token??"");const newPassword=String(body.new_password??"");
+    if(resetToken.length<32||resetToken.length>128||newPassword.length<12||newPassword.length>256)return sendJson(response,400,{error:"invalid_or_expired_reset"});
+    const client=await pool.connect();
+    try{
+      await client.query("BEGIN");
+      const found=await client.query("SELECT id,user_id,hospital_id FROM password_reset_tokens WHERE token_hash=$1 AND used_at IS NULL AND revoked_at IS NULL AND expires_at>now() FOR UPDATE",[hashToken(resetToken,config.sessionSecret)]);
+      if(!found.rowCount){await client.query("ROLLBACK");return sendJson(response,400,{error:"invalid_or_expired_reset"});}
+      const item=found.rows[0];const passwordHash=await hashPassword(newPassword);
+      await client.query("UPDATE app_users SET password_hash=$1,updated_at=now() WHERE id=$2 AND hospital_id=$3",[passwordHash,item.user_id,item.hospital_id]);
+      await client.query("UPDATE auth_sessions SET revoked_at=now() WHERE user_id=$1 AND hospital_id=$2 AND revoked_at IS NULL",[item.user_id,item.hospital_id]);
+      await client.query("UPDATE password_reset_tokens SET used_at=now() WHERE id=$1",[item.id]);
+      await client.query("INSERT INTO audit_events(hospital_id,actor_user_id,action,entity_type,entity_id) VALUES($1,$2,'account.password_reset_completed','user',$3)",[item.hospital_id,item.user_id,item.user_id]);
+      await client.query("COMMIT");return sendJson(response,200,{password_reset:true,sessions_revoked:true});
+    }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
+  }
   const token=bearerToken(request);const user=token?await repo.findSession(token):null;
+  const resetRequest=pathname.match(/^\\/api\\/v1\\/users\\/([0-9a-f-]{36})\\/password-reset$/i);
+  if(resetRequest&&request.method==="POST"){
+    if(!user)return sendJson(response,401,{error:"unauthorized"});
+    if(!["hospital_admin","hr_manager"].includes(user.role))return sendJson(response,403,{error:"forbidden"});
+    const targetId=resetRequest[1];const reset=await pool.connect();
+    try{
+      await reset.query("BEGIN");
+      const target=await reset.query("SELECT id,role,is_active FROM app_users WHERE id=$1 AND hospital_id=$2 FOR UPDATE",[targetId,user.hospital_id]);
+      if(!target.rowCount||!target.rows[0].is_active){await reset.query("ROLLBACK");return sendJson(response,404,{error:"user_not_found"});}
+      if(user.role==="hr_manager"&&target.rows[0].role!=="staff_nurse"){await reset.query("ROLLBACK");return sendJson(response,403,{error:"forbidden"});}
+      if(target.rows[0].role==="super_admin"){await reset.query("ROLLBACK");return sendJson(response,403,{error:"forbidden"});}
+      await reset.query("UPDATE password_reset_tokens SET revoked_at=now() WHERE hospital_id=$1 AND user_id=$2 AND used_at IS NULL AND revoked_at IS NULL",[user.hospital_id,targetId]);
+      const resetToken=newInvitationToken();const expiresAt=new Date(Date.now()+30*60*1000);
+      await reset.query("INSERT INTO password_reset_tokens(hospital_id,user_id,token_hash,created_by,expires_at) VALUES($1,$2,$3,$4,$5)",[user.hospital_id,targetId,hashToken(resetToken,config.sessionSecret),user.id,expiresAt]);
+      await reset.query("INSERT INTO audit_events(hospital_id,actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,'account.password_reset_issued','user',$3,$4::jsonb)",[user.hospital_id,user.id,targetId,JSON.stringify({target_role:target.rows[0].role})]);
+      await reset.query("COMMIT");return sendJson(response,201,{reset_token:resetToken,expires_at:expiresAt.toISOString(),delivery:"copy_and_share_securely_within_hospital"});
+    }catch(error){await reset.query("ROLLBACK");throw error;}finally{reset.release();}
+  }
   if(pathname==="/api/v1/auth/change-password"&&request.method==="POST"){
     if(!user)return sendJson(response,401,{error:"unauthorized"});
     const body=await readJson(request,16384);const currentPassword=String(body.current_password??"");const newPassword=String(body.new_password??"");
