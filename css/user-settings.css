@@ -1,5 +1,40 @@
-.user-settings-workspace{scroll-margin-top:18px}.settings-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px;padding:20px 22px;border:1px solid #D8E7F7;border-radius:14px;background:linear-gradient(115deg,#F5FAFF,#E8F2FF)}.settings-eyebrow{margin:0 0 5px;color:#3972B8;font-size:10px;font-weight:800;letter-spacing:1.2px}.settings-heading h2{margin:0;color:#18385F;font-size:23px}.settings-heading p:last-child{margin:5px 0 0;color:#64748B;font-size:13px}.settings-heading-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:13px;background:white;color:#2456A6;font-size:24px}.settings-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.settings-card{min-width:0;padding:8px 0;border:0;border-radius:0;background:transparent;box-shadow:none}.settings-card-heading{display:flex;align-items:center;gap:11px;margin-bottom:16px}.settings-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#EAF3FF;font-size:18px}.settings-card-heading h3{margin:0;color:#18385F;font-size:16px}.settings-card-heading p{margin:3px 0 0;color:#748399;font-size:12px}.settings-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}.settings-profile-grid>div{min-width:0;padding:8px 0;border:0;border-radius:0;background:transparent}.settings-profile-grid span{display:block;color:#748399;font-size:11px}.settings-profile-grid strong{display:block;margin-top:5px;color:#18385F;font-size:13px;overflow-wrap:anywhere}.settings-footnote{margin:13px 0 0;color:#78879A;font-size:11px;line-height:1.5}.settings-form label{display:block;margin:11px 0 6px;color:#344B68;font-size:12px;font-weight:700}.settings-form input{box-sizing:border-box;width:100%;min-height:42px;padding:10px 12px;border:1px solid #D7E3F0;border-radius:8px;outline:none;background:#FBFDFF;color:#18385F;font:inherit;font-size:13px}.settings-form input:focus{border-color:#4B83C5;box-shadow:0 0 0 3px #2456A614}.settings-primary-button,.settings-secondary-button{min-height:40px;margin-top:12px;padding:9px 15px;border:0;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}.settings-primary-button{background:#2456A6;color:#FFF}.settings-secondary-button{background:#EAF3FF;color:#2456A6}.settings-primary-button:disabled,.settings-secondary-button:disabled{opacity:.55;cursor:wait}.settings-email-change{margin-top:17px;padding-top:15px;border-top:1px solid #E7EEF7}.settings-email-change h4{margin:0;color:#18385F;font-size:13px}.settings-feedback{min-height:16px;margin:7px 0 0;color:#64748B;font-size:11px;line-height:1.45}.settings-feedback[data-state=success]{color:#16804A}.settings-feedback[data-state=error]{color:#C13D3D}.settings-help-card{grid-column:1/-1}.settings-help-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid #EDF2F8}.settings-help-row:first-of-type{border-top:0}.settings-help-row strong{color:#18385F;font-size:13px}.settings-help-row p{margin:4px 0 0;color:#748399;font-size:11px;line-height:1.5}.settings-help-row>span{color:#8AA2BF;font-size:22px}.settings-text-button{flex:0 0 auto;padding:8px 11px;border:1px solid #D6E5F5;border-radius:8px;background:#F5FAFF;color:#2456A6;font-size:11px;font-weight:700;cursor:pointer}.settings-about{display:flex;gap:9px;align-items:center;margin-top:8px;padding-top:13px;border-top:1px solid #EDF2F8}.settings-about strong{color:#2456A6;font-size:13px}.settings-about span{color:#78879A;font-size:11px}@media(max-width:760px){.settings-layout{grid-template-columns:1fr}.settings-help-card{grid-column:auto}}@media(max-width:480px){.settings-heading{padding:16px}.settings-heading h2{font-size:20px}.settings-card{padding:15px}.settings-profile-grid{gap:7px}.settings-profile-grid>div{padding:9px}.settings-help-row{align-items:flex-start}.settings-text-button{margin-top:2px}}
-
-/* Settings workspace: remove the outer dashboard white panel */
-.dashboard-content.user-settings-workspace#settings{margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;}
-@media(max-width:650px){.dashboard-content.user-settings-workspace#settings{margin:0;padding:0;border:0;background:transparent;box-shadow:none;}}
+.user-settings-workspace{scroll-margin-top:18px}
+.settings-heading{display:flex;align-items:center;gap:16px;margin-bottom:18px;padding:18px 20px;border:1px solid #D8E7F7;border-radius:14px;background:linear-gradient(115deg,#F5FAFF,#E8F2FF)}
+.settings-eyebrow{margin:0 0 5px;color:#3972B8;font-size:10px;font-weight:800;letter-spacing:1.2px}
+.settings-heading h2{margin:0;color:#18385F;font-size:23px}
+.settings-heading p:last-child{margin:5px 0 0;color:#64748B;font-size:13px}
+.settings-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.settings-card{min-width:0;padding:17px;border:1px solid #DCE7F3;border-radius:13px;background:#FFF;box-shadow:0 3px 12px rgba(24,56,95,.045)}
+.settings-card-heading{display:flex;align-items:center;margin-bottom:14px}
+.settings-card-heading h3{margin:0;color:#18385F;font-size:16px}
+.settings-card-heading p{margin:4px 0 0;color:#748399;font-size:12px}
+.settings-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.settings-profile-grid>div{min-width:0;padding:11px;border:1px solid #E2EAF4;border-radius:9px;background:#F8FBFF}
+.settings-profile-grid span{display:block;color:#748399;font-size:11px}
+.settings-profile-grid strong{display:block;margin-top:5px;color:#18385F;font-size:13px;overflow-wrap:anywhere}
+.settings-footnote{margin:12px 0 0;padding:10px;border-radius:8px;background:#F5F8FC;color:#78879A;font-size:11px;line-height:1.5}
+.settings-form{padding:12px;border:1px solid #E2EAF4;border-radius:10px;background:#FBFDFF}
+.settings-form label{display:block;margin:9px 0 6px;color:#344B68;font-size:12px;font-weight:700}
+.settings-form label:first-child{margin-top:0}
+.settings-form input{box-sizing:border-box;width:100%;min-height:42px;padding:10px 12px;border:1px solid #D7E3F0;border-radius:8px;outline:none;background:#FFF;color:#18385F;font:inherit;font-size:13px}
+.settings-form input:focus{border-color:#4B83C5;box-shadow:0 0 0 3px #2456A614}
+.settings-primary-button,.settings-secondary-button{min-height:40px;margin-top:12px;padding:9px 15px;border:0;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+.settings-primary-button{background:#2456A6;color:#FFF}
+.settings-secondary-button{background:#EAF3FF;color:#2456A6}
+.settings-primary-button:disabled,.settings-secondary-button:disabled{opacity:.55;cursor:wait}
+.settings-email-change{margin-top:13px;padding:13px;border:1px solid #E2EAF4;border-radius:10px;background:#F8FBFF}
+.settings-email-change h4{margin:0 0 10px;color:#18385F;font-size:13px}
+.settings-feedback{min-height:16px;margin:7px 0 0;color:#64748B;font-size:11px;line-height:1.45}
+.settings-feedback[data-state=success]{color:#16804A}
+.settings-feedback[data-state=error]{color:#C13D3D}
+.settings-help-card{grid-column:1/-1}
+.settings-help-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:9px;padding:12px;border:1px solid #E2EAF4;border-radius:9px;background:#FBFDFF}
+.settings-help-row strong{color:#18385F;font-size:13px}
+.settings-help-row p{margin:4px 0 0;color:#748399;font-size:11px;line-height:1.5}
+.settings-text-button{flex:0 0 auto;padding:8px 11px;border:1px solid #D6E5F5;border-radius:8px;background:#F5FAFF;color:#2456A6;font-size:11px;font-weight:700;cursor:pointer}
+.settings-about{display:flex;gap:9px;align-items:center;margin-top:12px;padding:12px;border:1px solid #E2EAF4;border-radius:9px;background:#F8FBFF}
+.settings-about strong{color:#2456A6;font-size:13px}
+.settings-about span{color:#78879A;font-size:11px}
+.dashboard-content.user-settings-workspace#settings{margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+@media(max-width:760px){.settings-layout{grid-template-columns:1fr}.settings-help-card{grid-column:auto}}
+@media(max-width:480px){.settings-heading{padding:15px}.settings-heading h2{font-size:20px}.settings-card{padding:13px}.settings-profile-grid{grid-template-columns:1fr 1fr;gap:7px}.settings-profile-grid>div{padding:9px}.settings-help-row{align-items:flex-start}.settings-text-button{margin-top:2px}}
