@@ -8,6 +8,8 @@ IDENTITY=${AGE_IDENTITY_FILE:?Set AGE_IDENTITY_FILE to the authorized private ke
 [ -f "$BACKUP" ] || { echo "Backup file not found."; exit 1; }
 [ -f "$IDENTITY" ] || { echo "Age identity file not found."; exit 1; }
 command -v age >/dev/null 2>&1 || { echo "Install age on the restore host."; exit 1; }
+[ -f on-premise/.env ] || { echo "Missing on-premise/.env for the target hospital."; exit 1; }
+docker compose --env-file on-premise/.env -f on-premise/compose.yaml up -d db
 echo "Validating the encrypted database archive and recovery key before stopping services..."
 age -d -i "$IDENTITY" "$BACKUP" | docker compose --env-file on-premise/.env -f on-premise/compose.yaml exec -T db pg_restore --list >/dev/null
 if [ -n "$CADDY_BACKUP" ]; then
