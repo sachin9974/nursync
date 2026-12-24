@@ -7,7 +7,7 @@
   <title>Patient Admission | NurSync</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/dashboard.css?v=hybrid-menu-20261221-3">
-  <link rel="stylesheet" href="css/patients.css?v=20261224-ipd-departments-1">
+  <link rel="stylesheet" href="css/patients.css?v=20261224-workflow-remove-1">
 </head>
 <body>
   <div class="dashboard-layout">
@@ -56,18 +56,10 @@
         </div>
       </section>
 
-      <section class="workflow-strip" aria-label="Admission workflow">
-        <div class="workflow-step"><span>01</span><div><strong>Register</strong><small>Patient details</small></div></div>
-        <div class="workflow-connector"></div>
-        <div class="workflow-step"><span>02</span><div><strong>Admit</strong><small>Ward and bed</small></div></div>
-        <div class="workflow-connector"></div>
-        <div class="workflow-step"><span>03</span><div><strong>Assign</strong><small>Ward Incharge assigns nurse</small></div></div>
-      </section>
-
       <section class="patient-form-section workspace-card" aria-labelledby="register-heading">
         <div class="section-heading">
           <div>
-            <span class="section-kicker">STEP 01</span>
+            
             <h2 id="register-heading">Register new patient</h2>
             <p>Create the patient's hospital record first. Patient ID is generated automatically.</p>
           </div>
@@ -103,7 +95,7 @@
       <section class="patient-form-section admission-section workspace-card" id="admission-section" aria-labelledby="admission-heading">
         <div class="section-heading">
           <div>
-            <span class="section-kicker">STEP 02</span>
+            
             <h2 id="admission-heading">Admit patient</h2>
             <p>Register the patient first, then choose the hospital location. Each dropdown filters the next level and shows only configured locations.</p>
           </div>
@@ -254,7 +246,7 @@
 
     </main>
   </div>
-  <script type="module" src="js/patients.js?v=20261224-admission-redesign-3"></script>
+  <script type="module" src="js/patients.js?v=20261224-workflow-remove-1"></script>
   <script src="js/components/page-welcome.js?v=20261224-1" defer></script>
 </body>
 </html>
