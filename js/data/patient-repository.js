@@ -1,8 +1,72 @@
-export async function fetchPatientDirectory({supabase,hospitalId}){const {data,error}=await supabase.from("patients").select("id,patient_number,full_name,date_of_birth,gender,created_at").eq("hospital_id",hospitalId).order("created_at",{ascending:false}).limit(1000);if(error)throw error;return data||[];}
-export async function fetchAdmissionWorkspace({supabase,hospitalId}){const [wards,admissions,beds]=await Promise.all([
- supabase.from("wards").select("id,ward_name,department_id,departments(name)").eq("hospital_id",hospitalId).eq("is_active",true).order("ward_name"),
- supabase.from("admissions").select("id,admission_number,patient_id,ward_id,bed_id,bed_number,admission_date,status,patients(patient_number,full_name),wards(ward_name,department_id,departments(name))").eq("hospital_id",hospitalId).is("discharge_date",null).order("admission_date",{ascending:false}),
- supabase.from("nursing_beds").select("id,bed_name,bed_type,nursing_rooms!inner(id,name,ward_id,is_active)").eq("hospital_id",hospitalId).eq("is_active",true).eq("nursing_rooms.is_active",true)
- ]);for(const r of [wards,admissions,beds])if(r.error)throw r.error;return {wards:wards.data||[],admissions:admissions.data||[],beds:beds.data||[]};}
-export async function insertPatient({supabase,payload}){const {error}=await supabase.from("patients").insert(payload);if(error)throw error;}
-export async function insertAdmission({supabase,payload}){const {error}=await supabase.from("admissions").insert(payload);if(error)throw error;}
+export async function fetchPatientDirectory({ supabase, hospitalId }) {
+  const { data, error } = await supabase
+    .from("patients")
+    .select("id,patient_number,full_name,date_of_birth,gender,created_at")
+    .eq("hospital_id", hospitalId)
+    .order("created_at", { ascending: false })
+    .limit(1000);
+  if (error) throw error;
+  return data || [];
+}
+
+export async function fetchAdmissionWorkspace({ supabase, hospitalId }) {
+  const [wards, departments, admissions, beds] = await Promise.all([
+    supabase.from("wards")
+      .select("id,ward_name,department_id")
+      .eq("hospital_id", hospitalId)
+      .eq("is_active", true)
+      .order("ward_name"),
+    supabase.from("departments")
+      .select("id,name,is_active")
+      .eq("hospital_id", hospitalId)
+      .eq("is_active", true)
+      .order("name"),
+    supabase.from("admissions")
+      .select("id,admission_number,patient_id,ward_id,bed_id,bed_number,admission_date,status,patients(patient_number,full_name),wards(ward_name,department_id)")
+      .eq("hospital_id", hospitalId)
+      .is("discharge_date", null)
+      .order("admission_date", { ascending: false }),
+    supabase.from("nursing_beds")
+      .select("id,bed_name,bed_type,nursing_rooms!inner(id,name,ward_id,is_active)")
+      .eq("hospital_id", hospitalId)
+      .eq("is_active", true)
+      .eq("nursing_rooms.is_active", true)
+  ]);
+
+  for (const result of [wards, departments, admissions, beds]) {
+    if (result.error) throw result.error;
+  }
+
+  const departmentById = new Map((departments.data || []).map(item => [item.id, item]));
+  const wardRows = (wards.data || []).map(ward => ({
+    ...ward,
+    departments: departmentById.get(ward.department_id) || null
+  }));
+  const admissionRows = (admissions.data || []).map(admission => {
+    const ward = Array.isArray(admission.wards) ? admission.wards[0] : admission.wards;
+    return {
+      ...admission,
+      wards: ward ? {
+        ...ward,
+        departments: departmentById.get(ward.department_id) || null
+      } : null
+    };
+  });
+
+  return {
+    wards: wardRows,
+    departments: departments.data || [],
+    admissions: admissionRows,
+    beds: beds.data || []
+  };
+}
+
+export async function insertPatient({ supabase, payload }) {
+  const { error } = await supabase.from("patients").insert(payload);
+  if (error) throw error;
+}
+
+export async function insertAdmission({ supabase, payload }) {
+  const { error } = await supabase.from("admissions").insert(payload);
+  if (error) throw error;
+}
