@@ -115,6 +115,16 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
   requireRoles(user,HR);const b=await readJson(request);const status=String(b.status??"");const note=String(b.review_note??"").trim();
   if(!["approved","correction_required"].includes(status)||note.length>1000||(status==="correction_required"&&note.length<3)){sendJson(response,400,{error:"invalid_profile_review"});return true;}
   const c=await pool.connect();try{await c.query("BEGIN");
+   if(status==="approved"){
+    const profile=await c.query("SELECT previous_experience FROM employee_profiles WHERE id=$1 AND hospital_id=$2",[profileReviewMatch[1],user.hospital_id]);
+    if(!profile.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"submitted_profile_not_found"});return true;}
+    const docs=await c.query("SELECT DISTINCT ON(document_type) document_type,verification_status FROM employee_documents WHERE hospital_id=$1 AND employee_profile_id=$2 ORDER BY document_type,uploaded_at DESC",[user.hospital_id,profileReviewMatch[1]]);
+    const approved=new Set(docs.rows.filter(x=>x.verification_status==="approved").map(x=>x.document_type));
+    const required=["identity_proof","passport_photo","class_10_marksheet","class_12_marksheet","nursing_qualification_certificate","nursing_marksheet","nursing_registration_certificate"];
+    if(profile.rows[0].previous_experience)required.push("experience_certificate","relieving_letter");
+    const pending=required.filter(x=>!approved.has(x));
+    if(pending.length){await c.query("ROLLBACK");sendJson(response,409,{error:"required_documents_not_approved",pending});return true;}
+   }
    const r=await c.query("UPDATE employee_profiles SET submission_status=$1,review_note=$2,reviewed_by=$3,reviewed_at=now(),updated_at=now() WHERE id=$4 AND hospital_id=$5 AND submission_status='submitted' RETURNING id,user_id,submission_status,review_note",[status,note||null,user.id,profileReviewMatch[1],user.hospital_id]);
    if(!r.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"submitted_profile_not_found"});return true;}
    await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"hr.nursing_profile_"+status,entityType:"employee_profile",entityId:profileReviewMatch[1]});
