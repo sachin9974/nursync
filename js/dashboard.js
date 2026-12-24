@@ -5,7 +5,6 @@ import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=ns-me
 import { createNurSyncRuntime } from "./application/runtime.js";
 import { getStaffDashboardOnboarding } from "./application/use-cases/staff-onboarding-workflows.js";
 import { invokeNurSyncEdgeFunction } from "./application/use-cases/invoke-edge-function.js";
-import { initializeUserSettings } from "./features/dashboard/user-settings.js?v=settings-fix-20261224-1";
  
 // Mobile sidebar behavior is registered once after role setup via staff-navigation.js.
 
@@ -116,7 +115,8 @@ async function protectDashboard() {
       staffOnboardingPanel.hidden = true;
     }
     configureRoleDashboard(profile.role);
-    setupSettingsWorkspace({ profile, supabase, roleNames });
+    const { initializeUserSettings } = await import("./features/dashboard/user-settings.js?v=settings-fix-20261224-1");
+    setupSettingsWorkspace({ profile, supabase, roleNames, initializeUserSettings });
     const roleNav = document.getElementById("main-sidebar-nav");
     staffProfileNav = roleNav?.querySelector("#staff-profile-nav") || null;
     dashboardNav = roleNav?.querySelector('a[href="dashboard.html"]') || null;
@@ -200,7 +200,7 @@ async function protectDashboard() {
 }
 
 // SETTINGS WORKSPACE: explicit navigation and initialization for every permitted role.
-function setupSettingsWorkspace({ profile, supabase, roleNames }) {
+function setupSettingsWorkspace({ profile, supabase, roleNames, initializeUserSettings }) {
   if (!profile || profile.role === "super_admin") return;
 
   const main = document.querySelector(".dashboard-main");
