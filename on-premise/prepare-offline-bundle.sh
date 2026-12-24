@@ -1,0 +1,18 @@
+#!/usr/bin/env sh
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$ROOT"
+[ -f on-premise/.env ] || { echo "Create a local .env with non-production build values before preparing the bundle."; exit 1; }
+command -v docker >/dev/null 2>&1 || { echo "Docker Engine is required."; exit 1; }
+docker compose version >/dev/null 2>&1 || { echo "Docker Compose plugin is required."; exit 1; }
+OUT=${1:-$ROOT/nursync-on-premise-images.tar.gz}
+echo "Downloading the pinned service image tags and Node build base image..."
+docker pull postgres:16-alpine
+docker pull caddy:2-alpine
+docker pull node:22-alpine
+echo "Building the NurSync local API image..."
+docker compose --env-file on-premise/.env -f on-premise/compose.yaml build nursync
+echo "Saving all runtime and build images into an offline bundle..."
+docker save postgres:16-alpine caddy:2-alpine node:22-alpine nursync/on-premise:0.3.0 | gzip -c > "$OUT"
+echo "Offline image bundle ready: $OUT"
+echo "Transfer this bundle and the source release to the hospital. Never include .env or private keys."
