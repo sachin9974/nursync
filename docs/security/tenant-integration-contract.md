@@ -22,10 +22,10 @@ The request handler must:
 | `AuthenticatedIdentityPort` | Return authenticated subject and authentication status from a verified server session. |
 | `TenantActorPort` | Return the current server-derived actor: immutable actor ID, `tenant` or `platform` scope, validated hospital ID and one authorized role where applicable. |
 | `MembershipRepositoryPort` | Query all membership states for the immutable identity subject; never filter out revoked/suspended/duplicate rows before the invariant check. |
-| `TenantRepositoryPort` | Read/write tenant registry records using parameterized, tenant-aware persistence. |
-| `TenantConfigurationRepositoryPort` | Read latest and persist immutable configuration versions keyed by tenant and domain. |
+| `TenantRepositoryPort` | Read/write tenant registry records using parameterized, tenant-aware persistence; provide transaction-scoped `lockById`. |
+| `TenantConfigurationRepositoryPort` | Read latest, transaction-lock latest version, and persist immutable configuration versions keyed by tenant and domain. |
 | `AuditPort` | Append-only audit entries; actor and tenant references, action, outcome, timestamp and correlation ID; no clinical payloads. |
-| `ClockPort` | Supply server time only. |
+| `ClockPort` | Supply server time only. |\n| `InvitationRepositoryPort` | Store token digests only; provide `lockByDigest` and `lockById` inside the active unit of work. |\n| `SupervisorRequestRepositoryPort` | Store tenant-bound requests and provide `lockById` inside the active unit of work. |\n| `InvitationTokenPort` / `IdProviderPort` | Cryptographically secure one-time token issue/digest and collision-resistant server-generated IDs. |
 
 Adapters must fail closed on timeouts, missing rows, duplicate rows, malformed claims, and persistence errors. Never fall back to a client-supplied hospital or role.
 
@@ -34,7 +34,7 @@ Adapters must fail closed on timeouts, missing rows, duplicate rows, malformed c
 - Tenant operations derive tenant context from the authenticated identity and membership. A requested hospital ID may be accepted only as a consistency assertion; mismatch is denied.
 - Platform lifecycle endpoints require a separately designated `platform_operator` actor created by a trusted platform authentication path and the exact capability `tenant.lifecycle.<action>`. Merely having platform scope is insufficient. The hospital `super_admin` role remains aggregate-read-only and is not a tenant lifecycle operator. A tenant Hospital Admin cannot set `scope: "platform"` or self-assign platform capabilities.
 - Tenant lifecycle methods accept tenant ID, action and reason only. Actor identity is resolved internally through `TenantActorPort`.
-- Configuration publishing accepts tenant ID, domain and values only. Actor identity and role are resolved internally.
+- Configuration publishing accepts tenant ID, domain and values only. Actor identity and role are resolved internally. Nursing Superintendent and HR Manager require an explicit server-controlled tenant delegation flag for the relevant configuration domain; Hospital Admin owns the delegation. Configuration fields are allowlisted by domain and nested values must be JSON-compatible immutable snapshots.
 - Every repository query and mutation must include tenant scope. Database row-level security is a second enforcement layer, not a replacement for endpoint authorization.
 - Audit writes must be part of the same reliable transaction/outbox boundary as the protected mutation. A successful mutation without its required audit record is not an acceptable success state.
 
@@ -118,7 +118,7 @@ No Supabase schema, RLS, edge function, secret, production data, account, invita
 ## Adapter implementation checklist (before any production wiring)
 
 - Implement invitation, supervisor-request, membership and tenant repositories with parameterized queries and the row-lock methods required by the ports.
-- The row-lock methods must use the active transaction and lock the matching invitation digest or request ID; an in-memory lock or UI-only state is insufficient.
+- The row-lock methods must use the active transaction and lock the matching tenant ID, configuration tenant/domain version, invitation digest/ID, or supervisor request ID; an in-memory lock or UI-only state is insufficient.
 - Enforce unique constraints for identity, normalized verified email, token digest and role/tenant invitation identifiers.
 - Ensure the unit-of-work adapter uses one database transaction with rollback on any audit or repository error.
 - The token provider must use a cryptographically secure random generator and a one-way digest; token values must be redacted from logs, traces, errors and analytics.
