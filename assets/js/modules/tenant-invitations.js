@@ -126,7 +126,10 @@ export function createTenantInvitationService({
       version: 1
     });
     return unitOfWork.run(async () => {
-      await tenantForInvitation(hospitalId, role, authority);
+      const tenant = await tenantForInvitation(hospitalId, role, authority);
+      if (role === "hospital_admin" && authority === "platform_operator" && tenant.onboardingEmail !== normalizedEmail) {
+        throw new AuthorizationError("tenant.onboarding_email.match");
+      }
       const pending = await invitationRepository.findPendingByEmail(hospitalId, normalizedEmail);
       if (!Array.isArray(pending) || pending.length) throw new DomainError("INVITATION_ALREADY_PENDING", "A pending invitation already exists for this email and hospital");
       await invitationRepository.create(invitation);
