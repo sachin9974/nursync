@@ -12,7 +12,6 @@ import {
 const $ = id => document.getElementById(id);
 const allowedRoles = [
         "hospital_admin",
-    "hr_manager",
     "nursing_superintendent",
     "deputy_superintendent",
     "assistant_nursing_superintendent"
