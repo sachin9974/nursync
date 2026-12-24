@@ -21,6 +21,6 @@
 | Backup | Age script contract | Restore to clean server and verify records |
 | Recovery | Runbook | Simulate server restart and disk restore |
 | Upgrade | Checksummed migration runner | Backup, upgrade and rollback rehearsal |
-| Frontend | Not yet integrated | Browser UI uses local API and no Supabase calls |
+| Frontend | Local LAN UI modules and import graph in CI | Hospital IT verifies all roles/pages on target LAN; legacy pages remain pending |
 
 A gate passes only when both automated and required hospital evidence are recorded. Until then, keep the service on a test LAN with synthetic data.
