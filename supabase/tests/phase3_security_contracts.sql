@@ -58,6 +58,18 @@ BEGIN
   WHERE n.nspname='public' AND p.prosecdef AND has_function_privilege('anon',p.oid,'EXECUTE');
   IF v_count>0 THEN failures:=array_append(failures,format('%s SECURITY DEFINER functions are executable by anon',v_count)); END IF;
 
+  SELECT count(*) INTO v_count
+  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.prosecdef
+    AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+    AND pg_get_functiondef(p.oid) NOT ILIKE '%auth.uid()%'
+    AND pg_get_functiondef(p.oid) NOT ILIKE '%nms_role()%'
+    AND pg_get_functiondef(p.oid) NOT ILIKE '%nms_hospital_id()%';
+  IF v_count > 0 THEN
+    failures := array_append(failures, format('%s authenticated-callable SECURITY DEFINER functions have no visible Auth/role/tenant binding', v_count));
+  END IF;
+
   SELECT count(*) INTO v_count FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
   WHERE n.nspname='public' AND p.prosecdef AND NOT EXISTS (
     SELECT 1 FROM unnest(coalesce(p.proconfig,ARRAY[]::text[])) setting WHERE setting LIKE 'search_path=%');
