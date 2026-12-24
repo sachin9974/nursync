@@ -152,7 +152,7 @@ test("supervisor rejection records the reason and does not create an invitation"
 });
 
 test("invitation acceptance requires verified matching email and creates exactly the invited role in one hospital", async () => {
-  const f = invitationFixture();
+  const f = invitationFixture({ actor: { id: "hr-1", scope: "tenant", role: "hr_manager", hospitalId: "h-1" } });
   const created = await f.service.createInvitation({ hospitalId: "h-1", email: "Nurse@Example.org", role: "staff_nurse" });
   const accepted = await f.service.acceptInvitation({ token: created.token });
   assert.equal(accepted.membership.hospitalId, "h-1");
@@ -164,7 +164,7 @@ test("invitation acceptance requires verified matching email and creates exactly
 });
 
 test("acceptance rejects unverified or mismatched email and expired invitations", async () => {
-  const f = invitationFixture();
+  const f = invitationFixture({ actor: { id: "hr-1", scope: "tenant", role: "hr_manager", hospitalId: "h-1" } });
   const created = await f.service.createInvitation({ hospitalId: "h-1", email: "nurse@example.org", role: "staff_nurse" });
   f.setIdentity({ authenticated: true, subject: "u-new", emailVerified: false, verifiedEmail: "nurse@example.org" });
   await assert.rejects(() => f.service.acceptInvitation({ token: created.token }), /Permission denied/);
@@ -177,11 +177,13 @@ test("acceptance rejects unverified or mismatched email and expired invitations"
 
 test("one identity or one verified email cannot accept another hospital invitation, even if prior membership is revoked", async () => {
   const f = invitationFixture({
+    actor: { id: "hr-1", scope: "tenant", role: "hr_manager", hospitalId: "h-1" },
     memberships: [{ identityId: "u-new", hospitalId: "h-old", status: "revoked" }]
   });
   const created = await f.service.createInvitation({ hospitalId: "h-1", email: "nurse@example.org", role: "staff_nurse" });
   await assert.rejects(() => f.service.acceptInvitation({ token: created.token }), /already linked to a hospital/);
   const g = invitationFixture({
+    actor: { id: "hr-1", scope: "tenant", role: "hr_manager", hospitalId: "h-1" },
     emailMemberships: [{ identityId: "other-id", hospitalId: "h-old", verifiedEmail: "nurse@example.org", status: "revoked" }]
   });
   const other = await g.service.createInvitation({ hospitalId: "h-1", email: "nurse@example.org", role: "staff_nurse" });
@@ -206,7 +208,7 @@ test("revocation is tenant and role scoped, reasoned, and audited", async () => 
 });
 
 test("audit failure rolls back invitation creation and acceptance", async () => {
-  const f = invitationFixture();
+  const f = invitationFixture({ actor: { id: "hr-1", scope: "tenant", role: "hr_manager", hospitalId: "h-1" } });
   f.failAudit(true);
   await assert.rejects(() => f.service.createInvitation({ hospitalId: "h-1", email: "nurse@example.org", role: "staff_nurse" }), /audit unavailable/);
   assert.equal(f.invitations.size, 0);
