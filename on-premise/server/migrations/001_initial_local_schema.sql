@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS patient_ward_assignments (
   FOREIGN KEY (assigned_by, hospital_id) REFERENCES app_users(id, hospital_id) ON DELETE RESTRICT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS patient_one_current_assignment ON patient_ward_assignments(patient_id) WHERE ended_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS bed_one_current_patient ON patient_ward_assignments(bed_id) WHERE bed_id IS NOT NULL AND ended_at IS NULL;
 CREATE TABLE IF NOT EXISTS staff_ward_assignments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   hospital_id uuid NOT NULL REFERENCES hospitals(id) ON DELETE CASCADE,
