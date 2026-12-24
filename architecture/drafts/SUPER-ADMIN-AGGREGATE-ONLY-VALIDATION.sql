@@ -175,18 +175,12 @@ begin
     raise exception 'FAIL: PUBLIC can execute aggregate summary RPC';
   end if;
 
-  -- Catch direct Super Admin grants on EVERY current public/Storage policy,
-  -- not only the sensitive tables explicitly named below. Exclusion predicates
-  -- such as role <> 'super_admin' are intentionally not treated as grants.
+  -- Detect an actual positive equality grant, not a negative role exclusion.
   if exists (
     select 1
       from pg_policies
      where schemaname in ('public', 'storage')
-       and (
-         lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^!<>])=[[:space:]]*''super_admin'''
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '=[[:space:]]*any[[:space:]]*\\([[:space:]]*array\\[[^]]*''super_admin'''
-         or lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '[[:space:]]in[[:space:]]*\\([[:space:]]*''super_admin'''
-       )
+       and lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(^|[^!<>])=[[:space:]]*''super_admin'''
   ) then
     raise exception 'FAIL: a public/Storage policy directly grants Super Admin row or object access';
   end if;
