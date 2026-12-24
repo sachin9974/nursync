@@ -1,6 +1,6 @@
 # Phase 2 — Multi-Tenant + Control Plane Design
 
-Status: POLICY APPROVED — Phase 2 feature-branch application contracts and automated tests implemented; production integration remains disabled.
+Status: PHASE 2 FEATURE BRANCH COMPLETE — final CI PASS; production integration remains disabled pending separate authorization.
 
 Parent foundation: `nursync-2.0/fresh-foundation`  
 Phase 2 branch: `nursync-2.0/phase-2-tenant-control-plane`
@@ -193,7 +193,7 @@ Implemented on this feature branch:
 
 Security boundary: these are domain/application services, not a standalone browser security solution. Hospital `super_admin` remains aggregate-read-only and is not a tenant lifecycle operator; lifecycle actions require a separately designated platform operator with the exact action capability. Lifecycle/configuration and invitation/membership persistence plus audit recording run inside one required unit-of-work transaction. Mutations that can race use transaction-scoped row locks; production adapters must implement these locks and database uniqueness constraints. Production adapters must derive identity and actor claims from a verified server-side session, enforce authorization in server-side endpoints and database RLS, and must never trust client-supplied actor, hospital, or role fields. No browser storage, URL, or request-body value may establish tenant identity.
 
-Verification: final Phase 2 CI evidence will be recorded after the final feature-branch commit passes architecture verification, all automated tests, and JavaScript parsing.
+Verification: GitHub Actions run `51565711262` on commit `0cf869cfa84f4e933feb896f5388e9b180707594` passed architecture verification, all 53 automated tests (53 passed, 0 failed), and JavaScript parsing. The final docs-only commits after code implementation were also CI-checked.
 
 Not implemented or authorized: production Supabase schema/RLS/functions/secrets/data changes, production adapter wiring, live provisioning, and GitHub Pages deployment. These domain services are not a standalone browser security solution. Production adapters must be built and tested against an isolated database with two or more tenants, then reviewed and separately approved before production use.
 
@@ -216,3 +216,8 @@ The invitation workflow is implemented as a server-domain contract on this branc
 ## 14. Explicit production boundary
 
 Phase 2 branch completion means the policy, domain services, adapter contracts, negative tests and CI verification are complete. It does not mean production isolation is active. No Supabase production schema, RLS, function, secret, account, invitation, tenant data, live Pages deployment, or main-branch change is included. A separately authorized isolated-database integration phase is required before any hospital onboarding or production activation.
+
+
+## 15. Verification scope and remaining release gates
+
+The Phase 2 branch CI proves the domain/control-plane architecture checks, 53 automated tests, and JavaScript syntax parsing. It does **not** claim that all 20 full-product release gates have passed. HTML/CSS validation, full import/performance audit, browser/viewport regression, complete patient/HR/roster/handover end-to-end flows, and real-database Supabase RLS/isolation tests are outside this Phase 2 domain branch and remain NOT RUN or NOT IMPLEMENTED. In particular, no production RLS claim is made. These must be completed in the later isolated integration/release phase before any hospital production onboarding.
