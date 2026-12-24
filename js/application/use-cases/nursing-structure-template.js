@@ -57,7 +57,7 @@ const SPECIAL_UNITS = Object.freeze([
   ["Intensive Care Unit (ICU)", "ICU", 11, "icu"],
   ["Obstetric HDU", "Obstetrics & Gynaecology", 12, "icu"],
   ["Obstetric ICU", "Obstetrics & Gynaecology", 6, "icu"],
-  ["Special Newborn Care Unit (SNCU)", "NICU", 32, "nicu"],
+  ["Special Newborn Care Unit (SNCU)", "NICU", 32, "icu"],
   ["Maternal & Newborn Care Unit (MNCU)", "Obstetrics & Gynaecology", 48, "general"],
   ["Nutrition Rehabilitation Centre (NRC)", "Paediatrics", 30, "general"]
 ]);
@@ -163,7 +163,7 @@ export async function ensureDefaultNursingStructure({ supabase, profile }) {
       hospital_id: profile.hospital_id,
       floor_id: department.floor_id,
       department_id: department.id,
-      name: uniqueRoomName(rooms, department.id, "Department Room"),
+      name: uniqueRoomName(rooms, department.id, "Department Room - " + department.name),
       description: "Default department room",
       is_active: true
     }));
@@ -255,7 +255,7 @@ export async function ensureDefaultNursingStructure({ supabase, profile }) {
   });
 
   const newBeds = [];
-  for (const item of DEFAULT_HOSPITAL_WARDS) {
+  for (const [wardIndex, item] of DEFAULT_HOSPITAL_WARDS.entries()) {
     if (!item.bedCount) continue;
     const department = departmentMap.get(normalize(item.departmentName));
     const ward = wardMap.get(normalize(department.id + "|" + item.name));
@@ -263,7 +263,7 @@ export async function ensureDefaultNursingStructure({ supabase, profile }) {
     const names = new Set(existing.map(bed => normalize(bed.bed_name)));
     let sequence = 1;
     while (existing.length + newBeds.filter(bed => bed.ward_id === ward.id).length < item.bedCount) {
-      const bedName = "Bed " + String(sequence).padStart(3, "0");
+      const bedName = "W" + String(wardIndex + 1).padStart(2, "0") + "-Bed-" + String(sequence).padStart(3, "0");
       sequence++;
       if (names.has(normalize(bedName))) continue;
       names.add(normalize(bedName));
