@@ -1,9 +1,9 @@
 name: NurSync 2.0 Foundation Verification
 on:
   push:
-    branches: ["nursync-2.0/**"]
+    branches: ["nursync-2.0/**", "architecture/**"]
   pull_request:
-    branches: [main, "nursync-2.0/**"]
+    branches: [main, "nursync-2.0/**", "architecture/**"]
 permissions:
   contents: read
 jobs:
