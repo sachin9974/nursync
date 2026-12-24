@@ -62,7 +62,18 @@ These are proposed lifecycle rules, not live behavior. The exact verification ev
 8. A person requiring access to a different hospital must use a separately provisioned account; account reuse or cross-tenant switching is not supported.
 9. Hospital Admin manages only the memberships and roles already delegated to Hospital Admin by the approved role workflow. No role escalation is implied here.
 
-Existing invitation ownership and approval chains must remain unchanged unless separately approved.
+### Confirmed invitation and approval ownership
+
+The following existing NurSync workflow decisions are binding tenant-scoped rules:
+
+- **Super Admin → Hospital Admin:** Super Admin directly invites/provisions the Hospital Admin account for the selected hospital.
+- **Hospital Admin → Nursing Superintendent:** Hospital Admin manages the Nursing Superintendent invitation/request for that hospital.
+- **Nursing Superintendent → Nursing Supervisor:** Nursing Superintendent submits the Nursing Supervisor request; Hospital Admin approves or rejects it.
+- **Nursing Superintendent → Deputy Superintendent and Ward Incharge:** Nursing Superintendent manages these assignments directly; Hospital Admin is not inserted as an extra approver.
+- **HR Manager → nursing employees:** HR Manager owns nursing employee onboarding, employee-ID reservation, profile/document verification within that hospital.
+- **Staff Nurse and Ward Incharge accounts:** onboarding remains within the hospital's approved HR/staff workflow; no platform-wide cross-hospital invitation authority is implied.
+
+All invitations are bound to the one hospital tenant and the exact role requested. Acceptance must not silently grant another role. The above preserves existing delegation; this phase does not add role escalation or new approval steps.
 
 ## 6. Role and control-plane boundaries
 
@@ -134,8 +145,8 @@ Phase 2 is complete only when:
 Please review and approve or amend these workflow decisions before Phase 2 code is written:
 - Hospital verification evidence and who can verify/activate/suspend/reactivate/close a tenant.
 - **Confirmed decision — one account, one hospital:** one login identity is linked to exactly one hospital; no multi-hospital membership or hospital switching. A separate account is required for another hospital.
-- Who may invite each hospital role, preserving the existing role assignment and approval chain.
+- ~~Who may invite each hospital role.~~ **Resolved:** invitation and approval ownership is recorded in Section 5; existing delegation is preserved.
 - Exact tenant configuration fields and who may edit/publish each.
 - Tenant closure, retention, and export policy.
 
-Until those decisions are approved, this branch contains design only. Phase 1 remains the last verified implementation baseline.
+Hospital verification authority/evidence, tenant configuration edit/publish authority, and closure/retention/export policy remain open decisions. Until those are approved, this branch remains design-only; Phase 1 remains the last verified implementation baseline.
