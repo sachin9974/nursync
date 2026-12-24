@@ -67,6 +67,22 @@ async function handleRequest(request,response,{pool,repo,config,readiness}){
     }finally{client.release();}
   }
   const token=bearerToken(request);const user=token?await repo.findSession(token):null;
+  if(pathname==="/api/v1/auth/change-password"&&request.method==="POST"){
+    if(!user)return sendJson(response,401,{error:"unauthorized"});
+    const body=await readJson(request,16384);const currentPassword=String(body.current_password??"");const newPassword=String(body.new_password??"");
+    if(!currentPassword||newPassword.length<12||newPassword.length>256)return sendJson(response,400,{error:"invalid_password_policy"});
+    const client=await pool.connect();
+    try{
+      await client.query("BEGIN");
+      const existing=await client.query("SELECT password_hash FROM app_users WHERE id=$1 AND hospital_id=$2 AND is_active=true FOR UPDATE",[user.id,user.hospital_id]);
+      if(!existing.rowCount||!(await verifyPassword(currentPassword,existing.rows[0].password_hash))){await client.query("ROLLBACK");return sendJson(response,401,{error:"current_password_incorrect"});}
+      const passwordHash=await hashPassword(newPassword);
+      await client.query("UPDATE app_users SET password_hash=$1,updated_at=now() WHERE id=$2 AND hospital_id=$3",[passwordHash,user.id,user.hospital_id]);
+      await client.query("UPDATE auth_sessions SET revoked_at=now() WHERE user_id=$1 AND hospital_id=$2 AND token_hash<>$3 AND revoked_at IS NULL",[user.id,user.hospital_id,hashToken(token,config.sessionSecret)]);
+      await client.query("INSERT INTO audit_events(hospital_id,actor_user_id,action,entity_type,entity_id) VALUES($1,$2,'account.password_changed','user',$3)",[user.hospital_id,user.id,user.id]);
+      await client.query("COMMIT");return sendJson(response,200,{password_changed:true,other_sessions_revoked:true});
+    }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
+  }
   if(pathname==="/api/v1/auth/me"&&request.method==="GET")return user?sendJson(response,200,{user}):sendJson(response,401,{error:"unauthorized"});
   if(pathname==="/api/v1/auth/logout"&&request.method==="POST"){if(token)await repo.revokeSession(token);return sendJson(response,200,{signed_out:true});}
   if(pathname==="/api/v1/hospital"&&request.method==="GET"){
