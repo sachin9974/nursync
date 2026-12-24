@@ -50,3 +50,20 @@ test("Hospital Admin admission form uses dependent Department to Bed selectors",
   assert.match(repository, /nursing_rooms/);
   assert.match(repository, /room_id/);
 });
+
+
+test("Admission allocation reads the same Department and Ward master structure", () => {
+  const repository = readFileSync(new URL("../../js/data/patient-repository.js", import.meta.url), "utf8");
+  const structureRepository = readFileSync(new URL("../../js/data/nursing-structure-repository.js", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../../js/patients.js", import.meta.url), "utf8");
+  assert.match(repository, /from\("departments"\)/);
+  assert.match(repository, /from\("wards"\)/);
+  assert.match(repository, /from\("nursing_floors"\)/);
+  assert.match(repository, /from\("nursing_rooms"\)/);
+  assert.match(repository, /from\("nursing_beds"\)/);
+  assert.match(repository, /select\("id,bed_name,bed_type,ward_id,room_id,is_active"\)/);
+  assert.match(structureRepository, /select\("id,ward_id,room_id,bed_name,bed_type,is_active"\)/);
+  assert.match(source, /roomsById\.get\(bed\.room_id\)/);
+  assert.match(source, /selectedWard\.department_id !== selectedDepartment\.id/);
+  assert.match(source, /selectedBed\.room_id !== selectedRoom\.id/);
+});
