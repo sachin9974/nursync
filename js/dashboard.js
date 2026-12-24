@@ -176,7 +176,7 @@ async function protectDashboard() {
     }
     if (profile.role === "nursing_superintendent") setupNsDashboardVisibility();
     if (profile.role === "super_admin") {
-      const { initializeSuperAdminDashboard } = await import("./features/dashboard/super-admin-overview.js");
+      const { initializeSuperAdminDashboard } = await import("./features/dashboard/super-admin-overview.js?v=super-admin-overview-20261224-2");
       initializeSuperAdminDashboard({ supabase, profile: currentProfile });
     }
     if (["hr_manager", "hospital_admin"].includes(profile.role)) {
