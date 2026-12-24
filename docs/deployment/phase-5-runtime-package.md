@@ -32,7 +32,7 @@ The installer interactively creates one Hospital Admin. Passwords are scrypt-has
 - Staff ward assignment: `GET/POST /api/v1/ward-assignments` (own ward for staff, assigned wards for Ward Incharge, hospital scope for managers)
 - Roster: `GET/POST /api/v1/rosters` (date-filtered; one roster per staff/date) (Nursing Superintendent/deputy/supervisor and assigned Ward Incharge; one roster per staff/date; M/G/E/N/OFF)
 - Attendance: `POST /api/v1/attendance/check-in` (requires today's non-OFF roster and marks check-in after the assigned M/G/E/N start time as late), `POST /api/v1/attendance/check-out`, `GET /api/v1/attendance` (personal history for Staff Nurse, assigned-ward history for Ward Incharge, hospital-wide for nursing managers)
-- Handover: `GET/POST /api/v1/handovers`, `GET /api/v1/handovers/{id}/acknowledgements`, `POST /api/v1/handovers/{id}/acknowledge`
+- Handover: `GET/POST /api/v1/handovers`, `GET /api/v1/handovers/{id}/acknowledgements`, `POST /api/v1/handovers/{id}/acknowledge`; structured payload stores patient condition, pending tasks, medication notes, important medicines, equipment status and common ward notes with floor/room/unit context
 - Super Admin aggregate-only: `GET /api/v1/super-admin/summary`
 
 Bearer tokens must only travel over HTTPS. Local rate limiting is process-scoped and must be supplemented by hospital network controls.
