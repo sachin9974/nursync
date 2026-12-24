@@ -52,3 +52,10 @@ test("Ward Incharge staff directory is constrained to their assigned ward and St
  await handleClinicalRoute({request:{method:"GET",url:"/api/v1/staff"},response,user:{id:"wi-1",hospital_id:"hospital-1",role:"ward_incharge"},pool,pathname:"/api/v1/staff"});
  assert.match(calls[0].sql,/own\.ward_id=swa\.ward_id/);assert.match(calls[0].sql,/u\.role='staff_nurse'/);assert.deepEqual(calls[0].params,["hospital-1","wi-1"]);
 });
+
+test("department creation rolls back if its audit event cannot be persisted",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql){calls.push(sql);if(sql.startsWith("INSERT INTO departments"))return {rows:[{id:"dept-1",name:"Medicine"}],rowCount:1};if(sql.startsWith("INSERT INTO audit_events"))throw Error("audit unavailable");return {rows:[],rowCount:1};},release(){}};}};
+ const request={method:"POST",async *[Symbol.asyncIterator](){yield Buffer.from(JSON.stringify({name:"Medicine"}));}};
+ await assert.rejects(()=>handleClinicalRoute({request,response:responseSink(),user:{id:"ha-1",hospital_id:"hospital-1",role:"hospital_admin"},pool,pathname:"/api/v1/departments"}),/audit unavailable/);
+ assert.ok(calls.includes("BEGIN"));assert.ok(calls.includes("ROLLBACK"));assert.ok(!calls.includes("COMMIT"));
+});
