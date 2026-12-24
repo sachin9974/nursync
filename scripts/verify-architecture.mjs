@@ -16,15 +16,16 @@ if(!tenantControl.includes("actorProvider.getAuthenticatedActor"))failures.push(
 if(!tenantControl.includes("unitOfWork.run"))failures.push("Tenant mutations must be committed with audit through a unit of work");
 if(!tenantControl.includes("tenantRepository.lockById")||!tenantControl.includes("configurationRepository.lockLatest"))failures.push("Tenant lifecycle and config version writes must use transaction-scoped locks");
 if(!tenantControl.includes("CONFIG_FIELDS")||!tenantControl.includes("freezeJson"))failures.push("Tenant configuration must enforce field allowlists and immutable JSON values");
-for(const term of ["registerTenant","reviewVerification","requestClosure","recordClosureExport","reviewClosureRequest","REQUIRED_EVIDENCE"])if(!tenantControl.includes(term))failures.push("Tenant lifecycle workflow missing: "+term);
+for(const term of ["registerTenant","reviewVerification","requestClosure","recordClosureExport","reviewClosureRequest","REQUIRED_EVIDENCE","tenant.create","tenant.verification.review"])if(!tenantControl.includes(term))failures.push("Tenant lifecycle workflow missing: "+term);
 const ports=await readFile("assets/js/core/ports.js","utf8");
 if(!ports.includes("class UnitOfWorkPort"))failures.push("Missing transaction boundary port");
+if(!ports.includes("class InvitationRepositoryPort")||!ports.includes("class SupervisorRequestRepositoryPort")||!ports.includes("class InvitationTokenPort")||!ports.includes("class IdProviderPort")||!ports.includes("async create(){throw new Error(\"TenantRepositoryPort.create"))failures.push("Missing tenant onboarding and invitation adapter ports");
 if(/transitionTenant\(\{[^}]*actor\s*[,}:]/s.test(tenantControl)||/publishConfiguration\(\{[^}]*actor\s*[,}:]/s.test(tenantControl))failures.push("Tenant control plane must not accept caller-supplied actor claims");
 const integration=await readFile("docs/security/tenant-integration-contract.md","utf8");
 for(const term of ["verified server session","RLS","audit","cross-tenant"])if(!integration.toLowerCase().includes(term.toLowerCase()))failures.push("Tenant integration contract missing: "+term);
 const invitations=await readFile("assets/js/modules/tenant-invitations.js","utf8");
 for(const term of ["emailVerified","verifiedEmail","ONE_ACCOUNT_ONE_HOSPITAL","lockByDigest","lockById","findPendingByEmail","activeTenantForUpdate","tenantForInvitation","unitOfWork.run","reviewNursingSupervisorRequest","hospital_admin","nursing_superintendent","hr_manager"])if(!invitations.includes(term))failures.push("Invitation workflow missing security contract: "+term);
-if(invitations.includes("token: issued.token")){}else failures.push("Invitation creation must return an opaque token only to the trusted delivery boundary");
+if(!invitations.includes("token: issued.token")||!invitations.includes("tokenDigest: issued.digest"))failures.push("Invitation must issue a raw token only to trusted delivery and persist only its digest");
 if(/roles:\s*\[[^\]]*super_admin/.test(invitations))failures.push("Invitation workflow must never assign hospital Super Admin");
 const invitationTests=await readFile("tests/phase-2-invitations.test.js","utf8");
 for(const term of ["one hospital","verified matching email","audit failure","supervisor request","revocation"])if(!invitationTests.toLowerCase().includes(term.toLowerCase()))failures.push("Missing invitation security test coverage: "+term);
