@@ -49,6 +49,22 @@ jobs:
         run: npm install --prefix on-premise/server --omit=dev --no-audit --no-fund
       - name: Apply migrations to ephemeral PostgreSQL
         run: npm run migrate --prefix on-premise/server
+      - name: Verify guarded synthetic client-demo seed
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PGPASSWORD=postgres
+          createdb -h localhost -U postgres nursync_demo_test
+          DEMO_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/nursync_demo_test
+          DATABASE_URL="$DEMO_DATABASE_URL" NURSYNC_SESSION_SECRET="$NURSYNC_SESSION_SECRET" npm run migrate --prefix on-premise/server
+          NURSYNC_DEMO_MODE=1 DATABASE_URL="$DEMO_DATABASE_URL" NURSYNC_SESSION_SECRET="$NURSYNC_SESSION_SECRET" npm run demo-seed --prefix on-premise/server > /tmp/nursync-demo-seed.log
+          grep -q "Synthetic demo data created" /tmp/nursync-demo-seed.log
+          psql "$DEMO_DATABASE_URL" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT count(*) FROM app_users) <> 12 OR (SELECT count(*) FROM patients) <> 7 OR (SELECT count(*) FROM wards) <> 7 OR (SELECT count(*) FROM employee_profiles) <> 4 THEN RAISE EXCEPTION 'unexpected synthetic demo data counts'; END IF; END \$\$;"
+          if NURSYNC_DEMO_MODE=1 DATABASE_URL="$DEMO_DATABASE_URL" NURSYNC_SESSION_SECRET="$NURSYNC_SESSION_SECRET" npm run demo-seed --prefix on-premise/server >/tmp/nursync-demo-seed-rerun.log 2>&1; then
+            echo "Demo seed must refuse a non-empty database."
+            exit 1
+          fi
+          echo "Synthetic demo seed and non-empty database refusal PASS."
       - name: Check every JavaScript module
         shell: bash
         run: |
