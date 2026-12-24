@@ -15,10 +15,11 @@
 2. Copy `on-premise/.env.example` to `on-premise/.env`.
 3. Set static LAN IP, local DNS name, hospital code/name, strong PostgreSQL password, matching `DATABASE_URL`, and a random 32-byte-or-longer session secret.
 4. Set `NURSYNC_BACKUP_AGE_RECIPIENT` to the hospital backup public key.
-5. Restrict secrets: `chmod 600 on-premise/.env`.
+5. Restrict secrets: `chmod 600 on-premise/.env`. Use random passwords made of URL-safe hexadecimal characters when filling both PostgreSQL connection strings; the database admin and app passwords must differ.
 6. Run `sh on-premise/install.sh`.
-7. Export the local TLS root certificate using `sh on-premise/export-ca.sh`. Distribute it through hospital IT to trusted ward workstations. Do not bypass certificate warnings.
-8. Confirm `https://NURSYNC_DOMAIN/health/live` and `/health/ready` from a trusted ward workstation.
+7. Create a local DNS A record mapping `NURSYNC_DOMAIN` to the server's static LAN IP. Permit ward-client HTTPS (TCP 443) to that IP only; do not expose PostgreSQL (5432), the Node API (8080), Docker socket or SSH to ward clients, and do not configure internet port forwarding.
+8. Export the local TLS root certificate using `sh on-premise/export-ca.sh`. Distribute it through hospital IT to trusted ward workstations. Do not bypass certificate warnings.
+9. Confirm `https://NURSYNC_DOMAIN/health/live` and `/health/ready` from a trusted ward workstation.
 
 ## First administrator
 The installer interactively creates one Hospital Admin. Passwords are scrypt-hashed. Remove bootstrap environment variables after setup and store credentials securely.
@@ -35,6 +36,11 @@ The installer interactively creates one Hospital Admin. Passwords are scrypt-has
 - Super Admin aggregate-only: `GET /api/v1/super-admin/summary`
 
 Bearer tokens must only travel over HTTPS. Local rate limiting is process-scoped and must be supplemented by hospital network controls.
+
+## Offline installation and upgrades
+- On an internet-connected staging computer, run `sh on-premise/prepare-offline-bundle.sh` after creating a staging `.env`. Transfer only the image archive and approved release source to the hospital; never transfer the staging `.env` or private keys.
+- At the hospital, load the image archive with `sh on-premise/install-offline.sh`. Keep the hospital `.env` local to that hospital.
+- Before an application/schema upgrade, create and verify an encrypted backup. Deploy the approved versioned image and run its checksummed migration command. Keep the previous image available for application rollback; database rollback must use the hospital-approved restore procedure and a tested backup, not an improvised reverse migration.
 
 ## Encrypted backups
 Set `NURSYNC_BACKUP_AGE_RECIPIENT` to the hospital's age public key and run `bash on-premise/backup.sh`. Backups are encrypted before writing to disk. Keep the private age identity offline and separate from the server.
