@@ -72,6 +72,12 @@ test("role ownership matches approved NurSync workflows", () => {
   assert.equal(catalog.evaluate("handover.create", { role: "staff_nurse" }), true);
   assert.equal(catalog.evaluate("patients.assigned.read", { role: "staff_nurse" }), true);
   assert.equal(catalog.evaluate("patients.write", { role: "staff_nurse" }), false);
+  assert.equal(catalog.evaluate("nursing-structure.page.access", { role: "hospital_admin" }), true);
+  for (const role of roles.filter(role => role !== "hospital_admin")) {
+    assert.equal(catalog.evaluate("nursing-structure.page.access", { role }), false, role);
+    assert.equal(catalog.evaluate("nursing-structure.manage", { role }), false, role);
+  }
+  assert.equal(catalog.evaluate("nursing-structure.manage", { role: "hospital_admin" }), true);
   assert.equal(catalog.evaluate("attendance.review", { role: "assistant_nursing_superintendent" }), true);
   assert.equal(catalog.evaluate("attendance.review", { role: "staff_nurse" }), false);
 });
