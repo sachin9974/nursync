@@ -179,6 +179,214 @@ as $function$
   ), false);
 $function$;
 
+-- Defense in depth: operational and leadership policies explicitly exclude Super Admin.
+drop policy if exists "NMS clinical admission insert" on public.admissions;
+create policy "NMS clinical admission insert"
+  on public.admissions for insert to authenticated
+  with check (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_clinical_leader())
+  );
+
+drop policy if exists "NMS clinical admission read" on public.admissions;
+create policy "NMS clinical admission read"
+  on public.admissions for select to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_clinical_leader())
+  );
+
+drop policy if exists "NMS clinical admission update" on public.admissions;
+create policy "NMS clinical admission update"
+  on public.admissions for update to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_clinical_leader())
+  )
+  with check (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_clinical_leader())
+  );
+
+drop policy if exists "NMS read audit logs" on public.audit_logs;
+create policy "NMS read audit logs"
+  on public.audit_logs for select to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_manager())
+  );
+
+drop policy if exists "NMS managers read hospital attendance" on public.staff_attendance;
+create policy "NMS managers read hospital attendance"
+  on public.staff_attendance for select to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_manager())
+  );
+
+drop policy if exists "NMS read staff employment history" on public.staff_employment_history;
+create policy "NMS read staff employment history"
+  on public.staff_employment_history for select to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_manager())
+  );
+
+drop policy if exists "NMS read permitted profiles" on public.profiles;
+create policy "NMS read permitted profiles"
+  on public.profiles for select to authenticated
+  using (
+    id = (select auth.uid())
+    or (
+      hospital_id = (select public.nms_hospital_id())
+      and (select public.nms_role()) <> 'super_admin'
+      and (select public.nms_is_manager())
+    )
+  );
+
+drop policy if exists "NMS manage roster" on public.duty_rosters;
+create policy "NMS manage roster"
+  on public.duty_rosters for all to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  )
+  with check (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  );
+
+drop policy if exists "NMS managers update own hospital location" on public.hospitals;
+create policy "NMS managers update own hospital location"
+  on public.hospitals for update to authenticated
+  using (
+    id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  )
+  with check (
+    id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  );
+
+drop policy if exists "NMS manage nursing beds" on public.nursing_beds;
+create policy "NMS manage nursing beds"
+  on public.nursing_beds for all to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  )
+  with check (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  );
+
+drop policy if exists "NMS manage nursing buildings" on public.nursing_buildings;
+create policy "NMS manage nursing buildings"
+  on public.nursing_buildings for all to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  )
+  with check (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  );
+
+drop policy if exists "NMS manage nursing floors" on public.nursing_floors;
+create policy "NMS manage nursing floors"
+  on public.nursing_floors for all to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  )
+  with check (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  );
+
+drop policy if exists "NMS manage nursing rooms" on public.nursing_rooms;
+create policy "NMS manage nursing rooms"
+  on public.nursing_rooms for all to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  )
+  with check (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  );
+
+drop policy if exists "NMS manage staff" on public.nursing_staff;
+create policy "NMS manage staff"
+  on public.nursing_staff for all to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  )
+  with check (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  );
+
+drop policy if exists "NMS managers manage nursing staff ward assignments" on public.nursing_staff_ward_assignments;
+create policy "NMS managers manage nursing staff ward assignments"
+  on public.nursing_staff_ward_assignments for all to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  )
+  with check (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  );
+
+drop policy if exists "NMS manage shifts" on public.shifts;
+create policy "NMS manage shifts"
+  on public.shifts for all to authenticated
+  using (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  )
+  with check (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+  );
+
+drop policy if exists "NMS insert staff employment history" on public.staff_employment_history;
+create policy "NMS insert staff employment history"
+  on public.staff_employment_history for insert to authenticated
+  with check (
+    hospital_id = (select public.nms_hospital_id())
+    and (select public.nms_role()) <> 'super_admin'
+    and (select public.nms_is_operational_manager())
+    and changed_by = (select auth.uid())
+  );
+
 -- Remove explicit row-level Super Admin access to patient records.
 drop policy if exists "NMS super admin read assigned hospital patients"
   on public.patients;
