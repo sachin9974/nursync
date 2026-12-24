@@ -32,6 +32,23 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
 );
 CREATE INDEX IF NOT EXISTS auth_sessions_expiry_idx ON auth_sessions(expires_at);
 
+CREATE TABLE IF NOT EXISTS local_invitations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  hospital_id uuid NOT NULL REFERENCES hospitals(id) ON DELETE CASCADE,
+  email text NOT NULL,
+  full_name text NOT NULL,
+  role text NOT NULL CHECK (role IN ('hr_manager','nursing_superintendent','deputy_superintendent','assistant_nursing_superintendent','ward_incharge','staff_nurse')),
+  token_hash text NOT NULL UNIQUE,
+  created_by uuid NOT NULL,
+  expires_at timestamptz NOT NULL,
+  accepted_at timestamptz,
+  revoked_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (created_by, hospital_id) REFERENCES app_users(id, hospital_id) ON DELETE RESTRICT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS local_invitation_pending_email ON local_invitations(hospital_id,email,role) WHERE accepted_at IS NULL AND revoked_at IS NULL;
+CREATE INDEX IF NOT EXISTS local_invitation_expiry_idx ON local_invitations(expires_at);
+
 CREATE TABLE IF NOT EXISTS departments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   hospital_id uuid NOT NULL REFERENCES hospitals(id) ON DELETE CASCADE,
