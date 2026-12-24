@@ -5,6 +5,7 @@ import { renderRoleSidebar } from "./components/role-sidebar-renderer.js?v=ns-me
 import { createNurSyncRuntime } from "./application/runtime.js";
 import { getStaffDashboardOnboarding } from "./application/use-cases/staff-onboarding-workflows.js";
 import { invokeNurSyncEdgeFunction } from "./application/use-cases/invoke-edge-function.js";
+import { initializeUserSettings } from "./features/dashboard/user-settings.js?v=settings-fix-20261224-1";
  
 // Mobile sidebar behavior is registered once after role setup via staff-navigation.js.
 
@@ -115,6 +116,7 @@ async function protectDashboard() {
       staffOnboardingPanel.hidden = true;
     }
     configureRoleDashboard(profile.role);
+    setupSettingsWorkspace({ profile, supabase, roleNames });
     const roleNav = document.getElementById("main-sidebar-nav");
     staffProfileNav = roleNav?.querySelector("#staff-profile-nav") || null;
     dashboardNav = roleNav?.querySelector('a[href="dashboard.html"]') || null;
@@ -195,6 +197,57 @@ async function protectDashboard() {
 
     window.location.replace("login.html");
   }
+}
+
+// SETTINGS WORKSPACE: explicit navigation and initialization for every permitted role.
+function setupSettingsWorkspace({ profile, supabase, roleNames }) {
+  if (!profile || profile.role === "super_admin") return;
+
+  const main = document.querySelector(".dashboard-main");
+  const settings = document.getElementById("settings");
+  const nav = document.getElementById("main-sidebar-nav");
+  const settingsLink = nav?.querySelector('a[href="dashboard.html#settings"]');
+  const dashboardLink = nav?.querySelector('a[href="dashboard.html"]');
+  if (!main || !settings || !settingsLink) return;
+
+  const header = main.querySelector(".dashboard-header");
+  const workspaceChildren = Array.from(main.children).filter(node => node !== header);
+  const originalVisibility = new Map(workspaceChildren.map(node => [node, node.hidden]));
+
+  const openSettings = () => {
+    workspaceChildren.forEach(node => { node.hidden = node !== settings; });
+    settings.hidden = false;
+    settingsLink.classList.add("active");
+    settingsLink.setAttribute("aria-current", "page");
+    dashboardLink?.classList.remove("active");
+    dashboardLink?.removeAttribute("aria-current");
+    if (window.location.hash !== "#settings") {
+      history.replaceState(null, "", "dashboard.html#settings");
+    }
+  };
+
+  const closeSettings = () => {
+    workspaceChildren.forEach(node => { node.hidden = originalVisibility.get(node); });
+    settings.hidden = true;
+    settingsLink.classList.remove("active");
+    settingsLink.removeAttribute("aria-current");
+  };
+
+  settingsLink.addEventListener("click", event => {
+    event.preventDefault();
+    openSettings();
+  });
+
+  dashboardLink?.addEventListener("click", () => {
+    if (window.location.hash === "#settings") {
+      closeSettings();
+      history.replaceState(null, "", "dashboard.html");
+    }
+  });
+
+  if (window.location.hash === "#settings") openSettings();
+
+  initializeUserSettings({ supabase, profile, roleNames });
 }
 
 // HR MANAGER: LIVE, HOSPITAL-SCOPED STAFF OVERVIEW
