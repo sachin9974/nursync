@@ -72,6 +72,12 @@ for attempt in $(seq 1 30); do
   sleep 2
 done
 [ "$READY" = true ] || { echo "NurSync did not become ready. Inspect: docker compose --project-name nursync-demo --env-file $ENV_FILE -f on-premise/compose.yaml logs"; exit 1; }
+CA_READY=false
+for attempt in $(seq 1 15); do
+  if compose exec -T gateway test -f /data/caddy/pki/authorities/local/root.crt; then CA_READY=true; break; fi
+  sleep 1
+done
+[ "$CA_READY" = true ] || { echo "Local TLS root certificate was not created by Caddy."; exit 1; }
 compose cp gateway:/data/caddy/pki/authorities/local/root.crt on-premise/demo-root-ca.crt
 chmod 644 on-premise/demo-root-ca.crt
 echo ""
