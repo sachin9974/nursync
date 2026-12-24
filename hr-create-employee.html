@@ -4,27 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#2456A6">
-    <title>Nursing Staff | NurSync</title>
-
+    <title>Create Employee | NurSync</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css?v=hybrid-menu-20261221-3">
     <link rel="stylesheet" href="css/nursing_staff.css?v=20261220-refactor-cleanup-120261220-four-section-accordion-1">
-    
+    <link rel="stylesheet" href="css/hr-create-employee.css?v=20261224-login-whatsapp-1">
 </head>
 <body class="nursing-staff-page">
-
 <div class="dashboard-layout">
-
     <aside class="sidebar">
         <div class="sidebar-brand">
             <h2>NurSync</h2>
             <span>Nursing Management</span>
         </div>
-
-        <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="nursing-staff-sidebar-nav">
-            ☰ Menu
-        </button>
-
+        <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="nursing-staff-sidebar-nav">☰ Menu</button>
         <nav class="sidebar-nav" id="nursing-staff-sidebar-nav">
             <a href="dashboard.html">Dashboard</a>
             <a href="dashboard.html#staff-profile-review">Staff Profile Verification</a>
@@ -37,17 +30,14 @@
             <a href="dashboard.html#reports">Reports</a>
             <a href="dashboard.html#settings">Settings</a>
         </nav>
-
-        <button id="logout-button" class="logout-button">
-            Sign Out
-        </button>
+        <button id="logout-button" class="logout-button">Sign Out</button>
     </aside>
 
     <main class="dashboard-main">
         <header class="dashboard-header">
             <div>
                 <h1>Create Employee</h1>
-                <p>Create a temporary employee ID for nursing staff onboarding.</p>
+                <p>Create the Staff Nurse login account and temporary Employee ID.</p>
                 <a href="nursing_staff.html" class="staff-back-link">← Back to Nursing Staff</a>
             </div>
             <div class="admin-info">
@@ -55,124 +45,79 @@
                 <small id="admin-role">Verifying access...</small>
             </div>
         </header>
-        <section class="staff-panel" id="hr-id-creation">
 
+        <section class="staff-panel" id="hr-id-creation">
             <div class="staff-panel-header">
                 <div>
-                    <h2>Create Employee ID</h2>
-                    <p>
-                        Reserve a temporary employee ID for nursing
-                        staff onboarding.
-                    </p>
+                    <h2>Employee Account Details</h2>
+                    <p>NurSync will generate a secure temporary password. HR can send the login details manually through WhatsApp.</p>
                 </div>
-                
-            </div>
-            <div
-                id="id-creation-message"
-                class="staff-message"
-                role="status"
-                aria-live="polite">
             </div>
 
-            <form id="employee-id-form">
+            <div id="id-creation-message" class="staff-message" role="status" aria-live="polite"></div>
 
+            <form id="employee-id-form" autocomplete="off">
                 <div class="staff-form-grid">
-
                     <div class="form-group">
-                        <label for="temp-employee-id">
-                            Temporary Employee ID *
-                        </label>
-
-                        <input
-                            type="text"
-                            id="temp-employee-id"
-                            placeholder="TEMP-NUR-AMD-26-0001"
-                            pattern="TEMP-NUR-[A-Z0-9]+-[0-9]{2}-[0-9]{4}"
-                            title="Format: TEMP-NUR-AMD-26-0001"
-                            autocomplete="off"
-                            required>
-
+                        <label for="staff-full-name">Employee Full Name *</label>
+                        <input type="text" id="staff-full-name" placeholder="Enter employee full name" maxlength="120" autocomplete="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="temp-employee-id">Temporary Employee ID *</label>
+                        <input type="text" id="temp-employee-id" placeholder="TEMP-NUR-AMD-26-0001" pattern="TEMP-NUR-[A-Z0-9]+-[0-9]{2}-[0-9]{4}" title="Format: TEMP-NUR-AMD-26-0001" autocomplete="off" required>
                         <small>Assigned by authorized HR only.</small>
                     </div>
-
                     <div class="form-group">
-                        <label for="staff-email">
-                            Staff Email Address *
-                        </label>
-
-                        <input
-                            type="email"
-                            id="staff-email"
-                            placeholder="employee@example.com"
-                            autocomplete="email"
-                            required>
+                        <label for="staff-email">Login Email Address *</label>
+                        <input type="email" id="staff-email" placeholder="employee@example.com" maxlength="254" autocomplete="email" required>
                     </div>
-
                     <div class="form-group">
-                        <label for="staff-mobile">
-                            Mobile Number *
-                        </label>
-
-                        <input
-                            type="tel"
-                            id="staff-mobile"
-                            placeholder="10-digit mobile number"
-                            pattern="[0-9]{10}"
-                            maxlength="10"
-                            autocomplete="tel"
-                            required>
-                        <small>This registered number will also be used for WhatsApp notifications.</small>
+                        <label for="staff-mobile">Registered Mobile Number *</label>
+                        <input type="tel" id="staff-mobile" placeholder="10-digit mobile number" pattern="[0-9]{10}" maxlength="10" inputmode="numeric" autocomplete="tel" required>
+                        <small>This number will open WhatsApp with a ready-to-send login message.</small>
                     </div>
-
                 </div>
 
                 <div class="staff-form-actions">
-                    <button
-                        type="submit"
-                        id="create-employee-id-button">
-                        Create Employee ID
-                    </button>
+                    <button type="submit" id="create-employee-id-button">Create Employee &amp; Generate Login</button>
                 </div>
-
             </form>
 
-            <!-- NOTIFICATION OPTIONS -->
-            <div class="notification-options">
-
-                <div class="notification-item">
-                    <div>
-                        <strong>Email Notification</strong>
-                        <p>Employee ID and secure account setup link.</p>
-                    </div>
-
-                    <span class="notification-status">Planned</span>
+            <section id="created-employee-credentials" class="employee-credentials" hidden aria-labelledby="credentials-title">
+                <div class="employee-credentials-heading">
+                    <h2 id="credentials-title">Employee Login Created</h2>
+                    <p>Credentials are shown once. Send or securely save them before leaving this page.</p>
                 </div>
-
-                <div class="notification-item">
-                    <div>
-                        <strong>SMS Notification</strong>
-                        <p>Mobile notification service.</p>
-                    </div>
-
-                    <span class="notification-status disabled">
-                        Coming Soon
-                    </span>
+                <dl class="employee-credentials-list">
+                    <div><dt>Employee Name</dt><dd id="credential-name"></dd></div>
+                    <div><dt>Temporary Employee ID</dt><dd id="credential-id"></dd></div>
+                    <div><dt>Login Email</dt><dd id="credential-email"></dd></div>
+                    <div><dt>Temporary Password</dt><dd id="credential-password"></dd></div>
+                </dl>
+                <div class="employee-credentials-actions">
+                    <button type="button" id="send-whatsapp-button">Send Login Details on WhatsApp</button>
+                    <button type="button" id="copy-credentials-button" class="secondary-action">Copy Login Details</button>
                 </div>
+                <p class="employee-credentials-note">WhatsApp will open with a pre-filled message. HR must review and press Send in WhatsApp. NurSync does not send the message automatically.</p>
+            </section>
 
+            <div class="notification-options" aria-label="Notification options">
                 <div class="notification-item">
-                    <div>
-                        <strong>WhatsApp Notification</strong>
-                        <p>Employee ID and secure account setup link to the registered mobile number.</p>
-                    </div>
-
-                    <span class="notification-status disabled">
-                        Coming Soon
-                    </span>
+                    <div><strong>Email Notification</strong><p>Manual email sharing is available using the generated login details.</p></div>
+                    <span class="notification-status">Manual</span>
                 </div>
-
-            </div></section>
+                <div class="notification-item">
+                    <div><strong>SMS Notification</strong><p>Mobile notification service.</p></div>
+                    <span class="notification-status disabled">Coming Soon</span>
+                </div>
+                <div class="notification-item">
+                    <div><strong>WhatsApp Notification</strong><p>HR sends the generated login details manually from WhatsApp.</p></div>
+                    <span class="notification-status">Ready</span>
+                </div>
+            </div>
+        </section>
     </main>
 </div>
-<script type="module" src="js/hr-create-employee.js?v=20261221-hybrid-role-menu-3"></script>
+<script type="module" src="js/hr-create-employee.js?v=20261224-login-whatsapp-1"></script>
 </body>
 </html>
