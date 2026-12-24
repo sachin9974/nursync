@@ -4,7 +4,8 @@ export async function renderDashboard(root,user){
  const role=user.role;
  if(role==="super_admin"){
   const d=(await api("/api/v1/super-admin/summary")).data;
-  root.innerHTML=pageHead("Hospital overview","Aggregate-only view. Patient-level records are not available to Super Admin.")+'<div class="cards">'+metric("Admitted patients",d.patient_total)+metric("Departments",d.department_total)+metric("Nursing staff",d.nursing_staff_total)+metric("Present today",d.present_today)+metric("Currently working",d.currently_working)+metric("Completed shifts",d.completed_shifts)+'</div>';return;
+  const departmentRows=(d.department_patient_counts||[]).map(x=>row([escapeHtml(x.department_name),escapeHtml(x.patient_total)]));
+  root.innerHTML=pageHead("Hospital overview","Aggregate-only view. Patient-level records are not available to Super Admin.")+'<div class="cards">'+metric("Admitted patients",d.patient_total)+metric("Departments",d.department_total)+metric("Nursing staff",d.nursing_staff_total)+metric("Present today",d.present_today)+metric("Currently working",d.currently_working)+metric("Completed shifts",d.completed_shifts)+'</div><section class="panel"><h3>Department-wise admitted patients</h3>'+table(["Department","Admitted patients"],departmentRows,"No department patient counts.")+'</section>';return;
  }
  const requests=[];
  const canPatients=["hospital_admin","nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent","ward_incharge","staff_nurse"].includes(role);
