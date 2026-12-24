@@ -1,34 +1,48 @@
-# Phase 5 — Runtime Package and Hospital Installation Contract
+# Phase 5 — On-Premise Runtime Package
 
-**Audience:** Hospital IT and authorized deployment engineers  
-**Package state:** Foundation scaffold; not a clinical release.
+**Status:** Implementation in progress. Not yet approved for clinical use.
 
-## Package layout
+## Architecture
 
-- `on-premise/Dockerfile`: minimal Node runtime image, non-root process.
-- `on-premise/compose.yaml`: local service orchestration with loopback-only host binding.
-- `on-premise/.env.example`: non-secret configuration defaults only.
-- `on-premise/server/`: isolated server entry point and health contract.
+- One hospital-owned Linux server runs PostgreSQL, the NurSync API and a Caddy TLS gateway.
+- All ward workstations use the same API/database over the hospital LAN.
+- PostgreSQL is private to the Docker network and has no published host port.
+- Caddy exposes HTTPS only on the hospital server's configured LAN IP.
+- Caddy uses an internal certificate authority. Hospital IT must distribute and trust its root certificate on managed ward devices and provide local DNS for the configured domain.
+- Core API runtime has no cloud/Supabase dependency. Do not enable internet-facing access.
 
-## Initial run (development / smoke test only)
+## Install on a test server
 
-1. Install Docker Engine and Docker Compose on a test machine.
-2. Copy `.env.example` to `.env`; do not put real hospital secrets in source control.
-3. Run `docker compose -f on-premise/compose.yaml up --build`.
-4. Confirm `GET http://127.0.0.1:8080/health/live` returns HTTP 200.
-5. Confirm `GET http://127.0.0.1:8080/health/ready` returns HTTP 503 with `not_ready`.
+1. Install Docker Engine, Docker Compose, and `age` on the hospital server.
+2. Copy `on-premise/.env.example` to `on-premise/.env`.
+3. Set a real static LAN IP, local DNS name, unique hospital code/name, strong unique PostgreSQL password and a random 32-byte-or-longer session secret. Keep the actual secrets outside Git.
+4. Set the same PostgreSQL password in `POSTGRES_PASSWORD` and `DATABASE_URL`.
+5. Restrict the file: `chmod 600 on-premise/.env`.
+6. Run `sh on-premise/install.sh`.
+7. Retrieve Caddy's internal root certificate from the gateway data volume and distribute it through hospital IT device management. Do not instruct staff to bypass browser certificate warnings.
+8. Confirm `https://NURSYNC_DOMAIN/health/live` and `/health/ready` respond successfully from a trusted ward workstation.
 
-The 503 response is expected. It prevents an incomplete foundation from being mistaken for a usable clinical service.
+## First administrator
 
-## Network and data safety
+The installer interactively creates one Hospital Admin. The password is hashed with scrypt; only a hash is stored. Do not share the initial password or leave bootstrap secrets in shell history.
 
-- The initial host port is bound to loopback, not the hospital LAN.
-- Do not expose this service to ward clients or the internet.
-- No database port is published.
-- No patient data, real staff data, production credentials or Supabase secrets may be used in this smoke test.
-- Do not connect this scaffold to the live Supabase project.
-- Do not use this scaffold for patient care, attendance, handover or any production workflow.
+## Local API foundation
 
-## Hospital production prerequisites
+- `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`
+- `GET /api/v1/hospital`
+- `GET /api/v1/departments`, `GET /api/v1/wards`
+- `GET /api/v1/patients`, `POST /api/v1/patients` (admission restricted to Hospital Admin)
+- `POST /api/v1/attendance/check-in`, `POST /api/v1/attendance/check-out`, `GET /api/v1/attendance`
+- `GET /api/v1/handovers`, `POST /api/v1/handovers`, `POST /api/v1/handovers/{id}/acknowledge`
 
-A production installer is not delivered by this scaffold. Before LAN exposure, the package must include local authentication, database persistence, server-side role/tenant authorization, audit, TLS ingress, backup/restore, migration safeguards, monitoring, signed releases and tested recovery. Hospital IT must complete an infrastructure assessment and acceptance sign-off.
+API tokens are bearer tokens. Use HTTPS; never send them over plain HTTP. Rate limiting is process-local and must be supplemented by hospital firewall/network controls.
+
+## Encrypted backups
+
+Use an age public key controlled by the hospital backup custodian. Set `NURSYNC_BACKUP_AGE_RECIPIENT`, then run `sh on-premise/backup.sh`. Keep encrypted backups on a separate, access-controlled storage target. Keep the private age identity offline and separate from the server.
+
+Restore is destructive. Stop services, verify the target hospital and backup provenance, then run `AGE_IDENTITY_FILE=/secure/path/age.key sh on-premise/restore.sh /path/to/backup.dump.age`. Complete post-restore checks before allowing clinical access.
+
+## Current hard limits
+
+This is a local server/API foundation, not yet a complete migration of the existing browser UI or all workflows. User/staff provisioning beyond the first Hospital Admin, HR document lifecycle, duty rosters, leave, shift scheduling, role/ward assignment UI, full patient transfer/discharge, reporting, audit viewer, and compatibility adapters still need implementation and testing. Do not use it for patient care or production attendance/handover until the full release gates pass.
