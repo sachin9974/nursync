@@ -29,7 +29,7 @@ test("default template includes ten general IPD wards and specialist care units"
   }
 });
 
-test("500-bed distribution matches the IPHS 2022 500-bed area-wise total", () => {
+test("IPHS-informed template keeps all bed categories within 500 total", () => {
   assert.equal(DEFAULT_TEMPLATE_BED_COUNT, 500);
   assert.equal(
     DEFAULT_HOSPITAL_WARDS.filter(item => item.bedCount > 0)
