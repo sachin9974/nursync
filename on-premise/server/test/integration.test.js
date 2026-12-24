@@ -18,6 +18,10 @@ test("PostgreSQL schema enforces singleton hospital, approved roles and tenant-s
     await c.query("INSERT INTO patient_ward_assignments(hospital_id,patient_id,ward_id,assigned_by) VALUES($1,$2,$3,$4)",[hospitalId,p.rows[0].id,ward.rows[0].id,u.rows[0].id]);
     const late=await c.query("INSERT INTO attendance_records(hospital_id,user_id,ward_id,status) VALUES($1,$2,$3,'late') RETURNING status",[hospitalId,u.rows[0].id,ward.rows[0].id]);
     assert.equal(late.rows[0].status,"late");
+    const handoverPayload={patient_condition:"Stable",pending_tasks:"Repeat observations",equipment_status:"Suction machine not working",important_medicine_notes:"Emergency stock check",ward_common_notes:"Room 204 cleaned"};
+    const handover=await c.query("INSERT INTO handover_entries(hospital_id,ward_id,shift_code,handover_text,handover_payload,created_by) VALUES($1,$2,'N','Night handover',$3::jsonb,$4) RETURNING handover_payload",[hospitalId,ward.rows[0].id,JSON.stringify(handoverPayload),u.rows[0].id]);
+    assert.equal(handover.rows[0].handover_payload.equipment_status,handoverPayload.equipment_status);
+    await c.query("INSERT INTO handover_acknowledgements(hospital_id,handover_id,acknowledged_by) SELECT $1,id,$2 FROM handover_entries WHERE hospital_id=$1 AND created_by=$2",[hospitalId,u.rows[0].id]);
     await c.query("INSERT INTO audit_events(hospital_id,actor_user_id,action,entity_type,entity_id) VALUES($1,$2,'test.created','patient',$3)",[hospitalId,u.rows[0].id,p.rows[0].id]);
     const grants=await c.query("SELECT has_table_privilege('nursync_app','schema_migrations','SELECT') can_read_migrations, has_table_privilege('nursync_app','schema_migrations','INSERT') can_write_migrations, has_table_privilege('nursync_app','audit_events','UPDATE') can_update_audit");
     assert.equal(grants.rows[0].can_read_migrations,true);
