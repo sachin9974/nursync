@@ -12,13 +12,11 @@ export const ROLE_MENUS = Object.freeze({
     ["Duty Roster", "duty_roster.html"],
     ["Patients", "patients.html"],
     ["Nursing Handover", "nursing-handover.html", { id: "nursing-handover-nav" }],
-    ["Wards / Units", "nursing-department.html#wards"],
     ["Reports", "dashboard.html#reports"],
     ["Settings", "dashboard.html#settings"],
     ["Staff Profile Verification", "dashboard.html#staff-profile-review", { id: "staff-profile-review-nav" }],
     ["User Account Management", "dashboard.html#account-management", { id: "account-nav" }],
     ["Nursing Staff", "nursing_staff.html"],
-    ["Departments & Wards", "nursing-department.html"]
   ],
   hr_manager: [
     ["Dashboard", "dashboard.html"],
@@ -34,7 +32,6 @@ export const ROLE_MENUS = Object.freeze({
     ["Dashboard", "dashboard.html"],
     ["Nursing Staff", "nursing_staff.html"],
     ["Patients", "patients.html"],
-    ["Departments & Wards", "nursing-department.html"],
     ["Attendance", "attendance.html"],
     ["Duty Roster", "duty_roster.html"],
     ["Leave & Other Work", "dashboard.html#leave-other-work"],
