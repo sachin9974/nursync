@@ -63,3 +63,27 @@ export async function admitPatient({ supabase, profile, payload }) {
   if (payload.hospital_id !== profile.hospital_id) throw new Error("Admission hospital scope mismatch.");
   await insertAdmission({ supabase, payload });
 }
+
+export async function getPatientPurgePreview({ supabase, profile }) {
+  requireHospital(profile, "patients.purge");
+  const { data, error } = await supabase.rpc("nms_preview_patient_data_purge");
+  if (error) throw error;
+  if (!data || data.hospital_id !== profile.hospital_id) throw new Error("Patient deletion preview hospital scope mismatch.");
+  return data;
+}
+
+export async function purgeHospitalPatientData({ supabase, profile, hospitalName, confirmationPhrase }) {
+  requireHospital(profile, "patients.purge");
+  if (!String(hospitalName || "").trim() || confirmationPhrase !== "DELETE ALL PATIENT DATA") {
+    throw new Error("Exact hospital name and deletion confirmation phrase are required.");
+  }
+  const { data, error } = await supabase.rpc("nms_delete_all_patient_data", {
+    p_hospital_name: hospitalName,
+    p_confirmation_phrase: confirmationPhrase
+  });
+  if (error) throw error;
+  if (!data || data.hospital_id !== profile.hospital_id || data.completed !== true) {
+    throw new Error("Patient deletion did not return a verified hospital-scoped completion result.");
+  }
+  return data;
+}
