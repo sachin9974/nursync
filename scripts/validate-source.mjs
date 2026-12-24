@@ -106,7 +106,7 @@ if (!inchargeAssignmentModule.includes("workspaceSection.appendChild(inchargeWar
 }
 const invitationEmailWorker = readFileSync(join(root, "supabase/functions/send-invitation-email/index.ts"), "utf8");
 if (!invitationEmailWorker.includes('case "assistant_nursing_superintendent"') ||
-    /case "nursing_supervisor"/.test(invitationEmailWorker)) {
+    /nursing_supervisor/.test(invitationEmailWorker)) {
   failures.push("Invitation email worker must support Assistant Nursing Superintendent and exclude retired Nursing Supervisor.");
 }
 const nsApprovalFunction = readFileSync(join(root, "supabase/functions/ha-review-supervisor-request/index.ts"), "utf8");
