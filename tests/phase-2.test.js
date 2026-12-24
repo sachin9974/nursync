@@ -105,7 +105,7 @@ function controlPlaneFixture(initialTenant = { id: "h-1", status: "pending_verif
 
 test("activation requires approved verification and a designated platform operator", async () => {
   const { service, setActor } = controlPlaneFixture({ id: "h-1", status: "pending_verification", verification: { approved: false } });
-  await assert.rejects(() => service.transitionTenant({ tenantId: "h-1", action: "verify_activate" }), /verification must be approved/);
+  await assert.rejects(() => service.transitionTenant({ tenantId: "h-1", action: "verify_activate" }), /evidence must be approved/);
   setActor({ id: "hospital-admin", scope: "tenant", role: "hospital_admin", hospitalId: "h-1" });
   await assert.rejects(() => service.transitionTenant({ tenantId: "h-1", action: "verify_activate" }), /Permission denied/);
 });
@@ -164,7 +164,7 @@ test("verification submission is tenant-bound and closure requires approved requ
   await pending.service.transitionTenant({ tenantId: "h-1", action: "submit_verification", evidence: { registrationProof: "e1", hospitalIdentityProof: "e2", authorizedRepresentativeProof: "e3" } });
   assert.equal(pending.tenants.get("h-1").status, "pending_verification");
   const close = controlPlaneFixture({ id: "h-1", status: "active" });
-  await assert.rejects(() => close.service.transitionTenant({ tenantId: "h-1", action: "close", reason: "hospital closure" }), /closure request and platform approval are required/);
+  await assert.rejects(() => close.service.transitionTenant({ tenantId: "h-1", action: "close", reason: "hospital closure" }), /closure request and export opportunity are required/);
 });
 test("malformed trusted actors and platform scope without capabilities are denied", async () => {
   const { service, setActor } = controlPlaneFixture({ id: "h-1", status: "active" });
