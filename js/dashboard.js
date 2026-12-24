@@ -211,12 +211,18 @@ function setupSettingsWorkspace({ profile, supabase, roleNames, initializeUserSe
   if (!main || !settings || !settingsLink) return;
 
   const header = main.querySelector(".dashboard-header");
+  const headerTitle = header?.querySelector("h1");
+  const headerSubtitle = header?.querySelector("p");
+  const originalTitle = headerTitle?.textContent || "Dashboard";
+  const originalSubtitle = headerSubtitle?.textContent || "";
   const workspaceChildren = Array.from(main.children).filter(node => node !== header);
   const originalVisibility = new Map(workspaceChildren.map(node => [node, node.hidden]));
 
   const openSettings = () => {
     workspaceChildren.forEach(node => { node.hidden = node !== settings; });
     settings.hidden = false;
+    if (headerTitle) headerTitle.textContent = "Settings";
+    if (headerSubtitle) headerSubtitle.textContent = "Profile, account security and support.";
     settingsLink.classList.add("active");
     settingsLink.setAttribute("aria-current", "page");
     dashboardLink?.classList.remove("active");
@@ -229,6 +235,8 @@ function setupSettingsWorkspace({ profile, supabase, roleNames, initializeUserSe
   const closeSettings = () => {
     workspaceChildren.forEach(node => { node.hidden = originalVisibility.get(node); });
     settings.hidden = true;
+    if (headerTitle) headerTitle.textContent = originalTitle;
+    if (headerSubtitle) headerSubtitle.textContent = originalSubtitle;
     settingsLink.classList.remove("active");
     settingsLink.removeAttribute("aria-current");
   };
