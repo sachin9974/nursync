@@ -76,9 +76,11 @@ test("Ward Incharge cannot open the hospital-wide Nursing Staff directory", () =
   assert.doesNotMatch(roles[1], /ward_incharge/);
 });
 
-test("Departments and Wards navigation is exclusive to Hospital Admin", () => {
-  assert.ok(getRoleMenu("hospital_admin").some(item => item[1] === "nursing-department.html"));
-  for (const role of roles.filter(role => role !== "hospital_admin")) {
+test("Departments and Wards navigation is available to Hospital Admin and Nursing Superintendent", () => {
+  for (const role of ["hospital_admin", "nursing_superintendent"]) {
+    assert.ok(getRoleMenu(role).some(item => item[1] === "nursing-department.html"), role);
+  }
+  for (const role of roles.filter(role => !["hospital_admin", "nursing_superintendent"].includes(role))) {
     assert.equal(
       getRoleMenu(role).some(item => String(item[1]).startsWith("nursing-department.html")),
       false,
