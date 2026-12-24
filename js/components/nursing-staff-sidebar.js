@@ -3,16 +3,11 @@ import { renderRoleSidebar } from "./role-sidebar-renderer.js?v=20261224-navigat
 const $ = id => document.getElementById(id);
 
 function setupStaffSidebar(profile) {
-    const sidebar = document.querySelector(".sidebar");
-    const toggle = document.querySelector(".sidebar-toggle");
-    const nav = sidebar?.querySelector(".sidebar-nav");
-    if (!sidebar || !toggle || !nav) return;
+    const nav = document.querySelector(".sidebar-nav");
+    if (!nav) return;
 
     const role = String(profile?.role || "").trim().toLowerCase();
-
-    // Shared renderer + role-specific menu configuration.
     renderRoleSidebar(nav, role);
-
 
     if (role === "hospital_admin" || role === "hr_manager") {
         const workspaceMenu = $("hr-workspace-menu");
@@ -29,22 +24,6 @@ function setupStaffSidebar(profile) {
             if (panel) panel.hidden = true;
         });
     }
-
-    toggle.addEventListener("click", () => {
-        const open = sidebar.classList.toggle("mobile-open");
-        toggle.setAttribute("aria-expanded", String(open));
-        toggle.textContent = open ? "✕ Close Menu" : "☰ Menu";
-    });
-
-    nav.querySelectorAll("a").forEach(link => {
-        link.addEventListener("click", () => {
-            if (window.matchMedia("(max-width: 650px)").matches) {
-                sidebar.classList.remove("mobile-open");
-                toggle.setAttribute("aria-expanded", "false");
-                toggle.textContent = "☰ Menu";
-            }
-        });
-    });
 }
 
 export { setupStaffSidebar };
