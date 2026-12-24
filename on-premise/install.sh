@@ -25,7 +25,7 @@ case "$NURSYNC_BACKUP_AGE_RECIPIENT" in age1*) :;; *) echo "NURSYNC_BACKUP_AGE_R
 echo "Starting the private database and creating the least-privilege application role..."
 docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml up -d db
 if [ "${NURSYNC_SKIP_BUILD:-false}" = "true" ]; then
-  docker image inspect "nursync/on-premise:${NURSYNC_IMAGE_TAG:-0.3.0}" >/dev/null 2>&1 || { echo "Prebuilt offline NurSync image is missing."; exit 1; }
+  docker image inspect "nursync/on-premise:${NURSYNC_IMAGE_TAG:-0.4.0}" >/dev/null 2>&1 || { echo "Prebuilt offline NurSync image is missing."; exit 1; }
   echo "Using the prebuilt offline NurSync image."
 else
   echo "Building the application image..."
