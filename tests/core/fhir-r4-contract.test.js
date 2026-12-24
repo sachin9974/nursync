@@ -11,7 +11,7 @@ const tenant = { tenantId: "hospital-a", sourceTenantId: "hospital-a" };
 
 test("FHIR R4 allowlist is limited to the approved initial resources", () => {
   assert.equal(FHIR_R4_CONTRACT.version, "4.0.1");
-  assert.deepEqual(FHIR_R4_CONTRACT.inboundResourceTypes.sort(), ["Encounter", "Location", "Organization", "Patient"]);
+  assert.deepEqual([...FHIR_R4_CONTRACT.inboundResourceTypes].sort(), ["Encounter", "Location", "Organization", "Patient"]);
 });
 
 test("valid Patient requires a stable hospital-scoped identifier", () => {
