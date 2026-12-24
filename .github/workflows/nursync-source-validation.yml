@@ -66,7 +66,9 @@ jobs:
       - name: Test on-premise server and package
         run: node --test on-premise/server/test/*.test.js on-premise/test/*.test.js
       - name: Check installation and operations scripts
-        run: sh -n on-premise/install.sh on-premise/backup.sh on-premise/restore.sh on-premise/export-ca.sh on-premise/install-offline.sh on-premise/prepare-offline-bundle.sh on-premise/db-init/01-create-app-role.sh
+        run: |
+          sh -n on-premise/install.sh on-premise/export-ca.sh on-premise/install-offline.sh on-premise/prepare-offline-bundle.sh on-premise/db-init/01-create-app-role.sh
+          bash -n on-premise/backup.sh on-premise/restore.sh
       - name: Validate Compose configuration
         run: |
           cp on-premise/.env.example on-premise/.env
