@@ -33,3 +33,20 @@ test("Deputy and Assistant Nursing Superintendent receive read-only patient dire
   assert.match(policies, /id:"patients\.read",allowedRoles:\["hospital_admin","nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent","ward_incharge"\]/);
   assert.match(source, /registrationSection\.hidden = true/);
 });
+
+test("Hospital Admin admission form uses dependent Department to Bed selectors", () => {
+  const html = readFileSync(new URL("../../patients.html", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../../js/patients.js", import.meta.url), "utf8");
+  const repository = readFileSync(new URL("../../js/data/patient-repository.js", import.meta.url), "utf8");
+  for (const id of ["admission-department", "admission-floor", "admission-room", "admission-ward", "admission-bed"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(source, /updateAdmissionFloors/);
+  assert.match(source, /updateAdmissionRooms/);
+  assert.match(source, /updateAdmissionWards/);
+  assert.match(source, /populateBedOptions/);
+  assert.match(source, /profile\.role === "hospital_admin"/);
+  assert.match(repository, /nursing_floors/);
+  assert.match(repository, /nursing_rooms/);
+  assert.match(repository, /room_id/);
+});
