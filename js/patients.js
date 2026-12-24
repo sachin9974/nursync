@@ -295,16 +295,28 @@ async function loadPatients() {
   }
 }
 
+function withAccessTimeout(promise, stage, timeoutMs = 20000) {
+  let timeoutId;
+  const timeout = new Promise((_, reject) => {
+    timeoutId = window.setTimeout(() => {
+      reject(new Error(stage + " timed out. Check your internet connection and Supabase availability, then refresh."));
+    }, timeoutMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => window.clearTimeout(timeoutId));
+}
+
 async function protectPatientsPage() {
+  adminRole.textContent = "Checking login session...";
   try {
-    const session = await getSession();
+    const session = await withAccessTimeout(getSession(), "Login session check");
 
     if (!session) {
       window.location.replace("login.html");
       return;
     }
 
-    const profile = await getProfile(session);
+    adminRole.textContent = "Checking hospital profile...";
+    const profile = await withAccessTimeout(getProfile(session), "Hospital profile verification");
 
     if (profile?.role === "super_admin") {
       window.location.replace("dashboard.html");
@@ -355,6 +367,7 @@ async function protectPatientsPage() {
     console.error("Patient page authorization error:", error);
     loadingMessage.hidden = true;
     errorMessage.textContent = error.message || "Unable to verify your access. Please refresh or sign in again.";
+    adminRole.textContent = "Access verification failed";
     errorMessage.hidden = false;
   }
 }
