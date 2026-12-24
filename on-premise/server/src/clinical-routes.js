@@ -55,7 +55,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     requireRoles(user,["hospital_admin"]);const b=await readJson(request);const department=String(b.department_id??"");const name=String(b.name??"").trim();const floor=String(b.floor??"").trim();const room=String(b.room??"").trim();
     if(!/^[0-9a-f-]{36}$/i.test(department)||name.length<1||name.length>100||floor.length>60||room.length>60){sendJson(response,400,{error:"invalid_ward"});return true;}
     const c=await pool.connect();try{await c.query("BEGIN");
-      const r=await c.query("INSERT INTO wards(hospital_id,department_id,name,floor) SELECT $1,id,$3,$4 FROM departments WHERE id=$2 AND hospital_id=$1 AND is_active=true RETURNING id,name,floor,department_id",[user.hospital_id,department,name,floor||null]);
+      const r=await c.query("INSERT INTO wards(hospital_id,department_id,name,floor,room) SELECT $1,id,$3,$4,$5 FROM departments WHERE id=$2 AND hospital_id=$1 AND is_active=true RETURNING id,name,floor,room,department_id",[user.hospital_id,department,name,floor||null,room||null]);
       if(!r.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"department_not_found"});return true;}
       await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"ward.created",entityType:"ward",entityId:r.rows[0].id});
       await c.query("COMMIT");sendJson(response,201,{data:r.rows[0]});
