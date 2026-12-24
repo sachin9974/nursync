@@ -46,14 +46,10 @@
         <form id="department-form" class="department-form">
           <input type="hidden" id="department-id"><label for="department-floor">Floor *</label>
           <select id="department-floor" required><option value="">Select floor</option></select>
-          <label for="department-name">Department Name *</label><input id="department-name" maxlength="120" placeholder="e.g. Medical Department" required>
+          <label for="department-name">Department Name *</label><input id="department-name" list="department-name-options" maxlength="120" placeholder="Search or enter department name" autocomplete="off" required><datalist id="department-name-options"></datalist>
           <label for="department-description">Description</label><textarea id="department-description" rows="2" maxlength="500"></textarea>
           <div class="department-actions"><button class="primary-button" id="save-department" type="submit">Add Department</button><button class="secondary-button" id="cancel-department" type="button" hidden>Cancel Edit</button></div>
         </form>
-        <details class="department-list-details">
-          <summary id="toggle-departments-list">View Departments (25)</summary>
-          <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Department</th><th>Floor</th><th>Description</th><th>Status</th><th>Action</th></tr></thead><tbody id="department-list"><tr><td colspan="5">Loading departments...</td></tr></tbody></table></div>
-        </details>
       </article>
       <article class="department-panel">
         <div class="department-panel-heading"><div><h2>3. Rooms</h2><p>Create rooms under a department. Floor is linked automatically.</p></div></div>
