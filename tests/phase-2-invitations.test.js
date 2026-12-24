@@ -172,7 +172,7 @@ test("invitation acceptance requires verified matching email and creates exactly
   assert.equal(accepted.membership.identityId, "u-new");
   assert.equal(accepted.invitation.status, "accepted");
   assert.equal(f.members.length, 1);
-  await assert.rejects(() => f.service.acceptInvitation({ token: created.token }), /invalid, revoked, or already used/);
+  await assert.rejects(() => f.service.acceptInvitation({ token: created.token }), /invalid, malformed, revoked, or already used/);
 });
 
 test("acceptance rejects unverified or mismatched email and expired invitations", async () => {
@@ -252,7 +252,7 @@ test("revoked invitation cannot be accepted", async () => {
   const created = await f.service.createInvitation({ hospitalId: "h-1", email: "nurse@example.org", role: "staff_nurse" });
   const revoked = await f.service.revokeInvitation({ invitationId: created.invitation.id, reason: "Withdrawn" });
   assert.equal(revoked.status, "revoked");
-  await assert.rejects(() => f.service.acceptInvitation({ token: created.token }), /invalid, revoked, or already used/);
+  await assert.rejects(() => f.service.acceptInvitation({ token: created.token }), /invalid, malformed, revoked, or already used/);
 });
 
 test("duplicate pending invitations and supervisor requests are rejected", async () => {
