@@ -20,11 +20,14 @@ function requireText(value, field) {
   if (typeof value !== "string" || !value.trim()) throw new DomainError("VALIDATION_ERROR", field + " is required");
   return value.trim();
 }
+
 export function createTenantControlPlane({ tenantRepository, configurationRepository, audit, clock, actorProvider, unitOfWork }) {
   if (!tenantRepository?.getById || !tenantRepository?.save || !configurationRepository?.getLatest ||
-      !configurationRepository?.save || !audit?.record || !clock?.now || !actorProvider?.getAuthenticatedActor || !unitOfWork?.run) {
-    throw new TypeError("Tenant, configuration, audit, clock, and trusted actor ports are required");
+      !configurationRepository?.save || !audit?.record || !clock?.now ||
+      !actorProvider?.getAuthenticatedActor || !unitOfWork?.run) {
+    throw new TypeError("Tenant, configuration, audit, clock, trusted actor, and unit-of-work ports are required");
   }
+
   async function authenticatedActor() {
     const actor = await actorProvider.getAuthenticatedActor();
     if (!actor || typeof actor.id !== "string" || !actor.id.trim() ||
@@ -39,6 +42,7 @@ export function createTenantControlPlane({ tenantRepository, configurationReposi
     }
     return actor;
   }
+
   async function transitionTenant({ tenantId, action, reason }) {
     const actor = await authenticatedActor();
     requireText(tenantId, "tenantId");
@@ -50,8 +54,10 @@ export function createTenantControlPlane({ tenantRepository, configurationReposi
     if (!target || !TRANSITIONS[tenant.status]?.includes(target)) {
       throw new DomainError("INVALID_TENANT_TRANSITION", "Tenant lifecycle transition is not allowed");
     }
-    if (action === "submit_verification" && (actor.scope !== "tenant" || actor.hospitalId !== tenantId ||
-        !["hospital_admin"].includes(actor.role))) throw new AuthorizationError("tenant.verification.submit");
+    if (action === "submit_verification" && (actor.scope !== "tenant" ||
+        actor.hospitalId !== tenantId || actor.role !== "hospital_admin")) {
+      throw new AuthorizationError("tenant.verification.submit");
+    }
     if (["verify_activate", "suspend", "reactivate", "close"].includes(action) &&
         (actor.scope !== "platform" || !actor.capabilities.includes("tenant.lifecycle." + action))) {
       throw new AuthorizationError("platform.tenant." + action);
@@ -64,17 +70,28 @@ export function createTenantControlPlane({ tenantRepository, configurationReposi
       throw new DomainError("VERIFICATION_REQUIRED", "Hospital verification must be approved before activation");
     }
     const updated = Object.freeze({
-      ...tenant, status: target, updatedAt: clock.now(),
+      ...tenant,
+      status: target,
+      updatedAt: clock.now(),
       lifecycleVersion: (tenant.lifecycleVersion ?? 0) + 1,
-      lastLifecycleAction: action, lastLifecycleReason: reason?.trim() ?? null
+      lastLifecycleAction: action,
+      lastLifecycleReason: reason?.trim() ?? null
     });
-    await tenantRepository.save(updated);
-    await audit.record({
-      tenantId, actorId: actor.id, action: "tenant." + action, targetId: tenantId,
-      outcome: "success", occurredAt: updated.updatedAt, lifecycleVersion: updated.lifecycleVersion
+    return unitOfWork.run(async () => {
+      await tenantRepository.save(updated);
+      await audit.record({
+        tenantId,
+        actorId: actor.id,
+        action: "tenant." + action,
+        targetId: tenantId,
+        outcome: "success",
+        occurredAt: updated.updatedAt,
+        lifecycleVersion: updated.lifecycleVersion
+      });
+      return updated;
     });
-    return updated;
   }
+
   async function publishConfiguration({ tenantId, domain, values }) {
     const actor = await authenticatedActor();
     requireText(tenantId, "tenantId");
@@ -92,15 +109,29 @@ export function createTenantControlPlane({ tenantRepository, configurationReposi
     const previous = await configurationRepository.getLatest(tenantId, domain);
     const version = (previous?.version ?? 0) + 1;
     const record = Object.freeze({
-      tenantId, domain, version, values: Object.freeze({ ...values }), status: "published",
-      effectiveAt: clock.now(), publishedBy: actor.id, previousVersion: previous?.version ?? null
+      tenantId,
+      domain,
+      version,
+      values: Object.freeze({ ...values }),
+      status: "published",
+      effectiveAt: clock.now(),
+      publishedBy: actor.id,
+      previousVersion: previous?.version ?? null
     });
-    await configurationRepository.save(record);
-    await audit.record({
-      tenantId, actorId: actor.id, action: "tenant.configuration.published",
-      targetId: domain, outcome: "success", occurredAt: record.effectiveAt, version
+    return unitOfWork.run(async () => {
+      await configurationRepository.save(record);
+      await audit.record({
+        tenantId,
+        actorId: actor.id,
+        action: "tenant.configuration.published",
+        targetId: domain,
+        outcome: "success",
+        occurredAt: record.effectiveAt,
+        version
+      });
+      return record;
     });
-    return record;
   }
+
   return Object.freeze({ transitionTenant, publishConfiguration });
 }
