@@ -1,0 +1,4 @@
+import {api,setToken,getToken} from "./api.js";
+export async function signIn(email,password){const result=await api("/api/v1/auth/login",{method:"POST",body:{email,password},auth:false});setToken(result.token);return result.user;}
+export async function currentUser(){if(!getToken())return null;try{return (await api("/api/v1/auth/me")).user;}catch{setToken(null);return null;}}
+export async function signOut(){try{await api("/api/v1/auth/logout",{method:"POST"});}finally{setToken(null);}}
