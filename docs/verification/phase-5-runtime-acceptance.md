@@ -15,6 +15,7 @@
 | Duty roster | Role-scoped roster API and OFF-day check-in guard | NS and Ward Incharge create rosters; OFF cannot check in |
 | Attendance | Staff Nurse personal history and Ward Incharge ward scope | NS sees Staff Nurse and Ward Incharge attendance separately |
 | Handover acknowledgements | Scoped acknowledgement list and idempotent acknowledgement | Outgoing/incoming ward staff verify individual acknowledgements |
+| Structured handover | JSONB payload and ward/floor/room API tests | Verify patient-wise and common-ward fields, equipment and medicine notes |
 | LAN shared state | API contract tests | Two clients observe same committed updates |
 | Internet independence | No cloud runtime imports in server package | Disconnect WAN and test core workflows |
 | TLS | Caddy config contract | Trust internal CA on managed devices |
