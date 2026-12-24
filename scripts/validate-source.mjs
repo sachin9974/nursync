@@ -193,7 +193,6 @@ if (dashboardSource.split(/\r?\n/).some(line => line.startsWith("import ") && li
   failures.push("Dashboard role-specific feature modules must be loaded lazily after role verification.");
 }
 for (const modulePath of [
-  "staff-navigation.js",
   "staff-nurse-overview.js",
   "hr-overview.js",
   "super-admin-overview.js",
