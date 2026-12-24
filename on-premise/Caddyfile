@@ -12,5 +12,17 @@
     Referrer-Policy "no-referrer"
     -Server
   }
-  reverse_proxy nursync:8080
+  @api path /api/*
+  handle @api {
+    reverse_proxy nursync:8080
+  }
+  @health path /health/*
+  handle @health {
+    reverse_proxy nursync:8080
+  }
+  handle {
+    root * /srv
+    try_files {path} {path}/ /index.html
+    file_server
+  }
 }
