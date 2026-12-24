@@ -1,5 +1,5 @@
 import { assertRolePolicy } from "../../core/authorization.js";
-import { reserveEmployeeId, listEmployeeReservations, linkReservedEmployeeId, createStaffAccount } from "../../data/employee-reservation-repository.js";
+import { reserveEmployeeId, listEmployeeReservations, linkReservedEmployeeId, createStaffAccount, deleteReservedEmployeeId } from "../../data/employee-reservation-repository.js";
 
 function requireHr(profile) {
     assertRolePolicy("employee-reservations.manage", profile);
@@ -24,7 +24,7 @@ export async function createStaffAccountForHr({ supabase, profile, payload }) {
     const mobile = String(payload.mobile_number || "").trim();
 
     if (fullName.length < 2 || fullName.length > 120) throw new Error("Enter a valid employee full name.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid login email address.");
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Enter a valid login email address.");
     if (!/^TEMP-NUR-[A-Z0-9]+-[0-9]{2}-[0-9]{4}$/.test(tempEmployeeId)) throw new Error("Invalid Temporary Employee ID format.");
     if (!/^[0-9]{10}$/.test(mobile)) throw new Error("Enter a valid 10-digit mobile number.");
 
@@ -48,4 +48,10 @@ export async function linkEmployeeIdReservation({ supabase, profile, reservation
     requireHr(profile);
     if (!reservationId) throw new Error("Reservation ID is required.");
     return linkReservedEmployeeId({ supabase, reservationId });
+}
+
+export async function deleteEmployeeIdReservation({ supabase, profile, reservationId }) {
+    requireHr(profile);
+    if (!reservationId) throw new Error("Reservation ID is required.");
+    return deleteReservedEmployeeId({ supabase, reservationId });
 }
