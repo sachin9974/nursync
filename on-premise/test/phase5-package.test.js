@@ -73,3 +73,8 @@ test("nursing leadership attendance page separates Staff Nurse and Ward Incharge
  assert.match(attendance,/Staff Nurse attendance/);assert.match(attendance,/Ward Incharge attendance/);
  assert.match(attendance,/x\.role==="staff_nurse"/);assert.match(attendance,/x\.role==="ward_incharge"/);
 });
+
+test("patient census UI includes local search over visible patient rows",async()=>{
+ const patients=await read("../web/js/pages/patients.js");
+ assert.match(patients,/patient-search/);assert.match(patients,/textContent\.toLowerCase\(\)\.includes\(q\)/);
+});
