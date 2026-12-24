@@ -7,7 +7,7 @@
   <title>Floor & Department Structure | NurSync</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/dashboard.css?v=hybrid-menu-20261221-3">
-  <link rel="stylesheet" href="css/nursing-department.css?v=20261220-compact-lists-1">
+  <link rel="stylesheet" href="css/nursing-department.css?v=20261224-hospital-templates-1">
 </head>
 <body>
 <div class="dashboard-layout">
@@ -23,10 +23,11 @@
   </aside>
   <main class="dashboard-main department-main">
     <header class="dashboard-header">
-      <div><h1>Floor & Department Structure</h1><p>Manage the hospital's floor-wise nursing structure.</p></div>
+      <div><h1>Floor & Department Structure</h1><p>Set up your hospital's nursing structure.</p></div>
       <div class="admin-info"><span id="admin-name">Loading...</span><small id="admin-role">Verifying access...</small></div>
     </header>
     <div id="page-message" class="department-message" role="status" aria-live="polite">Connecting...</div>
+
     <section class="department-grid">
       <article class="department-panel">
         <div class="department-panel-heading"><div><h2>1. Floors</h2><p>Create hospital floors. Buildings are not used.</p></div></div>
@@ -41,16 +42,27 @@
           <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Floor</th><th>Description</th><th>Status</th><th>Action</th></tr></thead><tbody id="floor-list"><tr><td colspan="4">Loading floors...</td></tr></tbody></table></div>
         </details>
       </article>
-      <article class="department-panel">
-        <div class="department-panel-heading"><div><h2>2. Departments</h2><p>Add a department under its floor. Same department name can exist on different floors.</p></div></div>
-        <form id="department-form" class="department-form">
-          <input type="hidden" id="department-id"><label for="department-floor">Floor *</label>
-          <select id="department-floor" required><option value="">Select floor</option></select>
-          <label for="department-name">Department Name *</label><input id="department-name" list="department-name-options" maxlength="120" placeholder="Search or enter department name" autocomplete="off" required><datalist id="department-name-options"></datalist>
-          <label for="department-description">Description</label><textarea id="department-description" rows="2" maxlength="500"></textarea>
-          <div class="department-actions"><button class="primary-button" id="save-department" type="submit">Add Department</button><button class="secondary-button" id="cancel-department" type="button" hidden>Cancel Edit</button></div>
-        </form>
+
+      <article class="department-panel quick-setup-panel">
+        <div class="department-panel-heading"><div><h2>2. Hospital Department Setup</h2><p>Choose hospital type and add suggested departments together.</p></div></div>
+        <div class="department-form" id="department-quick-form">
+          <label for="hospital-type">Hospital Type *</label>
+          <select id="hospital-type">
+            <option value="">Select hospital type</option>
+            <option value="general">General Hospital</option>
+            <option value="multispeciality">Multi-speciality Hospital</option>
+            <option value="superspeciality">Super-speciality Hospital</option>
+          </select>
+          <label for="quick-department-floor">Assign selected departments to Floor *</label>
+          <select id="quick-department-floor"><option value="">Select floor</option></select>
+          <div class="quick-selection-heading"><strong>Suggested Departments</strong><div><button type="button" class="text-action" id="department-select-all">Select All</button><button type="button" class="text-action" id="department-clear-all">Deselect All</button></div></div>
+          <div id="department-suggestions" class="suggestion-list"><p class="suggestion-empty">Select a hospital type to see department suggestions.</p></div>
+          <div class="quick-custom-entry"><label for="custom-department">Add another department (optional)</label><div class="quick-custom-row"><input id="custom-department" maxlength="120" placeholder="Enter department name"><button type="button" class="secondary-button" id="add-custom-department">Add to selection</button></div></div>
+          <button class="primary-button" type="button" id="save-department-selection">Save Selected Departments</button>
+          <p class="quick-help">Already-added departments are automatically excluded. Existing departments are not duplicated.</p>
+        </div>
       </article>
+
       <article class="department-panel">
         <div class="department-panel-heading"><div><h2>3. Rooms</h2><p>Create rooms under a department. Floor is linked automatically.</p></div></div>
         <form id="room-form" class="department-form">
@@ -64,20 +76,24 @@
           <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Room</th><th>Department</th><th>Description</th><th>Status</th><th>Action</th></tr></thead><tbody id="room-list"><tr><td colspan="5">Loading rooms...</td></tr></tbody></table></div>
         </details>
       </article>
-      <article class="department-panel" id="wards">
-        <div class="department-panel-heading"><div><h2>4. Wards / Units</h2><p>Create a ward under a room.</p></div></div>
-        <form id="ward-form" class="department-form">
-          <input type="hidden" id="ward-id"><label for="ward-room">Room *</label><select id="ward-room" required><option value="">Select room</option></select>
-          <label for="ward-name">Ward / Unit Name *</label><input id="ward-name" maxlength="120" placeholder="e.g. ICU" required>
-          <label for="ward-capacity">Bed Capacity</label><input id="ward-capacity" type="number" min="0" max="10000" value="0">
-          <label for="ward-description">Description</label><textarea id="ward-description" rows="2" maxlength="500"></textarea>
-          <div class="department-actions"><button class="primary-button" id="save-ward" type="submit">Add Ward / Unit</button><button class="secondary-button" id="cancel-ward" type="button" hidden>Cancel Edit</button></div>
-        </form>
+
+      <article class="department-panel quick-setup-panel">
+        <div class="department-panel-heading"><div><h2>4. Ward / Unit Quick Setup</h2><p>Choose a department and room, then add suggested wards together.</p></div></div>
+        <div class="department-form" id="ward-quick-form">
+          <label for="quick-ward-department">Department *</label><select id="quick-ward-department"><option value="">Select department</option></select>
+          <label for="quick-ward-room">Room *</label><select id="quick-ward-room" disabled><option value="">Select department first</option></select>
+          <div class="quick-selection-heading"><strong>Suggested Wards / Units</strong><div><button type="button" class="text-action" id="ward-select-all">Select All</button><button type="button" class="text-action" id="ward-clear-all">Deselect All</button></div></div>
+          <div id="ward-suggestions" class="suggestion-list"><p class="suggestion-empty">Select a department to see ward suggestions.</p></div>
+          <div class="quick-custom-entry"><label for="custom-ward">Add another ward / unit (optional)</label><div class="quick-custom-row"><input id="custom-ward" maxlength="120" placeholder="Enter ward or unit name"><button type="button" class="secondary-button" id="add-custom-ward">Add to selection</button></div></div>
+          <button class="primary-button" type="button" id="save-ward-selection">Save Selected Wards</button>
+          <p class="quick-help">Wards are linked to the selected Room. Already-added wards are excluded.</p>
+        </div>
         <details class="department-list-details">
           <summary id="toggle-ward-list">View Wards / Units (0)</summary>
           <div class="department-table-wrap"><table class="department-table"><thead><tr><th>Ward / Unit</th><th>Room</th><th>Bed Capacity</th><th>Status</th><th>Action</th></tr></thead><tbody id="ward-list"><tr><td colspan="5">Loading wards...</td></tr></tbody></table></div>
         </details>
       </article>
+
       <article class="department-panel">
         <div class="department-panel-heading"><div><h2>5. Beds</h2><p>Add individual beds inside a ward.</p></div></div>
         <form id="bed-form" class="department-form">
@@ -94,7 +110,8 @@
     </section>
   </main>
 </div>
-<script type="module" src="js/nursing-department.js?v=20261224-sidebar-controls-2"></script>
+<script type="module" src="js/nursing-department.js?v=20261224-sidebar-controls-3"></script>
+<script type="module" src="js/nursing-structure-quick-setup.js?v=20261224-hospital-templates-1"></script>
 <script src="js/components/page-welcome.js?v=20261224-1" defer></script>
 </body>
 </html>
