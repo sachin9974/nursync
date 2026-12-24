@@ -14,7 +14,7 @@ test("backup workflow encrypts with age and restore requires identity key",async
  const b=await read("../backup.sh"),r=await read("../restore.sh");
  assert.match(b,/age -r/);assert.match(r,/AGE_IDENTITY_FILE/);assert.match(r,/age -d/);
 });
-test("TLS gateway uses internal CA and reverse proxy",async()=>{const c=await read("../Caddyfile");assert.match(c,/tls internal/);assert.match(c,/reverse_proxy nursync:8080/);});
+test("TLS gateway uses internal CA and reverse proxy",async()=>{const c=await read("../Caddyfile");assert.match(c,/tls internal/);assert.match(c,/reverse_proxy nursync:8080/);assert.match(c,/header_up X-Real-IP/);});
 
 test("LAN gateway serves the self-contained local web application with strict CSP",async()=>{
  const c=await read("../compose.yaml"),gateway=await read("../Caddyfile"),html=await read("../web/index.html");
