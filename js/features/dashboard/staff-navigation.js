@@ -1,4 +1,4 @@
-// Role-specific dashboard navigation and responsive sidebar behavior.
+// Role-specific dashboard profile and module navigation. Shared Menu behavior lives in shared-navigation.js.
 export function setupStaffProfileNavigation({ staffOnboardingPanel, staffProfileNav, dashboardNav }) {
   const main = document.querySelector(".dashboard-main");
   if (!main || !staffOnboardingPanel || !staffProfileNav || !dashboardNav) return;
@@ -166,22 +166,4 @@ export function setupStaffNurseModuleNavigation() {
   });
 }
 
-export function setupMobileSidebar() {
-  const sidebar = document.querySelector(".sidebar");
-  const toggle = document.querySelector(".sidebar-toggle");
-  if (!sidebar || !toggle) return;
-  toggle.addEventListener("click", () => {
-    const isOpen = sidebar.classList.toggle("mobile-open");
-    toggle.setAttribute("aria-expanded", String(isOpen));
-    toggle.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
-  });
-  sidebar.querySelectorAll(".sidebar-nav a").forEach(link => {
-    link.addEventListener("click", () => {
-      if (window.matchMedia("(max-width: 650px)").matches) {
-        sidebar.classList.remove("mobile-open");
-        toggle.setAttribute("aria-expanded", "false");
-        toggle.textContent = "☰ Menu";
-      }
-    });
-  });
-}
+export 
