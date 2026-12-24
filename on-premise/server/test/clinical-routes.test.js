@@ -84,3 +84,15 @@ test("Hospital Admin cannot assign a Ward Incharge; only Nursing Superintendent 
  await handleClinicalRoute({request:{method:"POST",async *[Symbol.asyncIterator](){yield Buffer.from(JSON.stringify({user_id:"33333333-3333-4333-8333-333333333333",ward_id:"44444444-4444-4444-8444-444444444444"}));}},response,user:{id:"admin-1",hospital_id:"hospital-1",role:"hospital_admin"},pool,pathname:"/api/v1/ward-assignments"});
  assert.equal(response.status,403);assert.equal(response.body.error,"only_nursing_superintendent_assigns_ward_incharge");
 });
+
+test("HR Manager staff directory contains Staff Nurses only",async()=>{
+ const calls=[];const pool={async query(sql,params){calls.push({sql,params});return {rows:[],rowCount:0};}};
+ const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/staff"},response,user:{id:"hr-1",hospital_id:"hospital-1",role:"hr_manager"},pool,pathname:"/api/v1/staff"});
+ assert.equal(response.status,200);assert.match(calls[0].sql,/u\.role='staff_nurse'/);assert.doesNotMatch(calls[0].sql,/u\.role<>'super_admin'/);
+});
+
+test("Hospital Admin staff directory can manage hospital roles but never Super Admin",async()=>{
+ const calls=[];const pool={async query(sql,params){calls.push({sql,params});return {rows:[],rowCount:0};}};
+ const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/staff"},response,user:{id:"admin-1",hospital_id:"hospital-1",role:"hospital_admin"},pool,pathname:"/api/v1/staff"});
+ assert.equal(response.status,200);assert.match(calls[0].sql,/u\.role<>'super_admin'/);
+});
