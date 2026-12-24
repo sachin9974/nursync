@@ -10,6 +10,7 @@ export const ROLE_MENUS = Object.freeze({
     ["Dashboard", "dashboard.html"],
     ["Patient Management", "patients.html"],
     ["Department & Ward", "nursing-department.html"],
+    ["Role & Access Management", "dashboard.html#account-management", { disabled: true }],
     ["Nursing Superintendent Requests", "dashboard.html#account-management", { id: "account-nav" }],
     ["Nursing Supervisor Requests", "dashboard.html#account-management"],
     ["Hospital Settings", "dashboard.html#settings"]
