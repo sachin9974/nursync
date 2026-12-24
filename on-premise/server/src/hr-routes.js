@@ -55,7 +55,7 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
    if(!target.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"staff_nurse_not_found"});return true;}
    const existing=await c.query("SELECT id,employee_id FROM employee_profiles WHERE user_id=$1 AND hospital_id=$2 FOR UPDATE",[userId,user.hospital_id]);
    let reservation=null;let assignedEmployeeId=employeeId;
-   if(existing.rowCount){assignedEmployeeId=existing.rows[0].employee_id;}
+   if(existing.rowCount){if(employeeId!==existing.rows[0].employee_id){await c.query("ROLLBACK");sendJson(response,409,{error:"employee_id_immutable"});return true;}assignedEmployeeId=existing.rows[0].employee_id;}
    else{
     const found=await c.query("SELECT id FROM employee_id_reservations WHERE hospital_id=$1 AND employee_id=$2 AND status='reserved' FOR UPDATE",[user.hospital_id,employeeId]);
     if(!found.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"employee_id_not_reserved"});return true;}
