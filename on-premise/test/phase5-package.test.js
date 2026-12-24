@@ -46,3 +46,8 @@ test("bootstrap administrator details are one-time and are not retained in the r
  assert.ok(bootstrap.indexOf("Hospital Admin already exists")<bootstrap.indexOf("NURSYNC_ADMIN_EMAIL"));
  assert.match(install,/NURSYNC_ADMIN_EMAIL/);assert.match(install,/npm run bootstrap-admin/);
 });
+
+test("daily backup timer invokes the Bash backup script with the correct interpreter",async()=>{
+ const service=await read("../systemd/nursync-backup.service"),timer=await read("../systemd/nursync-backup.timer");
+ assert.match(service,/ExecStart=\/bin\/bash .*backup\.sh/);assert.match(timer,/OnCalendar=.*02:00:00/);
+});
