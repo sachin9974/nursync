@@ -45,3 +45,13 @@ test("database uniqueness conflicts return HTTP 409 without leaking SQL details"
   assert.equal(r.status,409);assert.deepEqual(await r.json(),{error:"conflict"});
  });
 });
+
+test("invitation acceptance rejects weak passwords before database access",async()=>{
+ let databaseCalls=0;
+ const pool={connect(){databaseCalls++;throw new Error("database should not be reached");}};
+ await withServer({pool,repo:{}},async base=>{
+  const r=await fetch(base+"/api/v1/invitations/accept",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({invite_token:"a".repeat(43),password:"short"})});
+  assert.equal(r.status,400);assert.deepEqual(await r.json(),{error:"invalid_password"});
+ });
+ assert.equal(databaseCalls,0);
+});
