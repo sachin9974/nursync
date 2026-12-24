@@ -5,7 +5,7 @@ const read=p=>readFile(new URL(p,import.meta.url),"utf8");
 test("compose exposes only TLS gateway on configured LAN IP and keeps DB private",async()=>{
  const c=await read("../compose.yaml");
  assert.match(c,/NURSYNC_LAN_BIND_IP/);assert.match(c,/443:443/);assert.match(c,/internal: true/);
- assert.doesNotMatch(c,/5432:/);assert.match(c,/nursync-private/);
+ assert.doesNotMatch(c,/5432:/);assert.match(c,/nursync-backend/);assert.match(c,/nursync-edge/);assert.match(c,/networks: \[nursync-backend, nursync-edge\]/);
 });
 test("installer requires explicit secret configuration and runs migration before app",async()=>{
  const s=await read("../install.sh");assert.match(s,/chmod 600/);assert.match(s,/npm run migrate/);assert.match(s,/npm run bootstrap-admin/);
