@@ -148,7 +148,7 @@ test("invalid configuration and closed tenant are rejected", async () => {
   await assert.rejects(() => service.publishConfiguration({ tenantId: "h-1", domain: "unknown", values: {} }), /Unknown tenant configuration domain/);
   const closed = controlPlaneFixture({ id: "h-1", status: "closed" });
   closed.setActor({ id: "admin-1", role: "hospital_admin", scope: "tenant", hospitalId: "h-1" });
-  await assert.rejects(() => closed.service.publishConfiguration({ tenantId: "h-1", domain: "hospital_structure", values: {} }), /Permission denied/);
+  await assert.rejects(() => closed.service.publishConfiguration({ tenantId: "h-1", domain: "hospital_structure", values: { floors: 1 } }), /Permission denied/);
 });
 test("closed tenant cannot be reactivated", async () => {
   const { service } = controlPlaneFixture({ id: "h-1", status: "closed" });
