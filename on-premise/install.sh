@@ -24,8 +24,13 @@ case "$NURSYNC_LAN_BIND_IP" in 127.*|0.0.0.0) echo "NURSYNC_LAN_BIND_IP must be 
 case "$NURSYNC_BACKUP_AGE_RECIPIENT" in age1*) :;; *) echo "NURSYNC_BACKUP_AGE_RECIPIENT must be an age public recipient."; exit 1;; esac
 echo "Starting the private database and creating the least-privilege application role..."
 docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml up -d db
-echo "Building the application image..."
-docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml build nursync
+if [ "${NURSYNC_SKIP_BUILD:-false}" = "true" ]; then
+  docker image inspect nursync/on-premise:0.3.0 >/dev/null 2>&1 || { echo "Prebuilt offline NurSync image is missing."; exit 1; }
+  echo "Using the prebuilt offline NurSync image."
+else
+  echo "Building the application image..."
+  docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml build nursync
+fi
 echo "Applying versioned schema migrations with the separate database administrator credential..."
 docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml run --rm -e DATABASE_URL="$MIGRATION_DATABASE_URL" nursync npm run migrate
 echo "Creating the first Hospital Admin. This step is interactive."
