@@ -28,20 +28,6 @@ function msg(message, type = "") {
   target.className = ("department-message " + type).trim();
 }
 
-/*
- * Bind the two sidebar controls immediately. They must remain usable even if
- * loading the department records later fails.
- */
-const sidebar = document.querySelector(".sidebar");
-const menuButton = document.querySelector(".sidebar-toggle");
-if (sidebar && menuButton) {
-  menuButton.addEventListener("click", () => {
-    const isOpen = sidebar.classList.toggle("mobile-open");
-    menuButton.setAttribute("aria-expanded", String(isOpen));
-    menuButton.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
-  });
-}
-
 const logoutButton = $("logout-button");
 if (logoutButton) {
   logoutButton.addEventListener("click", async () => {
