@@ -15,3 +15,21 @@ test("backup workflow encrypts with age and restore requires identity key",async
  assert.match(b,/age -r/);assert.match(r,/AGE_IDENTITY_FILE/);assert.match(r,/age -d/);
 });
 test("TLS gateway uses internal CA and reverse proxy",async()=>{const c=await read("../Caddyfile");assert.match(c,/tls internal/);assert.match(c,/reverse_proxy nursync:8080/);});
+
+test("LAN gateway serves the self-contained local web application with strict CSP",async()=>{
+ const c=await read("../compose.yaml"),gateway=await read("../Caddyfile"),html=await read("../web/index.html");
+ assert.match(c,/\.\/web:\/srv:ro/);assert.match(gateway,/root \* \/srv/);assert.match(gateway,/file_server/);
+ assert.match(gateway,/Content-Security-Policy/);assert.match(gateway,/connect-src 'self'/);
+ assert.match(html,/js\/app\.js/);assert.match(html,/styles\.css/);
+});
+test("local browser modules do not import cloud SDKs or external assets",async()=>{
+ const app=await read("../web/js/app.js"),api=await read("../web/js/api.js"),css=await read("../web/styles.css");
+ assert.match(app,/renderDashboard/);assert.match(app,/renderTokenFlow/);
+ assert.match(api,/\/api\/v1/);assert.doesNotMatch(app+api,/supabase|esm\.sh|https:\/\//i);
+ assert.match(css,/--blue:#2456A6/);
+});
+test("air-gapped bundle includes every required image and keeps secrets out of the bundle script",async()=>{
+ const s=await read("../prepare-offline-bundle.sh"),install=await read("../install-offline.sh");
+ for(const image of ["postgres:16-alpine","caddy:2-alpine","node:22-alpine","nursync/on-premise:0.3.0"])assert.ok(s.includes(image));
+ assert.match(s,/docker save/);assert.match(install,/docker load/);assert.doesNotMatch(s,/POSTGRES_PASSWORD|NURSYNC_SESSION_SECRET/);
+});
