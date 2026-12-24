@@ -2,7 +2,7 @@ import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261
 setupSharedNavigation();
 
 import { supabase } from "./core/supabase.js";
-import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient, getPatientPurgePreview, purgeHospitalPatientData, deletePatientRecord } from "./application/use-cases/patient-workflows.js?v=20261224-admission-redesign-1";
+import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient, getPatientPurgePreview, purgeHospitalPatientData, deletePatientRecord } from "./application/use-cases/patient-workflows.js?v=20261224-admission-redesign-2";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-menu-stability-2";
 
