@@ -192,7 +192,10 @@
       <section class="patient-list-section workspace-card patient-directory-card">
         <div class="patient-list-header">
           <div><span class="section-kicker">RECORDS</span><h2>Patient directory</h2><p>Search and view registered patients in your permitted hospital scope.</p></div>
-          <input type="search" id="patient-search" placeholder="Search by name or patient ID..." aria-label="Search patients">
+          <div class="patient-directory-actions">
+            <button type="button" id="patient-purge-open" class="danger-button" hidden>Delete All Patient Data</button>
+            <input type="search" id="patient-search" placeholder="Search by name or patient ID..." aria-label="Search patients">
+          </div>
         </div>
         <div id="patient-loading" class="patient-state">Loading patient records...</div>
         <div id="patient-empty" class="patient-state" hidden>No patient records found.</div>
@@ -204,6 +207,31 @@
           </table>
         </div>
       </section>
+
+      <dialog id="patient-purge-dialog" class="patient-purge-dialog" aria-labelledby="patient-purge-title">
+        <form id="patient-purge-form">
+          <div class="patient-purge-heading">
+            <span class="section-kicker">HOSPITAL ADMIN ONLY</span>
+            <h2 id="patient-purge-title">Delete all patient data</h2>
+            <p>This permanently removes this hospital's patient profiles, admission history, patient assignments and patient-specific handover clinical records. Ward-level handover records remain intact.</p>
+          </div>
+          <div id="patient-purge-preview" class="patient-purge-preview" aria-live="polite">Loading a hospital-scoped deletion preview...</div>
+          <div class="patient-purge-warning">This action cannot be undone. Ensure the hospital has completed any legally required medical-record retention, export and backup procedures before proceeding.</div>
+          <div class="form-group">
+            <label for="patient-purge-hospital-name">Type the exact hospital name to confirm</label>
+            <input id="patient-purge-hospital-name" type="text" autocomplete="off" required>
+          </div>
+          <div class="form-group">
+            <label for="patient-purge-phrase">Type DELETE ALL PATIENT DATA</label>
+            <input id="patient-purge-phrase" type="text" autocomplete="off" required>
+          </div>
+          <p id="patient-purge-message" class="form-message" role="status" aria-live="polite"></p>
+          <div class="form-actions">
+            <button type="button" id="patient-purge-cancel" class="secondary-button">Cancel</button>
+            <button type="submit" id="patient-purge-confirm" class="danger-button" disabled>Delete permanently</button>
+          </div>
+        </form>
+      </dialog>
 
       <section class="patient-list-section demo-patient-section" aria-labelledby="demo-patient-heading">
         <div class="patient-list-header">
