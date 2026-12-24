@@ -67,7 +67,7 @@ async function loadSuperAdminDashboardSummary({ supabase, profile }) {
   try {
     const summary = await fetchSuperAdminAggregate(supabase, profile);
     const metrics = [
-      ["Patient Records", summary.patient_total, "Total patient records in the assigned hospital"],
+      ["Total Patients", summary.patient_total, "Total patient records in the assigned hospital"],
       ["Nursing Staff", summary.nursing_staff_total, "Total nursing staff records"],
       ["Today's Present", summary.today_present, "Unique staff whose attendance overlaps today, including overnight shifts"],
       ["Currently Working", summary.currently_working, "Staff with an open attendance record now"],
@@ -94,11 +94,21 @@ async function loadSuperAdminHospitalOverview({ supabase, profile }) {
   message.textContent = "Loading aggregate counts...";
   message.className = "form-message info";
   cards.replaceChildren();
-  cards.hidden = true;
+  cards.hidden = false;
   breakdown.replaceChildren();
 
   try {
     const summary = await fetchSuperAdminAggregate(supabase, profile);
+    const metrics = [
+      ["Total Patients", summary.patient_total, "Total patient records in the assigned hospital"],
+      ["Nursing Staff", summary.nursing_staff_total, "Total nursing staff records"],
+      ["Today's Present", summary.today_present, "Unique staff whose attendance overlaps today, including overnight shifts"],
+      ["Currently Working", summary.currently_working, "Staff with an open attendance record now"],
+      ["Pending Approvals", summary.pending_approval, "Completed attendance requests awaiting review"],
+      ["Completed Shifts", summary.completed_shifts, "Shifts checked out today, including overnight shifts"]
+    ];
+    metrics.forEach(([label, value, note]) => addMetricCard(cards, label, value, note));
+
     const heading = document.createElement("h3");
     heading.className = "super-admin-department-heading";
     heading.textContent = "Department-wise Admitted Patient Census";
