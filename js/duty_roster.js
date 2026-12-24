@@ -260,11 +260,6 @@ async function loadStaff() {
         staffList = [];
         return;
     }
-
-    if (profile.role === "ward_incharge" && !assignedWardIds.length) {
-        staffList = [];
-        return;
-    }
     staffList = await getRosterStaff({
         supabase,
         profile,
@@ -496,7 +491,20 @@ function renderTableBody() {
         const cell = document.createElement("td");
 
         cell.colSpan = visibleDates.length + 3;
-        cell.textContent = "No nursing staff found for this selection.";
+        if (profile?.role === "ward_incharge") {
+            cell.textContent = assignedWardIds.length
+                ? "Is Ward / Unit mein abhi koi Staff Nurse assigned nahi hai. Staff Ward Assignment page par jaakar nurse assign karein."
+                : "Aapko abhi koi Ward / Unit assign nahi hua hai. Nursing Superintendent se assignment karwayein.";
+            if (assignedWardIds.length) {
+                const link = document.createElement("a");
+                link.href = "staff-ward-assignment.html";
+                link.textContent = " Open Staff Ward Assignment";
+                link.className = "roster-empty-action";
+                cell.appendChild(link);
+            }
+        } else {
+            cell.textContent = "No nursing staff found for this selection.";
+        }
 
         row.appendChild(cell);
         tableBody.appendChild(row);
@@ -815,6 +823,14 @@ async function handleGenerate() {
 
         visibleDates = getVisibleDates();
 
+        if (profile.role === "ward_incharge") {
+            assignedWardIds = await getAssignedWardIds({ supabase, profile });
+            await Promise.all([loadWards(), loadShifts()]);
+            await loadDepartments();
+            await loadStaff();
+            populateFilters();
+        }
+
         await loadRosterRecords();
         renderRoster();
 
@@ -861,6 +877,12 @@ function setupPageEvents() {
 
     departmentInput.addEventListener("change", renderRoster);
     wardInput.addEventListener("change", renderRoster);
+
+    window.addEventListener("focus", () => {
+        if (initialized && profile?.role === "ward_incharge" && !loading) {
+            handleGenerate();
+        }
+    });
 }
 
 /* =========================================
