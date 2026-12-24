@@ -36,3 +36,12 @@ test("login rate limit applies to the account and client address",async()=>{
   assert.equal(blocked.status,429);assert.equal(attempts,10);
  });
 });
+
+test("database uniqueness conflicts return HTTP 409 without leaking SQL details",async()=>{
+ const user={id:"11111111-1111-4111-8111-111111111111",hospital_id:"22222222-2222-4222-8222-222222222222",email:"admin@hospital.local",full_name:"Hospital Admin",role:"hospital_admin"};
+ const pool={async query(sql){if(sql.includes("FROM auth_sessions s JOIN app_users"))return {rows:[user],rowCount:1};const error=new Error("duplicate key value violates unique constraint secret_constraint");error.code="23505";throw error;}};
+ await withServer({pool,config:{sessionSecret:"this-is-a-test-secret-that-is-at-least-thirty-two-bytes",sessionHours:12}},async base=>{
+  const r=await fetch(base+"/api/v1/hospital",{headers:{authorization:"Bearer conflict-test-token"}});
+  assert.equal(r.status,409);assert.deepEqual(await r.json(),{error:"conflict"});
+ });
+});
