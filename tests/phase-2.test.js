@@ -66,6 +66,9 @@ function controlPlaneFixture(initialTenant = { id: "h-1", status: "pending_verif
       create: async tenant => { if (tenants.has(tenant.id)) throw new Error("duplicate tenant"); tenants.set(tenant.id, tenant); },
       save: async tenant => tenants.set(tenant.id, tenant)
     },
+    evidenceRepository: {
+      verifyReference: async ({ tenantId, category, reference }) => ({ valid: !String(reference).startsWith("foreign-"), tenantId, category })
+    },
     configurationRepository: {
       getLatest: async (tenantId, domain) => configs.get(tenantId + ":" + domain) ?? null,
       lockLatest: async (tenantId, domain) => configs.get(tenantId + ":" + domain) ?? null,
@@ -276,4 +279,11 @@ test("closure requires Hospital Admin request, export outcome, platform approval
   const closed = await f.service.transitionTenant({ tenantId: "h-1", action: "close", reason: "Closure approved" });
   assert.equal(closed.status, "closed");
   assert.equal(closed.closureRequest.exportStatus, "completed");
+});
+
+test("verification evidence references must belong to the same hospital tenant", async () => {
+  const f = controlPlaneFixture({ id: "h-1", status: "draft" });
+  f.setActor({ id: "ha-1", scope: "tenant", role: "hospital_admin", hospitalId: "h-1" });
+  await assert.rejects(() => f.service.transitionTenant({ tenantId: "h-1", action: "submit_verification", evidence: { registrationProof: "foreign-doc", hospitalIdentityProof: "doc-2", authorizedRepresentativeProof: "doc-3" } }), /Permission denied/);
+  assert.equal(f.tenants.get("h-1").status, "draft");
 });
