@@ -4,10 +4,10 @@ const MANAGER_ROLES = ["hospital_admin", "nursing_superintendent", "deputy_super
 function requireHospitalProfile(p) {
  if (!p?.id || p.is_active !== true || !p.hospital_id) throw new Error("An active hospital-linked profile is required.");
 }
-export async function getLinkedAttendanceStaff({ supabase, profile, userId = profile?.id }) {
+export async function getLinkedAttendanceStaff({ supabase, profile }) {
  requireHospitalProfile(profile);
  assertRolePolicy("attendance.self.read", profile);
- return findLinkedStaff({ supabase, hospitalId: profile.hospital_id, userId, role: profile.role });
+ return findLinkedStaff({ supabase, hospitalId: profile.hospital_id, userId: profile.id, role: profile.role });
 }
 export async function getAttendanceStaffDirectory({ supabase, profile }) {
  requireHospitalProfile(profile);
