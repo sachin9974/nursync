@@ -73,7 +73,7 @@ export async function uploadAttendancePhotoFile({ supabase, filePath, file }) {
 }
 
 export async function listRosterAttendanceForDate({ supabase, hospitalId, dateKey }) {
- if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateKey || "")) throw new Error("A valid attendance date is required.");
+ if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey || "")) throw new Error("A valid attendance date is required.");
  const start = new Date(dateKey + "T00:00:00+05:30").toISOString();
  const end = new Date(new Date(dateKey + "T00:00:00+05:30").getTime() + 86400000).toISOString();
  const { data, error } = await supabase.from("staff_attendance")
