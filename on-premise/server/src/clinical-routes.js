@@ -304,7 +304,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
       if(!exists.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"not_found"});return true;}
       if(["staff_nurse","ward_incharge"].includes(user.role)){const assigned=await c.query("SELECT id FROM staff_ward_assignments WHERE hospital_id=$1 AND user_id=$2 AND ward_id=$3 AND ended_at IS NULL",[user.hospital_id,user.id,exists.rows[0].ward_id]);if(!assigned.rowCount){await c.query("ROLLBACK");sendJson(response,403,{error:"ward_not_assigned"});return true;}}
       const r=await c.query("INSERT INTO handover_acknowledgements(hospital_id,handover_id,acknowledged_by) VALUES($1,$2,$3) ON CONFLICT(handover_id,acknowledged_by) DO NOTHING RETURNING id,acknowledged_at",[user.hospital_id,ack[1],user.id]);
-      await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"handover.acknowledged",entityType:"handover",entityId:ack[1]});
+      if(r.rowCount)await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"handover.acknowledged",entityType:"handover",entityId:ack[1]});
       await c.query("COMMIT");sendJson(response,200,{acknowledged:true,data:r.rows[0]??null});
     }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}return true;
   }
