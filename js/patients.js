@@ -558,6 +558,7 @@ patientPurgeOpen?.addEventListener("click", async () => {
   patientPurgeHospitalName.value = "";
   patientPurgePhrase.value = "";
   patientPurgeConfirm.disabled = true;
+  patientPurgeConfirm.textContent = "Delete permanently";
   patientPurgeSnapshot = null;
   patientPurgeDialog.showModal();
   try {
