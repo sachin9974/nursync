@@ -148,6 +148,9 @@ export function createTenantControlPlane({ tenantRepository, configurationReposi
     return unitOfWork.run(async () => {
       const tenant = await tenantRepository.lockById(tenantId);
       if (!tenant || tenant.status !== "active") throw new AuthorizationError("tenant.active");
+      if (actor.role !== "hospital_admin" && tenant.delegations?.[domain] !== true) {
+        throw new AuthorizationError("tenant.configuration.delegation." + domain);
+      }
       const previous = await configurationRepository.lockLatest(tenantId, domain);
       const version = (previous?.version ?? 0) + 1;
       const now = clock.now();
