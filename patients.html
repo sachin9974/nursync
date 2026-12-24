@@ -1,396 +1,227 @@
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#2456A6">
-
-    <title>Patients | NurSync</title>
-
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/dashboard.css?v=hybrid-menu-20261221-3">
-    <link rel="stylesheet" href="css/patients.css?v=admission-details-1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2456A6">
+  <title>Patient Admission | NurSync</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css?v=hybrid-menu-20261221-3">
+  <link rel="stylesheet" href="css/patients.css?v=patient-admission-redesign-20261224-1">
 </head>
-
 <body>
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h2>NurSync</h2>
+        <span>Nursing Management</span>
+      </div>
+      <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="patients-sidebar-nav">☰ Menu</button>
+      <nav class="sidebar-nav" id="patients-sidebar-nav">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="dashboard.html#staff-onboarding" id="staff-profile-page-nav" hidden>My Profile</a>
+        <a href="patients.html" class="active">Patients</a>
+        <a href="nursing_staff.html" id="nursing-staff-page-nav">Nursing Staff</a>
+        <a href="attendance.html">Attendance</a>
+        <a href="dashboard.html#departments" id="departments-page-nav">Departments</a>
+        <a href="dashboard.html#wards" id="wards-page-nav">Wards</a>
+        <a href="dashboard.html#roster">Duty Roster</a>
+        <a href="dashboard.html#reports">Reports</a>
+        <a href="dashboard.html#settings">Settings</a>
+      </nav>
+      <button id="logout-button" class="logout-button">Sign Out</button>
+    </aside>
 
-    <div class="dashboard-layout">
+    <main class="dashboard-main patients-main">
+      <header class="dashboard-header">
+        <div>
+          <h1>Patient Admission</h1>
+          <p>Register patients, admit them to available beds and track current admissions.</p>
+        </div>
+        <div class="admin-info">
+          <span id="admin-name">Loading...</span>
+          <small id="admin-role">Verifying access...</small>
+        </div>
+      </header>
 
-        <!-- Sidebar -->
-        <aside class="sidebar">
+      <section class="patients-welcome">
+        <div>
+          <span class="eyebrow">HOSPITAL ADMINISTRATION</span>
+          <h2>Patient admission workspace</h2>
+          <p>One place to register a patient, select the ward and allocate an available bed.</p>
+        </div>
+        <div class="patient-total">
+          <span>Total registered patients</span>
+          <strong id="patient-count">0</strong>
+        </div>
+      </section>
 
-            <div class="sidebar-brand">
-                <h2>NurSync</h2>
-                <span>Nursing Management</span>
+      <section class="workflow-strip" aria-label="Admission workflow">
+        <div class="workflow-step"><span>01</span><div><strong>Register</strong><small>Patient details</small></div></div>
+        <div class="workflow-connector"></div>
+        <div class="workflow-step"><span>02</span><div><strong>Admit</strong><small>Ward and bed</small></div></div>
+        <div class="workflow-connector"></div>
+        <div class="workflow-step"><span>03</span><div><strong>Assign</strong><small>Ward Incharge assigns nurse</small></div></div>
+      </section>
+
+      <section class="patient-form-section workspace-card" aria-labelledby="register-heading">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">STEP 01</span>
+            <h2 id="register-heading">Register new patient</h2>
+            <p>Create the patient's hospital record first. Patient ID is generated automatically.</p>
+          </div>
+        </div>
+        <form id="patient-form">
+          <div class="form-grid patient-registration-grid">
+            <div class="form-group">
+              <label for="patient-name">Patient full name *</label>
+              <input type="text" id="patient-name" maxlength="150" placeholder="Enter patient's full name" autocomplete="name" required>
             </div>
-
-            <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="patients-sidebar-nav">☰ Menu</button>
-            <nav class="sidebar-nav" id="patients-sidebar-nav">
-
-                <a href="dashboard.html">
-                    Dashboard
-                </a>
-
-                <a href="dashboard.html#staff-onboarding" id="staff-profile-page-nav" hidden>
-                    My Profile
-                </a>
-
-                <a href="patients.html" class="active">
-                    Patients
-                </a>
-
-                <a href="nursing_staff.html" id="nursing-staff-page-nav">
-                    Nursing Staff
-                </a>
-
-                <a href="attendance.html">
-                    Attendance
-                </a>
-
-                <a href="dashboard.html#departments" id="departments-page-nav">
-                    Departments
-                </a>
-
-                <a href="dashboard.html#wards" id="wards-page-nav">
-                    Wards
-                </a>
-
-                <a href="dashboard.html#roster">
-                    Duty Roster
-                </a>
-
-                <a href="dashboard.html#reports">
-                    Reports
-                </a>
-
-                <a href="dashboard.html#settings">
-                    Settings
-                </a>
-
-            </nav>
-
-            <button id="logout-button" class="logout-button">
-                Sign Out
-            </button>
-
-        </aside>
-
-        <!-- Main Content -->
-        <main class="dashboard-main patients-main">
-
-            <!-- Header -->
-            <header class="dashboard-header">
-
-                <div>
-                    <h1>Patient Management</h1>
-                    <p>Patient registration and records</p>
-                </div>
-
-                <div class="admin-info">
-                    <span id="admin-name">Loading...</span>
-                    <small id="admin-role">Verifying access...</small>
-                </div>
-
-            </header>
-
-            <!-- Welcome Section -->
-            <section class="patients-welcome">
-
-                <div>
-                    <h2>Patients</h2>
-                    <p>Manage registered hospital patients.</p>
-                </div>
-
-                <div class="patient-total">
-                    <span>Total Registered</span>
-                    <strong id="patient-count">0</strong>
-                </div>
-
-            </section>
-
-            <!-- Patient Registration -->
-            <section class="patient-form-section">
-
-                <div class="section-heading">
-                    <div>
-                        <h2>Register New Patient</h2>
-                        <p>Enter the patient's basic information.</p>
-                    </div>
-                </div>
-
-                <form id="patient-form">
-
-                    <div class="form-grid">
-
-                        <div class="form-group">
-                            <label for="patient-name">
-                                Patient Full Name *
-                            </label>
-
-                            <input
-                                type="text"
-                                id="patient-name"
-                                maxlength="150"
-                                placeholder="Enter full name"
-                                required
-                            >
-                        </div>
-
-                        <div class="form-group">
-                            <label for="patient-dob">
-                                Date of Birth
-                            </label>
-
-                            <input
-                                type="date"
-                                id="patient-dob"
-                            >
-                        </div>
-
-                        <div class="form-group">
-                            <label for="patient-gender">
-                                Gender
-                            </label>
-
-                            <select id="patient-gender">
-                                <option value="">Select gender</option>
-                                <option value="Male">Male</option>
-                                <option value="Female">Female</option>
-                                <option value="Other">Other</option>
-                            </select>
-                        </div>
-
-                    </div>
-
-                    <div class="form-actions">
-
-                        <button type="reset" class="secondary-button">
-                            Clear
-                        </button>
-
-                        <button
-                            type="submit"
-                            id="save-patient-button"
-                            class="primary-button"
-                        >
-                            Register Patient
-                        </button>
-
-                    </div>
-
-                    <p
-                        id="patient-form-message"
-                        class="form-message"
-                        role="status"
-                        aria-live="polite"
-                    ></p>
-
-                </form>
-
-            </section>
-
-
-            <!-- Inpatient Admission -->
-            <section class="patient-form-section admission-section" id="admission-section">
-                <div class="section-heading">
-                    <div>
-                        <h2>Inpatient Admission</h2>
-                        <p>Admit a registered patient to a hospital ward.</p>
-                    </div>
-                </div>
-                <form id="admission-form">
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <label for="admission-patient">Registered Patient *</label>
-                            <select id="admission-patient" required>
-                                <option value="">Select patient</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="admission-type">Admission Type *</label>
-                            <select id="admission-type" required>
-                                <option value="">Select type</option>
-                                <option value="emergency">Emergency</option>
-                                <option value="elective">Elective</option>
-                                <option value="transfer">Transfer</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Department</label>
-                            <div id="admission-department-display" class="form-readonly-value" aria-live="polite">Select a ward to view its department</div>
-                        </div>
-                        <div class="form-group">
-                            <label for="admission-ward">Ward / Unit *</label>
-                            <select id="admission-ward" required>
-                                <option value="">Select ward</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="admission-bed">Bed Number</label>
-                            <select id="admission-bed"><option value="">No bed assigned</option></select>
-                        </div>
-                        <div class="form-group">
-                            <label for="admission-date">Admission Date &amp; Time *</label>
-                            <input type="datetime-local" id="admission-date" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="admission-diagnosis">Provisional Diagnosis</label>
-                            <input type="text" id="admission-diagnosis" maxlength="500" placeholder="Enter provisional diagnosis">
-                        </div>
-                        <div class="form-group">
-                            <label for="admission-complaints">Presenting Complaints</label>
-                            <textarea id="admission-complaints" rows="3" maxlength="2000" placeholder="Main complaints and relevant duration"></textarea>
-                        </div>
-                        <div class="form-group">
-                            <label for="admission-referred-by">Referred By</label>
-                            <input type="text" id="admission-referred-by" maxlength="150" placeholder="Doctor / facility / self">
-                        </div>
-                        <div class="form-group">
-                            <label for="admission-treating-doctor">Treating Doctor</label>
-                            <input type="text" id="admission-treating-doctor" maxlength="150" placeholder="Treating doctor's name">
-                        </div>
-                        <div class="form-group">
-                            <label for="admission-attendant-name">Attendant Name</label>
-                            <input type="text" id="admission-attendant-name" maxlength="150" placeholder="Attendant / guardian name">
-                        </div>
-                        <div class="form-group">
-                            <label for="admission-attendant-relationship">Attendant Relationship</label>
-                            <input type="text" id="admission-attendant-relationship" maxlength="80" placeholder="e.g. Spouse, parent, sibling">
-                        </div>
-                        <div class="form-group">
-                            <label for="admission-attendant-mobile">Attendant Mobile</label>
-                            <input type="tel" id="admission-attendant-mobile" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number">
-                        </div>
-                        <div class="form-group">
-                            <label for="admission-payment-category">Payment Category</label>
-                            <select id="admission-payment-category">
-                                <option value="">Select category</option>
-                                <option value="general">General</option>
-                                <option value="private">Private</option>
-                                <option value="insurance">Insurance</option>
-                                <option value="tpa">TPA</option>
-                                <option value="other">Other</option>
-                            </select>
-                        </div>
-                        <div class="form-group" id="admission-insurer-group" hidden>
-                            <label for="admission-insurer">Insurer / TPA Name</label>
-                            <input type="text" id="admission-insurer" maxlength="180" placeholder="Enter insurer or TPA name">
-                        </div>
-                    </div>
-                    <div class="admission-consent-group">
-                        <label><input type="checkbox" id="admission-consent"> Patient / authorised representative consent obtained</label>
-                        <label><input type="checkbox" id="admission-attendant-declaration"> Attendant declaration received</label>
-                    </div>
-                    <div class="form-actions">
-                        <button type="reset" class="secondary-button">Clear</button>
-                        <button type="submit" id="save-admission-button" class="primary-button">Confirm Admission</button>
-                    </div>
-                    <p id="admission-form-message" class="form-message" role="status" aria-live="polite"></p>
-                </form>
-            </section>
-
-            <section class="patient-list-section" id="admission-list-section">
-                <div class="patient-list-header">
-                    <div>
-                        <h2>Current Admissions</h2>
-                        <p>Patients currently admitted in hospital wards.</p>
-                    </div>
-                </div>
-                <div id="admission-loading" class="patient-state">Loading admissions...</div>
-                <div id="admission-empty" class="patient-state" hidden>No active admissions found.</div>
-                <div id="admission-error" class="patient-state error-message" hidden>Unable to load admissions.</div>
-                <div class="patient-table-wrapper">
-                    <table class="patient-table">
-                        <thead><tr><th>Admission No.</th><th>Patient ID</th><th>Patient Name</th><th>Department</th><th>Ward</th><th>Bed</th><th>Admission Date</th><th>Status</th></tr></thead>
-                        <tbody id="admission-table-body"></tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- Patient Records -->
-            <section class="patient-list-section">
-
-                <div class="patient-list-header">
-
-                    <div>
-                        <h2>Patient Records</h2>
-                        <p>Search and view registered patients.</p>
-                    </div>
-
-                    <input
-                        type="search"
-                        id="patient-search"
-                        placeholder="Search by name or patient ID..."
-                        aria-label="Search patients"
-                    >
-
-                </div>
-
-                <div id="patient-loading" class="patient-state">
-                    Loading patient records...
-                </div>
-
-                <div id="patient-empty" class="patient-state" hidden>
-                    No patient records found.
-                </div>
-
-                <div
-                    id="patient-error"
-                    class="patient-state error-message"
-                    hidden
-                >
-                    Unable to load patient records.
-                </div>
-
-                <div class="patient-table-wrapper">
-
-                    <table class="patient-table">
-
-                        <thead>
-                            <tr>
-                                <th>Patient ID</th>
-                                <th>Patient Name</th>
-                                <th>Date of Birth</th>
-                                <th>Gender</th>
-                                <th>Registration Date</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="patient-table-body"></tbody>
-
-                    </table>
-
-                </div>
-
-            </section>
-
-
-            <!-- Fictional demo patients: isolated from live patient records and admission workflows. -->
-            <section class="patient-list-section demo-patient-section" aria-labelledby="demo-patient-heading">
-                <div class="patient-list-header">
-                    <div>
-                        <h2 id="demo-patient-heading">Demo Patients <span class="demo-patient-count">20</span></h2>
-                        <p>Fictional sample records for demonstration only. These are not hospital records.</p>
-                    </div>
-                    <input type="search" id="demo-patient-search" placeholder="Search demo patients..." aria-label="Search demo patients">
-                </div>
-                <div class="demo-patient-notice" role="note">DEMO ONLY · 20 fictional records · Not saved to Supabase · Cannot be admitted or assigned</div>
-                <div class="patient-table-wrapper">
-                    <table class="patient-table">
-                        <thead><tr><th>Demo Patient ID</th><th>Patient Name</th><th>Age</th><th>Gender</th><th>Department</th><th>Demo Ward</th><th>Bed</th><th>Sample Diagnosis</th><th>Sample Date</th></tr></thead>
-                        <tbody id="demo-patient-table-body"></tbody>
-                    </table>
-                </div>
-                <div id="demo-patient-empty" class="patient-state" hidden>No matching demo patients found.</div>
-            </section>
-
-        </main>
-
-    </div>
-
-    <!-- JavaScript -->
-    <script type="module" src="js/patients.js?v=demo-patients-20-20261224-1"></script>  <script src="js/components/page-welcome.js?v=20261224-1" defer></script>
+            <div class="form-group">
+              <label for="patient-dob">Date of birth</label>
+              <input type="date" id="patient-dob">
+            </div>
+            <div class="form-group">
+              <label for="patient-gender">Gender</label>
+              <select id="patient-gender">
+                <option value="">Select gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="reset" class="secondary-button">Clear</button>
+            <button type="submit" id="save-patient-button" class="primary-button">Register patient</button>
+          </div>
+          <p id="patient-form-message" class="form-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="patient-form-section admission-section workspace-card" id="admission-section" aria-labelledby="admission-heading">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">STEP 02</span>
+            <h2 id="admission-heading">Admit patient</h2>
+            <p>Select a registered patient. Department is filled from the selected ward; available beds are shown automatically.</p>
+          </div>
+        </div>
+        <form id="admission-form">
+          <div class="form-grid admission-core-grid">
+            <div class="form-group">
+              <label for="admission-patient">Registered patient *</label>
+              <select id="admission-patient" required><option value="">Select patient</option></select>
+            </div>
+            <div class="form-group">
+              <label for="admission-type">Admission type *</label>
+              <select id="admission-type" required>
+                <option value="">Select type</option>
+                <option value="emergency">Emergency</option>
+                <option value="elective">Elective</option>
+                <option value="transfer">Transfer</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Department</label>
+              <div id="admission-department-display" class="form-readonly-value" aria-live="polite">Select a ward to view department</div>
+            </div>
+            <div class="form-group">
+              <label for="admission-ward">Ward / Unit *</label>
+              <select id="admission-ward" required><option value="">Select ward</option></select>
+            </div>
+            <div class="form-group">
+              <label for="admission-bed">Available bed</label>
+              <select id="admission-bed"><option value="">No bed assigned</option></select>
+              <small class="field-hint">Only active, unoccupied beds are listed.</small>
+            </div>
+            <div class="form-group">
+              <label for="admission-date">Admission date and time *</label>
+              <input type="datetime-local" id="admission-date" required>
+            </div>
+          </div>
+
+          <details class="optional-details">
+            <summary>Additional clinical and attendant details <span>Optional</span></summary>
+            <div class="form-grid optional-grid">
+              <div class="form-group"><label for="admission-diagnosis">Provisional diagnosis</label><input type="text" id="admission-diagnosis" maxlength="500" placeholder="Enter provisional diagnosis"></div>
+              <div class="form-group"><label for="admission-complaints">Presenting complaints</label><textarea id="admission-complaints" rows="3" maxlength="2000" placeholder="Main complaints and relevant duration"></textarea></div>
+              <div class="form-group"><label for="admission-referred-by">Referred by</label><input type="text" id="admission-referred-by" maxlength="150" placeholder="Doctor / facility / self"></div>
+              <div class="form-group"><label for="admission-treating-doctor">Treating doctor</label><input type="text" id="admission-treating-doctor" maxlength="150" placeholder="Treating doctor's name"></div>
+              <div class="form-group"><label for="admission-attendant-name">Attendant name</label><input type="text" id="admission-attendant-name" maxlength="150" placeholder="Attendant / guardian name"></div>
+              <div class="form-group"><label for="admission-attendant-relationship">Attendant relationship</label><input type="text" id="admission-attendant-relationship" maxlength="80" placeholder="e.g. Spouse, parent, sibling"></div>
+              <div class="form-group"><label for="admission-attendant-mobile">Attendant mobile</label><input type="tel" id="admission-attendant-mobile" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number"></div>
+              <div class="form-group">
+                <label for="admission-payment-category">Payment category</label>
+                <select id="admission-payment-category">
+                  <option value="">Select category</option><option value="general">General</option><option value="private">Private</option><option value="insurance">Insurance</option><option value="tpa">TPA</option><option value="other">Other</option>
+                </select>
+              </div>
+              <div class="form-group" id="admission-insurer-group" hidden><label for="admission-insurer">Insurer / TPA name</label><input type="text" id="admission-insurer" maxlength="180" placeholder="Enter insurer or TPA name"></div>
+            </div>
+            <div class="admission-consent-group">
+              <label><input type="checkbox" id="admission-consent"> Patient / authorised representative consent obtained</label>
+              <label><input type="checkbox" id="admission-attendant-declaration"> Attendant declaration received</label>
+            </div>
+          </details>
+
+          <div class="form-actions">
+            <button type="reset" class="secondary-button">Clear admission form</button>
+            <button type="submit" id="save-admission-button" class="primary-button">Confirm admission</button>
+          </div>
+          <p id="admission-form-message" class="form-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="patient-list-section workspace-card" id="admission-list-section" aria-labelledby="current-admissions-heading">
+        <div class="patient-list-header">
+          <div><span class="section-kicker">LIVE LIST</span><h2 id="current-admissions-heading">Current admissions</h2><p>Active admitted patients in this hospital. Ward Incharge handles nursing staff assignment.</p></div>
+        </div>
+        <div id="admission-loading" class="patient-state">Loading current admissions...</div>
+        <div id="admission-empty" class="patient-state" hidden>No active admissions found.</div>
+        <div id="admission-error" class="patient-state error-message" hidden>Unable to load admissions.</div>
+        <div class="patient-table-wrapper">
+          <table class="patient-table">
+            <thead><tr><th>Admission no.</th><th>Patient ID</th><th>Patient name</th><th>Department</th><th>Ward</th><th>Bed</th><th>Admission date</th><th>Status</th></tr></thead>
+            <tbody id="admission-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="patient-list-section workspace-card patient-directory-card">
+        <div class="patient-list-header">
+          <div><span class="section-kicker">RECORDS</span><h2>Patient directory</h2><p>Search and view registered patients in your permitted hospital scope.</p></div>
+          <input type="search" id="patient-search" placeholder="Search by name or patient ID..." aria-label="Search patients">
+        </div>
+        <div id="patient-loading" class="patient-state">Loading patient records...</div>
+        <div id="patient-empty" class="patient-state" hidden>No patient records found.</div>
+        <div id="patient-error" class="patient-state error-message" hidden>Unable to load patient records.</div>
+        <div class="patient-table-wrapper">
+          <table class="patient-table">
+            <thead><tr><th>Patient ID</th><th>Patient name</th><th>Date of birth</th><th>Gender</th><th>Registration date</th></tr></thead>
+            <tbody id="patient-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="patient-list-section demo-patient-section" aria-labelledby="demo-patient-heading">
+        <div class="patient-list-header">
+          <div><h2 id="demo-patient-heading">Demo patients <span class="demo-patient-count">20</span></h2><p>Fictional sample records only. Not hospital data and cannot be admitted or assigned.</p></div>
+          <input type="search" id="demo-patient-search" placeholder="Search demo patients..." aria-label="Search demo patients">
+        </div>
+        <div class="demo-patient-notice" role="note">DEMO ONLY · 20 fictional records · Not saved to Supabase</div>
+        <div class="patient-table-wrapper">
+          <table class="patient-table">
+            <thead><tr><th>Demo patient ID</th><th>Patient name</th><th>Age</th><th>Gender</th><th>Department</th><th>Demo ward</th><th>Bed</th><th>Sample diagnosis</th><th>Sample date</th></tr></thead>
+            <tbody id="demo-patient-table-body"></tbody>
+          </table>
+        </div>
+        <div id="demo-patient-empty" class="patient-state" hidden>No matching demo patients found.</div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="js/patients.js?v=patient-admission-redesign-20261224-1"></script>
+  <script src="js/components/page-welcome.js?v=20261224-1" defer></script>
 </body>
 </html>
