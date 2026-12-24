@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS employee_profiles (
   FOREIGN KEY (user_id,hospital_id) REFERENCES app_users(id,hospital_id) ON DELETE RESTRICT,
   FOREIGN KEY (created_by,hospital_id) REFERENCES app_users(id,hospital_id) ON DELETE RESTRICT,
   FOREIGN KEY (updated_by,hospital_id) REFERENCES app_users(id,hospital_id) ON DELETE RESTRICT,
+  UNIQUE (id,hospital_id),
   UNIQUE (user_id),
   UNIQUE (hospital_id,employee_id)
 );
