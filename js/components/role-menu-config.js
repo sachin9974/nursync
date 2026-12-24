@@ -32,7 +32,15 @@ export const ROLE_MENUS = Object.freeze({
   nursing_superintendent: [
     ["Dashboard", "dashboard.html"],
     ["Nursing Staff", "nursing_staff.html"],
-    ["User Account Management", "dashboard.html#account-management", { id: "account-nav" }]
+    ["Patients", "patients.html"],
+    ["Departments & Wards", "nursing-department.html"],
+    ["Attendance", "attendance.html"],
+    ["Duty Roster", "duty_roster.html"],
+    ["Leave & Other Work", "dashboard.html#leave-other-work"],
+    ["Nursing Handover", "nursing-handover.html", { id: "nursing-handover-nav" }],
+    ["User Account Management", "dashboard.html#account-management", { id: "account-nav" }],
+    ["Reports", "dashboard.html#reports"],
+    ["Profile / Settings", "dashboard.html#settings"]
   ],
   deputy_superintendent: [
     ["Dashboard", "dashboard.html"],
