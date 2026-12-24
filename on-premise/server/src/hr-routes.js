@@ -89,6 +89,33 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
    await c.query("COMMIT");sendJson(response,201,{data:saved.rows[0]});return true;
   }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
  }
+ if(pathname==="/api/v1/hr/profiles/submit"&&request.method==="POST"){
+  requireRoles(user,["staff_nurse"]);const client=await pool.connect();try{await client.query("BEGIN");
+   const profile=await client.query("SELECT id,previous_experience,submission_status FROM employee_profiles WHERE hospital_id=$1 AND user_id=$2 FOR UPDATE",[user.hospital_id,user.id]);
+   if(!profile.rowCount){await client.query("ROLLBACK");sendJson(response,404,{error:"nursing_profile_not_found"});return true;}
+   if(!["draft","correction_required"].includes(profile.rows[0].submission_status)){await client.query("ROLLBACK");sendJson(response,409,{error:"profile_already_submitted"});return true;}
+   const docs=await client.query("SELECT DISTINCT document_type FROM employee_documents WHERE hospital_id=$1 AND employee_profile_id=$2",[user.hospital_id,profile.rows[0].id]);
+   const present=new Set(docs.rows.map(x=>x.document_type));
+   const required=["identity_proof","passport_photo","class_10_marksheet","class_12_marksheet","nursing_qualification_certificate","nursing_marksheet","nursing_registration_certificate"];
+   if(profile.rows[0].previous_experience)required.push("experience_certificate","relieving_letter");
+   const missing=required.filter(x=>!present.has(x));
+   if(missing.length){await client.query("ROLLBACK");sendJson(response,400,{error:"required_documents_missing",missing});return true;}
+   const saved=await client.query("UPDATE employee_profiles SET submission_status='submitted',submitted_at=now(),review_note=NULL,updated_at=now() WHERE id=$1 AND hospital_id=$2 RETURNING id,submission_status,submitted_at",[profile.rows[0].id,user.hospital_id]);
+   await writeAudit(client,{hospitalId:user.hospital_id,actorId:user.id,action:"staff.nursing_profile_submitted",entityType:"employee_profile",entityId:profile.rows[0].id,metadata:{document_count:docs.rowCount}});
+   await client.query("COMMIT");sendJson(response,200,{data:saved.rows[0]});return true;
+  }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
+ }
+ const profileReviewMatch=pathname.match(/^\\/api\\/v1\\/hr\\/profiles\\/([0-9a-f-]{36})\\/review$/i);
+ if(profileReviewMatch&&request.method==="POST"){
+  requireRoles(user,HR);const b=await readJson(request);const status=String(b.status??"");const note=String(b.review_note??"").trim();
+  if(!["approved","correction_required"].includes(status)||note.length>1000||(status==="correction_required"&&note.length<3)){sendJson(response,400,{error:"invalid_profile_review"});return true;}
+  const c=await pool.connect();try{await c.query("BEGIN");
+   const r=await c.query("UPDATE employee_profiles SET submission_status=$1,review_note=$2,reviewed_by=$3,reviewed_at=now(),updated_at=now() WHERE id=$4 AND hospital_id=$5 AND submission_status='submitted' RETURNING id,user_id,submission_status,review_note",[status,note||null,user.id,profileReviewMatch[1],user.hospital_id]);
+   if(!r.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"submitted_profile_not_found"});return true;}
+   await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"hr.nursing_profile_"+status,entityType:"employee_profile",entityId:profileReviewMatch[1]});
+   await c.query("COMMIT");sendJson(response,200,{data:r.rows[0]});return true;
+  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
+ }
  if(pathname==="/api/v1/hr/documents"&&request.method==="GET"){
   if(user?.role==="hr_manager")requireRoles(user,HR);else requireRoles(user,["staff_nurse"]);
   const params=[user.hospital_id];let scope="";
