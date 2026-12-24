@@ -67,3 +67,18 @@ test("Admission allocation reads the same Department and Ward master structure",
   assert.match(source, /selectedWard\.department_id !== selectedDepartment\.id/);
   assert.match(source, /selectedBed\.room_id !== selectedRoom\.id/);
 });
+
+
+test("Non-admitting departments are excluded from Department Master and Patient Admission", () => {
+  const excluded = ["Operation Theatre", "Radiology", "Laboratory", "Blood Bank", "Dialysis"];
+  const master = readFileSync(new URL("../../js/nursing-department.js", import.meta.url), "utf8");
+  const patients = readFileSync(new URL("../../js/patients.js", import.meta.url), "utf8");
+  const template = readFileSync(new URL("../../js/application/use-cases/nursing-structure-template.js", import.meta.url), "utf8");
+  for (const name of excluded) {
+    assert.match(master, new RegExp(name.toLowerCase()));
+    assert.match(patients, new RegExp(name.toLowerCase()));
+    assert.doesNotMatch(template, new RegExp('\\["' + name + '",'));
+  }
+  assert.match(master, /departments = \(result\.departments \|\| \[\]\)\.filter/);
+  assert.match(patients, /allDepartments = \(workspace\.departments \|\| \[\]\)\.filter/);
+});
