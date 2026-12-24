@@ -23,7 +23,7 @@
 9. Confirm `https://NURSYNC_DOMAIN/health/live` and `/health/ready` from a trusted ward workstation.
 
 ## First administrator
-The installer interactively creates one Hospital Admin. Passwords are scrypt-hashed. Remove bootstrap environment variables after setup and store credentials securely.
+The installer interactively creates one Hospital Admin. Passwords are scrypt-hashed and are not echoed in a TTY. An optional local Super Admin can also be provisioned by setting both NURSYNC_SUPER_ADMIN_EMAIL and NURSYNC_SUPER_ADMIN_NAME before first bootstrap; it receives a separate password prompt and is attached to this one hospital only. Leave both values blank if no local Super Admin is required. Super Admin invitations are not permitted and its API is aggregate-only. Remove all bootstrap identity variables after setup and store credentials securely.
 
 ## Local API foundation
 - Auth: `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`, `POST /api/v1/auth/change-password` (current-password verification, audit and revocation of other sessions), `POST /api/v1/users/{id}/password-reset` (Hospital Admin; HR Manager for Staff Nurse only), `POST /api/v1/auth/password-reset/complete` (one-time 30-minute token; revokes all sessions)
