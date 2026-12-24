@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient } from "../../js/application/use-cases/patient-workflows.js";
+import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient, deletePatientRecord } from "../../js/application/use-cases/patient-workflows.js";
 
 const profile = (role = "staff_nurse") => ({ id: "u1", role, is_active: true, hospital_id: "h1" });
 
@@ -145,4 +145,30 @@ test("Hospital Admin can register and admit patients", async () => {
   await registerPatient({ supabase, profile: admin, payload: { hospital_id: "h1", full_name: "Test Patient" } });
   await admitPatient({ supabase, profile: admin, payload: { hospital_id: "h1", patient_id: "p1", ward_id: "w1" } });
   assert.deepEqual(writes.map(write => write.table), ["patients", "admissions"]);
+});
+
+
+test("only Hospital Admin can delete a patient and deletion is hospital-scoped", async () => {
+  const calls = [];
+  const supabase = { rpc(name, args) {
+    calls.push({ name, args });
+    return Promise.resolve({ data: {
+      completed: true, hospital_id: "h1", patient_id: args.p_patient_id,
+      patient_count: 1, admission_count: 1
+    }, error: null });
+  } };
+  const result = await deletePatientRecord({
+    supabase, profile: profile("hospital_admin"),
+    patientId: "patient-1", confirmationPatientNumber: "NS-20261224-ABC123"
+  });
+  assert.equal(result.completed, true);
+  assert.deepEqual(calls, [{
+    name: "nms_delete_single_patient",
+    args: { p_patient_id: "patient-1", p_confirmation_patient_number: "NS-20261224-ABC123" }
+  }]);
+  await assert.rejects(deletePatientRecord({
+    supabase, profile: profile("nursing_superintendent"),
+    patientId: "patient-1", confirmationPatientNumber: "NS-20261224-ABC123"
+  }));
+  assert.equal(calls.length, 1);
 });
