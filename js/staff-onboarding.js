@@ -1,3 +1,5 @@
+import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-navigation-2";
+setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { getStaffDocumentLabel, createStaffDocumentSignedUrl } from "./data/staff-document-data.js";
@@ -7,26 +9,6 @@ const $ = id => document.getElementById(id);
 const form = $("staff-profile-form");
 const message = $("page-message");
 const submitButton = $("submit-profile-button");
-
-function setupMobileSidebar() {
-  const sidebar = document.querySelector(".sidebar");
-  const toggle = sidebar?.querySelector(".sidebar-toggle");
-  const nav = sidebar?.querySelector(".sidebar-nav");
-  if (!sidebar || !toggle || !nav) return;
-  toggle.addEventListener("click", () => {
-    const isOpen = sidebar.classList.toggle("mobile-open");
-    toggle.setAttribute("aria-expanded", String(isOpen));
-    toggle.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
-  });
-  nav.addEventListener("click", event => {
-    if (event.target.closest("a") && window.matchMedia("(max-width: 650px)").matches) {
-      sidebar.classList.remove("mobile-open");
-      toggle.setAttribute("aria-expanded", "false");
-      toggle.textContent = "☰ Menu";
-    }
-  });
-}
-setupMobileSidebar();
 
 let currentProfile = null;
 let currentStaff = null;
