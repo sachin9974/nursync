@@ -1,82 +1,76 @@
-# Phase 4 Workflow — Event Lifecycle and Delivery Guarantees
+# Phase 4 Workflow — Local Event Lifecycle and Delivery Guarantees
 
-## Event lifecycle
+## Local event lifecycle
+
+The local application service and database are the authority. Events are persisted on the hospital server and delivered to authorized consumers on the same installation. Internet connectivity is not part of the delivery path.
 
 ```mermaid
 sequenceDiagram
-  participant Source as HMS/EHR
-  participant Gateway as Integration Gateway
-  participant Inbox as Inbox Store
-  participant Worker as FHIR Worker
-  participant Core as Nursing Core
-  participant Outbox as Transactional Outbox
-  participant Bus as Internal Event Bus
-  Source->>Gateway: FHIR notification / resource
-  Gateway->>Gateway: Authenticate + resolve tenant
-  Gateway->>Inbox: Persist receipt + idempotency key
-  Gateway-->>Source: Accepted after durable receipt
-  Inbox->>Worker: Queue receipt
-  Worker->>Worker: Validate, map, check version
-  Worker->>Core: Apply tenant-scoped projection update
-  Core->>Outbox: Commit domain event in same transaction
-  Outbox->>Bus: Publish with eventId
-  Bus-->>Worker: Delivery acknowledgement
+  participant Client as Ward client
+  participant App as Local NurSync service
+  participant Auth as Local auth + tenant guard
+  participant DB as Local database
+  participant Audit as Local audit / event store
+  participant Other as Other ward clients
+  Client->>App: Nursing action + idempotency key
+  App->>Auth: Authenticate and authorize
+  Auth-->>App: One-hospital scoped permission
+  App->>DB: Begin transaction + check record version
+  DB-->>App: Valid / conflict
+  App->>DB: Commit nursing change
+  App->>Audit: Persist immutable event and audit record
+  App-->>Client: Success only after durable commit
+  Audit-->>Other: Notify authorized local subscribers
+  Other->>App: Read latest authorized state
 ```
 
 ## Event envelope
 
-```json
-{
-  "eventId": "uuid",
-  "eventType": "external.encounter.transferred",
-  "schemaVersion": 1,
-  "tenantId": "server-derived-hospital-id",
-  "aggregateType": "encounter",
-  "aggregateId": "internal-encounter-id",
-  "aggregateVersion": 7,
-  "occurredAt": "2026-12-24T10:00:00Z",
-  "receivedAt": "2026-12-24T10:00:02Z",
-  "correlationId": "uuid",
-  "causationId": "optional-uuid",
-  "sourceSystem": "configured-source-key",
-  "actorRef": "system-or-authorized-user-reference",
-  "payloadRef": "protected-storage-reference"
-}
-```
+Each event contains:
+- `eventId` — unique immutable identifier.
+- `eventType` and `schemaVersion` — explicit versioned contract.
+- `tenantId` — derived by trusted local server configuration.
+- `aggregateType`, `aggregateId`, `aggregateVersion`.
+- `occurredAt`, `recordedAt`, `correlationId`, `causationId`.
+- `actorRef` and `source` — authenticated local user or trusted local service.
+- `payloadRef` — protected local reference where payload storage is required.
 
-The example is a contract illustration only. Event payloads must not contain names, phone numbers, dates of birth, clinical narratives, tokens, or full FHIR resource bodies. `tenantId` is set by trusted server configuration after source authentication and is never accepted as authority from the message.
+Do not put patient names, phone numbers, dates of birth, clinical narratives, passwords, tokens or full uploaded documents in event metadata, logs or notification payloads.
 
-## Delivery guarantees
+## Local delivery guarantees
 
-- At-least-once delivery; exactly-once effects are achieved through idempotent handlers, not assumed from the transport.
-- Inbox uniqueness on source + tenant + event/resource identity + version.
-- Outbox write is transactionally coupled to the domain change.
-- Aggregate version guards prevent stale updates and out-of-order state regression.
-- Retry transient errors with bounded exponential backoff and jitter.
-- Permanent validation/security errors are quarantined; do not retry indefinitely.
-- Dead-letter replay creates a new audit record and runs the full authorization and validation pipeline.
-- Consumer failure must not lose a committed outbox event.
-- Reconciliation detects source/target drift and reports it; automatic destructive correction is prohibited.
+- A successful nursing action means the local database transaction has committed durably.
+- Event/audit persistence is transactionally coupled to the nursing-domain change.
+- At-least-once internal delivery is acceptable; idempotent consumers prevent duplicate effects.
+- Uniqueness constraints prevent duplicate event IDs and repeated idempotency keys.
+- Aggregate version checks prevent stale updates and out-of-order state regression.
+- Concurrent edits return a conflict; they must not silently overwrite newer data.
+- Retry transient local processing failures with bounded backoff.
+- Invalid or permanently failed events are quarantined locally with a reason code and authorized replay controls.
+- Replay creates a new audit entry and runs full authorization/validation again.
+- Database recovery after restart must preserve committed events and changes.
 
 ## Initial internal event catalogue
 
 | Event | Producer | Consumer effect |
 |---|---|---|
-| external.patient.created | FHIR inbound adapter | Create patient context projection |
-| external.patient.updated | FHIR inbound adapter | Update patient context projection |
-| external.encounter.admitted | FHIR inbound adapter | Make encounter eligible for nursing census |
-| external.encounter.transferred | FHIR inbound adapter | Refresh assigned location |
-| external.encounter.discharged | FHIR inbound adapter | Close active census projection |
-| external.location.updated | FHIR inbound adapter | Refresh hospital location reference |
-| nursing.assignment.created | Nursing Core | Notify authorized roster/census consumers |
-| nursing.assignment.changed | Nursing Core | Refresh authorized nursing assignment views |
-| nursing.assignment.closed | Nursing Core | Close active assignment projections |
-| nursing.handover.acknowledged | Handover Core | Record workflow acknowledgement; no HMS clinical note write-back |
+| nursing.census.created | Nursing census service | Refresh authorized census views |
+| nursing.census.updated | Nursing census service | Refresh patient context projection |
+| nursing.census.transferred | Nursing census service | Refresh ward/bed assignment views |
+| nursing.census.discharged | Nursing census service | Close active nursing census projection |
+| nursing.assignment.created | Roster service | Refresh authorized roster views |
+| nursing.assignment.changed | Roster service | Refresh authorized assignment views |
+| nursing.attendance.checked_in | Attendance service | Refresh attendance views |
+| nursing.attendance.checked_out | Attendance service | Refresh attendance views |
+| nursing.handover.created | Handover service | Make handover visible to permitted recipients |
+| nursing.handover.acknowledged | Handover service | Record immutable acknowledgement |
+
+Optional future adapter events (including FHIR R4 inbound events) are separate from the local event catalogue and must never block these local workflows.
 
 ## Operational controls
 
-- Per-hospital pause/resume switch controlled by authorized Hospital Admin.
-- Global emergency disable is server-side and does not delete queued events.
-- Queue age, retry count, dead-letter count and last successful sync are visible to authorized hospital operators without PHI.
-- Payload inspection is restricted to explicitly authorized troubleshooting roles and fully audited.
-- Replay is scoped to one hospital, one event and one reason; bulk replay requires separate approval.
+- Local service health, database health, disk capacity, backup age and clock drift are visible to authorized hospital IT/admin users without exposing PHI.
+- Per-hospital maintenance mode is controlled locally by authorized hospital administration.
+- Emergency disable stops unsafe writes without deleting queued events or audit history.
+- Event replay is scoped to one hospital, one event and one documented reason.
+- No cloud queue, cloud event bus or external webhook is required for core nursing event delivery.
