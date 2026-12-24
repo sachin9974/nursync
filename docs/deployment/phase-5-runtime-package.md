@@ -27,10 +27,10 @@ The installer interactively creates one Hospital Admin. Passwords are scrypt-has
 - Auth: `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`
 - Hospital: `GET /api/v1/hospital`
 - Structure: `GET /api/v1/departments`, `GET /api/v1/wards`
-- Patients: `GET/POST /api/v1/patients`, `POST /api/v1/patient-assignments`, `POST /api/v1/patients/{id}/discharge`
-- Staff ward assignment: `POST /api/v1/ward-assignments`
-- Attendance: `POST /api/v1/attendance/check-in`, `POST /api/v1/attendance/check-out`, `GET /api/v1/attendance`
-- Handover: `GET/POST /api/v1/handovers`, `POST /api/v1/handovers/{id}/acknowledge`
+- Patients: `GET/POST /api/v1/patients`, `GET/POST /api/v1/patient-assignments`, `POST /api/v1/patients/{id}/discharge`
+- Staff ward assignment: `GET/POST /api/v1/ward-assignments` (own ward for staff, assigned wards for Ward Incharge, hospital scope for managers)
+- Attendance: `POST /api/v1/attendance/check-in`, `POST /api/v1/attendance/check-out`, `GET /api/v1/attendance` (personal history for Staff Nurse, assigned-ward history for Ward Incharge, hospital-wide for nursing managers)
+- Handover: `GET/POST /api/v1/handovers`, `GET /api/v1/handovers/{id}/acknowledgements`, `POST /api/v1/handovers/{id}/acknowledge`
 - Super Admin aggregate-only: `GET /api/v1/super-admin/summary`
 
 Bearer tokens must only travel over HTTPS. Local rate limiting is process-scoped and must be supplemented by hospital network controls.
