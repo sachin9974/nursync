@@ -13,7 +13,7 @@
 ## Install on a test server
 1. Install Docker Engine, Docker Compose and `age`.
 2. Copy `on-premise/.env.example` to `on-premise/.env`.
-3. Set static LAN IP, local DNS name, hospital code/name, strong PostgreSQL password, matching `DATABASE_URL`, and a random 32-byte-or-longer session secret.
+3. Set static LAN IP, local DNS name, hospital code/name, and generate three independent URL-safe secrets with `openssl rand -hex 32` (PostgreSQL admin password, application password, session secret). Put the two database passwords into their matching connection URLs exactly; the installer verifies they match and rejects unsafe URL characters.
 4. Set `NURSYNC_BACKUP_AGE_RECIPIENT` to the hospital backup public key.
 5. Restrict secrets: `chmod 600 on-premise/.env`. Use random passwords made of URL-safe hexadecimal characters when filling both PostgreSQL connection strings; the database admin and app passwords must differ.
 6. Run `sh on-premise/install.sh`.
