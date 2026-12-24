@@ -109,31 +109,10 @@ async function protectDashboard() {
     adminName.textContent = profile.full_name || "User";
     adminRole.textContent = roleNames[profile.role];
 
-    // ROLE-BASED SIDEBAR: STAFF NURSE ONLY SEES THEIR REQUIRED MODULES
-    if (staffProfileNav) {
-      staffProfileNav.hidden = profile.role !== "staff_nurse";
-    }
-    const patientsNav = document.getElementById("patients-nav");
-    if (patientsNav && profile.role === "staff_nurse") {
-      patientsNav.href = "my-assigned-patients.html";
-      patientsNav.textContent = "My Assigned Patients";
-    }
-    const staffWardAssignmentNav = document.getElementById("staff-ward-assignment-nav");
-    if (staffWardAssignmentNav) staffWardAssignmentNav.hidden = profile.role !== "ward_incharge";
-    const patientAssignmentNav = document.getElementById("patient-assignment-nav");
-    if (patientAssignmentNav) patientAssignmentNav.hidden = profile.role !== "ward_incharge";
-    const nursingHandoverNav = document.getElementById("nursing-handover-nav");
-    if (nursingHandoverNav) nursingHandoverNav.hidden = !["staff_nurse", "assistant_nursing_superintendent", "deputy_superintendent", "nursing_superintendent"].includes(profile.role);
+    // The role-menu configuration is the single source of truth for sidebar links.
+    // No sidebar item is hidden or rewritten after the menu is rendered.
     if (staffOnboardingPanel) {
       staffOnboardingPanel.hidden = true;
-    }
-
-    // Staff Nurse sees only the eight agreed sidebar destinations.
-    if (profile.role === "staff_nurse") {
-      const hiddenStaffLinks = ["Nursing Staff", "Nursing Department", "Staff Profile Verification", "User Account Management"];
-      document.querySelectorAll("#main-sidebar-nav a").forEach(link => {
-        if (hiddenStaffLinks.includes(link.textContent.trim())) link.hidden = true;
-      });
     }
     configureRoleDashboard(profile.role);
     const roleNav = document.getElementById("main-sidebar-nav");
