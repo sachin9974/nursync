@@ -791,3 +791,9 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Ward Incharge roster: today's attendance state */
+.attendance-status-cell{font-weight:600;white-space:nowrap}
+.attendance-status-cell.is-checked-in{color:#167443}
+.attendance-status-cell.is-checked-out{color:#2456A6}
+.attendance-status-cell.is-not-checked-in{color:#9A5B12}
