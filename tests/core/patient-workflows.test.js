@@ -63,7 +63,16 @@ test("Staff Nurse cannot register or admit patients", async () => {
   assert.equal(called, false);
 });
 
-test("Nursing Superintendent cannot register or admit patients", async () => {\n  let called = false;\n  const supabase = { from() { called = true; } };\n  await assert.rejects(registerPatient({ supabase, profile: profile("nursing_superintendent"), payload: { hospital_id: "h1" } }));\n  await assert.rejects(admitPatient({ supabase, profile: profile("nursing_superintendent"), payload: { hospital_id: "h1" } }));\n  await assert.rejects(getAdmissionWorkspace({ supabase, profile: profile("nursing_superintendent") }));\n  assert.equal(called, false);\n});\n\ntest("patient writes reject cross-hospital payloads", async () => {
+test("Nursing Superintendent cannot register or admit patients", async () => {
+  let called = false;
+  const supabase = { from() { called = true; } };
+  await assert.rejects(registerPatient({ supabase, profile: profile("nursing_superintendent"), payload: { hospital_id: "h1" } }));
+  await assert.rejects(admitPatient({ supabase, profile: profile("nursing_superintendent"), payload: { hospital_id: "h1" } }));
+  await assert.rejects(getAdmissionWorkspace({ supabase, profile: profile("nursing_superintendent") }));
+  assert.equal(called, false);
+});
+
+test("patient writes reject cross-hospital payloads", async () => {
   let calls = 0;
   const supabase = { from() { calls++; } };
   await assert.rejects(registerPatient({ supabase, profile: profile("hospital_admin"), payload: { hospital_id: "h2" } }), /scope mismatch/);
