@@ -87,7 +87,8 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
       "(SELECT count(*)::int FROM attendance_records WHERE hospital_id=$1 AND check_out_at IS NOT NULL) completed_shifts",
       [user.hospital_id]
     );
-    sendJson(response,200,{data:r.rows[0]}); return true;
+    const byDepartment=await pool.query("SELECT d.id,d.name department_name,count(DISTINCT p.id)::int patient_total FROM departments d LEFT JOIN wards w ON w.department_id=d.id AND w.hospital_id=d.hospital_id AND w.is_active=true LEFT JOIN patient_ward_assignments a ON a.ward_id=w.id AND a.hospital_id=w.hospital_id AND a.ended_at IS NULL LEFT JOIN patients p ON p.id=a.patient_id AND p.hospital_id=a.hospital_id AND p.admission_status='admitted' WHERE d.hospital_id=$1 AND d.is_active=true GROUP BY d.id,d.name ORDER BY d.name",[user.hospital_id]);
+    sendJson(response,200,{data:{...r.rows[0],department_patient_counts:byDepartment.rows}}); return true;
   }
   if (pathname === "/api/v1/departments" && request.method === "GET") {
     requireRoles(user,STRUCTURE_READERS);
