@@ -65,7 +65,8 @@ test("Super Admin receives aggregate-only policy and no operational row permissi
 
 test("role ownership matches approved NurSync workflows", () => {
   assert.equal(catalog.evaluate("employee-reservations.manage", { role: "hr_manager" }), true);
-  assert.equal(catalog.evaluate("patients.write", { role: "nursing_superintendent" }), true);
+  assert.equal(catalog.evaluate("patients.write", { role: "nursing_superintendent" }), false);
+  assert.equal(catalog.evaluate("patients.write", { role: "hospital_admin" }), true);
   assert.equal(catalog.evaluate("patient-assignment.manage", { role: "ward_incharge" }), true);
   assert.equal(catalog.evaluate("staff-ward-assignment.manage", { role: "ward_incharge" }), true);
   assert.equal(catalog.evaluate("handover.create", { role: "staff_nurse" }), true);
