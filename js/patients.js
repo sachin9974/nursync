@@ -579,9 +579,19 @@ admissionForm?.addEventListener("submit", async event => {
   }
   const selectedWard = allWards.find(ward => ward.id === admissionWard.value);
   const selectedRoom = allRooms.find(room => room.id === admissionRoom.value);
+  const selectedFloor = allFloors.find(floor => floor.id === admissionFloor.value);
   const selectedDepartment = allDepartments.find(department => department.id === admissionDepartment.value);
-  if (!admissionPatient.value || !selectedDepartment || !admissionFloor.value || !selectedRoom || !selectedWard || !admissionDate.value) {
+  const selectedBed = allBeds.find(bed => bed.id === admissionBed.value);
+  if (!admissionPatient.value || !selectedDepartment || !selectedFloor || !selectedRoom || !selectedWard || !admissionDate.value) {
     showAdmissionMessage("Please select a patient, department, floor, room, ward / unit and admission date/time.", "error");
+    return;
+  }
+  if (selectedDepartment.floor_id !== selectedFloor.id ||
+      selectedRoom.department_id !== selectedDepartment.id ||
+      selectedRoom.floor_id !== selectedFloor.id ||
+      selectedWard.room_id !== selectedRoom.id ||
+      (admissionBed.value && (!selectedBed || selectedBed.ward_id !== selectedWard.id))) {
+    showAdmissionMessage("The selected department, floor, room, ward and bed do not match. Please reselect the location.", "error");
     return;
   }
   const selectedDate = new Date(admissionDate.value);
@@ -611,10 +621,7 @@ admissionForm?.addEventListener("submit", async event => {
       patient_id: admissionPatient.value,
       ward_id: admissionWard.value,
       bed_id: admissionBed.value || null,
-      bed_number: (() => {
-        const selectedBed = allBeds.find(bed => bed.id === admissionBed.value);
-        return selectedBed ? bedOptionValue(selectedBed) : null;
-      })(),
+      bed_number: selectedBed ? bedOptionValue(selectedBed) : null,
       admission_date: selectedDate.toISOString(),
       admission_type: admissionType.value,
       provisional_diagnosis: admissionDiagnosis.value.trim() || null,
