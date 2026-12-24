@@ -86,3 +86,13 @@ export async function executePatientDataPurge({ supabase, hospitalName, confirma
   if (error) throw error;
   return data;
 }
+
+
+export async function executeSinglePatientDelete({ supabase, patientId, confirmationPatientNumber }) {
+  const { data, error } = await supabase.rpc("nms_delete_single_patient", {
+    p_patient_id: patientId,
+    p_confirmation_patient_number: confirmationPatientNumber
+  });
+  if (error) throw error;
+  return data;
+}
