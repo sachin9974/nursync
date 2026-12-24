@@ -1,0 +1,12 @@
+import {api} from "../api.js";
+import {escapeHtml,form,field,table,row,bindForm,pageHead,message} from "../ui.js";
+const shifts=[{value:"M",label:"Morning (M)"},{value:"G",label:"General (G)"},{value:"E",label:"Evening (E)"},{value:"N",label:"Night (N)"},{value:"OFF",label:"OFF"}];
+export async function renderHandover(root,user){
+ const [handovers,wards]=await Promise.all([api("/api/v1/handovers"),api("/api/v1/wards")]);
+ const block=form("Create nursing handover",[field("Ward","ward_id",{options:wards.data.map(x=>({value:x.id,label:x.name}))}),field("Shift","shift_code",{options:shifts}),field("Handover notes","handover_text",{type:"textarea",placeholder:"Patient-wise updates and common ward handover…"})],"Submit handover");
+ const rows=handovers.data.map(x=>row([escapeHtml(x.ward_name),escapeHtml(x.shift_code),escapeHtml(x.patient_id||"Ward handover"),escapeHtml(x.created_by),escapeHtml(new Date(x.created_at).toLocaleString()),'<button class="secondary" data-ack="'+escapeHtml(x.id)+'">Acknowledge</button> <button class="secondary" data-list="'+escapeHtml(x.id)+'">Acknowledgements</button>']));
+ root.innerHTML=pageHead("Nursing handover","Ward-scoped handover entries. Each receiving staff member acknowledges individually.")+block+'<section class="panel"><h3>Recent handovers</h3>'+table(["Ward","Shift","Patient / scope","Created by","Created","Action"],rows)+'</section>';
+ const f=root.querySelector("form.app-form");if(f)bindForm(f,async data=>{await api("/api/v1/handovers",{method:"POST",body:data});},()=>renderHandover(root,user));
+ root.querySelectorAll("[data-ack]").forEach(b=>b.addEventListener("click",async()=>{try{await api("/api/v1/handovers/"+b.dataset.ack+"/acknowledge",{method:"POST",body:{}});b.textContent="Acknowledged";b.disabled=true;}catch(e){root.insertAdjacentHTML("afterbegin",message(e.message,"error"));}}));
+ root.querySelectorAll("[data-list]").forEach(b=>b.addEventListener("click",async()=>{try{const a=(await api("/api/v1/handovers/"+b.dataset.list+"/acknowledgements")).data;root.querySelector("#ack-panel")?.remove();root.insertAdjacentHTML("afterbegin",'<section class="panel" id="ack-panel"><h3>Individual acknowledgements</h3>'+table(["Name","Role","Acknowledged at"],a.map(x=>row([escapeHtml(x.full_name),escapeHtml(x.role),escapeHtml(new Date(x.acknowledged_at).toLocaleString())])),"No acknowledgement yet.")+'</section>');}catch(e){root.insertAdjacentHTML("afterbegin",message(e.message,"error"));}}));
+}
