@@ -1,8 +1,8 @@
-import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-navigation-1";
+import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-menu-stability-2";
 setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-navigation-1";
+import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-menu-stability-2";
 import { getIndiaDateKey } from "./core/india-date.js";
 import { getStaffWardWorkspace, assignStaffToWard, unassignStaffFromWard } from "./application/use-cases/staff-ward-assignment-workflows.js";
 
