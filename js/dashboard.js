@@ -175,6 +175,11 @@ async function protectDashboard() {
       });
     }
     if (profile.role === "nursing_superintendent") setupNsDashboardVisibility();
+    setupSettingsNavigation(profile.role);
+    if (profile.role !== "super_admin") {
+      const { initializeUserSettings } = await import("./features/dashboard/user-settings.js?v=20261224-1");
+      initializeUserSettings({ supabase, profile: currentProfile, roleNames });
+    }
     if (profile.role === "super_admin") {
       const { initializeSuperAdminDashboard } = await import("./features/dashboard/super-admin-overview.js?v=super-admin-overview-20261224-2");
       initializeSuperAdminDashboard({ supabase, profile: currentProfile });
@@ -262,7 +267,7 @@ function configureRoleDashboard(role) {
     if (staffModuleDescription) staffModuleDescription.textContent = "Manage nursing employee onboarding and document verification.";
 
 
-    ["roster", "reports", "settings", "account-management"].forEach(sectionId => {
+    ["roster", "reports", "account-management"].forEach(sectionId => {
       const section = document.getElementById(sectionId);
       if (section) section.hidden = true;
     });
@@ -388,6 +393,32 @@ function setupNsDashboardVisibility() {
   if (window.location.hash === "#account-management") showAccounts();
   else if (window.location.hash === "#ns-ward-assignments") showAssignments();
   else showHome();
+}
+
+
+function setupSettingsNavigation(role) {
+  if (role === "super_admin") return;
+  const section = document.getElementById("settings");
+  const nav = document.getElementById("main-sidebar-nav");
+  const settingsLink = nav?.querySelector('a[href="dashboard.html#settings"]');
+  const dashboardLink = nav?.querySelector('a[href="dashboard.html"]');
+  if (!section || !settingsLink) return;
+  const showSettings = () => {
+    document.querySelector(".welcome-section")?.setAttribute("hidden", "");
+    document.querySelectorAll(".dashboard-main > section, .dashboard-main > .dashboard-content").forEach(item => {
+      if (item.id !== "settings") item.hidden = true;
+    });
+    section.hidden = false;
+    settingsLink.classList.add("active");
+    dashboardLink?.classList.remove("active");
+    section.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  settingsLink.addEventListener("click", event => {
+    event.preventDefault();
+    history.replaceState(null, "", "dashboard.html#settings");
+    showSettings();
+  });
+  if (window.location.hash === "#settings") showSettings();
 }
 
 // ROLE-BASED ACCOUNT MANAGEMENT
