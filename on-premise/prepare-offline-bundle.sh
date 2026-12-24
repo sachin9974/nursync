@@ -6,7 +6,7 @@ cd "$ROOT"
 set -a
 . on-premise/.env
 set +a
-IMAGE_TAG=${NURSYNC_IMAGE_TAG:-0.3.0}
+IMAGE_TAG=${NURSYNC_IMAGE_TAG:-0.4.0}
 command -v docker >/dev/null 2>&1 || { echo "Docker Engine is required."; exit 1; }
 docker compose version >/dev/null 2>&1 || { echo "Docker Compose plugin is required."; exit 1; }
 OUT=${1:-$ROOT/nursync-on-premise-images.tar.gz}
