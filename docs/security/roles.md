@@ -4,7 +4,7 @@ Default deny. Exact resource/action policies are required before enabling write 
 
 | Role | Responsibility | Restriction |
 |---|---|---|
-| Super Admin | Hospital registry and aggregate hospital-level counts | View-only; no create/edit/delete/approve/reject; no identifiable patient/staff rows |
+| Super Admin | Aggregate hospital-level counts only | View-only; no tenant registry mutation, invitation, create/edit/delete/approve/reject, or identifiable patient/staff rows |
 | Hospital Admin | Hospital structure and patient admission/transfer/discharge | No HR document verification by default |
 | HR Manager | Nursing employee onboarding, ID reservation, document verification and nursing profiles | No patient admission or clinical record editing |
 | Nursing Superintendent | Nursing leadership, Ward Incharge assignment, separate attendance oversight | No unrestricted HR/hospital administration |
