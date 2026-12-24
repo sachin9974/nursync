@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily encrypted NurSync database backup
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+RandomizedDelaySec=15m
+Unit=nursync-backup.service
+
+[Install]
+WantedBy=timers.target
