@@ -1,8 +1,8 @@
-import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-navigation-1";
+import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-menu-stability-2";
 setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js?v=20261224-navigation-1";
+import { setupStaffSidebar } from "./components/nursing-staff-sidebar.js?v=20261224-menu-stability-2";
 import {
     fetchDepartments,
     fetchWards,
