@@ -15,13 +15,14 @@ function rateAllowed(ip){
   if(!item||now-item.started>60000){attempts.set(ip,{started:now,count:1});return true;}
   item.count+=1;return item.count<=10;
 }
-async function handleRequest(request,response,{pool,repo,config}){
+async function handleRequest(request,response,{pool,repo,config,readiness}){
   const url=new URL(request.url??"/","http://localhost");const pathname=url.pathname;
   if(pathname==="/health/live"&&request.method==="GET")return sendJson(response,200,{status:"live",service:"nursync",version:VERSION});
   if(pathname==="/health/ready"&&request.method==="GET"){
     let ready=false;
     try{
-      if(pool){
+      if(pool&&readiness)ready=await readiness()===true;
+      else if(pool){
         await pool.query("SELECT 1");
         const m=await pool.query("SELECT to_regclass('public.schema_migrations') table_name");
         const h=await pool.query("SELECT count(*)::int count FROM hospitals");
@@ -80,7 +81,7 @@ async function handleRequest(request,response,{pool,repo,config}){
 export function createNurSyncServer({pool,config,readiness}={}){
   const repo=pool?createRepository(pool):null;
   const server=createHttpServer((request,response)=>{
-    handleRequest(request,response,{pool,repo,config}).catch(error=>{
+    handleRequest(request,response,{pool,repo,config,readiness}).catch(error=>{
       const status=Number.isInteger(error.status)?error.status:500;
       if(status>=500)process.stderr.write("NurSync request failed: "+String(error.message??error)+"\n");
       if(!response.headersSent)sendJson(response,status,{error:error.code??(status===500?"internal_error":"request_failed")});
