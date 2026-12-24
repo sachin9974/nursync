@@ -1,75 +1,155 @@
 import { writeAudit } from "./audit.js";
 import { requireRoles } from "./authorization.js";
-import { readJson,sendJson } from "./http.js";
-const STAFF=["nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent","ward_incharge","staff_nurse"];
-const MANAGERS=["hospital_admin","nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent","ward_incharge"];
-export async function handleClinicalRoute({request,response,user,pool,pathname}){
-  if(pathname==="/api/v1/departments"&&request.method==="GET"){
+import { readJson, sendJson } from "./http.js";
+
+const STAFF = ["nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent","ward_incharge","staff_nurse"];
+const MANAGERS = ["hospital_admin","hr_manager","nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent"];
+const ASSIGNERS = ["hospital_admin","nursing_superintendent","deputy_superintendent"];
+
+export async function handleClinicalRoute({request,response,user,pool,pathname}) {
+  if (pathname === "/api/v1/super-admin/summary" && request.method === "GET") {
+    requireRoles(user, ["super_admin"]);
+    const r = await pool.query(
+      "SELECT (SELECT count(*)::int FROM patients WHERE hospital_id=$1 AND admission_status='admitted') patient_total, " +
+      "(SELECT count(*)::int FROM departments WHERE hospital_id=$1 AND is_active=true) department_total, " +
+      "(SELECT count(*)::int FROM app_users WHERE hospital_id=$1 AND role IN ('staff_nurse','ward_incharge')) nursing_staff_total, " +
+      "(SELECT count(*)::int FROM attendance_records WHERE hospital_id=$1 AND duty_date=(now() AT TIME ZONE 'Asia/Kolkata')::date AND status='present') present_today, " +
+      "(SELECT count(*)::int FROM attendance_records WHERE hospital_id=$1 AND duty_date=(now() AT TIME ZONE 'Asia/Kolkata')::date AND check_in_at IS NOT NULL AND check_out_at IS NULL) currently_working, " +
+      "(SELECT count(*)::int FROM attendance_records WHERE hospital_id=$1 AND check_out_at IS NOT NULL) completed_shifts",
+      [user.hospital_id]
+    );
+    sendJson(response,200,{data:r.rows[0]}); return true;
+  }
+  if (pathname === "/api/v1/departments" && request.method === "GET") {
     requireRoles(user,STAFF);
     const r=await pool.query("SELECT id,name FROM departments WHERE hospital_id=$1 AND is_active=true ORDER BY name",[user.hospital_id]);
-    sendJson(response,200,{data:r.rows});return true;
+    sendJson(response,200,{data:r.rows}); return true;
   }
-  if(pathname==="/api/v1/wards"&&request.method==="GET"){
+  if (pathname === "/api/v1/wards" && request.method === "GET") {
     requireRoles(user,STAFF);
-    const r=await pool.query(`SELECT w.id,w.name,w.floor,d.name department_name FROM wards w JOIN departments d ON d.id=w.department_id AND d.hospital_id=w.hospital_id WHERE w.hospital_id=$1 AND w.is_active=true ORDER BY d.name,w.name`,[user.hospital_id]);
-    sendJson(response,200,{data:r.rows});return true;
+    const r=await pool.query("SELECT w.id,w.name,w.floor,d.name department_name FROM wards w JOIN departments d ON d.id=w.department_id AND d.hospital_id=w.hospital_id WHERE w.hospital_id=$1 AND w.is_active=true ORDER BY d.name,w.name",[user.hospital_id]);
+    sendJson(response,200,{data:r.rows}); return true;
   }
-  if(pathname==="/api/v1/patients"&&request.method==="GET"){
+  if (pathname === "/api/v1/patients" && request.method === "GET") {
     requireRoles(user,STAFF);
-    const params=[user.hospital_id];let scope="";
-    if(user.role==="staff_nurse"){
-      params.push(user.id);
-      scope="AND EXISTS(SELECT 1 FROM patient_ward_assignments a WHERE a.patient_id=p.id AND a.hospital_id=p.hospital_id AND a.ended_at IS NULL AND EXISTS(SELECT 1 FROM app_users u WHERE u.id=$2 AND u.hospital_id=a.hospital_id))";
-    }else if(user.role==="ward_incharge"){
-      scope="AND EXISTS(SELECT 1 FROM patient_ward_assignments a WHERE a.patient_id=p.id AND a.hospital_id=p.hospital_id AND a.ended_at IS NULL)";
-    }
-    const r=await pool.query(`SELECT p.id,p.local_patient_number,p.display_name,p.admission_status,p.admitted_at,w.name ward_name,b.bed_code FROM patients p LEFT JOIN patient_ward_assignments a ON a.patient_id=p.id AND a.hospital_id=p.hospital_id AND a.ended_at IS NULL LEFT JOIN wards w ON w.id=a.ward_id AND w.hospital_id=a.hospital_id LEFT JOIN beds b ON b.id=a.bed_id AND b.hospital_id=a.hospital_id WHERE p.hospital_id=$1 AND p.admission_status='admitted' ${scope} ORDER BY p.admitted_at DESC LIMIT 500`,params);
-    sendJson(response,200,{data:r.rows});return true;
+    const params=[user.hospital_id]; let scope="";
+    if(user.role==="staff_nurse"){params.push(user.id);scope="AND EXISTS(SELECT 1 FROM patient_ward_assignments a WHERE a.patient_id=p.id AND a.hospital_id=p.hospital_id AND a.ended_at IS NULL AND a.assigned_staff_user_id=$2)";}
+    else if(user.role==="ward_incharge"){params.push(user.id);scope="AND EXISTS(SELECT 1 FROM patient_ward_assignments a JOIN staff_ward_assignments s ON s.ward_id=a.ward_id AND s.hospital_id=a.hospital_id WHERE a.patient_id=p.id AND a.hospital_id=p.hospital_id AND a.ended_at IS NULL AND s.user_id=$2 AND s.ended_at IS NULL)";}
+    const r=await pool.query("SELECT p.id,p.local_patient_number,p.display_name,p.admission_status,p.admitted_at,w.name ward_name,b.bed_code FROM patients p LEFT JOIN patient_ward_assignments a ON a.patient_id=p.id AND a.hospital_id=p.hospital_id AND a.ended_at IS NULL LEFT JOIN wards w ON w.id=a.ward_id AND w.hospital_id=a.hospital_id LEFT JOIN beds b ON b.id=a.bed_id AND b.hospital_id=a.hospital_id WHERE p.hospital_id=$1 AND p.admission_status='admitted' "+scope+" ORDER BY p.admitted_at DESC LIMIT 500",params);
+    sendJson(response,200,{data:r.rows}); return true;
   }
-  if(pathname==="/api/v1/patients"&&request.method==="POST"){
+  if (pathname === "/api/v1/patients" && request.method === "POST") {
     requireRoles(user,["hospital_admin"]);
-    const b=await readJson(request);const no=String(b.local_patient_number??"").trim();const name=String(b.display_name??"").trim();
+    const b=await readJson(request); const no=String(b.local_patient_number??"").trim(); const name=String(b.display_name??"").trim();
     if(!/^[A-Za-z0-9-]{2,32}$/.test(no)||name.length<2||name.length>160){sendJson(response,400,{error:"invalid_patient_details"});return true;}
-    const c=await pool.connect();try{await c.query("BEGIN");
+    const c=await pool.connect();
+    try{
+      await c.query("BEGIN");
       const r=await c.query("INSERT INTO patients(hospital_id,local_patient_number,display_name,created_by) VALUES($1,$2,$3,$4) RETURNING id,local_patient_number,display_name,admission_status,admitted_at",[user.hospital_id,no,name,user.id]);
       await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"patient.admitted",entityType:"patient",entityId:r.rows[0].id});
       await c.query("COMMIT");sendJson(response,201,{data:r.rows[0]});
-    }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}return true;
+    }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();} return true;
+  }
+  if (pathname === "/api/v1/ward-assignments" && request.method === "POST") {
+    requireRoles(user,ASSIGNERS);
+    const b=await readJson(request); const target=String(b.user_id??""); const ward=String(b.ward_id??"");
+    if(!/^[0-9a-f-]{36}$/i.test(target)||!/^[0-9a-f-]{36}$/i.test(ward)){sendJson(response,400,{error:"invalid_assignment"});return true;}
+    const c=await pool.connect();
+    try{
+      await c.query("BEGIN");
+      const person=await c.query("SELECT role FROM app_users WHERE id=$1 AND hospital_id=$2 AND is_active=true",[target,user.hospital_id]);
+      if(!person.rowCount||!["staff_nurse","ward_incharge"].includes(person.rows[0].role)){await c.query("ROLLBACK");sendJson(response,400,{error:"target_user_not_assignable"});return true;}
+      const w=await c.query("SELECT id FROM wards WHERE id=$1 AND hospital_id=$2 AND is_active=true",[ward,user.hospital_id]);
+      if(!w.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"ward_not_found"});return true;}
+      await c.query("UPDATE staff_ward_assignments SET ended_at=now() WHERE hospital_id=$1 AND user_id=$2 AND ended_at IS NULL",[user.hospital_id,target]);
+      const ins=await c.query("INSERT INTO staff_ward_assignments(hospital_id,user_id,ward_id,assigned_by) VALUES($1,$2,$3,$4) RETURNING id,user_id,ward_id,assigned_at",[user.hospital_id,target,ward,user.id]);
+      await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"staff.ward_assigned",entityType:"staff_ward_assignment",entityId:ins.rows[0].id});
+      await c.query("COMMIT");sendJson(response,201,{data:ins.rows[0]});
+    }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();} return true;
+  }
+  if (pathname === "/api/v1/patient-assignments" && request.method === "POST") {
+    requireRoles(user,ASSIGNERS);
+    const b=await readJson(request); const patient=String(b.patient_id??""); const ward=String(b.ward_id??""); const staff=b.assigned_staff_user_id?String(b.assigned_staff_user_id):null; const bed=b.bed_id?String(b.bed_id):null;
+    if(!/^[0-9a-f-]{36}$/i.test(patient)||!/^[0-9a-f-]{36}$/i.test(ward)||(staff&&!/^[0-9a-f-]{36}$/i.test(staff))||(bed&&!/^[0-9a-f-]{36}$/i.test(bed))){sendJson(response,400,{error:"invalid_patient_assignment"});return true;}
+    const c=await pool.connect();
+    try{
+      await c.query("BEGIN");
+      const p=await c.query("SELECT id FROM patients WHERE id=$1 AND hospital_id=$2 AND admission_status='admitted' FOR UPDATE",[patient,user.hospital_id]);
+      if(!p.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"patient_not_found"});return true;}
+      const w=await c.query("SELECT id FROM wards WHERE id=$1 AND hospital_id=$2 AND is_active=true",[ward,user.hospital_id]);
+      if(!w.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"ward_not_found"});return true;}
+      if(bed){const valid=await c.query("SELECT id FROM beds WHERE id=$1 AND ward_id=$2 AND hospital_id=$3 AND is_active=true",[bed,ward,user.hospital_id]);if(!valid.rowCount){await c.query("ROLLBACK");sendJson(response,400,{error:"bed_not_in_selected_ward"});return true;}}
+      if(staff){const valid=await c.query("SELECT id FROM app_users WHERE id=$1 AND hospital_id=$2 AND role='staff_nurse' AND is_active=true",[staff,user.hospital_id]);if(!valid.rowCount){await c.query("ROLLBACK");sendJson(response,400,{error:"assigned_staff_not_valid"});return true;}}
+      await c.query("UPDATE patient_ward_assignments SET ended_at=now() WHERE patient_id=$1 AND hospital_id=$2 AND ended_at IS NULL",[patient,user.hospital_id]);
+      const ins=await c.query("INSERT INTO patient_ward_assignments(hospital_id,patient_id,ward_id,bed_id,assigned_by,assigned_staff_user_id) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,patient_id,ward_id,bed_id,assigned_staff_user_id,assigned_at",[user.hospital_id,patient,ward,bed,user.id,staff]);
+      await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"patient.ward_assigned",entityType:"patient_ward_assignment",entityId:ins.rows[0].id});
+      await c.query("COMMIT");sendJson(response,201,{data:ins.rows[0]});
+    }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();} return true;
+  }
+  const discharge=pathname.match(/^\/api\/v1\/patients\/([0-9a-f-]{36})\/discharge$/i);
+  if(discharge&&request.method==="POST"){
+    requireRoles(user,["hospital_admin"]);const c=await pool.connect();
+    try{
+      await c.query("BEGIN");
+      const p=await c.query("UPDATE patients SET admission_status='discharged',discharged_at=now(),updated_at=now() WHERE id=$1 AND hospital_id=$2 AND admission_status='admitted' RETURNING id",[discharge[1],user.hospital_id]);
+      if(!p.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"patient_not_found_or_not_admitted"});return true;}
+      await c.query("UPDATE patient_ward_assignments SET ended_at=now() WHERE patient_id=$1 AND hospital_id=$2 AND ended_at IS NULL",[discharge[1],user.hospital_id]);
+      await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"patient.discharged",entityType:"patient",entityId:discharge[1]});
+      await c.query("COMMIT");sendJson(response,200,{discharged:true});
+    }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();} return true;
   }
   if(pathname==="/api/v1/attendance/check-in"&&request.method==="POST"){
     requireRoles(user,["staff_nurse","ward_incharge"]);const c=await pool.connect();
-    try{await c.query("BEGIN");const r=await c.query(`INSERT INTO attendance_records(hospital_id,user_id,check_in_at,status) VALUES($1,$2,now(),'present') ON CONFLICT(user_id,duty_date) DO UPDATE SET check_in_at=COALESCE(attendance_records.check_in_at,now()) RETURNING id,duty_date,check_in_at,check_out_at,status`,[user.hospital_id,user.id]);
-      await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"attendance.check_in",entityType:"attendance",entityId:r.rows[0].id});await c.query("COMMIT");sendJson(response,200,{data:r.rows[0]});
+    try{
+      await c.query("BEGIN");
+      const assignment=await c.query("SELECT ward_id FROM staff_ward_assignments WHERE hospital_id=$1 AND user_id=$2 AND ended_at IS NULL ORDER BY assigned_at DESC LIMIT 1",[user.hospital_id,user.id]);
+      if(!assignment.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"no_active_ward_assignment"});return true;}
+      const r=await c.query("INSERT INTO attendance_records(hospital_id,user_id,ward_id,check_in_at,status) VALUES($1,$2,$3,now(),'present') ON CONFLICT(user_id,duty_date) DO UPDATE SET check_in_at=COALESCE(attendance_records.check_in_at,now()),ward_id=EXCLUDED.ward_id RETURNING id,duty_date,ward_id,check_in_at,check_out_at,status",[user.hospital_id,user.id,assignment.rows[0].ward_id]);
+      await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"attendance.check_in",entityType:"attendance",entityId:r.rows[0].id});
+      await c.query("COMMIT");sendJson(response,200,{data:r.rows[0]});
     }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}return true;
   }
   if(pathname==="/api/v1/attendance/check-out"&&request.method==="POST"){
     requireRoles(user,["staff_nurse","ward_incharge"]);const c=await pool.connect();
-    try{await c.query("BEGIN");const r=await c.query("UPDATE attendance_records SET check_out_at=now() WHERE hospital_id=$1 AND user_id=$2 AND duty_date=CURRENT_DATE AND check_in_at IS NOT NULL AND check_out_at IS NULL RETURNING id,duty_date,check_in_at,check_out_at,status",[user.hospital_id,user.id]);
+    try{
+      await c.query("BEGIN");
+      const r=await c.query("UPDATE attendance_records SET check_out_at=now() WHERE hospital_id=$1 AND user_id=$2 AND duty_date=CURRENT_DATE AND check_in_at IS NOT NULL AND check_out_at IS NULL RETURNING id,duty_date,check_in_at,check_out_at,status",[user.hospital_id,user.id]);
       if(!r.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"no_open_check_in"});return true;}
-      await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"attendance.check_out",entityType:"attendance",entityId:r.rows[0].id});await c.query("COMMIT");sendJson(response,200,{data:r.rows[0]});
+      await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"attendance.check_out",entityType:"attendance",entityId:r.rows[0].id});
+      await c.query("COMMIT");sendJson(response,200,{data:r.rows[0]});
     }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}return true;
   }
   if(pathname==="/api/v1/attendance"&&request.method==="GET"){
-    requireRoles(user,MANAGERS);const r=await pool.query(`SELECT a.id,a.duty_date,a.check_in_at,a.check_out_at,a.status,u.full_name,u.role FROM attendance_records a JOIN app_users u ON u.id=a.user_id AND u.hospital_id=a.hospital_id WHERE a.hospital_id=$1 ORDER BY a.duty_date DESC,a.check_in_at DESC LIMIT 1000`,[user.hospital_id]);
+    requireRoles(user,[...MANAGERS,"ward_incharge"]);const params=[user.hospital_id];
+    const scope=user.role==="ward_incharge"?"AND EXISTS(SELECT 1 FROM staff_ward_assignments s WHERE s.hospital_id=a.hospital_id AND s.user_id=$2 AND s.ward_id=a.ward_id AND s.ended_at IS NULL)":"";
+    if(user.role==="ward_incharge")params.push(user.id);
+    const r=await pool.query("SELECT a.id,a.duty_date,a.check_in_at,a.check_out_at,a.status,u.full_name,u.role,w.name ward_name FROM attendance_records a JOIN app_users u ON u.id=a.user_id AND u.hospital_id=a.hospital_id JOIN wards w ON w.id=a.ward_id AND w.hospital_id=a.hospital_id WHERE a.hospital_id=$1 "+scope+" ORDER BY a.duty_date DESC,a.check_in_at DESC LIMIT 1000",params);
     sendJson(response,200,{data:r.rows});return true;
   }
   if(pathname==="/api/v1/handovers"&&request.method==="GET"){
-    requireRoles(user,STAFF);const r=await pool.query(`SELECT h.id,h.ward_id,w.name ward_name,h.patient_id,h.shift_code,h.handover_text,h.created_at,u.full_name created_by FROM handover_entries h JOIN wards w ON w.id=h.ward_id AND w.hospital_id=h.hospital_id JOIN app_users u ON u.id=h.created_by AND u.hospital_id=h.hospital_id WHERE h.hospital_id=$1 ORDER BY h.created_at DESC LIMIT 500`,[user.hospital_id]);
+    requireRoles(user,STAFF);
+    const r=await pool.query("SELECT h.id,h.ward_id,w.name ward_name,h.patient_id,h.shift_code,h.handover_text,h.created_at,u.full_name created_by FROM handover_entries h JOIN wards w ON w.id=h.ward_id AND w.hospital_id=h.hospital_id JOIN app_users u ON u.id=h.created_by AND u.hospital_id=h.hospital_id WHERE h.hospital_id=$1 ORDER BY h.created_at DESC LIMIT 500",[user.hospital_id]);
     sendJson(response,200,{data:r.rows});return true;
   }
   if(pathname==="/api/v1/handovers"&&request.method==="POST"){
     requireRoles(user,STAFF);const b=await readJson(request);const ward=String(b.ward_id??"");const shift=String(b.shift_code??"");const note=String(b.handover_text??"").trim();
     if(!/^[0-9a-f-]{36}$/i.test(ward)||!["M","G","E","N","OFF"].includes(shift)||!note||note.length>10000){sendJson(response,400,{error:"invalid_handover"});return true;}
-    const c=await pool.connect();try{await c.query("BEGIN");const r=await c.query("INSERT INTO handover_entries(hospital_id,ward_id,patient_id,shift_code,handover_text,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,ward_id,patient_id,shift_code,handover_text,created_at",[user.hospital_id,ward,b.patient_id??null,shift,note,user.id]);
-      await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"handover.created",entityType:"handover",entityId:r.rows[0].id});await c.query("COMMIT");sendJson(response,201,{data:r.rows[0]});
+    const c=await pool.connect();try{
+      await c.query("BEGIN");
+      const r=await c.query("INSERT INTO handover_entries(hospital_id,ward_id,patient_id,shift_code,handover_text,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,ward_id,patient_id,shift_code,handover_text,created_at",[user.hospital_id,ward,b.patient_id??null,shift,note,user.id]);
+      await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"handover.created",entityType:"handover",entityId:r.rows[0].id});
+      await c.query("COMMIT");sendJson(response,201,{data:r.rows[0]});
     }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}return true;
   }
   const ack=pathname.match(/^\/api\/v1\/handovers\/([0-9a-f-]{36})\/acknowledge$/i);
   if(ack&&request.method==="POST"){
-    requireRoles(user,STAFF);const c=await pool.connect();try{await c.query("BEGIN");const exists=await c.query("SELECT id FROM handover_entries WHERE id=$1 AND hospital_id=$2",[ack[1],user.hospital_id]);
+    requireRoles(user,STAFF);const c=await pool.connect();
+    try{
+      await c.query("BEGIN");const exists=await c.query("SELECT id FROM handover_entries WHERE id=$1 AND hospital_id=$2",[ack[1],user.hospital_id]);
       if(!exists.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"not_found"});return true;}
       const r=await c.query("INSERT INTO handover_acknowledgements(hospital_id,handover_id,acknowledged_by) VALUES($1,$2,$3) ON CONFLICT(handover_id,acknowledged_by) DO NOTHING RETURNING id,acknowledged_at",[user.hospital_id,ack[1],user.id]);
-      await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"handover.acknowledged",entityType:"handover",entityId:ack[1]});await c.query("COMMIT");sendJson(response,200,{acknowledged:true,data:r.rows[0]??null});
+      await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"handover.acknowledged",entityType:"handover",entityId:ack[1]});
+      await c.query("COMMIT");sendJson(response,200,{acknowledged:true,data:r.rows[0]??null});
     }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}return true;
   }
   return false;
