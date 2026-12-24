@@ -12,7 +12,7 @@ test("installer requires explicit secret configuration and runs migration before
 });
 test("backup workflow encrypts with age and restore requires identity key",async()=>{
  const b=await read("../backup.sh"),r=await read("../restore.sh");
- assert.match(b,/age -r/);assert.match(b,/gateway/);assert.match(b,/CADDY_OUT/);assert.match(r,/AGE_IDENTITY_FILE/);assert.match(r,/age -d/);assert.match(r,/CADDY_BACKUP/);assert.match(r,/tar -xzf/);
+ assert.match(b,/age -r/);assert.match(b,/gateway/);assert.match(b,/CADDY_OUT/);assert.match(r,/AGE_IDENTITY_FILE/);assert.match(r,/age -d/);assert.match(r,/CADDY_BACKUP/);assert.match(r,/tar -xzf/);assert.match(r,/health\/ready/);
 });
 test("TLS gateway uses internal CA and reverse proxy",async()=>{const c=await read("../Caddyfile");assert.match(c,/tls internal/);assert.match(c,/reverse_proxy nursync:8080/);assert.match(c,/header_up X-Real-IP/);});
 
