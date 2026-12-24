@@ -68,6 +68,28 @@ let allWards = [];
 let allBeds = [];
 let activeAdmissions = [];
 
+// Start access verification before any optional page initialization can block it.
+adminRole.textContent = "Starting access verification...";
+window.addEventListener("error", event => {
+  if (!currentProfile && adminRole && /verif|checking|starting/i.test(adminRole.textContent)) {
+    loadingMessage.hidden = true;
+    adminRole.textContent = "Page initialization failed";
+    errorMessage.textContent = "Patient Admission could not finish loading. Refresh the page; if this continues, share this message with support.";
+    errorMessage.hidden = false;
+    console.error("Patient page startup error:", event.error || event.message);
+  }
+});
+window.addEventListener("unhandledrejection", event => {
+  if (!currentProfile && adminRole && /verif|checking|starting/i.test(adminRole.textContent)) {
+    loadingMessage.hidden = true;
+    adminRole.textContent = "Access verification failed";
+    errorMessage.textContent = "Patient Admission could not verify your session. Refresh the page and sign in again.";
+    errorMessage.hidden = false;
+    console.error("Patient page startup rejection:", event.reason);
+  }
+});
+protectPatientsPage();
+
 function todayString() {
   const date = new Date();
   const year = date.getFullYear();
@@ -648,4 +670,3 @@ if (sidebar && sidebarToggle) {
   });
 }
 
-protectPatientsPage();
