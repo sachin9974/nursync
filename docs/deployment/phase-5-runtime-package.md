@@ -24,7 +24,7 @@
 The installer interactively creates one Hospital Admin. Passwords are scrypt-hashed. Remove bootstrap environment variables after setup and store credentials securely.
 
 ## Local API foundation
-- Auth: `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`, `POST /api/v1/auth/change-password` (current-password verification, audit and revocation of other sessions)
+- Auth: `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`, `POST /api/v1/auth/change-password` (current-password verification, audit and revocation of other sessions), `POST /api/v1/users/{id}/password-reset` (Hospital Admin; HR Manager for Staff Nurse only), `POST /api/v1/auth/password-reset/complete` (one-time 30-minute token; revokes all sessions)
 - Hospital: `GET /api/v1/hospital`
 - Structure: `GET /api/v1/departments`, `GET /api/v1/wards`
 - Patients: `GET/POST /api/v1/patients`, `GET/POST /api/v1/patient-assignments`, `POST /api/v1/patients/{id}/discharge`
@@ -40,4 +40,4 @@ Set `NURSYNC_BACKUP_AGE_RECIPIENT` to the hospital's age public key and run `sh 
 Restore is destructive. Verify the hospital and backup, then run `AGE_IDENTITY_FILE=/secure/path/age.key sh on-premise/restore.sh /path/to/backup.dump.age`. Perform post-restore checks before clinical access.
 
 ## Release boundary
-This server/API foundation does not yet replace the existing browser frontend or every workflow. HR employee onboarding/documents, password reset/recovery, full roster and leave, reports, audit viewer, existing browser UI local auth/data adapters, automated TLS certificate distribution, signed update/rollback and real hospital multi-ward acceptance remain outstanding. The local API includes ward-scoped assignment reads, patient assignment/transfer, attendance history, handover acknowledgement listing, local password change and a least-privilege database runtime role. Do not use for patient care or production attendance/handover.
+This server/API foundation does not yet replace the existing browser frontend or every workflow. HR employee onboarding/documents, full roster and leave, reports, audit viewer, existing browser UI local auth/data adapters, automated TLS certificate distribution, signed update/rollback and real hospital multi-ward acceptance remain outstanding. The local API includes ward-scoped assignment reads, patient assignment/transfer, attendance history, handover acknowledgement listing, local password change and a least-privilege database runtime role. Do not use for patient care or production attendance/handover.
