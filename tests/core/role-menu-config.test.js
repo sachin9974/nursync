@@ -19,7 +19,7 @@ test("HR Manager receives the four separate employee workspaces", () => {
 
 test("Staff Nurse menu is self-service and read-only", () => {
   const labels = getRoleMenu("staff_nurse").map(item => item[0]);
-  for (const expected of ["Dashboard", "My Profile", "Attendance", "My Assigned Patients", "Duty Roster", "Nursing Handover"]) assert.ok(labels.includes(expected), expected);
+  for (const expected of ["Dashboard", "My Profile", "Attendance", "Patients", "My Assigned Patients", "Duty Roster", "Nursing Handover"]) assert.ok(labels.includes(expected), expected);
   assert.equal(labels.includes("Nursing Staff"), false);
   assert.equal(labels.includes("Nursing Profile"), false);
 });
