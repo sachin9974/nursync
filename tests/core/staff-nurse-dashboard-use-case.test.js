@@ -10,7 +10,7 @@ function makeSupabase({ assignment = "ward-1", attendanceError = null, attendanc
         table, filters: [], select() { return this; },
         eq(key, value) { this.filters.push([key, value]); return this; },
         lte(key, value) { this.filters.push([key, value]); return this; },
-        gte(key, value) { this.filters.push([key, value]); return this; },
+        gte(key, value) { this.filters.push(["gte", key, value]); return this; },
         is(key, value) { this.filters.push([key, value]); return this; },
         or(value) { this.filters.push(["or", value]); return this; },
         order() { return this; }, limit() { return this; },
@@ -22,7 +22,7 @@ function makeSupabase({ assignment = "ward-1", attendanceError = null, attendanc
           else if (table === "nursing_staff_ward_assignments") data = assignment ? [{ ward_id: assignment, assignment_type: "primary" }] : [];
           else if (table === "staff_attendance") data = [attendanceRow || { check_in_at: "2026-12-22T01:00:00.000Z", check_out_at: null }];
           else if (table === "duty_rosters") {
-            data = this.filters.some(([key]) => key === "duty_date" && this.filters.some(([filterKey]) => filterKey === "gte"))
+            data = this.filters.some(([key]) => key === "gte")
               ? [{ id: "roster-1", status: "scheduled" }, { id: "roster-2", status: "off" }]
               : { shift_id: "shift-1", ward_id: "ward-1", status: "scheduled" };
           }
