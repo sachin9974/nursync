@@ -1,0 +1,13 @@
+import { ConfigurationError } from "./errors.js";
+const STATES=new Set(["registered","initializing","active","failed","stopped"]);
+export function createModuleRegistry({container,eventBus}={}){const modules=new Map();let initialized=false;
+ return Object.freeze({
+  register(definition){if(initialized)throw new ConfigurationError("Module registry is already initialized");if(!definition||typeof definition.id!=="string"||!definition.id||typeof definition.initialize!=="function")throw new ConfigurationError("Module id and initialize() are required");if(modules.has(definition.id))throw new ConfigurationError("Duplicate module: "+definition.id);const dependencies=Object.freeze([...(definition.dependencies??[])]);modules.set(definition.id,{...definition,dependencies,state:"registered",dispose:null});return this},
+  get(id){const item=modules.get(id);if(!item)return null;return Object.freeze({id:item.id,version:item.version??"1.0.0",dependencies:item.dependencies,state:item.state})},
+  list(){return [...modules.values()].map(item=>this.get(item.id))},
+  async initializeAll(){if(initialized)throw new ConfigurationError("Modules already initialized");const ordered=resolveOrder(modules);const started=[];try{for(const item of ordered){item.state="initializing";const dispose=await item.initialize({container,eventBus,modules:this});if(dispose!==undefined&&typeof dispose!=="function")throw new ConfigurationError("Module disposer must be a function: "+item.id);item.dispose=dispose??null;item.state="active";started.push(item)}initialized=true;return this.list()}catch(error){for(const item of started.reverse()){try{await item.dispose?.()}finally{item.state="stopped";item.dispose=null}}for(const item of ordered)if(item.state==="initializing")item.state="failed";throw error}},
+  async stopAll(){const ordered=resolveOrder(modules).reverse();const errors=[];for(const item of ordered){if(item.state!=="active")continue;try{await item.dispose?.()}catch(error){errors.push({module:item.id,error})}item.dispose=null;item.state="stopped"}initialized=false;if(errors.length)throw new AggregateError(errors.map(x=>x.error),"One or more modules failed to stop");return this.list()},
+  has(id){return modules.has(id)}
+ });
+}
+function resolveOrder(modules){const output=[],temporary=new Set(),permanent=new Set();function visit(id){if(permanent.has(id))return;if(temporary.has(id))throw new ConfigurationError("Circular module dependency: "+id);const item=modules.get(id);if(!item)throw new ConfigurationError("Missing module dependency: "+id);temporary.add(id);for(const dependency of item.dependencies)visit(dependency);temporary.delete(id);permanent.add(id);output.push(item)}for(const id of modules.keys())visit(id);return output}
