@@ -119,8 +119,12 @@ const nsMenuStart = menu.indexOf("  nursing_superintendent: [");
 const nsMenuEnd = menu.indexOf("\n  ],", nsMenuStart);
 const nsMenu = nsMenuStart >= 0 && nsMenuEnd > nsMenuStart ? menu.slice(nsMenuStart, nsMenuEnd) : "";
 const nsMenuLabels = [...nsMenu.matchAll(/\["([^"]+)"/g)].map(match => match[1]);
-if (JSON.stringify(nsMenuLabels) !== JSON.stringify(["Dashboard", "Nursing Staff", "User Account Management"])) {
-  failures.push("Nursing Superintendent menu must contain only Dashboard, Nursing Staff and User Account Management.");
+if (JSON.stringify(nsMenuLabels) !== JSON.stringify([
+  "Dashboard", "Nursing Staff", "Patients", "Departments & Wards",
+  "Attendance", "Duty Roster", "Leave & Other Work", "Nursing Handover",
+  "User Account Management", "Reports", "Profile / Settings"
+])) {
+  failures.push("Nursing Superintendent menu does not match the restored approved sidebar.");
 }
 const attendanceWorkflows = readFileSync(join(root, "js/application/use-cases/attendance-workflows.js"), "utf8");
 if (!attendanceWorkflows.includes('"assistant_nursing_superintendent"') || /"nursing_supervisor"/.test(attendanceWorkflows)) {
