@@ -119,3 +119,10 @@ test("handover read includes structured payload and floor-room-unit location",as
  const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/handovers"},response,user:{id:"ns-1",hospital_id:"hospital-1",role:"nursing_superintendent"},pool,pathname:"/api/v1/handovers"});
  assert.equal(response.status,200);assert.match(calls[0],/h\.handover_payload/);assert.match(calls[0],/w\.room/);assert.equal(response.body.data[0].room,"Room 204");
 });
+
+test("Super Admin summary returns aggregate department counts without patient details",async()=>{
+ const calls=[];const pool={async query(sql,params){calls.push(sql);if(sql.includes("patient_total")&&sql.includes("completed_shifts"))return {rows:[{patient_total:5,department_total:2,nursing_staff_total:10,present_today:7,currently_working:4,completed_shifts:3}],rowCount:1};return {rows:[{department_name:"Medicine",patient_total:3},{department_name:"Surgery",patient_total:2}],rowCount:2};}};
+ const response=responseSink();await handleClinicalRoute({request:{method:"GET"},response,user:{id:"super-1",hospital_id:"hospital-1",role:"super_admin"},pool,pathname:"/api/v1/super-admin/summary"});
+ assert.equal(response.status,200);assert.equal(response.body.data.patient_total,5);assert.equal(response.body.data.department_patient_counts.length,2);
+ assert.match(calls[1],/COUNT\(DISTINCT p\.id\)/i);assert.doesNotMatch(calls[1],/p\.display_name|p\.local_patient_number/i);
+});
