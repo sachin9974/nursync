@@ -22,7 +22,9 @@ This directory contains the hospital-owned local server foundation. It is not a 
 - Paired age-encrypted database and Caddy TLS-state backup/restore scripts, plus a sample systemd daily backup timer.
 
 ## Client demo data
-After applying migrations to a fresh empty test database, run `NURSYNC_DEMO_MODE=1 npm run demo-seed --prefix on-premise/server`. The guarded seed creates one synthetic demo hospital, all eight roles, sample wards, beds, patients, roster, attendance, handover, leave and HR records. It generates random one-time passwords and prints them once; save them securely and change them after sign-in. The command refuses to run if any hospital or user data already exists. Never use demo seed data in a production database.
+For a one-command local client demo, run `sh on-premise/demo-start.sh`. It builds and starts an isolated Docker Compose project bound to `127.0.0.1`, creates a private `.demo.env`, applies migrations, seeds the demo database and exports the local TLS root certificate. It prints the randomly generated role passwords on first setup. Stop it with `sh on-premise/demo-stop.sh`; this preserves the demo database and credentials.
+
+For manual setup, after applying migrations to a fresh empty test database, run `NURSYNC_DEMO_MODE=1 npm run demo-seed --prefix on-premise/server`. The guarded seed creates one synthetic demo hospital, all eight roles, sample wards, beds, patients, roster, attendance, handover, leave and HR records. It generates random one-time passwords and prints them once; save them securely and change them after sign-in. The command refuses to run if any hospital or user data already exists. Never use demo seed data in a production database.
 
 ## Install
 Follow the deployment contract in docs/deployment/phase-5-runtime-package.md. Never commit production credentials. The .env.example file contains placeholders only.
