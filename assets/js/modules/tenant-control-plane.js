@@ -1,0 +1,106 @@
+import { AuthorizationError, DomainError } from "../core/errors.js";
+
+const TRANSITIONS = Object.freeze({
+  draft: Object.freeze(["pending_verification"]),
+  pending_verification: Object.freeze(["active", "draft"]),
+  active: Object.freeze(["suspended", "closed"]),
+  suspended: Object.freeze(["active", "closed"]),
+  closed: Object.freeze([])
+});
+
+const CONFIG_EDITORS = Object.freeze({
+  hospital_identity: Object.freeze(["hospital_admin"]),
+  hospital_structure: Object.freeze(["hospital_admin"]),
+  nursing_policy: Object.freeze(["hospital_admin", "nursing_superintendent"]),
+  roster_policy: Object.freeze(["hospital_admin", "nursing_superintendent"]),
+  attendance_policy: Object.freeze(["hospital_admin", "nursing_superintendent"]),
+  hr_workflow: Object.freeze(["hospital_admin", "hr_manager"])
+});
+
+function requireText(value, field) {
+  if (typeof value !== "string" || !value.trim()) throw new DomainError("VALIDATION_ERROR", field + " is required");
+  return value.trim();
+}
+
+export function createTenantControlPlane({ tenantRepository, configurationRepository, audit, clock }) {
+  if (!tenantRepository?.getById || !tenantRepository?.save || !configurationRepository?.getLatest || !configurationRepository?.save || !audit?.record || !clock?.now) {
+    throw new TypeError("Tenant, configuration, audit, and clock ports are required");
+  }
+
+  async function transitionTenant({ tenantId, action, actor, reason }) {
+    requireText(tenantId, "tenantId");
+    requireText(actor?.id, "actor.id");
+    const tenant = await tenantRepository.getById(tenantId);
+    if (!tenant) throw new DomainError("TENANT_NOT_FOUND", "Hospital tenant not found");
+    const target = action === "submit_verification" ? "pending_verification" :
+      action === "verify_activate" ? "active" :
+      action === "suspend" ? "suspended" :
+      action === "reactivate" ? "active" :
+      action === "close" ? "closed" : null;
+    if (!target || !TRANSITIONS[tenant.status]?.includes(target)) {
+      throw new DomainError("INVALID_TENANT_TRANSITION", "Tenant lifecycle transition is not allowed");
+    }
+    if (["verify_activate", "suspend", "reactivate", "close"].includes(action) && actor.scope !== "platform") {
+      throw new AuthorizationError("platform.tenant." + action);
+    }
+    if (["suspend", "reactivate", "close"].includes(action)) requireText(reason, "reason");
+    if (action === "verify_activate" && tenant.verification?.approved !== true) {
+      throw new DomainError("VERIFICATION_REQUIRED", "Hospital verification must be approved before activation");
+    }
+    const updated = Object.freeze({
+      ...tenant,
+      status: target,
+      updatedAt: clock.now(),
+      lifecycleVersion: (tenant.lifecycleVersion ?? 0) + 1,
+      lastLifecycleAction: action,
+      lastLifecycleReason: reason?.trim() ?? null
+    });
+    await tenantRepository.save(updated);
+    await audit.record({
+      tenantId,
+      actorId: actor.id,
+      action: "tenant." + action,
+      targetId: tenantId,
+      outcome: "success",
+      occurredAt: updated.updatedAt,
+      lifecycleVersion: updated.lifecycleVersion
+    });
+    return updated;
+  }
+
+  async function publishConfiguration({ tenantId, domain, values, actor }) {
+    requireText(tenantId, "tenantId");
+    requireText(domain, "domain");
+    requireText(actor?.id, "actor.id");
+    if (!values || typeof values !== "object" || Array.isArray(values)) {
+      throw new DomainError("VALIDATION_ERROR", "Configuration values must be an object");
+    }
+    const allowedRoles = CONFIG_EDITORS[domain];
+    if (!allowedRoles) throw new DomainError("CONFIG_DOMAIN_INVALID", "Unknown tenant configuration domain");
+    if (!allowedRoles.includes(actor.role) || actor.scope !== "tenant" || actor.hospitalId !== tenantId) {
+      throw new AuthorizationError("tenant.configuration.publish");
+    }
+    const tenant = await tenantRepository.getById(tenantId);
+    if (!tenant || tenant.status !== "active") throw new AuthorizationError("tenant.active");
+    const previous = await configurationRepository.getLatest(tenantId, domain);
+    const version = (previous?.version ?? 0) + 1;
+    const record = Object.freeze({
+      tenantId, domain, version,
+      values: Object.freeze({ ...values }),
+      status: "published",
+      effectiveAt: clock.now(),
+      publishedBy: actor.id,
+      previousVersion: previous?.version ?? null
+    });
+    await configurationRepository.save(record);
+    await audit.record({
+      tenantId, actorId: actor.id,
+      action: "tenant.configuration.published",
+      targetId: domain, outcome: "success",
+      occurredAt: record.effectiveAt, version
+    });
+    return record;
+  }
+
+  return Object.freeze({ transitionTenant, publishConfiguration });
+}
