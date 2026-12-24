@@ -67,11 +67,11 @@ export function validateFhirR4Resource(resource, context = {}) {
       return fail("INVALID_ENCOUNTER_STATUS", "Encounter status is not a supported FHIR R4 status.");
     }
     if (!isRecord(resource.subject) || typeof resource.subject.reference !== "string" ||
-        !resource.subject.reference.startsWith("Patient/")) {
+        !/^Patient\\/[^/]+$/.test(resource.subject.reference)) {
       return fail("INVALID_ENCOUNTER_SUBJECT", "Encounter must reference a Patient resource.");
     }
   }
-  if (resource.resourceType === "Location" && !["active", "suspended", "inactive"].includes(resource.status)) {
+  if (resource.resourceType === "Location" && resource.status !== undefined && !["active", "suspended", "inactive"].includes(resource.status)) {
     return fail("INVALID_LOCATION_STATUS", "Location status is required and must be valid.");
   }
   return { valid: true, code: "VALID", resourceType: resource.resourceType, resourceId: resource.id };
