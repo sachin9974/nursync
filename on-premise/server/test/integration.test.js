@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import pg from "pg";
+import {hashPassword,verifyPassword} from "../src/security.js";
+const url=process.env.NURSYNC_TEST_DATABASE_URL;
+test("PostgreSQL schema enforces one hospital, eight roles and tenant-scoped records",{skip:!url},async()=>{
+  const pool=new pg.Pool({connectionString:url});
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const h=await c.query("INSERT INTO hospitals(hospital_code,name) VALUES('TEST','Test Hospital') RETURNING id");
+    const hospitalId=h.rows[0].id;
+    const hash=await hashPassword("test-password-strong-123");
+    assert.equal(await verifyPassword("test-password-strong-123",hash),true);
+    const u=await c.query("INSERT INTO app_users(hospital_id,email,full_name,role,password_hash) VALUES($1,'admin@test.local','Test Admin','hospital_admin',$2) RETURNING id",[hospitalId,hash]);
+    const dept=await c.query("INSERT INTO departments(hospital_id,name) VALUES($1,'Medicine') RETURNING id",[hospitalId]);
+    const ward=await c.query("INSERT INTO wards(hospital_id,department_id,name) VALUES($1,$2,'Ward A') RETURNING id",[hospitalId,dept.rows[0].id]);
+    const p=await c.query("INSERT INTO patients(hospital_id,local_patient_number,display_name,created_by) VALUES($1,'P-001','Synthetic Patient',$2) RETURNING id",[hospitalId,u.rows[0].id]);
+    await c.query("INSERT INTO patient_ward_assignments(hospital_id,patient_id,ward_id,assigned_by) VALUES($1,$2,$3,$4)",[hospitalId,p.rows[0].id,ward.rows[0].id,u.rows[0].id]);
+    await assert.rejects(()=>c.query("INSERT INTO app_users(hospital_id,email,full_name,role,password_hash) VALUES($1,'bad@test.local','Bad Role','quality_manager',$2)",[hospitalId,hash]));
+    await assert.rejects(()=>c.query("INSERT INTO hospitals(hospital_code,name) VALUES('TEST2','Second Hospital')"));
+    await assert.rejects(()=>c.query("INSERT INTO patients(hospital_id,local_patient_number,display_name,created_by) VALUES($1,'P-002','Cross Tenant',$2)",["00000000-0000-0000-0000-000000000001",u.rows[0].id]));
+    await c.query("ROLLBACK");
+  }catch(e){try{await c.query("ROLLBACK");}catch{}throw e;}finally{c.release();await pool.end();}
+});
