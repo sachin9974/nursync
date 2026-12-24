@@ -13,6 +13,25 @@ import { getStaffDocumentLabel, createStaffDocumentSignedUrl } from "./data/staf
 import { getHrStaffProfile, getHrStaffProfileDocuments } from "./application/use-cases/hr-staff-workflows.js";
 
 const $ = id => document.getElementById(id);
+
+function setupMobileSidebar() {
+  const sidebar = document.querySelector(".sidebar");
+  const toggle = sidebar?.querySelector(".sidebar-toggle");
+  const nav = sidebar?.querySelector(".sidebar-nav");
+  if (!sidebar || !toggle || !nav) return;
+  toggle.addEventListener("click", () => {
+    const isOpen = sidebar.classList.toggle("mobile-open");
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    toggle.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
+  });
+  nav.addEventListener("click", event => {
+    if (event.target.closest("a") && window.matchMedia("(max-width: 650px)").matches) {
+      sidebar.classList.remove("mobile-open");
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.textContent = "☰ Menu";
+    }
+  });
+}
 let viewer = null;
 
 function showMessage(message, type = "info") {
@@ -94,6 +113,7 @@ async function initialize() {
     }
     viewer = await getProfile(session);
     renderRoleSidebar(document.querySelector(".sidebar-nav"), viewer?.role);
+    setupMobileSidebar();
     if (!viewer || viewer.is_active === false) {
       await logout();
       window.location.replace("login.html");
