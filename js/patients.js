@@ -80,6 +80,7 @@ function renderDemoPatients(searchTerm = "") {
 
 let currentProfile = null;
 let allPatients = [];
+let allDepartments = [];
 let allWards = [];
 let allBeds = [];
 let activeAdmissions = [];
@@ -170,7 +171,7 @@ function populateAdmissionOptions() {
 
 function updateAdmissionDepartment() {
   const ward = allWards.find(item => item.id === admissionWard.value);
-  const departmentName = ward?.departments?.name || "Department not assigned";
+  const departmentName = ward?.departments?.name || allDepartments.find(item => item.id === ward?.department_id)?.name || "Department not assigned";
   if (admissionDepartmentDisplay) admissionDepartmentDisplay.textContent = ward ? departmentName : "Select a ward to view its department";
 }
 
@@ -207,6 +208,7 @@ function populateBedOptions() {
 
 async function loadAdmissionOptions() {
   const workspace = await getAdmissionWorkspace({ supabase, profile: currentProfile });
+  allDepartments = workspace.departments || [];
   allWards = workspace.wards;
   const activeWardIds = new Set(allWards.map(ward => ward.id));
   allBeds = workspace.beds.map(bed => ({
@@ -226,7 +228,7 @@ function renderAdmissions() {
     const row = document.createElement("tr");
     const patient = item.patients || {};
     const ward = item.wards || {};
-    const department = ward.departments?.name || "—";
+    const department = ward.departments?.name || allDepartments.find(item => item.id === ward.department_id)?.name || "—";
     const date = item.admission_date ? new Date(item.admission_date).toLocaleString("en-IN") : "—";
     [item.admission_number || "Legacy admission", patient.patient_number || "—", patient.full_name || "—", department, ward.ward_name || "—", item.bed_number || "—", date, item.status || "Admitted"].forEach(value => {
       const cell = document.createElement("td");
