@@ -45,7 +45,7 @@ export async function uploadStaffAttendancePhoto({ supabase, profile, staffId, f
  if (!staffId || !file || typeof filePath !== "string") throw new Error("Staff ID and attendance evidence are required.");
  const parts = filePath.split("/");
  if (parts.length !== 3 || parts[0] !== profile.hospital_id || parts[1] !== staffId ||
-  !/^\d{13}-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.jpg$/i.test(parts[2])) {
+  !/^\d{13}-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.jpg$/i.test(parts[2])) {
   throw new Error("Attendance photo path is outside the authenticated hospital and staff scope.");
  }
  if (file.type !== "image/jpeg" || !Number.isFinite(file.size) || file.size <= 0 || file.size > 5 * 1024 * 1024) {
