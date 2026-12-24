@@ -353,11 +353,16 @@ function renderPatients(searchTerm = "") {
 
   filteredPatients.forEach(patient => {
     const row = document.createElement("tr");
+    const admission = patient.current_admission;
     const values = [
       patient.patient_number,
       patient.full_name,
       formatDate(patient.date_of_birth),
       patient.gender || "—",
+      admission ? (admission.status || "Admitted") : "Registered",
+      admission?.department_name || "—",
+      admission?.ward_name || "—",
+      admission?.bed_number || "—",
       formatTimestamp(patient.created_at)
     ];
 
