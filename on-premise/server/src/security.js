@@ -27,4 +27,4 @@ export async function verifyPassword(password, encoded) {
     return actual.length === expected.length && timingSafeEqual(actual, expected);
   } catch { return false; }
 }
-export function newSessionToken() { return randomBytes(32).toString("base64url"); }
+export function newSessionToken() { return randomBytes(32).toString("base64url"); }\nexport function newInvitationToken() { return randomBytes(32).toString("base64url"); }
