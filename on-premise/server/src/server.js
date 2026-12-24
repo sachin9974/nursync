@@ -83,7 +83,7 @@ async function handleRequest(request,response,{pool,repo,config,readiness}){
     }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
   }
   const token=bearerToken(request);const user=token?await repo.findSession(token):null;
-  const resetRequest=pathname.match(/^\\/api\\/v1\\/users\\/([0-9a-f-]{36})\\/password-reset$/i);
+  const resetRequest=pathname.match(/^\/api\/v1\/users\/([0-9a-f-]{36})\/password-reset$/i);
   if(resetRequest&&request.method==="POST"){
     if(!user)return sendJson(response,401,{error:"unauthorized"});
     if(!["hospital_admin","hr_manager"].includes(user.role))return sendJson(response,403,{error:"forbidden"});
