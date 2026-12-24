@@ -1,7 +1,7 @@
 import {api} from "../api.js";
 import {escapeHtml,table,row,pageHead,message} from "../ui.js";
-const headers=["Staff","Ward","Date","Check in","Check out","Status"];
-function rowsFor(items){return items.map(x=>row([escapeHtml(x.full_name),escapeHtml(x.ward_name),escapeHtml(x.duty_date),escapeHtml(x.check_in_at?new Date(x.check_in_at).toLocaleTimeString():"—"),escapeHtml(x.check_out_at?new Date(x.check_out_at).toLocaleTimeString():"—"),'<span class="pill">'+escapeHtml(x.status)+'</span>']));}
+const headers=["Staff","Role","Ward","Date","Check in","Check out","Status"];
+function rowsFor(items){return items.map(x=>row([escapeHtml(x.full_name),escapeHtml(x.role.replaceAll("_"," ")),escapeHtml(x.ward_name),escapeHtml(x.duty_date),escapeHtml(x.check_in_at?new Date(x.check_in_at).toLocaleTimeString():"—"),escapeHtml(x.check_out_at?new Date(x.check_out_at).toLocaleTimeString():"—"),'<span class="pill">'+escapeHtml(x.status)+'</span>']));}
 function attendanceTable(title,items,empty){return '<section class="panel"><h3>'+escapeHtml(title)+'</h3>'+table(headers,rowsFor(items),empty)+'</section>';}
 export async function renderAttendance(root,user){
  const records=(await api("/api/v1/attendance")).data||[];
