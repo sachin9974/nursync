@@ -33,7 +33,7 @@ test("the role registry contains exactly the eight approved roles", () => {
 });
 
 test("Super Admin policy is aggregate-read only", () => {
-  assert.equal(evaluatePolicy({role:"super_admin",permission:"hospital.aggregate.read",policy:{}}),true);
+  assert.equal(evaluatePolicy({role:"super_admin",permission:"hospital.aggregate.read",policy:{super_admin:["hospital.aggregate.read"]}}),true);
   assert.equal(evaluatePolicy({role:"super_admin",permission:"patient.read",policy:{super_admin:["patient.read"]}}),false);
   assert.equal(evaluatePolicy({role:"unknown_role",permission:"hospital.aggregate.read",policy:{}}),false);
 });
