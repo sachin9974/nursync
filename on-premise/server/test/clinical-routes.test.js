@@ -102,3 +102,20 @@ test("HR Manager ward assignment listing is restricted to Staff Nurses",async()=
  const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/ward-assignments"},response,user:{id:"hr-2",hospital_id:"hospital-1",role:"hr_manager"},pool,pathname:"/api/v1/ward-assignments"});
  assert.equal(response.status,200);assert.match(calls[0].sql,/u\.role='staff_nurse'/);
 });
+
+test("common ward handover stores structured equipment, medicine and ward notes",async()=>{
+ const calls=[];const pool={
+  async query(sql,params){calls.push({sql,params});return {rows:[{id:"assignment"}],rowCount:1};},
+  async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.startsWith("INSERT INTO handover_entries"))return {rows:[{id:"handover-1",handover_payload:JSON.parse(params[5])}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}
+ };
+ const payload={equipment_status:"Oxygen monitor working; suction machine not working",important_medicine_notes:"Check emergency medicine stock",ward_common_notes:"Bed 4 needs cleaning"};
+ const request={method:"POST",async *[Symbol.asyncIterator](){yield Buffer.from(JSON.stringify({ward_id:"11111111-1111-4111-8111-111111111111",shift_code:"N",handover_text:"Night shift ward handover",handover_payload:payload}));}};
+ const response=responseSink();await handleClinicalRoute({request,response,user:{id:"nurse-5",hospital_id:"hospital-1",role:"staff_nurse"},pool,pathname:"/api/v1/handovers"});
+ assert.equal(response.status,201);const insert=calls.find(x=>x.sql.startsWith("INSERT INTO handover_entries"));assert.match(insert.sql,/handover_payload/);assert.deepEqual(JSON.parse(insert.params[5]),payload);
+});
+
+test("handover read includes structured payload and floor-room-unit location",async()=>{
+ const calls=[];const pool={async query(sql,params){calls.push(sql);return {rows:[{id:"handover-2",handover_payload:{equipment_status:"Suction not working"},floor:"2nd Floor",room:"Room 204"}],rowCount:1};}};
+ const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/handovers"},response,user:{id:"ns-1",hospital_id:"hospital-1",role:"nursing_superintendent"},pool,pathname:"/api/v1/handovers"});
+ assert.equal(response.status,200);assert.match(calls[0],/h\.handover_payload/);assert.match(calls[0],/w\.room/);assert.equal(response.body.data[0].room,"Room 204");
+});
