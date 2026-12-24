@@ -16,6 +16,7 @@ import { createDurableWorkflowEngine } from "./workflows/durable-workflow-engine
 import * as fhirR4 from "../interoperability/fhir-r4-adapter.js";
 import { createApprovedKnowledgeContext } from "../ai/approved-knowledge-context.js";
 import { APPROVED_NURSYNC_ROLES } from "./use-cases/auth-workflows.js";
+import { createModuleCatalog } from "./module-catalog.js";
 
 const SAFE_SERVICE_NAMES = new Set(["directory-read", "reference-data-read", "notification-status-read"]);
 
@@ -26,6 +27,8 @@ export function createNurSyncRuntime({ profile, durableWorkflowStore } = {}) {
   if (!APPROVED_NURSYNC_ROLES.includes(profile.role) || profile.is_active !== true) {
     throw new Error("The authenticated profile is not eligible for NurSync runtime.");
   }
+
+  const moduleCatalog = createModuleCatalog();
 
   const controlPlane = createControlPlane({
     resolveTenantContext: async () => {
@@ -96,6 +99,7 @@ export function createNurSyncRuntime({ profile, durableWorkflowStore } = {}) {
   const capabilities = Object.freeze({
     controlPlane: true,
     composableModules: true,
+    moduleCatalog: true,
     cleanArchitecture: true,
     pluginMetadataRegistry: true,
     pluginExecutionBoundary: true,
@@ -118,6 +122,7 @@ export function createNurSyncRuntime({ profile, durableWorkflowStore } = {}) {
 
   return Object.freeze({
     controlPlane,
+    moduleCatalog,
     assertResourceTenant,
     pluginRegistry,
     pluginExecutor,
