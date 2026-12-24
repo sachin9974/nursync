@@ -37,7 +37,26 @@ export function createNurSyncServer({pool,config,readiness=async()=>false}={}){
         return sendJson(response,200,{token,expires_at:expiresAt.toISOString(),user:{id:user.id,hospital_id:user.hospital_id,email:user.email,full_name:user.full_name,role:user.role}});
       }catch(error){return sendJson(response,error.status??500,{error:error.code??"login_failed"});}
     }
-    const token=bearerToken(request);const user=token?await repo.findSession(token):null;
+
+    if(pathname==="/api/v1/invitations/accept"&&request.method==="POST"){
+      try{
+        const body=await readJson(request,16384);const inviteToken=String(body.invite_token??"");const password=String(body.password??"");
+        if(inviteToken.length<32||inviteToken.length>128)return sendJson(response,400,{error:"invalid_invitation"});
+        const {hashToken,hashPassword}=await import("./security.js");const passwordHash=await hashPassword(password);
+        const client=await pool.connect();
+        try{
+          await client.query("BEGIN");
+          const invitation=await client.query("SELECT id,hospital_id,email,full_name,role FROM local_invitations WHERE token_hash=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() FOR UPDATE",[hashToken(inviteToken)]);
+          if(!invitation.rowCount){await client.query("ROLLBACK");return sendJson(response,400,{error:"invitation_invalid_or_expired"});}
+          const item=invitation.rows[0];
+          const created=await client.query("INSERT INTO app_users(hospital_id,email,full_name,role,password_hash) VALUES($1,$2,$3,$4,$5) RETURNING id,email,full_name,role,hospital_id",[item.hospital_id,item.email,item.full_name,item.role,passwordHash]);
+          await client.query("UPDATE local_invitations SET accepted_at=now() WHERE id=$1",[item.id]);
+          await client.query("INSERT INTO audit_events(hospital_id,actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,'invitation.accepted','invitation',$3,$4::jsonb)",[item.hospital_id,created.rows[0].id,item.id,JSON.stringify({role:item.role})]);
+          await client.query("COMMIT");return sendJson(response,201,{user:created.rows[0]});
+        }catch(error){await client.query("ROLLBACK");if(error.code==="23505")return sendJson(response,409,{error:"account_already_exists"});throw error;}finally{client.release();}
+      }catch(error){return sendJson(response,error.status??400,{error:error.code??"invitation_accept_failed"});}
+    }
+    const token=bearerToken(request);let user=null;try{user=token?await repo.findSession(token):null;}catch(error){process.stderr.write("Session lookup failed: "+String(error.message??error)+"\n");return sendJson(response,503,{error:"session_service_unavailable"});}
     if(pathname==="/api/v1/auth/me"&&request.method==="GET")return user?sendJson(response,200,{user}):sendJson(response,401,{error:"unauthorized"});
     if(pathname==="/api/v1/auth/logout"&&request.method==="POST"){if(token)await repo.revokeSession(token);return sendJson(response,200,{signed_out:true});}
     if(pathname==="/api/v1/hospital"&&request.method==="GET"){
