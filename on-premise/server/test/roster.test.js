@@ -32,3 +32,17 @@ test("only the eight-role roster managers and assigned staff can read rosters",a
  const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/rosters?date=2026-12-25"},response,user:{id:nurse,hospital_id:hospital,role:"staff_nurse"},pool,pathname:"/api/v1/rosters"});
  assert.equal(response.status,200);assert.match(calls[0].sql,/r\.user_id=\$2/);assert.deepEqual(calls[0].params,[hospital,nurse,"2026-12-25"]);
 });
+
+test("attendance check-in rejects an OFF roster and does not create attendance",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.includes("FROM attendance_records")&&sql.includes("check_out_at IS NULL"))return {rows:[],rowCount:0};if(sql.includes("duty_date=CURRENT_DATE LIMIT 1"))return {rows:[],rowCount:0};if(sql.includes("FROM duty_rosters"))return {rows:[{ward_id:ward,shift_code:"OFF"}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}};
+ const request={method:"POST",async *[Symbol.asyncIterator](){}};const response=responseSink();
+ await handleClinicalRoute({request,response,user:{id:nurse,hospital_id:hospital,role:"staff_nurse"},pool,pathname:"/api/v1/attendance/check-in"});
+ assert.equal(response.status,409);assert.equal(response.body.error,"off_day");assert.equal(calls.some(x=>x.sql.startsWith("INSERT INTO attendance_records")),false);
+});
+
+test("attendance check-in uses the ward from today's assigned roster",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.includes("FROM attendance_records")&&sql.includes("check_out_at IS NULL"))return {rows:[],rowCount:0};if(sql.includes("duty_date=CURRENT_DATE LIMIT 1"))return {rows:[],rowCount:0};if(sql.includes("FROM duty_rosters"))return {rows:[{ward_id:ward,shift_code:"N"}],rowCount:1};if(sql.includes("FROM staff_ward_assignments"))return {rows:[{id:"assignment"}],rowCount:1};if(sql.startsWith("INSERT INTO attendance_records"))return {rows:[{id:"attendance",ward_id:ward}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}};
+ const request={method:"POST",async *[Symbol.asyncIterator](){}};const response=responseSink();
+ await handleClinicalRoute({request,response,user:{id:nurse,hospital_id:hospital,role:"staff_nurse"},pool,pathname:"/api/v1/attendance/check-in"});
+ assert.equal(response.status,200);assert.deepEqual(calls.find(x=>x.sql.startsWith("INSERT INTO attendance_records")).params,[hospital,nurse,ward]);
+});
