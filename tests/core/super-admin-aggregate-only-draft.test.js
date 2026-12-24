@@ -229,9 +229,12 @@ test("Super Admin dashboard renders only the six approved aggregate metrics", ()
   ]) {
     assert.ok(superAdminOverview.includes("summary." + field), "missing aggregate field " + field);
   }
-  const metricBlock = superAdminOverview.match(/const metrics = \[([\s\S]*?)\];/)?.[1] ?? "";
-  assert.equal((metricBlock.match(/^\s*\["/gm) || []).length, 6);
-  assert.match(superAdminOverview, /cards\.hidden = true/);
+  const metricBlocks = [...superAdminOverview.matchAll(/const metrics = \[([\s\S]*?)\];/g)].map(match => match[1]);
+  assert.equal(metricBlocks.length, 2, "dashboard and Hospital Overview must each render the approved metrics");
+  for (const metricBlock of metricBlocks) {
+    assert.equal((metricBlock.match(/^\s*\["/gm) || []).length, 6);
+  }
+  assert.match(superAdminOverview, /cards\.hidden = false/);
   assert.match(superAdminOverview, /Active departments:/);
   assert.doesNotMatch(superAdminOverview, /\.from\s*\(/);
   assert.doesNotMatch(superAdminOverview, /\.select\s*\(/);
