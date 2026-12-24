@@ -14,7 +14,7 @@ function walk(directory) {
   }
 }
 
-for (const directory of ["js", "css", "assets/js", "assets/css"]) walk(join(root, directory));
+for (const directory of ["js", "css", "assets/js", "assets/css", "on-premise/web"]) walk(join(root, directory));
 for (const name of readdirSync(root)) {
   const path = join(root, name);
   if (statSync(path).isFile() && extname(path) === ".html") files.push(path);
