@@ -15,7 +15,7 @@ test("Phase 4 is offline-first, on-premise and remains an NMS, not an HMS", () =
   assert.match(architecture, /hospital-owned on-premise local server/i);
   assert.match(architecture, /Nursing Management System \(NMS\), not an HMS/);
   assert.match(architecture, /internet is optional/i);
-  assert.match(architecture, /FHIR R4.*optional future adapter/i);
+  assert.match(architecture, /FHIR R4.*optional connectors/i);
   assert.match(architecture, /GitHub Pages.*cannot provide this on-premise/i);
 });
 
@@ -24,7 +24,7 @@ test("all wards share one local authority without per-device writable databases"
   assert.match(architecture, /local application service/i);
   assert.match(architecture, /single writer\/authority/i);
   assert.match(architecture, /No independent writable patient database on every workstation/i);
-  assert.match(patientWorkflow, /Two ward clients on one LAN see each other's committed changes/);
+  assert.match(acceptance, /Two ward clients on one LAN see committed updates/);
   assert.match(patientWorkflow, /No independent workstation database/i);
 });
 
