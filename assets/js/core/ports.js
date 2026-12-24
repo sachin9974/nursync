@@ -17,9 +17,10 @@ export class TenantActorPort {
 export class MembershipRepositoryPort {
   async listByIdentity(){throw new Error("MembershipRepositoryPort.listByIdentity must be implemented")}
 }
-export class TenantRepositoryPort extends RepositoryPort {}
+export class TenantRepositoryPort extends RepositoryPort { async lockById(){throw new Error("TenantRepositoryPort.lockById must be implemented")} }
 export class TenantConfigurationRepositoryPort {
   async getLatest(){throw new Error("TenantConfigurationRepositoryPort.getLatest must be implemented")}
+  async lockLatest(){throw new Error("TenantConfigurationRepositoryPort.lockLatest must be implemented")}
   async save(){throw new Error("TenantConfigurationRepositoryPort.save must be implemented")}
 }
 
