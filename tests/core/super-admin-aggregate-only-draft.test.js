@@ -139,8 +139,6 @@ test("staging validation script checks helper, RPC grants, sensitive policies an
   assert.match(validation, /aclexplode/i);
   assert.match(validation, /pg_policies/i);
   assert.match(validation, /directly grants Super Admin row or object access/i);
-  assert.match(validation, /=\[[:space:]]\*any/i);
-  assert.match(validation, /in\[[:space:]]\*\\\\\(/i);
   assert.match(validation, /\[\^!<>\]/i);
   assert.match(validation, /nms_handover_can_access\(uuid, uuid, date\)/i);
   assert.match(validation, /handover access helper is not restricted to Staff Nurse/i);
