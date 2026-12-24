@@ -34,7 +34,7 @@ fi
 echo "Applying versioned schema migrations with the separate database administrator credential..."
 docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml run --rm -e DATABASE_URL="$MIGRATION_DATABASE_URL" nursync npm run migrate
 echo "Creating the first Hospital Admin. This step is interactive."
-docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml run --rm -e NURSYNC_ADMIN_EMAIL="${NURSYNC_ADMIN_EMAIL:-}" -e NURSYNC_ADMIN_NAME="${NURSYNC_ADMIN_NAME:-}" nursync npm run bootstrap-admin
+docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml run --rm -e NURSYNC_ADMIN_EMAIL="${NURSYNC_ADMIN_EMAIL:-}" -e NURSYNC_ADMIN_NAME="${NURSYNC_ADMIN_NAME:-}" -e NURSYNC_SUPER_ADMIN_EMAIL="${NURSYNC_SUPER_ADMIN_EMAIL:-}" -e NURSYNC_SUPER_ADMIN_NAME="${NURSYNC_SUPER_ADMIN_NAME:-}" nursync npm run bootstrap-admin
 echo "Starting the NurSync API and LAN TLS gateway..."
 docker compose --env-file "$ENV_FILE" -f on-premise/compose.yaml up -d
 READY=false
