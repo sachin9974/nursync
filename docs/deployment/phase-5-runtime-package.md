@@ -5,8 +5,9 @@
 ## Architecture
 - One hospital-owned Linux server runs PostgreSQL, the NurSync API and a Caddy TLS gateway.
 - All ward workstations use the same API/database over the hospital LAN.
-- PostgreSQL is private to the Docker network and has no published host port.
+- PostgreSQL is private to its own backend Docker network and has no published host port; the TLS gateway cannot directly reach the database network.
 - Caddy exposes HTTPS only on the configured hospital LAN IP.
+- Hospital IT must enable full-disk encryption on the server, restrict physical/console access, and keep the host OS and Docker Engine patched.
 - Caddy uses an internal certificate authority. Hospital IT must distribute its root certificate to managed ward devices and provide local DNS.
 - Core API has no cloud/Supabase runtime dependency.
 
