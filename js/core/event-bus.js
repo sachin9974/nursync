@@ -99,3 +99,6 @@ export function createEventBus() {
 }
 
 export const nursyncEvents = createEventBus();
+
+// Shared event infrastructure exposes the versioned integration envelope contract.
+export { createIntegrationEvent, createIdempotencyKey } from "../integration/fhir-r4-contract.js";
