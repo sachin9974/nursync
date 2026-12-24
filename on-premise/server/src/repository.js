@@ -1,5 +1,5 @@
 import { hashToken } from "./security.js";
-export function createRepository(pool) {
+export function createRepository(pool, sessionSecret) {
   return {
     async authenticate(email, passwordVerifier) {
       const result = await pool.query(
@@ -14,7 +14,7 @@ export function createRepository(pool) {
     async createSession(user, token, expiresAt) {
       await pool.query(
         "INSERT INTO auth_sessions(user_id,hospital_id,token_hash,expires_at) VALUES($1,$2,$3,$4)",
-        [user.id,user.hospital_id,hashToken(token),expiresAt]
+        [user.id,user.hospital_id,hashToken(token,sessionSecret),expiresAt]
       );
     },
     async findSession(token) {
@@ -22,7 +22,7 @@ export function createRepository(pool) {
         `SELECT u.id,u.hospital_id,u.email,u.full_name,u.role
          FROM auth_sessions s JOIN app_users u ON u.id=s.user_id AND u.hospital_id=s.hospital_id
          WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now() AND u.is_active=true`,
-        [hashToken(token)]
+        [hashToken(token,sessionSecret)]
       );
       return result.rows[0] ?? null;
     },
