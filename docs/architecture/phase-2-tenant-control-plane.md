@@ -1,6 +1,6 @@
 # Phase 2 — Multi-Tenant + Control Plane Design
 
-Status: POLICY APPROVED — Phase 2 feature-branch implementation in progress; not production-enabled.
+Status: POLICY APPROVED — Phase 2 feature-branch application contracts and automated tests implemented; production integration remains disabled.
 
 Parent foundation: `nursync-2.0/fresh-foundation`  
 Phase 2 branch: `nursync-2.0/phase-2-tenant-control-plane`
@@ -157,16 +157,16 @@ Phase 2 is complete only when:
 6. Architecture verification, test suite, syntax checks, and CI pass on one final commit.
 7. No production database, RLS, or live deployment is changed without a separate explicit approval.
 
-## 11. Approval required before implementation
+## 11. Approval record and remaining activation prerequisites
 
-Please review and approve or amend these workflow decisions before Phase 2 code is written:
+The following decisions have been approved for the Phase 2 feature branch:
 - Hospital verification evidence and who can verify/activate/suspend/reactivate/close a tenant.
 - **Confirmed decision — one account, one hospital:** one login identity is linked to exactly one hospital; no multi-hospital membership or hospital switching. A separate account is required for another hospital.
 - ~~Who may invite each hospital role.~~ **Resolved:** invitation and approval ownership is recorded in Section 5; existing delegation is preserved.
-- Exact tenant configuration fields and who may edit/publish each.
+- Tenant configuration ownership and field allowlists are implemented in the control-plane service; hospital-level field values remain tenant-owned.
 - Tenant closure, retention, and export policy.
 
-The recommended verification authority, configuration ownership, and closure process are approved as the Phase 2 target policy. Exact evidence checklist, named platform operator assignment, field-by-field permission matrix, and retention/export durations must be made explicit in implementation configuration and reviewed in tests. No live production changes are authorized by this approval. Phase 2 implementation may proceed on this feature branch only; Phase 1 remains the verified production-safe baseline.
+The verification evidence checklist and lifecycle authority are approved. A named platform verification operator, deployment-specific evidence storage controls, and hospital-approved retention/export durations remain activation prerequisites and must be configured before any tenant is activated. No live production changes are authorized by this approval. Phase 2 implementation is confined to this feature branch; Phase 1 remains the verified production-safe baseline.
 
 
 ## 12. Phase 2 implementation record
@@ -175,11 +175,31 @@ Implemented on this feature branch:
 
 - `assets/js/security/tenant-access.js`: resolves tenant context from a trusted authenticated identity and exactly one membership; denies missing, multiple, revoked, mismatched, or suspended membership/tenant context; rejects a requested tenant mismatch.
 - `assets/js/modules/tenant-control-plane.js`: tenant lifecycle transition rules, verification-before-activation, designated platform-operator capabilities, reasoned suspension/reactivation, approved closure request gate, tenant-scoped configuration publishing, version history, and transaction-bound audit writes.\n- `assets/js/core/ports.js`: trusted identity, actor, membership, tenant, configuration, audit, and unit-of-work ports.\n- `docs/security/tenant-integration-contract.md`: server trust boundary, tenant persistence isolation, RLS requirements, and negative integration matrix.
-- `tests/phase-2.test.js`: positive and negative tests for one-hospital membership, malformed/unknown roles, cross-tenant selection, inactive membership/tenant, verification, designated platform capabilities, closure approval, configuration role scope/versioning, and rollback on audit failure.
+- `tests/phase-2.test.js` and `tests/phase-2-invitations.test.js`: positive and negative tests for one-hospital membership, malformed/unknown roles, cross-tenant selection, inactive membership/tenant, verification, designated platform capabilities, closure approval, configuration role scope/versioning/field allowlists/immutability, invitation authority, supervisor approvals, verified email, expiry, revocation, replay/concurrent acceptance, and rollback on audit failure.
 - Architecture verification now requires the Phase 2 modules and tests.
 
-Security boundary: these are domain/application services, not a standalone browser security solution. Hospital `super_admin` remains aggregate-read-only and is not a tenant lifecycle operator; lifecycle actions require a separately designated platform operator with the exact action capability. Lifecycle/configuration persistence and audit recording run inside one required unit-of-work transaction. Production adapters must derive identity and actor claims from a verified server-side session, enforce authorization in server-side endpoints and database RLS, and must never trust client-supplied actor, hospital, or role fields. No browser storage, URL, or request-body value may establish tenant identity.
+Security boundary: these are domain/application services, not a standalone browser security solution. Hospital `super_admin` remains aggregate-read-only and is not a tenant lifecycle operator; lifecycle actions require a separately designated platform operator with the exact action capability. Lifecycle/configuration and invitation/membership persistence plus audit recording run inside one required unit-of-work transaction. Mutations that can race use transaction-scoped row locks; production adapters must implement these locks and database uniqueness constraints. Production adapters must derive identity and actor claims from a verified server-side session, enforce authorization in server-side endpoints and database RLS, and must never trust client-supplied actor, hospital, or role fields. No browser storage, URL, or request-body value may establish tenant identity.
 
-Verification: GitHub Actions run `51562868221` passed architecture verification, all 29 automated tests (29 passed, 0 failed), and JavaScript parsing.
+Verification: final Phase 2 CI evidence will be recorded after the final feature-branch commit passes architecture verification, all automated tests, and JavaScript parsing.
 
-Not implemented or authorized: production Supabase schema/RLS/functions/secrets/data changes, production adapter wiring, live provisioning, and GitHub Pages deployment. Those require isolated integration work and separate production approval.
+Not implemented or authorized: production Supabase schema/RLS/functions/secrets/data changes, production adapter wiring, live provisioning, and GitHub Pages deployment. These domain services are not a standalone browser security solution. Production adapters must be built and tested against an isolated database with two or more tenants, then reviewed and separately approved before production use.
+
+
+## 13. Invitation and membership implementation
+
+The invitation workflow is implemented as a server-domain contract on this branch:
+
+- Designated platform operator capability `tenant.invitation.hospital_admin.create` is required to invite Hospital Admin. The hospital `super_admin` role is not a platform operator and remains aggregate-read-only.
+- Hospital Admin invites Nursing Superintendent.
+- Nursing Superintendent directly invites Deputy Superintendent and Ward Incharge.
+- Nursing Superintendent requests Nursing Supervisor; only the same-hospital Hospital Admin can approve/reject. Approval issues the Nursing Supervisor invitation in the same transaction.
+- HR Manager invites Staff Nurse through the employee onboarding boundary.
+- Acceptance requires a verified identity-provider email claim that exactly matches the normalized invitation email.
+- All membership states are checked for both identity and verified email. Existing, suspended or revoked membership prevents reuse in another hospital.
+- Membership receives exactly one immutable invited role and one immutable hospital ID.
+- Invitation token digests are persisted; raw tokens are only returned to the trusted server delivery boundary. Seven-day expiry, revocation, one-time acceptance and replay denial are implemented.
+- Invitation acceptance, supervisor review and revocation use transaction-scoped row-lock ports. The production adapter must implement database row locks and unique constraints; the in-memory test adapter is not a production substitute.
+
+## 14. Explicit production boundary
+
+Phase 2 branch completion means the policy, domain services, adapter contracts, negative tests and CI verification are complete. It does not mean production isolation is active. No Supabase production schema, RLS, function, secret, account, invitation, tenant data, live Pages deployment, or main-branch change is included. A separately authorized isolated-database integration phase is required before any hospital onboarding or production activation.
