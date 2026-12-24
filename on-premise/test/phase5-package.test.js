@@ -31,7 +31,7 @@ test("local browser modules do not import cloud SDKs or external assets",async()
 test("air-gapped bundle includes every required image and keeps secrets out of the bundle script",async()=>{
  const s=await read("../prepare-offline-bundle.sh"),install=await read("../install-offline.sh");
  for(const image of ["postgres:16-alpine","caddy:2-alpine","node:22-alpine","nursync/on-premise:0.3.0"])assert.ok(s.includes(image));
- assert.match(s,/docker save/);assert.match(install,/docker load/);assert.match(install,/NURSYNC_SKIP_BUILD=true/);assert.doesNotMatch(s,/POSTGRES_PASSWORD|NURSYNC_SESSION_SECRET/);
+ assert.match(s,/docker save/);assert.match(s,/sha256sum/);assert.match(install,/docker load/);assert.match(install,/sha256sum/);assert.match(install,/NURSYNC_SKIP_BUILD=true/);assert.doesNotMatch(s,/POSTGRES_PASSWORD|NURSYNC_SESSION_SECRET/);
 });
 
 test("every local account can reach password management through the shared navigation",async()=>{
