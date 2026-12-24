@@ -1,5 +1,6 @@
 
 import { supabase } from "./core/supabase.js";
+import { demoPatients } from "./data/demo-patients.js";
 import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient } from "./application/use-cases/patient-workflows.js?v=20261223-staff-patient-scope-2";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=ward-incharge-fix-20261223-1";
@@ -47,6 +48,35 @@ const admissionTableBody = document.getElementById("admission-table-body");
 const admissionLoading = document.getElementById("admission-loading");
 const admissionEmpty = document.getElementById("admission-empty");
 const admissionError = document.getElementById("admission-error");
+
+
+const demoPatientSearch = document.getElementById("demo-patient-search");
+const demoPatientTableBody = document.getElementById("demo-patient-table-body");
+const demoPatientEmpty = document.getElementById("demo-patient-empty");
+
+function renderDemoPatients(searchTerm = "") {
+  if (!demoPatientTableBody) return;
+  const term = searchTerm.trim().toLowerCase();
+  const rows = demoPatients.filter(patient =>
+    [patient.id, patient.name, patient.department, patient.ward, patient.diagnosis]
+      .some(value => String(value).toLowerCase().includes(term))
+  );
+  demoPatientTableBody.replaceChildren();
+  demoPatientEmpty.hidden = rows.length !== 0;
+  rows.forEach(patient => {
+    const row = document.createElement("tr");
+    [
+      patient.id, patient.name, patient.age, patient.gender, patient.department,
+      patient.ward, patient.bed, patient.diagnosis,
+      new Date(patient.admissionDate + "T00:00:00").toLocaleDateString("en-IN")
+    ].forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = String(value ?? "—");
+      row.appendChild(cell);
+    });
+    demoPatientTableBody.appendChild(row);
+  });
+}
 
 let currentProfile = null;
 let allPatients = [];
@@ -500,6 +530,9 @@ admissionForm?.addEventListener("reset", () => {
   admissionInsurerGroup.hidden = true;
   admissionInsurer.required = false;
 });
+
+demoPatientSearch?.addEventListener("input", () => renderDemoPatients(demoPatientSearch.value));
+renderDemoPatients();
 
 patientSearch.addEventListener("input", () => {
   renderPatients(patientSearch.value);

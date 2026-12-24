@@ -366,11 +366,31 @@
 
             </section>
 
+
+            <!-- Fictional demo patients: isolated from live patient records and admission workflows. -->
+            <section class="patient-list-section demo-patient-section" aria-labelledby="demo-patient-heading">
+                <div class="patient-list-header">
+                    <div>
+                        <h2 id="demo-patient-heading">Demo Patients <span class="demo-patient-count">20</span></h2>
+                        <p>Fictional sample records for demonstration only. These are not hospital records.</p>
+                    </div>
+                    <input type="search" id="demo-patient-search" placeholder="Search demo patients..." aria-label="Search demo patients">
+                </div>
+                <div class="demo-patient-notice" role="note">DEMO ONLY · 20 fictional records · Not saved to Supabase · Cannot be admitted or assigned</div>
+                <div class="patient-table-wrapper">
+                    <table class="patient-table">
+                        <thead><tr><th>Demo Patient ID</th><th>Patient Name</th><th>Age</th><th>Gender</th><th>Department</th><th>Demo Ward</th><th>Bed</th><th>Sample Diagnosis</th><th>Sample Date</th></tr></thead>
+                        <tbody id="demo-patient-table-body"></tbody>
+                    </table>
+                </div>
+                <div id="demo-patient-empty" class="patient-state" hidden>No matching demo patients found.</div>
+            </section>
+
         </main>
 
     </div>
 
     <!-- JavaScript -->
-    <script type="module" src="js/patients.js?v=ward-incharge-fix-20261223-1"></script>  <script src="js/components/page-welcome.js?v=20261224-1" defer></script>
+    <script type="module" src="js/patients.js?v=demo-patients-20-20261224-1"></script>  <script src="js/components/page-welcome.js?v=20261224-1" defer></script>
 </body>
 </html>
