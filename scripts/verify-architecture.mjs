@@ -11,6 +11,11 @@ if([...gates.matchAll(/^\|\s*\d{2}\s*\|/gm)].length!==20)failures.push("Expected
 const arch=await readFile("docs/architecture/architecture.md","utf8");
 const architectureSection=arch.split("## Five implementation phases")[0];
 if([...architectureSection.matchAll(/^\d+\. /gm)].length!==12)failures.push("Expected 12 architecture combinations");
+const tenantControl=await readFile("assets/js/modules/tenant-control-plane.js","utf8");
+if(!tenantControl.includes("actorProvider.getAuthenticatedActor"))failures.push("Tenant control plane must resolve actor from trusted actor provider");
+if(/transitionTenant\(\{[^}]*actor\s*[,}:]/s.test(tenantControl)||/publishConfiguration\(\{[^}]*actor\s*[,}:]/s.test(tenantControl))failures.push("Tenant control plane must not accept caller-supplied actor claims");
+const integration=await readFile("docs/security/tenant-integration-contract.md","utf8");
+for(const term of ["verified server session","RLS","audit","cross-tenant"])if(!integration.toLowerCase().includes(term.toLowerCase()))failures.push("Tenant integration contract missing: "+term);
 const manifest=await readFile("assets/js/modules/manifest.js","utf8");
 if([...manifest.matchAll(/id:"[a-z-]+"/g)].length!==12)failures.push("Expected 12 business module descriptors");
 if(failures.length){for(const item of failures)console.error("FAIL:",item);process.exitCode=1}else console.log("PASS: foundation + tenant control plane structure; 8 roles; 12 architectures; 12 modules; 20 verification gates");
