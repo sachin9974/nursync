@@ -16,6 +16,9 @@ for key in NURSYNC_LAN_BIND_IP NURSYNC_DOMAIN NURSYNC_HOSPITAL_CODE NURSYNC_HOSP
   case "$value" in *REPLACE_WITH*) echo "Replace the placeholder value for $key before installation."; exit 1;; esac
 done
 [ "$POSTGRES_PASSWORD" != "$NURSYNC_DB_APP_PASSWORD" ] || { echo "Database administrator and application passwords must be different."; exit 1; }
+case "$POSTGRES_PASSWORD$NURSYNC_DB_APP_PASSWORD" in *[!a-zA-Z0-9_-]*) echo "Use URL-safe hexadecimal database passwords (for example, openssl rand -hex 32)."; exit 1;; esac
+[ "$DATABASE_URL" = "postgresql://nursync_app:$NURSYNC_DB_APP_PASSWORD@db:5432/$POSTGRES_DB" ] || { echo "DATABASE_URL does not match the configured app database credentials."; exit 1; }
+[ "$MIGRATION_DATABASE_URL" = "postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@db:5432/$POSTGRES_DB" ] || { echo "MIGRATION_DATABASE_URL does not match the configured admin database credentials."; exit 1; }
 [ "${#NURSYNC_SESSION_SECRET}" -ge 32 ] || { echo "NURSYNC_SESSION_SECRET must contain at least 32 characters."; exit 1; }
 case "$NURSYNC_LAN_BIND_IP" in 127.*|0.0.0.0) echo "NURSYNC_LAN_BIND_IP must be the server's static LAN address."; exit 1;; esac
 case "$NURSYNC_BACKUP_AGE_RECIPIENT" in age1*) :;; *) echo "NURSYNC_BACKUP_AGE_RECIPIENT must be an age public recipient."; exit 1;; esac
