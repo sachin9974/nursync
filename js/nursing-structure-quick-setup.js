@@ -133,18 +133,51 @@ function refreshDepartmentSuggestions() {
   departmentSelection = new Set([...departmentSelection].filter(name => names.includes(name)));
   makeCheckboxList($("department-suggestions"), names, departmentSelection, existing, "dept");
 }
+function availableRoomsForDepartment(departmentId) {
+  const usedRoomIds = new Set(wards.map(row => row.room_id).filter(Boolean));
+  return active(rooms).filter(row => row.department_id === departmentId && !usedRoomIds.has(row.id));
+}
+function appendWardOption(container, name, selected, roomRows, isCustom = false) {
+  const label = document.createElement("label");
+  label.className = "suggestion-option ward-suggestion-option" + (isCustom ? " custom-suggestion" : "");
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.value = name;
+  input.checked = selected.has(name);
+  input.addEventListener("change", () => {
+    if (input.checked) selected.add(name);
+    else selected.delete(name);
+  });
+  const span = document.createElement("span");
+  span.textContent = name + (isCustom ? " (Custom)" : "");
+  const roomSelect = document.createElement("select");
+  roomSelect.dataset.wardName = name;
+  roomSelect.setAttribute("aria-label", "Room for " + name);
+  roomSelect.add(new Option("Select room", ""));
+  roomRows.forEach(room => roomSelect.add(new Option(room.name, room.id)));
+  label.append(input, span, roomSelect);
+  container.append(label);
+}
 function refreshWardSuggestions() {
   const departmentId = $("quick-ward-department").value;
   const department = departments.find(row => row.id === departmentId);
-  const roomSelect = $("quick-ward-room");
-  const availableRooms = department ? active(rooms).filter(row => row.department_id === department.id) : [];
-  fillSelect(roomSelect, department ? "Select room" : "Select department first", availableRooms, row => row.name);
-  roomSelect.disabled = !department || !availableRooms.length;
-  const roomId = roomSelect.value;
-  const existing = new Set(wards.filter(row => !roomId || row.room_id === roomId).map(row => norm(row.ward_name)));
+  const container = $("ward-suggestions");
+  container.replaceChildren();
   const names = department ? (WARD_CATALOG[department.name] || DEFAULT_WARDS) : [];
+  const existing = new Set(wards.filter(row => row.department_id === departmentId).map(row => norm(row.ward_name)));
+  const availableRooms = department ? availableRoomsForDepartment(department.id) : [];
   wardSelection = new Set([...wardSelection].filter(name => names.includes(name)));
-  makeCheckboxList($("ward-suggestions"), names, wardSelection, existing, "ward");
+  const availableNames = names.filter(name => !existing.has(norm(name)));
+  if (!department) {
+    const p = document.createElement("p"); p.className = "suggestion-empty"; p.textContent = "Select a department to see ward suggestions."; container.append(p); return;
+  }
+  if (!availableNames.length) {
+    const p = document.createElement("p"); p.className = "suggestion-empty"; p.textContent = "All suggested wards are already added."; container.append(p); return;
+  }
+  if (!availableRooms.length) {
+    const p = document.createElement("p"); p.className = "suggestion-empty"; p.textContent = "Is department ke liye pehle Rooms section mein alag-alag rooms add karein. Har ward ko ek unique room chahiye."; container.append(p); return;
+  }
+  availableNames.forEach(name => appendWardOption(container, name, wardSelection, availableRooms));
 }
 async function loadQuickSetupData() {
   const session = await getSession();
@@ -229,24 +262,31 @@ async function saveDepartments() {
 async function saveWards() {
   if (busy) return;
   const departmentId = $("quick-ward-department").value;
-  const roomId = $("quick-ward-room").value;
-  const names = selectedNames($("ward-suggestions"));
   const department = departments.find(row => row.id === departmentId && row.is_active);
-  const room = rooms.find(row => row.id === roomId && row.is_active && row.department_id === departmentId);
   if (!department) { showMessage("Select a valid department.", "error"); return; }
-  if (!room) { showMessage("Select a room belonging to this department. Add a room first if required.", "error"); return; }
-  if (!names.length) { showMessage("Select at least one ward / unit.", "error"); return; }
+  const selected = [...$("ward-suggestions").querySelectorAll(".ward-suggestion-option")].filter(row => row.querySelector('input[type="checkbox"]').checked);
+  if (!selected.length) { showMessage("Select at least one ward / unit.", "error"); return; }
+  const selections = selected.map(row => ({
+    name: row.querySelector('input[type="checkbox"]').value,
+    roomId: row.querySelector("select").value
+  }));
+  if (selections.some(item => !item.roomId)) { showMessage("Har selected ward ke saamne Room select karein.", "error"); return; }
+  if (new Set(selections.map(item => item.roomId)).size !== selections.length) { showMessage("Har ward ke liye alag Room select karein.", "error"); return; }
+  const roomById = new Map(rooms.map(row => [row.id,row]));
+  if (selections.some(item => !roomById.has(item.roomId) || roomById.get(item.roomId).department_id !== departmentId || !roomById.get(item.roomId).is_active)) {
+    showMessage("Selected rooms must be active and belong to this department.", "error"); return;
+  }
   busy = true;
   $("save-ward-selection").disabled = true;
   let added = 0, skipped = 0;
   try {
-    for (const name of names) {
-      if (wards.some(row => row.room_id === roomId && norm(row.ward_name) === norm(name))) { skipped++; continue; }
+    for (const item of selections) {
+      if (wards.some(row => row.room_id === item.roomId || (row.department_id === departmentId && norm(row.ward_name) === norm(item.name)))) { skipped++; continue; }
       await saveNursingStructure({
         supabase, profile, entity: "ward", id: null,
         payload: {
-          hospital_id: profile.hospital_id, room_id: room.id,
-          department_id: department.id, ward_name: name,
+          hospital_id: profile.hospital_id, room_id: item.roomId,
+          department_id: department.id, ward_name: item.name,
           bed_capacity: 0, description: null
         }
       });
@@ -256,8 +296,8 @@ async function saveWards() {
     floors = data.floors || []; departments = data.departments || []; rooms = data.rooms || []; wards = data.wards || [];
     fillSelect($("quick-ward-department"), "Select department", departments, row => row.name);
     $("quick-ward-department").value = departmentId;
-    refreshWardSuggestions();
     wardSelection.clear();
+    refreshWardSuggestions();
     showMessage(added + " ward(s) / unit(s) added" + (skipped ? "; " + skipped + " already existed." : "."), "success");
   } catch (error) {
     console.error("Ward bulk setup failed:", error);
@@ -275,10 +315,20 @@ $("department-clear-all").addEventListener("click", () => selectAll($("departmen
 $("add-custom-department").addEventListener("click", () => addCustom($("custom-department"), departmentSelection, $("department-suggestions"), departments.filter(row => row.floor_id === $("quick-department-floor").value), "name"));
 $("save-department-selection").addEventListener("click", saveDepartments);
 $("quick-ward-department").addEventListener("change", () => { wardSelection.clear(); refreshWardSuggestions(); });
-$("quick-ward-room").addEventListener("change", refreshWardSuggestions);
 $("ward-select-all").addEventListener("click", () => selectAll($("ward-suggestions"), wardSelection, true));
 $("ward-clear-all").addEventListener("click", () => selectAll($("ward-suggestions"), wardSelection, false));
-$("add-custom-ward").addEventListener("click", () => addCustom($("custom-ward"), wardSelection, $("ward-suggestions"), wards.filter(row => row.room_id === $("quick-ward-room").value), "ward_name"));
+$("add-custom-ward").addEventListener("click", () => {
+  const departmentId = $("quick-ward-department").value;
+  const name = $("custom-ward").value.trim();
+  if (!departmentId) { showMessage("Select a department first.", "error"); return; }
+  if (!name) { showMessage("Enter a ward / unit name first.", "error"); return; }
+  if (wards.some(row => row.department_id === departmentId && norm(row.ward_name) === norm(name))) { showMessage("This ward is already added.", "error"); return; }
+  const availableRooms = availableRoomsForDepartment(departmentId);
+  if (!availableRooms.length) { showMessage("Add a separate room for this ward in the Rooms section first.", "error"); return; }
+  appendWardOption($("ward-suggestions"), name, wardSelection, availableRooms, true);
+  wardSelection.add(name);
+  $("custom-ward").value = "";
+});
 $("save-ward-selection").addEventListener("click", saveWards);
 
 loadQuickSetupData().catch(error => {
