@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { getRoleMenu } from "../../js/components/role-menu-config.js";
@@ -38,7 +38,7 @@ test("Nursing Superintendent receives only the approved management menu", () => 
 
 test("Assistant Nursing Superintendent receives the approved Assistant Nursing Superintendent menu", () => {
   const labels = getRoleMenu("assistant_nursing_superintendent").map(item => item[0]);
-  for (const expected of ["Dashboard", "Attendance", "Duty Roster", "Patients", "Nursing Handover", "Reports", "Settings", "Nursing Staff"]) {
+  for (const expected of ["Dashboard", "Attendance", "Duty Roster", "Patients", "Nursing Handover", "Settings", "Nursing Staff"]) {
     assert.ok(labels.includes(expected), expected);
   }
   assert.equal(getRoleMenu("nursing_supervisor"), null);
@@ -59,5 +59,26 @@ test("Departments and Wards navigation is exclusive to Hospital Admin", () => {
       false,
       role
     );
+  }
+});
+
+
+test("every role menu link resolves to a real page or dashboard section", () => {
+  const dashboardHtml = readFileSync(new URL("../../dashboard.html", import.meta.url), "utf8");
+  for (const role of roles) {
+    for (const [label, href] of getRoleMenu(role)) {
+      const [page, hash = ""] = href.split("#");
+      if (page === "dashboard.html" && hash) {
+        assert.match(dashboardHtml, new RegExp(`\\bid=["']${hash}["']`), `${role}: ${label}`);
+      } else {
+        assert.ok(existsSync(new URL(`../../${page}`, import.meta.url)), `${role}: ${label} -> ${page}`);
+      }
+    }
+  }
+});
+
+test("no role menu exposes the unfinished Reports destination", () => {
+  for (const role of roles) {
+    assert.equal(getRoleMenu(role).some(item => item[0] === "Reports" || item[1] === "dashboard.html#reports"), false, role);
   }
 });
