@@ -177,7 +177,6 @@ async function protectDashboard() {
 
     if (profile.role === "staff_nurse") {
       const { loadStaffDashboardOverview } = await import("./features/dashboard/staff-nurse-overview.js");
-      staffNavigation.hideStaffNurseDashboardCards();
       loadStaffDashboardOverview({ supabase, profile: currentProfile });
       staffNavigation.setupStaffProfileNavigation({ staffOnboardingPanel, staffProfileNav, dashboardNav });
       staffNavigation.setupStaffNurseModuleNavigation();
@@ -204,86 +203,54 @@ function configureRoleDashboard(role) {
   const nav = document.getElementById("main-sidebar-nav");
   if (!nav) return;
 
-  if (String(role || "").trim().toLowerCase() === "super_admin") {
-    renderRoleSidebar(nav, role);
-    const welcome = document.querySelector(".welcome-section");
-    if (welcome) {
-      const heading = welcome.querySelector("h2");
-      const description = welcome.querySelector("p");
-      if (heading) heading.textContent = "Super Admin Dashboard";
-      if (description) description.textContent = "View operations for the hospital assigned to your account.";
-    }
+  const roleKey = String(role || "").trim().toLowerCase();
+  const welcome = document.querySelector(".welcome-section");
+  const welcomeHeading = welcome?.querySelector("h2");
+  const welcomeDescription = welcome?.querySelector("p");
+  const genericSummary = document.querySelector('section.dashboard-cards[aria-label="Dashboard summary"]');
+  const roleOverview = document.getElementById("role-dashboard-overview");
+
+  if (roleKey === "super_admin") {
+    renderRoleSidebar(nav, roleKey);
+    if (welcomeHeading) welcomeHeading.textContent = "Super Admin Dashboard";
+    if (welcomeDescription) welcomeDescription.textContent = "View the assigned hospital's read-only summary.";
+    return;
   }
 
-  if (String(role || "").trim().toLowerCase() === "nursing_superintendent") {
-    // NS dashboard exposes only the overview and its pending-action shortcuts.
-    document.querySelector(".welcome-section")?.removeAttribute("hidden");
-    document.querySelector('section.dashboard-cards[aria-label="Dashboard summary"]')?.setAttribute("hidden", "");
-    document.querySelectorAll(".dashboard-main > .dashboard-content").forEach(section => {
-      if (section.id !== "account-management") section.hidden = true;
-    });
-    ["ns-dashboard-overview", "ns-pending-actions"].forEach(id => {
-      const section = document.getElementById(id);
-      if (section) section.hidden = false;
-    });
+  if (genericSummary) genericSummary.hidden = true;
+
+  if (roleKey === "nursing_superintendent") {
     const pageHeading = document.querySelector(".dashboard-header h1");
     const pageSubtitle = document.querySelector(".dashboard-header p");
     if (pageHeading) pageHeading.textContent = "Nursing Superintendent Dashboard";
     if (pageSubtitle) pageSubtitle.textContent = "Nursing administration and management";
-    renderRoleSidebar(nav, role);
+    renderRoleSidebar(nav, roleKey);
+    return;
   }
 
-  if (String(role || "").trim().toLowerCase() === "hr_manager") {
-    renderRoleSidebar(nav, role);
-    const staffModuleTitle = document.querySelector('.dashboard-module-card[href="nursing_staff.html"] h3');
-    if (staffModuleTitle) staffModuleTitle.textContent = "Staff Management";
-    const staffModuleDescription = document.querySelector('.dashboard-module-card[href="nursing_staff.html"] p');
-    if (staffModuleDescription) staffModuleDescription.textContent = "Manage nursing employee onboarding and document verification.";
-
-
-    ["roster", "reports", "settings", "account-management"].forEach(sectionId => {
-      const section = document.getElementById(sectionId);
-      if (section) section.hidden = true;
-    });
-    const summary = document.querySelector('section.dashboard-cards[aria-label="Dashboard summary"]');
-    if (summary) summary.hidden = true;
-    document.querySelectorAll(".dashboard-content").forEach(section => {
-      if (section.id === "staff-profile-review") return;
-      if (section.id === "account-management") {
-        section.hidden = true;
-        return;
-      }
-    });
-    const roleOverview = document.getElementById("role-dashboard-overview");
-    if (roleOverview) roleOverview.hidden = false;
-    const welcome = document.querySelector(".welcome-section");
-    if (welcome) {
-      const heading = welcome.querySelector("h2");
-      const description = welcome.querySelector("p");
-      if (heading) heading.textContent = "HR Dashboard";
-      if (description) description.textContent =
-        "Manage nursing staff records, review submitted profiles and verify required documents.";
-    }
+  if (roleKey === "hr_manager") {
+    if (welcomeHeading) welcomeHeading.textContent = "HR Dashboard";
+    if (welcomeDescription) welcomeDescription.textContent =
+      "Manage nursing staff records, review submitted profiles and verify required documents.";
+    renderRoleSidebar(nav, roleKey);
+    return;
   }
 
-  const roleKey = String(role || "").trim().toLowerCase();
   if (["hospital_admin", "deputy_superintendent", "assistant_nursing_superintendent", "ward_incharge"].includes(roleKey)) {
-    const genericSummary = document.querySelector('section.dashboard-cards[aria-label="Dashboard summary"]');
-    const roleOverview = document.getElementById("role-dashboard-overview");
-    if (genericSummary) genericSummary.hidden = true;
     if (roleOverview) roleOverview.hidden = false;
+    renderRoleSidebar(nav, roleKey);
+    return;
   }
-  if (["hospital_admin", "deputy_superintendent", "assistant_nursing_superintendent", "ward_incharge", "staff_nurse"].includes(roleKey)) {
+
+  if (roleKey === "staff_nurse") {
     renderRoleSidebar(nav, roleKey);
   }
 }
 
-// KEEP THE NURSING SUPERINTENDENT HOME DASHBOARD CLEAN.
-// Account Management remains available from its sidebar link, but is not appended to the home view.
+// NURSING SUPERINTENDENT HOME AND WORKSPACE NAVIGATION
 function setupNsDashboardVisibility() {
   const welcome = document.querySelector(".welcome-section");
   const overview = document.getElementById("ns-dashboard-overview");
-  const pending = document.getElementById("ns-pending-actions");
   const account = document.getElementById("account-management");
   const assignments = document.getElementById("ns-ward-assignments");
   const overviewGrid = document.getElementById("ns-overview-cards");
@@ -295,39 +262,33 @@ function setupNsDashboardVisibility() {
 
   const showHome = () => {
     if (welcome) welcome.hidden = false;
+    if (overview) overview.hidden = false;
     if (account) account.hidden = true;
     if (assignments) assignments.hidden = true;
-    [overview, pending].forEach(section => {
-      if (section) section.hidden = false;
-    });
     document.querySelectorAll(".dashboard-main > .dashboard-content").forEach(section => {
-      if (section.id !== "account-management") section.hidden = true;
+      if (section.id !== "account-management" && section.id !== "ns-ward-assignments") section.hidden = true;
     });
   };
 
   const showAccounts = () => {
     if (welcome) welcome.hidden = true;
-    [overview, pending].forEach(section => {
-      if (section) section.hidden = true;
-    });
+    if (overview) overview.hidden = true;
     if (assignments) assignments.hidden = true;
     if (account) account.hidden = false;
     account?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const accountLink = document.querySelector('#main-sidebar-nav a[href="dashboard.html#account-management"]');
-  const dashboardLink = document.querySelector('#main-sidebar-nav a[href="dashboard.html"]');
-  const assignmentsLink = document.querySelector('a[href="dashboard.html#ns-ward-assignments"]');
-
   const showAssignments = () => {
     if (welcome) welcome.hidden = true;
-    [overview, pending].forEach(section => {
-      if (section) section.hidden = true;
-    });
+    if (overview) overview.hidden = true;
     if (account) account.hidden = true;
     if (assignments) assignments.hidden = false;
     assignments?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  const accountLink = document.querySelector('#main-sidebar-nav a[href="dashboard.html#account-management"]');
+  const dashboardLink = document.querySelector('#main-sidebar-nav a[href="dashboard.html"]');
+  const assignmentsLink = document.querySelector('#main-sidebar-nav a[href="dashboard.html#ns-ward-assignments"]');
 
   if (accountLink && !accountLink.dataset.nsNavigationReady) {
     accountLink.dataset.nsNavigationReady = "true";
