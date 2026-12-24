@@ -12,8 +12,7 @@ const managerRoles = [
     "hr_manager",
     "nursing_superintendent",
     "deputy_superintendent",
-    "assistant_nursing_superintendent",
-    "ward_incharge"
+    "assistant_nursing_superintendent"
 ];
 
 let currentProfile = null;
