@@ -74,6 +74,16 @@
 
 
 
+        <!-- ROLE-SPECIFIC DASHBOARD OVERVIEW -->
+        <section class="role-dashboard-overview" id="role-dashboard-overview" hidden aria-label="Dashboard Overview">
+            <div class="role-overview-heading">
+                <h2>Dashboard Overview</h2>
+                <p id="role-dashboard-description">Live summary from your hospital nursing records.</p>
+            </div>
+            <div class="role-overview-grid" id="role-dashboard-cards"></div>
+            <p id="role-dashboard-message" class="form-message" role="status" aria-live="polite"></p>
+        </section>
+
         <!-- NURSING SUPERINTENDENT DASHBOARD: SECTIONS 1-3 ONLY -->
         <section class="ns-dashboard-section" id="ns-dashboard-overview" hidden aria-label="Nursing Superintendent dashboard overview">
             <div class="ns-section-heading">
@@ -108,6 +118,10 @@
 
         <!-- STAFF NURSE DASHBOARD OVERVIEW -->
         <section class="staff-dashboard-overview" id="staff-dashboard-overview" hidden aria-label="Staff Nurse overview">
+            <div class="role-overview-heading staff-overview-heading">
+                <h2>Dashboard Overview</h2>
+                <p>Your personal nursing duty, attendance and patient summary.</p>
+            </div>
             <article class="staff-overview-card">
                 <span>My Profile Status</span>
                 <strong id="staff-overview-profile">Loading...</strong>
@@ -235,6 +249,12 @@
             <p id="staff-profile-review-message" class="form-message" aria-live="polite"></p>
             <div id="pending-staff-profiles-list"></div>
         </section>
+
+        <!-- SUPER ADMIN DASHBOARD OVERVIEW -->
+        <div class="role-overview-heading" id="super-admin-dashboard-overview-heading">
+            <h2>Dashboard Overview</h2>
+            <p>Read-only aggregate summary for your assigned hospital.</p>
+        </div>
 
         <!-- DASHBOARD SUMMARY -->
         <section class="dashboard-cards" aria-label="Dashboard summary">
