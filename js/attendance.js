@@ -146,6 +146,12 @@ if (canViewHospitalAttendance) {
             document.querySelector(".attendance-form")?.closest(".attendance-card")?.setAttribute("hidden", "");
         }
 
+        if (currentProfile.role === "nursing_superintendent") {
+            const historySection = $("attendance-history-body")?.closest(".attendance-card");
+            if (historySection) historySection.hidden = true;
+            $("ns-attendance-sections").hidden = false;
+        }
+
         if (isHRViewer) {
             $("hr-on-leave-section").hidden = false;
             const historySection = $("attendance-history-body")?.closest(".attendance-card");
@@ -184,6 +190,12 @@ if (canViewHospitalAttendance) {
     } catch (error) {
         console.error("Attendance initialization error:", error);
         showMessage(error.message || "Unable to load attendance page.", "error");
+        const historyBody = $("attendance-history-body");
+        if (historyBody) historyBody.innerHTML = '<tr><td colspan="6">Attendance could not be loaded. Check the error message above and refresh.</td></tr>';
+        const staffNurseBody = $("ns-staff-nurse-attendance-body");
+        const wardInchargeBody = $("ns-ward-incharge-attendance-body");
+        if (staffNurseBody) staffNurseBody.innerHTML = '<tr><td colspan="7">Unable to load Staff Nurse attendance. Check the error message above.</td></tr>';
+        if (wardInchargeBody) wardInchargeBody.innerHTML = '<tr><td colspan="7">Unable to load Ward Incharge attendance. Check the error message above.</td></tr>';
     }
 }
 
@@ -283,10 +295,32 @@ function renderAttendance() {
         }).join("");
     }
 
+    if (currentProfile?.role === "nursing_superintendent") renderNursingSuperintendentAttendance();
     renderOnLeaveStaff();
     updateAttendanceButtons();
 }
 
+function renderNursingSuperintendentAttendance() {
+    const staffNurseBody = $("ns-staff-nurse-attendance-body");
+    const wardInchargeBody = $("ns-ward-incharge-attendance-body");
+    if (!staffNurseBody || !wardInchargeBody) return;
+    const staffNurseRows = attendanceRows.filter(row => Boolean(row.nursing_staff_id) && !row.profile_id);
+    const wardInchargeRows = attendanceRows.filter(row => Boolean(row.profile_id) && !row.nursing_staff_id);
+    const renderRows = (rows, body, emptyText) => {
+        if (!rows.length) { body.innerHTML = '<tr><td colspan="7">' + emptyText + '</td></tr>'; return; }
+        body.innerHTML = rows.map(row => {
+            const personId = row.profile_id || row.nursing_staff_id;
+            const staff = attendanceStaffMap.get(personId);
+            const status = row.check_out_at ? "Checked Out" : "Checked In";
+            const statusClass = row.check_out_at ? "approved" : "pending";
+            return '<tr><td>' + escapeHTML(staff?.full_name || "Unknown Staff") + '<br><small>' + escapeHTML(staff?.employee_id || (staff?.role === "ward_incharge" ? "Ward Incharge" : "Staff Nurse")) + '</small></td>' +
+                '<td>' + formatDate(row.check_in_at) + '</td><td>' + escapeHTML(getDutyLabel(row.duty_type)) + '</td><td>' + formatTime(row.check_in_at) + '</td><td>' + formatTime(row.check_out_at) + '</td>' +
+                '<td><span class="status-badge ' + statusClass + '">' + status + '</span></td><td><span class="status-badge ' + escapeHTML(row.approval_status || "") + '">' + escapeHTML(getApprovalLabel(row.approval_status)) + '</span></td></tr>';
+        }).join("");
+    };
+    renderRows(staffNurseRows, staffNurseBody, "No Staff Nurse attendance records found.");
+    renderRows(wardInchargeRows, wardInchargeBody, "No Ward Incharge attendance records found.");
+}
 function renderOnLeaveStaff() {
     if (!isHRViewer) return;
 
