@@ -51,3 +51,8 @@ test("daily backup timer invokes the Bash backup script with the correct interpr
  const service=await read("../systemd/nursync-backup.service"),timer=await read("../systemd/nursync-backup.timer");
  assert.match(service,/ExecStart=\/bin\/bash .*backup\.sh/);assert.match(timer,/OnCalendar=.*02:00:00/);
 });
+
+test("first Hospital Admin password prompt disables terminal echo",async()=>{
+ const bootstrap=await read("../server/src/bootstrap-admin.js");
+ assert.match(bootstrap,/stdin\.setRawMode\(true\)/);assert.match(bootstrap,/stdin\.setRawMode\(false\)/);
+});
