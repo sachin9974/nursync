@@ -1,4 +1,5 @@
 import { MODULES } from "../../assets/js/modules/manifest.js";
+import * as architectureFoundation from "../../assets/js/foundation.js";
 
 const ALLOWED_OWNERS = new Set([
   "platform", "hospital_admin", "hr_manager", "ward_incharge",
@@ -50,6 +51,7 @@ export function createModuleCatalog(modules = MODULES) {
   return Object.freeze({
     get(id) { return byId.get(id) ?? null; },
     list() { return validated; },
-    has(id) { return byId.has(id); }
+    has(id) { return byId.has(id); },
+    foundation: architectureFoundation
   });
 }
