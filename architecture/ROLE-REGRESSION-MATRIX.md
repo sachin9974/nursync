@@ -28,7 +28,7 @@ Rule: do not use production patient data for destructive or mutation tests.
 
 - [ ] Can view and manage only own-hospital functions permitted by policy.
 - [ ] Can invite/manage Hospital Admin-related access only through the approved workflow.
-- [ ] Can review Nursing Supervisor requests; cannot bypass Nursing Superintendent request origin.
+- [ ] Can review Assistant Nursing Superintendent requests; cannot bypass Nursing Superintendent request origin.
 - [ ] Patient registration and admission actions match the currently approved Hospital Admin policy.
 - [ ] Cannot access another hospital's records.
 
@@ -43,9 +43,9 @@ Rule: do not use production patient data for destructive or mutation tests.
 
 ## Nursing Superintendent
 
-- [ ] Can manage Nursing Supervisor requests/invitations according to the approved flow.
-- [ ] Can directly manage Deputy Superintendent and Ward Incharge requests/invitations.
-- [ ] Cannot approve Nursing Supervisor requests that are reserved for Hospital Admin.
+- [ ] Can submit Assistant Nursing Superintendent requests for Hospital Admin approval.
+- [ ] Can directly invite Deputy Superintendent and Ward Incharge accounts and manage their ward assignments.
+- [ ] Cannot approve Assistant Nursing Superintendent requests reserved for Hospital Admin.
 - [ ] Can access approved nursing handover oversight without accessing another hospital.
 
 ## Deputy Superintendent
@@ -54,10 +54,10 @@ Rule: do not use production patient data for destructive or mutation tests.
 - [ ] Cannot create Hospital Admin or HR accounts.
 - [ ] Cannot act outside assigned hospital/ward scope.
 
-## Nursing Supervisor
+## Assistant Nursing Superintendent
 
-- [ ] Can access only the approved supervisor workflows.
-- [ ] Supervisor request approval/rejection remains restricted to Hospital Admin.
+- [ ] Can access only the approved delegated nursing workflows.
+- [ ] Cannot create Hospital Admin, HR Manager, Deputy Superintendent, or Ward Incharge accounts.
 - [ ] Handover alert actions follow the permitted status transitions and actor attribution.
 
 ## Ward Incharge
