@@ -5,7 +5,7 @@ import { supabase } from "./core/supabase.js";
 import { demoPatients } from "./data/demo-patients.js";
 import { getPatientDirectory, getAdmissionWorkspace, registerPatient, admitPatient, getPatientPurgePreview, purgeHospitalPatientData } from "./application/use-cases/patient-workflows.js?v=20261224-patient-purge-1";
 import { getSession, getProfile, logout } from "./core/auth.js";
-import { applyRoleSidebar } from "./role-sidebar.js?v=ward-incharge-fix-20261223-1";
+import { applyRoleSidebar } from "./role-sidebar.js?v=20261224-navigation-1";
 
 const adminName = document.getElementById("admin-name");
 const adminRole = document.getElementById("admin-role");
