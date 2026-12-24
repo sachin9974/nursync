@@ -696,24 +696,3 @@ logoutButton.addEventListener("click", async () => {
     logoutButton.textContent = "Sign Out";
   }
 });
-
-
-const sidebar = document.querySelector(".sidebar");
-const sidebarToggle = document.querySelector(".sidebar-toggle");
-if (sidebar && sidebarToggle) {
-  sidebarToggle.addEventListener("click", () => {
-    const isOpen = sidebar.classList.toggle("mobile-open");
-    sidebarToggle.setAttribute("aria-expanded", String(isOpen));
-    sidebarToggle.textContent = isOpen ? "✕ Close Menu" : "☰ Menu";
-  });
-  sidebar.querySelectorAll(".sidebar-nav a").forEach(link => {
-    link.addEventListener("click", () => {
-      if (window.matchMedia("(max-width: 650px)").matches) {
-        sidebar.classList.remove("mobile-open");
-        sidebarToggle.setAttribute("aria-expanded", "false");
-        sidebarToggle.textContent = "☰ Menu";
-      }
-    });
-  });
-}
-
