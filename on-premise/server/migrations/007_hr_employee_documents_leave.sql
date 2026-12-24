@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS employee_profiles (
   user_id uuid NOT NULL,
   employee_id text NOT NULL,
   title text NOT NULL CHECK (title IN ('Staff Sister','Staff Brother')),
-  gender text NOT NULL CHECK (gender IN ('female','male','other')),
+  gender text NOT NULL CHECK (gender IN ('female','male')),
   date_of_birth date,
   phone text,
   designation text NOT NULL DEFAULT 'Staff Nurse',
