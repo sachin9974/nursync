@@ -7,7 +7,7 @@
   <title>Patient Admission | NurSync</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/dashboard.css?v=hybrid-menu-20261221-3">
-  <link rel="stylesheet" href="css/patients.css?v=20261224-admin-admission-demo-2">
+  <link rel="stylesheet" href="css/patients.css?v=20261224-admission-redesign-1">
 </head>
 <body>
   <div class="dashboard-layout">
@@ -105,41 +105,59 @@
           <div>
             <span class="section-kicker">STEP 02</span>
             <h2 id="admission-heading">Admit patient</h2>
-            <p>Select a registered patient. Department is filled from the selected ward; available beds are shown automatically.</p>
+            <p>Register the patient first, then choose the hospital location. Each dropdown filters the next level and shows only configured locations.</p>
           </div>
         </div>
         <form id="admission-form">
-          <div class="form-grid admission-core-grid">
-            <div class="form-group">
-              <label for="admission-patient">Registered patient *</label>
-              <select id="admission-patient" required><option value="">Select patient</option></select>
+          <div class="admission-form-block">
+            <h3>Patient & Admission</h3>
+            <div class="form-grid admission-core-grid">
+              <div class="form-group">
+                <label for="admission-patient">Registered patient *</label>
+                <select id="admission-patient" required><option value="">Select patient</option></select>
+              </div>
+              <div class="form-group">
+                <label for="admission-type">Admission type *</label>
+                <select id="admission-type" required>
+                  <option value="">Select type</option>
+                  <option value="emergency">Emergency</option>
+                  <option value="elective">Elective / Planned</option>
+                  <option value="transfer">Transfer</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="admission-date">Admission date and time *</label>
+                <input type="datetime-local" id="admission-date" required>
+              </div>
             </div>
-            <div class="form-group">
-              <label for="admission-type">Admission type *</label>
-              <select id="admission-type" required>
-                <option value="">Select type</option>
-                <option value="emergency">Emergency</option>
-                <option value="elective">Elective</option>
-                <option value="transfer">Transfer</option>
-              </select>
+          </div>
+          <div class="admission-form-block">
+            <h3>Department & Bed Allocation</h3>
+            <p class="field-hint">Select in order. Only active hospital locations and available beds are shown.</p>
+            <div class="form-grid admission-core-grid admission-location-grid">
+              <div class="form-group">
+                <label for="admission-department">Department *</label>
+                <select id="admission-department" required><option value="">Select department</option></select>
+              </div>
+              <div class="form-group">
+                <label for="admission-floor">Floor *</label>
+                <select id="admission-floor" required disabled><option value="">Select department first</option></select>
+              </div>
+              <div class="form-group">
+                <label for="admission-room">Room *</label>
+                <select id="admission-room" required disabled><option value="">Select floor first</option></select>
+              </div>
+              <div class="form-group">
+                <label for="admission-ward">Ward / Unit *</label>
+                <select id="admission-ward" required disabled><option value="">Select room first</option></select>
+              </div>
+              <div class="form-group">
+                <label for="admission-bed">Available bed</label>
+                <select id="admission-bed" disabled><option value="">Select ward first</option></select>
+                <small class="field-hint">Occupied and inactive beds are never selectable.</small>
+              </div>
             </div>
-            <div class="form-group">
-              <label>Department</label>
-              <div id="admission-department-display" class="form-readonly-value" aria-live="polite">Select a ward to view department</div>
-            </div>
-            <div class="form-group">
-              <label for="admission-ward">Ward / Unit *</label>
-              <select id="admission-ward" required><option value="">Select ward</option></select>
-            </div>
-            <div class="form-group">
-              <label for="admission-bed">Available bed</label>
-              <select id="admission-bed"><option value="">No bed assigned</option></select>
-              <small class="field-hint">Only active, unoccupied beds are listed.</small>
-            </div>
-            <div class="form-group">
-              <label for="admission-date">Admission date and time *</label>
-              <input type="datetime-local" id="admission-date" required>
-            </div>
+            <p id="admission-location-summary" class="location-summary" aria-live="polite">Select a department to begin bed allocation.</p>
           </div>
 
           <details class="optional-details">
