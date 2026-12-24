@@ -38,16 +38,18 @@ function tableRows(id, rows, cols, entity){
 }
 function renderAll(){
  tableRows("floor-list",floors,["name","description",x=>status(x)],"floor");
- tableRows("department-list",departments,["name",x=>nameOf(floors,x.floor_id),"description",x=>status(x)],"department");
  tableRows("room-list",rooms,["name",x=>nameOf(departments,x.department_id),"description",x=>status(x)],"room");
  tableRows("ward-list",wards,["ward_name",x=>nameOf(rooms,x.room_id),"bed_capacity",x=>status(x)],"ward");
  tableRows("bed-list",beds,["bed_name",x=>nameOf(wards,x.ward_id),"bed_type",x=>occupiedBedIds.has(x.id)?"Occupied":"Available",x=>status(x)],"bed");
- const listCounts={floor:floors.length,departments:departments.length,room:rooms.length,ward:wards.length,bed:beds.length};
+ const listCounts={floor:floors.length,room:rooms.length,ward:wards.length,bed:beds.length};
  Object.entries(listCounts).forEach(([key,count])=>{
-  const summary=$(key==="departments"?"toggle-departments-list":"toggle-"+key+"-list");
-  const label={floor:"Floors",departments:"Departments",room:"Rooms",ward:"Wards / Units",bed:"Beds"}[key];
+  const summary=$("toggle-"+key+"-list");
+  const label={floor:"Floors",room:"Rooms",ward:"Wards / Units",bed:"Beds"}[key];
   summary.textContent=(summary.parentElement.open?"Hide ":"View ")+label+" ("+count+")";
  });
+ const departmentSuggestions=[...new Set(departments.filter(x=>x.is_active).map(x=>x.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ const departmentOptions=$("department-name-options");
+ departmentOptions.replaceChildren(...departmentSuggestions.map(name=>{const option=document.createElement("option");option.value=name;return option;}));
  options($("department-floor"),"Select floor",floors,x=>x.name);
  options($("room-department"),"Select department",departments,x=>x.name);
  options($("ward-room"),"Select room",rooms,x=>x.name);
@@ -130,12 +132,11 @@ async function toggleEntity(entity,id){
 });
 [
  ["floor","Floors",()=>floors.length],
- ["departments","Departments",()=>departments.length],
  ["room","Rooms",()=>rooms.length],
  ["ward","Wards / Units",()=>wards.length],
  ["bed","Beds",()=>beds.length]
 ].forEach(([key,label,count])=>{
- const summary=$(key==="departments"?"toggle-departments-list":"toggle-"+key+"-list");
+ const summary=$("toggle-"+key+"-list");
  summary.parentElement.addEventListener("toggle",e=>{
   summary.textContent=(e.currentTarget.open?"Hide ":"View ")+label+" ("+count()+")";
  });
