@@ -16,7 +16,9 @@
   }
   @api path /api/*
   handle @api {
-    reverse_proxy nursync:8080
+    reverse_proxy nursync:8080 {
+      header_up X-Forwarded-For {http.request.remote.host}
+    }
   }
   @health path /health/*
   handle @health {
