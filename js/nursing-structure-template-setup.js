@@ -2,10 +2,7 @@ import { supabase } from "./core/supabase.js";
 import { getSession, getProfile } from "./core/auth.js";
 import { canUseRolePolicy } from "./core/authorization.js?v=20261224-nursing-admin-only-2";
 import { getNursingStructure } from "./application/use-cases/nursing-structure-workflows.js";
-import {
-  ensureDefaultNursingStructure,
-  DEFAULT_TEMPLATE_BED_COUNT
-} from "./application/use-cases/nursing-structure-template.js";
+import { ensureDefaultNursingStructure, DEFAULT_TEMPLATE_BED_COUNT } from "./application/use-cases/nursing-structure-template.js";
 
 const $ = id => document.getElementById(id);
 let profile = null;
