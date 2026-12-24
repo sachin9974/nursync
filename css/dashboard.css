@@ -1191,3 +1191,24 @@ body:has(#ns-dashboard-overview) #ns-pending-actions {
 }
 .staff-overview-card strong { color: #2456A6; }
 .staff-overview-heading { grid-column: 1 / -1; }
+
+/* Shared personal settings workspace */
+.user-settings-workspace { scroll-margin-top: 20px; }
+.settings-panel { margin-top:22px; padding:22px; border:1px solid #DCE9F7; border-radius:12px; background:#F8FBFF; }
+.settings-panel h3 { margin:0; color:#18385F; font-size:17px; }
+.settings-panel > p { margin:8px 0 16px; color:#64748B; font-size:13px; line-height:1.6; }
+.settings-profile-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.settings-profile-grid > div { min-width:0; padding:14px; border:1px solid #DCE9F7; border-radius:9px; background:#FFFFFF; }
+.settings-profile-grid span { display:block; color:#64748B; font-size:12px; }
+.settings-profile-grid strong { display:block; margin-top:7px; color:#18385F; font-size:14px; overflow-wrap:anywhere; }
+.settings-note { margin-top:15px !important; }
+.settings-form { margin-top:16px; padding:17px; border:1px solid #DCE9F7; border-radius:9px; background:#FFFFFF; }
+.settings-form label { display:block; margin:12px 0 6px; color:#18385F; font-size:13px; font-weight:700; }
+.settings-form input { width:100%; min-height:43px; padding:10px 12px; border:1px solid #D4E1F0; border-radius:8px; color:#18385F; background:#FFFFFF; font:inherit; }
+.settings-form button { margin-top:14px; padding:11px 16px; border:0; border-radius:8px; background:#2456A6; color:#FFFFFF; font-weight:700; cursor:pointer; }
+.settings-form button:disabled { opacity:.6; cursor:wait; }
+.settings-help-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.settings-help-list article { padding:15px; border:1px solid #DCE9F7; border-radius:9px; background:#FFFFFF; }
+.settings-help-list h4 { color:#18385F; font-size:14px; }
+.settings-help-list p { margin-top:7px; color:#64748B; font-size:13px; line-height:1.6; }
+@media (max-width:650px) { .settings-panel{padding:16px}.settings-profile-grid,.settings-help-list{grid-template-columns:1fr}.settings-form{padding:14px}.settings-form button{width:100%;min-height:44px} }
