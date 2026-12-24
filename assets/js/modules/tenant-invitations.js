@@ -36,7 +36,7 @@ export function createTenantInvitationService({
     invitationRepository?.getByDigest, invitationRepository?.lockByDigest, invitationRepository?.getById, invitationRepository?.lockById, invitationRepository?.create, invitationRepository?.save,
     supervisorRequestRepository?.getById, supervisorRequestRepository?.lockById, supervisorRequestRepository?.create, supervisorRequestRepository?.save,
     membershipRepository?.listByIdentity, membershipRepository?.listByVerifiedEmail, membershipRepository?.create,
-    tenantRepository?.getById, actorProvider?.getAuthenticatedActor,
+    tenantRepository?.getById, tenantRepository?.lockById, actorProvider?.getAuthenticatedActor,
     identityProvider?.getAuthenticatedIdentity, tokenProvider?.issue, tokenProvider?.digest,
     idProvider?.createId, clock?.now, audit?.record, unitOfWork?.run
   ];
@@ -70,6 +70,13 @@ export function createTenantInvitationService({
     return tenant;
   }
 
+  async function activeTenantForUpdate(hospitalId) {
+    requiredText(hospitalId, "hospitalId");
+    const tenant = await tenantRepository.lockById(hospitalId);
+    if (!tenant || tenant.id !== hospitalId || tenant.status !== "active") throw new AuthorizationError("tenant.active");
+    return tenant;
+  }
+
   function assertInvitationAuthority(current, hospitalId, role) {
     if (current.scope === "platform") {
       if (role !== "hospital_admin" ||
@@ -96,7 +103,6 @@ export function createTenantInvitationService({
     if (!ROLES.includes(role) || role === "super_admin" || role === "nursing_supervisor") {
       throw new DomainError("INVITATION_ROLE_INVALID", "This role must use its designated approval workflow");
     }
-    await activeTenant(hospitalId);
     const authority = assertInvitationAuthority(current, hospitalId, role);
     const issued = await tokenProvider.issue();
     if (!issued || typeof issued.token !== "string" || !issued.token ||
@@ -120,6 +126,7 @@ export function createTenantInvitationService({
       version: 1
     });
     return unitOfWork.run(async () => {
+      await activeTenantForUpdate(hospitalId);
       await invitationRepository.create(invitation);
       await audit.record({
         tenantId: hospitalId, actorId: current.id, action: "tenant.invitation.created",
@@ -136,7 +143,6 @@ export function createTenantInvitationService({
         current.hospitalId !== hospitalId) {
       throw new AuthorizationError("supervisor_request.create");
     }
-    await activeTenant(hospitalId);
     const normalizedEmail = normalizeEmail(email);
     const requestReason = requiredText(reason, "reason");
     const now = clock.now();
@@ -149,6 +155,7 @@ export function createTenantInvitationService({
       reviewReason: null, invitationId: null, version: 1
     });
     return unitOfWork.run(async () => {
+      await activeTenantForUpdate(hospitalId);
       await supervisorRequestRepository.create(request);
       await audit.record({
         tenantId: hospitalId, actorId: current.id, action: "tenant.supervisor_request.created",
@@ -177,7 +184,7 @@ export function createTenantInvitationService({
       if (request.status !== "pending_approval" || request.expiresAt <= now) {
         throw new DomainError("SUPERVISOR_REQUEST_NOT_PENDING", "Request is expired or already reviewed");
       }
-      await activeTenant(request.hospitalId);
+      await activeTenantForUpdate(request.hospitalId);
       let invitation = null;
       let token = null;
       if (decision === "approve") {
@@ -243,7 +250,7 @@ export function createTenantInvitationService({
       }
       const verifiedEmail = normalizeEmail(identity.verifiedEmail);
       if (verifiedEmail !== invitation.email) throw new AuthorizationError("invitation.email_match");
-      await activeTenant(invitation.hospitalId);
+      await activeTenantForUpdate(invitation.hospitalId);
       const byIdentity = await membershipRepository.listByIdentity(identity.subject);
       const byEmail = await membershipRepository.listByVerifiedEmail(verifiedEmail);
       if (!Array.isArray(byIdentity) || byIdentity.length !== 0 ||
