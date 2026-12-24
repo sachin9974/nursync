@@ -451,3 +451,7 @@ button:disabled {
         display: none !important;
     }
 }
+
+/* Nursing Superintendent separated attendance lists */
+#ns-attendance-sections .section-heading { margin-bottom: 14px; }
+#ns-attendance-sections .attendance-table { min-width: 760px; }
