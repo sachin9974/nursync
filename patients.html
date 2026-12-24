@@ -7,7 +7,7 @@
   <title>Patient Admission | NurSync</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/dashboard.css?v=hybrid-menu-20261221-3">
-  <link rel="stylesheet" href="css/patients.css?v=patient-purge-20261224-1">
+  <link rel="stylesheet" href="css/patients.css?v=20261224-admin-admission-demo-2">
 </head>
 <body>
   <div class="dashboard-layout">
@@ -233,23 +233,10 @@
         </form>
       </dialog>
 
-      <section class="patient-list-section demo-patient-section" aria-labelledby="demo-patient-heading">
-        <div class="patient-list-header">
-          <div><h2 id="demo-patient-heading">Demo patients <span class="demo-patient-count">20</span></h2><p>Fictional sample records only. Not hospital data and cannot be admitted or assigned.</p></div>
-          <input type="search" id="demo-patient-search" placeholder="Search demo patients..." aria-label="Search demo patients">
-        </div>
-        <div class="demo-patient-notice" role="note">DEMO ONLY · 20 fictional records · Not saved to Supabase</div>
-        <div class="patient-table-wrapper">
-          <table class="patient-table">
-            <thead><tr><th>Demo patient ID</th><th>Patient name</th><th>Age</th><th>Gender</th><th>Department</th><th>Demo ward</th><th>Bed</th><th>Sample diagnosis</th><th>Sample date</th></tr></thead>
-            <tbody id="demo-patient-table-body"></tbody>
-          </table>
-        </div>
-        <div id="demo-patient-empty" class="patient-state" hidden>No matching demo patients found.</div>
-      </section>
+
     </main>
   </div>
-  <script type="module" src="js/patients.js?v=20261224-navigation-1"></script>
+  <script type="module" src="js/patients.js?v=20261224-admin-admission-demo-2"></script>
   <script src="js/components/page-welcome.js?v=20261224-1" defer></script>
 </body>
 </html>
