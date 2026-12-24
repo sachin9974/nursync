@@ -121,7 +121,8 @@ No Supabase schema, RLS, edge function, secret, production data, account, invita
 ## Adapter implementation checklist (before any production wiring)
 
 - Implement invitation, supervisor-request, membership and tenant repositories with parameterized queries and the row-lock methods required by the ports.
-- The row-lock methods must use the active transaction and lock the matching tenant ID, configuration tenant/domain version, invitation digest/ID, or supervisor request ID; an in-memory lock or UI-only state is insufficient.\n- The Hospital Admin onboarding endpoint must use `resolveOnboarding` only and expose verification submission; it must not reuse the normal tenant operational context before activation.
+- The row-lock methods must use the active transaction and lock the matching tenant ID, configuration tenant/domain version, invitation digest/ID, or supervisor request ID; an in-memory lock or UI-only state is insufficient.
+- The Hospital Admin onboarding endpoint must use `resolveOnboarding` only and expose verification submission; it must not reuse the normal tenant operational context before activation.
 - Enforce unique constraints for identity, normalized verified email, token digest and role/tenant invitation identifiers.
 - Ensure the unit-of-work adapter uses one database transaction with rollback on any audit or repository error.
 - The token provider must use a cryptographically secure random generator and a one-way digest; token values must be redacted from logs, traces, errors and analytics.
