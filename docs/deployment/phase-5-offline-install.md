@@ -4,7 +4,7 @@ The hospital LAN runtime does not require internet after installation. This proc
 
 ## Prepare on an internet-connected build workstation
 1. Check out the approved NurSync release source.
-2. Create a temporary `on-premise/.env` with valid non-production build settings (the image build itself does not bake these values into the image).
+2. Copy `on-premise/.env.example` to `on-premise/.env` for Compose variable substitution. Placeholder values are sufficient for image preparation; no real hospital secrets are needed on the build workstation.
 3. Run `sh on-premise/prepare-offline-bundle.sh`.
 4. Transfer the generated `nursync-on-premise-images.tar.gz` and the exact matching source release to the hospital using the hospital's approved media process.
 5. Do not transfer the build workstation `.env`, database passwords, session secret or age private identity.
