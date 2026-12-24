@@ -1,159 +1,155 @@
-# Phase 4 — Clinical Interoperability Architecture
+# Phase 4 — Offline-First Hospital Architecture
 
-**Status:** Architecture/workflow design in progress  
-**Base:** Phase 3 integration branch  
-**FHIR version:** R4 (4.0.1)  
+**Status:** GitHub-side architecture specification  
+**Deployment model:** Hospital-owned on-premise local server  
+**Network model:** Hospital LAN/Wi-Fi; internet is optional  
 **Product boundary:** NurSync is a Nursing Management System (NMS), not an HMS.
 
 ## 1. Goal
 
-Provide a secure, tenant-isolated interoperability layer between a hospital's existing HMS/EHR and NurSync. The hospital's designated clinical system remains the source of truth for patient registration and admission lifecycle. NurSync consumes the minimum patient/encounter context needed for nursing operations and may publish approved nursing-team assignment changes back to the connected system.
+NurSync must continue essential nursing operations when the hospital's internet connection is unavailable. All wards and nursing stations connected to the hospital LAN must read and update the same current hospital data through one local server.
+
+The local hospital server is the authoritative runtime for that hospital. Internet connectivity must not be required for staff login, patient nursing census, ward/bed allocation views, duty roster, attendance, nursing handover, acknowledgements, or audit capture.
+
+This design assumes the hospital LAN and local server remain operational during an internet outage. It does not claim that disconnected devices in separate networks can instantly share updates.
 
 ## 2. Non-goals and system boundaries
 
-NurSync will not become the source of truth for:
-- Hospital registration, billing, insurance, or finance.
-- Medical diagnosis, prescriptions, medication orders, laboratory orders/results, radiology, or physician clinical notes.
-- HR employee master records or non-nursing HR handover.
+- NurSync is not an HMS and does not replace registration, billing, finance, insurance, laboratory, radiology, prescriptions, diagnosis or physician documentation.
+- No mandatory cloud database, cloud authentication callback, external API, CDN, DNS lookup or internet license check may sit on the critical path for local nursing operations.
+- No automatic cloud upload of patient information.
+- No multi-hospital account switching. One account belongs to exactly one hospital.
+- No independent writable patient database on every workstation. The local server is the single writer/authority for the hospital deployment.
+- FHIR/HMS interoperability is an optional future adapter, not a prerequisite for offline operation.
 
-Patient admission, transfer, discharge, demographic corrections and encounter status originate in the hospital's HMS/EHR. NurSync must not silently create or alter these master records. No clinical write-back is enabled by default.
-
-## 3. Logical architecture
+## 3. Target topology
 
 ```mermaid
-flowchart LR
-  HMS[Hospital HMS / EHR]
-  GW[Hospital Integration Gateway]
-  AUTH[Server-side Auth + Tenant Guard]
-  FHIR[FHIR R4 Adapter]
-  MAP[Versioned Mapping + Validation]
-  IN[Inbound Inbox]
-  CORE[NurSync Nursing Core]
-  OUT[Transactional Outbox]
-  BUS[Versioned Domain Event Bus]
-  AUDIT[Immutable Integration Audit]
-  HMS --> GW --> AUTH --> FHIR --> MAP --> IN --> CORE
-  CORE --> OUT --> BUS --> GW --> HMS
-  AUTH --> AUDIT
-  FHIR --> AUDIT
-  IN --> AUDIT
-  OUT --> AUDIT
+flowchart TB
+  subgraph HOSPITAL["One hospital — private LAN / Wi-Fi"]
+    W1["Ward workstation"]
+    W2["Nursing station"]
+    W3["Mobile / tablet"]
+    SW["Hospital LAN switch / Wi-Fi"]
+    APP["NurSync local application service"]
+    DB[("Local hospital database")]
+    FILES[("Protected local file storage")]
+    AUTH["Local authentication + role/tenant guard"]
+    AUDIT[("Append-only audit log")]
+    BACKUP[("Encrypted local backup target")]
+    W1 --> SW
+    W2 --> SW
+    W3 --> SW
+    SW --> APP
+    APP --> AUTH
+    APP --> DB
+    APP --> FILES
+    APP --> AUDIT
+    DB --> BACKUP
+    FILES --> BACKUP
+  end
+  INTERNET["Internet — optional"] -. "updates / approved remote support / optional encrypted backup" .-> APP
 ```
 
-All external calls terminate at a server-side integration boundary. Browser code never receives system-to-system credentials. The authenticated hospital identity and tenant are resolved from trusted server-side claims/configuration, never from request-supplied hospital IDs.
+All ward devices connect to the same local application endpoint using the hospital LAN. The application service validates identity and permissions and reads/writes the local database. A device must not connect directly to the database.
 
-## 4. FHIR R4 resource scope
+## 4. Offline behavior contract
 
-| FHIR resource | Direction | Purpose | Authority |
-|---|---|---|---|
-| Patient | HMS/EHR → NMS | Minimum patient identity and demographic context | HMS/EHR |
-| Encounter | HMS/EHR → NMS | Admission/visit status, class, period and subject | HMS/EHR |
-| Organization | HMS/EHR → NMS | Hospital/facility identity reference | HMS/EHR |
-| Location | HMS/EHR → NMS | Building, floor, ward, room and bed references | HMS/EHR |
-| Practitioner | Approved directory sync only | External practitioner identity reference | Hospital directory |
-| PractitionerRole | Approved directory sync only | Practitioner role/specialty reference | Hospital directory |
-| CareTeam | NMS → HMS/EHR, opt-in | Approved nursing team/participant assignment | NMS for its own nursing assignment only |
-| Task | Optional, later approval | A nursing workflow task/acknowledgement reference only; not clinical notes | NMS for its nursing workflow |
+| Condition | Expected behavior |
+|---|---|
+| Internet unavailable; LAN and local server healthy | Core nursing workflows continue normally across all connected wards |
+| Internet restored | No bulk patient-data upload; optional approved maintenance/backup can resume |
+| One workstation loses Wi-Fi/LAN | That workstation shows connection-lost state and must not claim a write succeeded; other connected wards continue |
+| Local application service unavailable | All clients show service unavailable; recovery follows hospital IT runbook |
+| Local database unavailable | Writes stop safely; no false success; restore/recovery is controlled |
+| Power failure | UPS provides graceful shutdown window; recovery uses database crash-recovery and verified backups |
+| Hospital LAN partition | Each isolated segment cannot claim global freshness; writes are blocked or explicitly marked unavailable until the authoritative server is reachable |
 
-The first implementation slice is read-only inbound Patient, Encounter and Location. Organization is the facility anchor. Practitioner, PractitionerRole, CareTeam and Task remain separately gated until a hospital-specific use case and profile are approved.
+A client-side queued-write mode is not part of the initial release. It may be designed later only with conflict resolution, idempotency and explicit clinical safety review.
 
-## 5. Canonical mapping rules
+## 5. Local data and authority
 
-- Preserve source system, source resource type, source resource ID, source version/lastUpdated and tenant mapping.
-- Store a stable external identifier mapping; do not use patient name, phone or date of birth as a matching key.
-- Resolve patient by an agreed hospital-scoped identifier system and value.
-- Encounter must resolve to exactly one patient within the same hospital tenant.
-- Location hierarchy maps only to configured hospital structure; do not invent missing wards/beds.
-- Unknown codes are retained as source-coded values and surfaced for mapping review; never silently translate to a clinically different code.
-- Time values preserve timezone/offset and source precision.
-- Missing, malformed or conflicting references go to a quarantined validation state, not the active nursing census.
-- FHIR R4 JSON is validated against R4 StructureDefinitions and the hospital-approved implementation profile before persistence.
+- Each installation is provisioned for exactly one hospital tenant.
+- Hospital data remains on hospital-controlled storage by default.
+- Patient census is the nursing operational projection. Admission/registration master data remains owned by the hospital's HMS or approved hospital process.
+- If no HMS integration is available, authorized hospital staff may maintain a nursing census under hospital policy; every create/change/transfer/discharge must be attributable and audited.
+- No data is deleted merely because an external integration is unavailable.
+- Local database backups and uploaded nursing documents are encrypted at rest, access-controlled and covered by retention policy.
+- No patient identifiers or clinical payloads appear in telemetry, crash reports or ordinary application logs.
 
-## 6. Event-driven integration contract
+## 6. Authentication and authorization
 
-Domain event envelope:
-- `eventId` — globally unique immutable event identifier.
-- `eventType` and `schemaVersion` — explicit versioned contract.
-- `tenantId` — derived server-side, not trusted from the payload.
-- `aggregateType`, `aggregateId`, `aggregateVersion`.
-- `occurredAt`, `receivedAt`, `correlationId`, `causationId`.
-- `actorRef` and `sourceSystem`.
-- `payloadRef` — reference to protected persisted data; no unnecessary PHI in the event bus.
+- Local sign-in and session validation must work without internet access.
+- The local server is authoritative for user-to-hospital binding and role grants.
+- Preserve the existing eight roles: super_admin, hospital_admin, hr_manager, nursing_superintendent, deputy_superintendent, assistant_nursing_superintendent (UI label: Nursing Supervisor), ward_incharge, staff_nurse.
+- Do not add a ninth role as part of Phase 4.
+- One account is attached to one hospital only; no hospital switching.
+- Enforce role, hospital, unit, ward and patient scope on the server for every request.
+- Super Admin remains aggregate-only and must not receive patient-level access.
+- HR Manager must not receive patient/encounter access.
+- Password verification must not depend on a cloud identity provider at runtime. Password reset/recovery must have a documented hospital-admin-controlled offline procedure with audit and identity verification.
+- Session expiry, revocation and emergency account disable must be enforceable locally.
 
-Initial inbound event types:
-- `external.patient.created`
-- `external.patient.updated`
-- `external.encounter.admitted`
-- `external.encounter.transferred`
-- `external.encounter.discharged`
-- `external.location.updated`
+## 7. Local reliability and consistency
 
-NurSync nursing-domain events:
-- `nursing.assignment.created`
-- `nursing.assignment.changed`
-- `nursing.assignment.closed`
-- `nursing.handover.acknowledged`
+- The local database is the sole write authority for the installation.
+- All writes are transactional and use server-generated identifiers and timestamps.
+- Mutations carry idempotency keys to prevent duplicate attendance, handover acknowledgements or assignment actions after retries.
+- Use optimistic version checks for records that may be edited concurrently.
+- Handover acknowledgements are immutable events; corrections are new audited events, not silent rewrites.
+- The server uses a monitored local clock; time zone is configured for the hospital. Clock drift is surfaced to administrators.
+- Local event processing must persist durable work before reporting success.
+- No browser-local cache is authoritative for patient or staff data.
 
-An event is not itself authorization to mutate a patient record. Every handler rechecks tenant, source, event version, resource mapping and allowed transition.
+## 8. Backup, restore and disaster recovery
 
-## 7. Reliability and consistency
+- Hospital IT owns backup destination, encryption-key custody, retention and restore testing.
+- Support scheduled encrypted local backups to a separate physical target or hospital-controlled backup appliance.
+- Optional off-site/cloud backup is disabled by default and requires hospital approval, documented data residency and encryption-key control.
+- Backups include database, protected uploaded documents, configuration required for recovery and audit records.
+- Define recovery point objective (RPO) and recovery time objective (RTO) with each hospital before go-live; do not promise universal values.
+- Perform restore drills before production and at a hospital-approved interval.
+- A backup is not considered valid until a restore verification succeeds.
 
-- Persist inbound event/resource receipt to an inbox before acknowledging receipt.
-- Persist outbound events to a transactional outbox in the same transaction as the nursing-domain change.
-- Enforce unique idempotency keys and event IDs; duplicate delivery must not duplicate admissions, assignments or acknowledgements.
-- Process in aggregate-version order where order matters.
-- Retry transient failures with bounded exponential backoff and jitter.
-- Route exhausted or invalid messages to a dead-letter/quarantine queue with a reason and safe replay controls.
-- Replay requires idempotency and a new audit entry; it must not bypass validation or authorization.
-- Use reconciliation jobs to detect missed/late updates; reconciliation is read/compare only until a repair is explicitly authorized.
+## 9. Updates and support
 
-## 8. Tenant and role permissions
+- Routine nursing workflows must not require the vendor to operate the hospital server.
+- Hospital IT owns server hardware, LAN, UPS, local DNS/IP, storage, backup and physical security.
+- Deliver versioned, integrity-checked release packages with rollback instructions and database migration preflight/backup gates.
+- Updates are initiated by authorized hospital IT during an approved maintenance window; never auto-update the live application during a shift.
+- Remote vendor support is optional, time-limited, hospital-approved, auditable and disabled by default.
+- The application must remain usable when vendor support services are unreachable.
 
-| Role | Integration settings | Patient context | Nursing assignment | Integration audit |
-|---|---|---|---|---|
-| Super Admin | No | No patient-level access; aggregate counts only | No | Aggregate health only |
-| Hospital Admin | Configure/authorize hospital connection | No routine clinical browsing by virtue of this role | No clinical assignment authority by default | Hospital-level metadata |
-| HR Manager | No | No | No | No |
-| Nursing Superintendent | No credentials/configuration; approved operational view only | Hospital nursing scope already granted | Existing NS scope | Operational status, no secrets |
-| Deputy Superintendent | No credentials/configuration | Delegated nursing scope | Delegated scope | Operational status |
-| Nursing Supervisor | No credentials/configuration | Assigned unit scope | Assigned unit scope | Operational status |
-| Ward Incharge | No credentials/configuration | Assigned ward scope | Assigned ward scope | No connection secrets |
-| Staff Nurse | No credentials/configuration | Assigned patient/ward scope only | Own permitted assignment actions | No integration audit |
+## 10. Optional interoperability boundary
 
-The UI display label Nursing Supervisor maps to the existing database role `assistant_nursing_superintendent`; do not add a ninth role. Existing role boundaries remain authoritative.
+FHIR R4 (4.0.1) and other HMS adapters may be connected later through a server-side adapter. They are optional connectors and must not become dependencies for local login, local census, roster, attendance or handover. If an adapter is unavailable, local nursing operations continue and integration status is shown separately.
 
-## 9. Security and privacy
+The existing FHIR contract utility/tests are retained as future-adapter groundwork; they do not mean a live HMS connection exists.
 
-- One account remains linked to exactly one hospital; no hospital switching.
-- Enforce hospital isolation in server services, database policies and external identifier mappings.
-- Use TLS for transport and managed server-side secrets for system-to-system OAuth2 credentials.
-- Prefer least-privilege scopes and short-lived tokens; rotate credentials and support revocation.
-- Encrypt protected payloads at rest; redact patient identifiers, tokens and payload bodies from application logs.
-- Audit access, mapping changes, connection changes, import/export, validation failures and replay attempts.
-- No Super Admin patient-level FHIR search, resource read, export or direct identifier access.
-- Do not expose FHIR endpoints or credentials directly to browser clients.
+## 11. Phase 4 delivery slices
 
-## 10. Delivery slices
+1. Offline-first architecture and hospital LAN topology.
+2. Local authentication, one-hospital provisioning and server-enforced role/tenant guard.
+3. Local database and durable event/transaction contracts.
+4. Offline workflows for census, roster, attendance, handover and acknowledgements.
+5. Backup, restore, audit, clock and disaster-recovery runbooks.
+6. Signed update package, rollback and hospital IT handover contract.
+7. Automated tests for internet independence, tenant isolation, duplicate requests, concurrent writes and recovery.
 
-1. Contract and profile design: Patient, Encounter, Organization, Location.
-2. Read-only inbound adapter with synthetic fixtures and schema validation.
-3. Inbox, idempotency, reconciliation and audit.
-4. Tenant/role security and two-hospital isolation tests.
-5. Optional outbound CareTeam/Task only after explicit hospital approval.
-6. Hospital sandbox certification and operational runbook.
+## 12. Release gates
 
-## 11. Release gates
-
-No production integration is enabled until all are true:
-- Hospital-specific FHIR endpoint, identifier systems, profiles and auth method are documented and approved.
-- Synthetic two-hospital tests prove tenant isolation.
-- Patient/Encounter/Location mapping tests cover create, update, transfer, discharge, duplicate and conflict cases.
-- Event replay, ordering, retry, quarantine and reconciliation tests pass.
-- Role allow/deny matrix passes, including HR Manager and Super Admin denial.
-- Audit redaction, credential rotation and emergency disable are verified.
-- Hospital owner signs off on a sandbox interoperability test.
+Phase 4 is not production-ready until:
+- A clean installation works without external internet access.
+- Two or more ward clients on the same LAN see committed updates from each other.
+- Local login, role checks and session revocation work with internet disconnected.
+- Core workflows do not call cloud services or public CDNs at runtime.
+- Server-side authorization rejects cross-hospital, cross-ward and unassigned-patient access.
+- Concurrent updates and retry/duplicate requests do not create duplicate or lost clinical workflow events.
+- Backup restore is tested and documented.
+- Power interruption, local service restart, database recovery and LAN loss are tested.
+- Hospital IT accepts ownership, support, backup and recovery responsibilities.
 - No production patient data is used in automated tests.
 
-## 12. Explicitly not implemented by this design document
+## 13. Explicit release boundary
 
-This document does not create a live FHIR endpoint, connect to a hospital EHR, change Supabase schema/policies, import patient records, or deploy anything. Those steps require separate implementation and release gates.
+This document specifies architecture and acceptance requirements only. It does not deploy a local server, migrate the live Supabase project, copy production patient data, change production policies, or claim that the existing GitHub Pages site is an offline hospital deployment. A static GitHub Pages website alone cannot provide this on-premise local-server architecture.
