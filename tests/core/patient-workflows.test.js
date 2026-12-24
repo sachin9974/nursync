@@ -134,3 +134,15 @@ test("only Hospital Admin can preview and purge the current hospital patient dat
     supabase,profile:profile("hospital_admin"),hospitalName:"Other Hospital",confirmationPhrase:"DELETE ALL PATIENT DATA"
   }),/Hospital name/);
 });
+
+
+test("Hospital Admin can register and admit patients", async () => {
+  const writes = [];
+  const supabase = { from(table) {
+    return { insert(payload) { writes.push({ table, payload }); return Promise.resolve({ error: null }); } };
+  } };
+  const admin = profile("hospital_admin");
+  await registerPatient({ supabase, profile: admin, payload: { hospital_id: "h1", full_name: "Test Patient" } });
+  await admitPatient({ supabase, profile: admin, payload: { hospital_id: "h1", patient_id: "p1", ward_id: "w1" } });
+  assert.deepEqual(writes.map(write => write.table), ["patients", "admissions"]);
+});
