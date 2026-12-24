@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { NURSYNC_ROLE_POLICIES } from "../../js/core/role-policies.js";
 import { createPolicyCatalog } from "../../js/core/policy-catalog.js";
+import { ROLE_MENUS } from "../../js/components/role-menu-config.js";
 
 const catalog = createPolicyCatalog(NURSYNC_ROLE_POLICIES);
 const roles = [
@@ -80,4 +81,16 @@ test("role ownership matches approved NurSync workflows", () => {
   assert.equal(catalog.evaluate("nursing-structure.manage", { role: "hospital_admin" }), true);
   assert.equal(catalog.evaluate("attendance.review", { role: "assistant_nursing_superintendent" }), true);
   assert.equal(catalog.evaluate("attendance.review", { role: "staff_nurse" }), false);
+});
+
+test("Departments and Wards menu is exclusive to Hospital Admin", () => {
+  assert.equal(ROLE_MENUS.hospital_admin.some(item => item[1] === "nursing-department.html"), true);
+  for (const [role, items] of Object.entries(ROLE_MENUS)) {
+    if (role === "hospital_admin") continue;
+    assert.equal(
+      items.some(item => String(item[1]).startsWith("nursing-department.html")),
+      false,
+      role
+    );
+  }
 });
