@@ -760,6 +760,65 @@ create policy "NMS staff upload own profile photos"
     )
   );
 
+
+-- Final policy-surface guard: preserve each policy's existing predicate and role
+-- scope, while explicitly excluding authenticated Super Admin sessions.
+-- The auth.uid() IS NULL branch preserves any existing anonymous/public reads.
+do $policy_guard$
+declare
+  v_policy record;
+  v_roles text;
+  v_using text;
+  v_check text;
+begin
+  for v_policy in
+    select schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check
+      from pg_policies
+     where schemaname in ('public', 'storage')
+       and (schemaname = 'storage' or tablename <> 'profiles')
+       and (roles @> array['authenticated']::name[] or roles @> array['public']::name[])
+       and lower(coalesce(qual, '') || ' ' || coalesce(with_check, '')) not like '%super_admin%'
+  loop
+    select string_agg(quote_ident(role_name::text), ', ')
+      into v_roles
+      from unnest(v_policy.roles) as role_name;
+
+    v_using := case
+      when v_policy.qual is null then ''
+      else format(
+        ' USING ((%s) AND (auth.uid() IS NULL OR (SELECT public.nms_role()) <> %L))',
+        v_policy.qual,
+        'super_admin'
+      )
+    end;
+
+    v_check := case
+      when v_policy.with_check is null then ''
+      else format(
+        ' WITH CHECK ((%s) AND (auth.uid() IS NULL OR (SELECT public.nms_role()) <> %L))',
+        v_policy.with_check,
+        'super_admin'
+      )
+    end;
+
+    execute format('DROP POLICY %I ON %I.%I',
+      v_policy.policyname, v_policy.schemaname, v_policy.tablename);
+
+    execute format(
+      'CREATE POLICY %I ON %I.%I AS %s FOR %s TO %s%s%s',
+      v_policy.policyname,
+      v_policy.schemaname,
+      v_policy.tablename,
+      lower(v_policy.permissive),
+      v_policy.cmd,
+      v_roles,
+      v_using,
+      v_check
+    );
+  end loop;
+end;
+$policy_guard$;
+
 commit;
 
 -- Required validation before this draft is promoted into supabase/migrations:
