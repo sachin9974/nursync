@@ -49,9 +49,16 @@ test("Ward Incharge menu contains only assigned-ward operational workflows", () 
   assert.ok(labels.includes("Settings"), "Settings is available to all non-Super Admin roles");
 });
 
-test("Nursing Superintendent receives only the approved management menu", () => {
-  const labels = getRoleMenu("nursing_superintendent").map(item => item[0]);
-  assert.deepEqual(labels, ["Dashboard", "Nursing Staff", "User Account Management"]);
+test("Nursing Superintendent receives the restored full sidebar menu", () => {
+  const items = getRoleMenu("nursing_superintendent");
+  const labels = items.map(item => item[0]);
+  assert.deepEqual(labels, [
+    "Dashboard", "Nursing Staff", "Patients", "Departments & Wards",
+    "Attendance", "Duty Roster", "Leave & Other Work", "Nursing Handover",
+    "User Account Management", "Reports", "Profile / Settings"
+  ]);
+  assert.equal(items.find(item => item[0] === "Leave & Other Work")[2].disabled, true);
+  assert.equal(items.find(item => item[0] === "Reports")[2].disabled, true);
 });
 
 test("Assistant Nursing Superintendent receives the approved Assistant Nursing Superintendent menu", () => {
@@ -86,6 +93,8 @@ test("every role menu link resolves to a real page or dashboard section", () => 
   for (const role of roles) {
     for (const [label, href] of getRoleMenu(role)) {
       const [page, hash = ""] = href.split("#");
+      const options = getRoleMenu(role).find(item => item[0] === label)?.[2] || {};
+      if (options.disabled) continue;
       if (page === "dashboard.html" && hash) {
         assert.match(dashboardHtml, new RegExp(`\\bid=["']${hash}["']`), `${role}: ${label}`);
       } else {
@@ -95,8 +104,9 @@ test("every role menu link resolves to a real page or dashboard section", () => 
   }
 });
 
-test("no role menu exposes the unfinished Reports destination", () => {
-  for (const role of roles) {
-    assert.equal(getRoleMenu(role).some(item => item[0] === "Reports" || item[1] === "dashboard.html#reports"), false, role);
-  }
+test("Hospital Admin does not receive Reports while Nursing Superintendent keeps its disabled menu entry", () => {
+  assert.equal(getRoleMenu("hospital_admin").some(item => item[0] === "Reports"), false);
+  const reports = getRoleMenu("nursing_superintendent").find(item => item[0] === "Reports");
+  assert.ok(reports);
+  assert.equal(reports[2].disabled, true);
 });
