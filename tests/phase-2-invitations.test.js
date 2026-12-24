@@ -22,6 +22,7 @@ function invitationFixture({
   let currentIdentity = identity;
   let currentTime = now;
   let auditFailure = false;
+  let transactionQueue = Promise.resolve();
   const service = createTenantInvitationService({
     invitationRepository: {
       getByDigest: async digest => [...invitations.values()].find(item => item.tokenDigest === digest) ?? null,
@@ -73,6 +74,10 @@ function invitationFixture({
     } },
     unitOfWork: {
       run: async work => {
+        let release;
+        const previous = transactionQueue;
+        transactionQueue = new Promise(resolve => { release = resolve; });
+        await previous;
         const invitationSnapshot = new Map(invitations);
         const requestSnapshot = new Map(requests);
         const memberSnapshot = [...members];
@@ -88,7 +93,7 @@ function invitationFixture({
           byEmail.splice(0, byEmail.length, ...emailSnapshot);
           audits.length = auditLength;
           throw error;
-        }
+        } finally { release(); }
       }
     }
   });
@@ -221,4 +226,27 @@ test("audit failure rolls back invitation creation and acceptance", async () => 
   await assert.rejects(() => f.service.acceptInvitation({ token: created.token }), /audit unavailable/);
   assert.equal(f.members.length, 0);
   assert.equal(f.invitations.get(created.invitation.id).status, "pending");
+});
+
+test("concurrent acceptance replay creates at most one membership", async () => {
+  const f = invitationFixture({ actor: { id: "hr-1", scope: "tenant", role: "hr_manager", hospitalId: "h-1" } });
+  const created = await f.service.createInvitation({ hospitalId: "h-1", email: "nurse@example.org", role: "staff_nurse" });
+  const outcomes = await Promise.allSettled([f.service.acceptInvitation({ token: created.token }), f.service.acceptInvitation({ token: created.token })]);
+  assert.equal(outcomes.filter(item => item.status === "fulfilled").length, 1);
+  assert.equal(outcomes.filter(item => item.status === "rejected").length, 1);
+  assert.equal(f.members.length, 1);
+});
+test("Hospital Admin cannot review a Nursing Supervisor request from another hospital", async () => {
+  const f = invitationFixture({ actor: { id: "ns-1", scope: "tenant", role: "nursing_superintendent", hospitalId: "h-1" } });
+  const request = await f.service.requestNursingSupervisor({ hospitalId: "h-1", email: "supervisor@example.org", reason: "Coverage" });
+  f.setActor({ id: "ha-2", scope: "tenant", role: "hospital_admin", hospitalId: "h-2" });
+  await assert.rejects(() => f.service.reviewNursingSupervisorRequest({ requestId: request.id, decision: "approve", reason: "Review" }), /Permission denied/);
+  assert.equal(f.requests.get(request.id).status, "pending_approval");
+});
+test("revoked invitation cannot be accepted", async () => {
+  const f = invitationFixture({ actor: { id: "hr-1", scope: "tenant", role: "hr_manager", hospitalId: "h-1" } });
+  const created = await f.service.createInvitation({ hospitalId: "h-1", email: "nurse@example.org", role: "staff_nurse" });
+  const revoked = await f.service.revokeInvitation({ invitationId: created.invitation.id, reason: "Withdrawn" });
+  assert.equal(revoked.status, "revoked");
+  await assert.rejects(() => f.service.acceptInvitation({ token: created.token }), /invalid, revoked, or already used/);
 });
