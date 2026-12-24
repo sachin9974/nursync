@@ -15,6 +15,12 @@ test("PostgreSQL schema enforces singleton hospital, approved roles and tenant-s
     const ward=await c.query("INSERT INTO wards(hospital_id,department_id,name) VALUES($1,$2,'Ward A') RETURNING id",[hospitalId,dept.rows[0].id]);
     const p=await c.query("INSERT INTO patients(hospital_id,local_patient_number,display_name,created_by) VALUES($1,'P-001','Synthetic Patient',$2) RETURNING id",[hospitalId,u.rows[0].id]);
     await c.query("INSERT INTO patient_ward_assignments(hospital_id,patient_id,ward_id,assigned_by) VALUES($1,$2,$3,$4)",[hospitalId,p.rows[0].id,ward.rows[0].id,u.rows[0].id]);
+    await c.query("INSERT INTO audit_events(hospital_id,actor_user_id,action,entity_type,entity_id) VALUES($1,$2,'test.created','patient',$3)",[hospitalId,u.rows[0].id,p.rows[0].id]);
+    const grants=await c.query("SELECT has_table_privilege('nursync_app','schema_migrations','SELECT') can_read_migrations, has_table_privilege('nursync_app','schema_migrations','INSERT') can_write_migrations, has_table_privilege('nursync_app','audit_events','UPDATE') can_update_audit");
+    assert.equal(grants.rows[0].can_read_migrations,true);
+    assert.equal(grants.rows[0].can_write_migrations,false);
+    assert.equal(grants.rows[0].can_update_audit,false);
+    await expectRejected("UPDATE audit_events SET action='tampered' WHERE hospital_id=$1",[hospitalId]);
     await expectRejected("INSERT INTO app_users(hospital_id,email,full_name,role,password_hash) VALUES($1,'bad@test.local','Bad Role','quality_manager',$2)",[hospitalId,hash]);
     await expectRejected("INSERT INTO hospitals(hospital_code,name) VALUES('TEST2','Second Hospital')");
     await expectRejected("INSERT INTO patients(hospital_id,local_patient_number,display_name,created_by) VALUES($1,'P-002','Cross Tenant',$2)",["00000000-0000-0000-0000-000000000001",u.rows[0].id]);
