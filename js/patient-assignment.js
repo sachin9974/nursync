@@ -1,3 +1,5 @@
+import { setupSharedNavigation } from "./components/shared-navigation.js?v=20261224-navigation-1";
+setupSharedNavigation();
 import { supabase } from "./core/supabase.js";
 import { getPatientAssignmentWorkspace, getAdditionalAssignmentStaff, assignPatientToStaff } from "./application/use-cases/patient-assignment-workflows.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
