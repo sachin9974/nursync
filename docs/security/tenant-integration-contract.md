@@ -38,6 +38,52 @@ Adapters must fail closed on timeouts, missing rows, duplicate rows, malformed c
 - Every repository query and mutation must include tenant scope. Database row-level security is a second enforcement layer, not a replacement for endpoint authorization.
 - Audit writes must be part of the same reliable transaction/outbox boundary as the protected mutation. A successful mutation without its required audit record is not an acceptable success state.
 
+## Invitation and membership endpoint contract
+
+All invitation endpoints execute on the trusted server. The invitation service is not a browser-side authorization boundary.
+
+### Who may invite or approve
+
+| Initiator / approver | Allowed workflow |
+|---|---|
+| Designated platform operator | Invite Hospital Admin only, with `tenant.invitation.hospital_admin.create`; this is not the hospital `super_admin` role. |
+| Hospital Admin | Invite Nursing Superintendent; approve/reject Nursing Supervisor requests; revoke invitations for these roles. |
+| Nursing Superintendent | Invite Deputy Superintendent and Ward Incharge; request Nursing Supervisor; revoke only their delegated invitations. |
+| HR Manager | Invite Staff Nurse through the nursing-employee onboarding workflow; revoke only Staff Nurse invitations. |
+| Nursing Supervisor | No direct invitation authority is granted by this phase. |
+| Hospital Super Admin | Aggregate-read-only; no invitation, approval, tenant lifecycle, or hospital data mutation authority. |
+
+A Nursing Supervisor request is created by a Nursing Superintendent and can be approved or rejected only by the Hospital Admin of the same hospital. Approval creates one pending, role-bound Nursing Supervisor invitation in the same transaction as the request status change. Rejection requires a reason and creates no invitation. Deputy Superintendent and Ward Incharge assignment remains directly controlled by the Nursing Superintendent; no Hospital Admin approval step is added.
+
+### Invitation data and acceptance
+
+- Invitation tenant ID, normalized destination email, role, creator, authority, creation time and expiry are immutable after creation. The role and tenant are never read from acceptance request payload.
+- Supported invitation roles are Hospital Admin, Nursing Superintendent, Deputy Superintendent, Ward Incharge and Staff Nurse under their respective authority. Nursing Supervisor is issued only after Hospital Admin approval. Hospital Super Admin is never an inviteable hospital role.
+- Generate high-entropy opaque one-time tokens on the server. Persist only a cryptographic digest; never persist, audit or log the raw token. Return the raw token only to a trusted email-delivery adapter, never to browser UI or client logs.
+- Acceptance requires an authenticated identity with a verified email claim from the identity provider. Normalize and compare that verified email with the invitation email; do not accept a client-supplied email as proof.
+- Before creating membership, query all membership states for the identity and all membership states for the verified email. Either result being non-empty denies acceptance, including suspended or revoked memberships. This enforces one login identity and one verified email to one hospital.
+- Membership is created with exactly the invitation's hospital ID and exactly one invited role. Additional roles require a separate authorized role-assignment workflow; invitation acceptance cannot grant them.
+- Invitation acceptance, invitation status consumption, membership creation and audit write share one database transaction. Lock the invitation row by token digest inside that transaction. Concurrent replay must result in at most one accepted membership.
+- Supervisor request review and invitation revocation also use row locks inside the same transaction as their state mutation and audit entry.
+- Enforce database unique constraints for identity ID, normalized verified email, invitation token digest, and any pending invitation/request idempotency key. Application pre-checks are not a substitute for those constraints.
+- Pending invitations expire after seven days. Expired, revoked, accepted or unknown tokens fail closed. Revocation requires a reason and is permitted only to the authority that owns the invited role or a designated platform operator with the explicit revoke capability.
+- Invitation email delivery is a separate trusted adapter. Delivery failure must leave an auditable, retryable pending invitation or trigger an explicit revoke; it must not silently create membership.
+
+### Required invitation negative tests
+
+1. Hospital Super Admin cannot invite Hospital Admin or exercise platform operator capabilities.
+2. Platform operator without the exact Hospital Admin invitation capability is denied.
+3. Hospital Admin, Nursing Superintendent and HR Manager cannot invite roles outside their delegation.
+4. Nursing Supervisor cannot be invited directly; approval by the same-hospital Hospital Admin is required.
+5. Deputy Superintendent and Ward Incharge invitations do not acquire an extra Hospital Admin approval.
+6. Hospital A invitation or supervisor request cannot be created, reviewed, revoked or accepted through Hospital B context.
+7. Unverified email, email mismatch, expired token, unknown token, revoked token and replay are denied.
+8. An identity or verified email with any existing membership state cannot join another hospital.
+9. Invitation payload edits cannot change tenant or role; acceptance creates exactly one invited role.
+10. Concurrent token replay or concurrent supervisor review cannot create duplicate membership/invitation outcomes.
+11. Audit failure rolls back invitation creation, acceptance, revocation, and supervisor approval/rejection.
+12. Raw invitation tokens never appear in stored invitation rows or audit records.
+
 ## Persistence and isolation requirements
 
 - Use immutable tenant IDs; do not use editable hospital names as tenant keys.
@@ -65,3 +111,14 @@ Adapters must fail closed on timeouts, missing rows, duplicate rows, malformed c
 ## Explicitly out of scope
 
 No Supabase schema, RLS, edge function, secret, production data, account, invitation, or live-site change is made by this contract. Concrete adapters must be implemented and tested in an isolated environment, reviewed against the current schema and authentication model, and separately approved before production use.
+
+
+## Adapter implementation checklist (before any production wiring)
+
+- Implement invitation, supervisor-request, membership and tenant repositories with parameterized queries and the row-lock methods required by the ports.
+- The row-lock methods must use the active transaction and lock the matching invitation digest or request ID; an in-memory lock or UI-only state is insufficient.
+- Enforce unique constraints for identity, normalized verified email, token digest and role/tenant invitation identifiers.
+- Ensure the unit-of-work adapter uses one database transaction with rollback on any audit or repository error.
+- The token provider must use a cryptographically secure random generator and a one-way digest; token values must be redacted from logs, traces, errors and analytics.
+- Email delivery receives the raw token only inside the trusted server boundary. Never expose it to browser JavaScript.
+- Test adapters against an isolated database with two tenants, duplicate/revoked memberships, expired/replayed tokens, concurrent accept/review/revoke attempts and forced audit failures.
