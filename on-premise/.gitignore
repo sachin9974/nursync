@@ -6,3 +6,4 @@ backups/
 *.pem
 *.age
 *.crt
+*.sha256
