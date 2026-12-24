@@ -432,7 +432,7 @@ admissionPaymentCategory?.addEventListener("change", () => {
 
 admissionForm?.addEventListener("submit", async event => {
   event.preventDefault();
-  if (!currentProfile || !["hospital_admin", "nursing_superintendent"].includes(currentProfile.role)) {
+  if (!currentProfile || currentProfile.role !== "hospital_admin") {
     showAdmissionMessage("Only Hospital Admin can admit patients.", "error");
     return;
   }
