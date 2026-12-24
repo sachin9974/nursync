@@ -2,7 +2,7 @@
 
 ## Backup policy
 - The hospital owns the backup recipient key and the offline private age identity.
-- The server writes only age-encrypted PostgreSQL custom-format dumps.
+- The backup script writes two age-encrypted archives: a PostgreSQL custom-format dump and the Caddy data volume (including the local TLS CA state). Both use the hospital's backup recipient key.
 - Keep at least one encrypted copy outside the application server (hospital-controlled removable/offsite storage).
 - Define retention and recovery-point objectives with hospital IT; the sample timer runs once daily at 02:00 and is not a substitute for the hospital policy.
 - Do not store the private age identity or database passwords on the NurSync server.
@@ -20,12 +20,12 @@ sudo systemctl enable --now nursync-backup.timer
 systemctl list-timers nursync-backup.timer
 ```
 
-Check each run with `journalctl -u nursync-backup.service`. Copy encrypted backups to hospital-controlled storage and verify file integrity and restore periodically.
+Check each run with `journalctl -u nursync-backup.service`. Copy both encrypted archives to hospital-controlled storage and verify file integrity and restore periodically.
 
 ## Restore drill
 1. Use a separate test server and a copy of the encrypted backup.
 2. Obtain the age private identity through the hospital's approved offline key process.
-3. Follow the destructive restore command in the runtime package runbook.
+3. Restore both archives together with `AGE_IDENTITY_FILE=/secure/path/age.key bash on-premise/restore.sh /path/to/database.dump.age /path/to/caddy-data.age`. The Caddy archive is optional only when the hospital deliberately accepts issuing and distributing a new internal CA.
 4. Verify hospital identity, schema migration ledger, admin login, wards, synthetic patient records, attendance and handover history.
 5. Record restore duration and any data loss against hospital-approved recovery objectives.
 
