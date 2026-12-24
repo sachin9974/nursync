@@ -226,3 +226,17 @@ test("Nursing Superintendent and HR Manager configuration requires explicit Hosp
   const hrConfig = await delegatedHr.service.publishConfiguration({ tenantId: "h-1", domain: "hr_workflow", values: { experienceProofRequired: true } });
   assert.equal(hrConfig.publishedBy, "hr-1");
 });
+
+test("pending hospital grants Hospital Admin onboarding-only access, never operational tenant access", async () => {
+  const membership = { id: "m-ha", identityId: "u-1", hospitalId: "h-1", status: "active", roles: ["hospital_admin"] };
+  const guard = accessFixture({ memberships: [membership], tenant: { id: "h-1", status: "pending_verification" } });
+  await assert.rejects(() => guard.resolve(), /Permission denied/);
+  const onboarding = await guard.resolveOnboarding();
+  assert.equal(onboarding.accessMode, "onboarding");
+  assert.deepEqual(onboarding.allowedActions, ["tenant.verification.submit"]);
+  const nurseGuard = accessFixture({
+    memberships: [{ ...membership, roles: ["staff_nurse"] }],
+    tenant: { id: "h-1", status: "pending_verification" }
+  });
+  await assert.rejects(() => nurseGuard.resolveOnboarding(), /Permission denied/);
+});
