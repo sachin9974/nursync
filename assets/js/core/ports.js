@@ -1,0 +1,5 @@
+export class RepositoryPort{async getById(){throw new Error("RepositoryPort.getById must be implemented")}async save(){throw new Error("RepositoryPort.save must be implemented")}}
+export class AuthorizationPort{async assertAllowed(){throw new Error("AuthorizationPort.assertAllowed must be implemented")}}
+export class AuditPort{async record(){throw new Error("AuditPort.record must be implemented")}}
+export class ClockPort{now(){throw new Error("ClockPort.now must be implemented")}}
+export class EventPublisherPort{async publish(){throw new Error("EventPublisherPort.publish must be implemented")}}
