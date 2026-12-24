@@ -7,7 +7,7 @@ import {readJson,bearerToken,sendJson} from "./http.js";
 import {handleClinicalRoute} from "./clinical-routes.js";
 import {handleHrRoute} from "./hr-routes.js";
 
-const VERSION="0.3.0";
+const VERSION="0.4.0";
 const attempts=new Map();
 function rateAllowed(ip){
   const now=Date.now();
