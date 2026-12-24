@@ -8,7 +8,7 @@
     <meta name="description" content="NurSync Hospital Nursing Management Dashboard">
     <title>Dashboard | NurSync</title>
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/dashboard.css?v=common-settings-20261224-1">
+    <link rel="stylesheet" href="css/dashboard.css?v=common-settings-20261224-1">\n    <link rel="stylesheet" href="css/user-settings.css?v=20261224-compact-1">
     <link rel="stylesheet" href="css/staff-onboarding.css?v=20261220-combined-1">
 </head>
 <body>
@@ -522,50 +522,15 @@
         </section>
 
         <section class="dashboard-content user-settings-workspace" id="settings" hidden>
-            <h2>Settings</h2>
-            <p class="section-description">Manage your personal account information and get help using NurSync.</p>
-            <section class="settings-panel" aria-labelledby="settings-profile-title">
-                <h3 id="settings-profile-title">My Profile</h3>
-                <p>Your account information currently registered with NurSync.</p>
-                <div class="settings-profile-grid">
-                    <div><span>Full Name</span><strong id="settings-profile-name">Loading...</strong></div>
-                    <div><span>Role</span><strong id="settings-profile-role">Loading...</strong></div>
-                    <div><span>Email Address</span><strong id="settings-profile-email">Loading...</strong></div>
-                    <div><span>Hospital</span><strong id="settings-profile-hospital">—</strong></div>
-                    <div><span>Department</span><strong id="settings-profile-department">—</strong></div>
-                    <div><span>Account Status</span><strong id="settings-profile-status">Active account</strong></div>
-                </div>
-                <p class="settings-note">Profile identity and employment details are managed through your hospital's authorized workflow. Contact your hospital administrator or HR team for corrections.</p>
-            </section>
-            <section class="settings-panel" aria-labelledby="settings-security-title">
-                <h3 id="settings-security-title">Account &amp; Security</h3>
-                <p>Change your sign-in email or password. Email changes require confirmation from your new email address.</p>
-                <form id="settings-email-form" class="settings-form">
-                    <label for="settings-new-email">New Email Address</label>
-                    <input id="settings-new-email" type="email" autocomplete="email" required>
-                    <button type="submit">Request Email Change</button>
-                    <p id="settings-email-message" class="form-message" role="status" aria-live="polite"></p>
-                </form>
-                <form id="settings-password-form" class="settings-form">
-                    <label for="settings-new-password">New Password</label>
-                    <input id="settings-new-password" type="password" minlength="8" autocomplete="new-password" required>
-                    <label for="settings-confirm-password">Confirm New Password</label>
-                    <input id="settings-confirm-password" type="password" minlength="8" autocomplete="new-password" required>
-                    <button type="submit">Update Password</button>
-                    <p id="settings-password-message" class="form-message" role="status" aria-live="polite"></p>
-                </form>
-                <p class="settings-note">Never share your password or verification links. Sign out when using a shared device.</p>
-            </section>
-            <section class="settings-panel" aria-labelledby="settings-help-title">
-                <h3 id="settings-help-title">Help &amp; Support</h3>
-                <div class="settings-help-list">
-                    <article><h4>NurSync User Guide</h4><p>Use the sidebar to open the modules available for your role. Your access is controlled by your hospital's assigned permissions.</p></article>
-                    <article><h4>Account or Profile Help</h4><p>For name, employee ID, department or role corrections, contact your hospital administrator or HR team.</p></article>
-                    <article><h4>Technical Issue</h4><p>When reporting a technical issue, share the page name, what you were trying to do, the error message and a screenshot with your hospital's designated support contact.</p></article>
-                    <article><h4>About NurSync</h4><p>NurSync — Nursing Management System.</p></article>
-                </div>
-            </section>
-        </section>
+<div class="settings-heading"><div><p class="settings-eyebrow">PERSONAL WORKSPACE</p><h2>Settings</h2><p>Profile, account security and support — all in one place.</p></div><span class="settings-heading-icon">⚙</span></div>
+<div class="settings-layout">
+<section class="settings-card"><div class="settings-card-heading"><span class="settings-icon">👤</span><div><h3 id="settings-profile-title">My Profile</h3><p>Your registered account details</p></div></div>
+<div class="settings-profile-grid"><div><span>Full Name</span><strong id="settings-profile-name">Loading...</strong></div><div><span>Role</span><strong id="settings-profile-role">Loading...</strong></div><div><span>Email</span><strong id="settings-profile-email">Loading...</strong></div><div><span>Hospital</span><strong id="settings-profile-hospital">—</strong></div><div><span>Department</span><strong id="settings-profile-department">—</strong></div><div><span>Status</span><strong id="settings-profile-status">Checking...</strong></div></div><p class="settings-footnote">For name, role or employment corrections, contact your hospital's authorized team.</p></section>
+<section class="settings-card"><div class="settings-card-heading"><span class="settings-icon">🔐</span><div><h3 id="settings-security-title">Account &amp; Security</h3><p>Keep your sign-in details secure</p></div></div>
+<form id="settings-password-form" class="settings-form"><label for="settings-new-password">New Password</label><input id="settings-new-password" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required><label for="settings-confirm-password">Confirm Password</label><input id="settings-confirm-password" type="password" minlength="8" autocomplete="new-password" placeholder="Enter password again" required><button type="submit" class="settings-primary-button">Update Password</button><p id="settings-password-message" class="settings-feedback" role="status"></p></form>
+<div class="settings-email-change"><h4>Change Email Address</h4><form id="settings-email-form" class="settings-form"><label for="settings-new-email">New Email</label><input id="settings-new-email" type="email" autocomplete="email" placeholder="Enter new email address" required><button type="submit" class="settings-secondary-button">Send Confirmation</button><p id="settings-email-message" class="settings-feedback" role="status"></p></form></div></section>
+<section class="settings-card settings-help-card"><div class="settings-card-heading"><span class="settings-icon">💬</span><div><h3 id="settings-help-title">Help &amp; Support</h3><p>Quick help when you need it</p></div></div>
+<div class="settings-help-row"><div><strong>Using NurSync</strong><p>Open modules available in your role menu.</p></div><span>›</span></div><div class="settings-help-row"><div><strong>Profile or access correction</strong><p>Contact your hospital administrator or HR team.</p></div><span>›</span></div><div class="settings-help-row"><div><strong>Technical support</strong><p>Copy an issue report and share it with your support team.</p></div><button type="button" id="settings-copy-support" class="settings-text-button">Copy report</button></div><p id="settings-support-message" class="settings-feedback" role="status"></p><div class="settings-about"><strong>NurSync</strong><span>Nursing Management System</span></div></section></div></section>
 
         <footer class="page-footer">
             <p>NurSync · Nursing Management System</p>
@@ -574,7 +539,7 @@
     </main>
 </div>
 
-<script type="module" src="js/dashboard.js?v=common-settings-20261224-1"></script>
+<script type="module" src="js/dashboard.js?v=settings-compact-20261224-2"></script>
   <script src="js/components/page-welcome.js?v=20261224-1" defer></script>
 </body>
 </html>
