@@ -2,9 +2,10 @@ import { supabase } from "./core/supabase.js";
 import { getSession, getProfile, logout } from "./core/auth.js";
 import { applyRoleSidebar } from "./role-sidebar.js?v=hybrid-menu-20261221-3";
 import { getNursingStructure, saveNursingStructure, changeNursingStructureStatus } from "./application/use-cases/nursing-structure-workflows.js";
+import { canUseRolePolicy } from "./core/authorization.js";
 
 const $ = id => document.getElementById(id);
-const MANAGE_ROLES = ["hospital_admin", "nursing_superintendent", "deputy_superintendent", "assistant_nursing_superintendent"];
+const MANAGE_ROLES = ["hospital_admin"];
 let profile = null;
 let canManage = false;
 let floors = [];
@@ -319,6 +320,11 @@ async function initialize() {
 
     profile = await getProfile(session);
     applyRoleSidebar(profile);
+    if (!canUseRolePolicy("nursing-structure.page.access", profile)) {
+      msg("This workspace is available only to Hospital Admin.", "error");
+      window.location.replace("dashboard.html");
+      return;
+    }
     if (!profile?.hospital_id) throw new Error("Your account is not assigned to a hospital.");
 
     $("admin-name").textContent = profile.full_name || "User";
