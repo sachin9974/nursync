@@ -26,3 +26,29 @@ export class TenantConfigurationRepositoryPort {
 export class UnitOfWorkPort {
   async run(){throw new Error("UnitOfWorkPort.run must be implemented")}
 }
+
+/**
+ * Invitation adapters must hash opaque one-time tokens, enforce unique pending
+ * invitation keys, and expose lock methods that run inside UnitOfWorkPort.
+ */
+export class InvitationRepositoryPort {
+  async getByDigest(){throw new Error("InvitationRepositoryPort.getByDigest must be implemented")}
+  async lockByDigest(){throw new Error("InvitationRepositoryPort.lockByDigest must be implemented")}
+  async getById(){throw new Error("InvitationRepositoryPort.getById must be implemented")}
+  async lockById(){throw new Error("InvitationRepositoryPort.lockById must be implemented")}
+  async create(){throw new Error("InvitationRepositoryPort.create must be implemented")}
+  async save(){throw new Error("InvitationRepositoryPort.save must be implemented")}
+}
+export class SupervisorRequestRepositoryPort {
+  async getById(){throw new Error("SupervisorRequestRepositoryPort.getById must be implemented")}
+  async lockById(){throw new Error("SupervisorRequestRepositoryPort.lockById must be implemented")}
+  async create(){throw new Error("SupervisorRequestRepositoryPort.create must be implemented")}
+  async save(){throw new Error("SupervisorRequestRepositoryPort.save must be implemented")}
+}
+export class InvitationTokenPort {
+  async issue(){throw new Error("InvitationTokenPort.issue must be implemented")}
+  async digest(){throw new Error("InvitationTokenPort.digest must be implemented")}
+}
+export class IdProviderPort {
+  createId(){throw new Error("IdProviderPort.createId must be implemented")}
+}
