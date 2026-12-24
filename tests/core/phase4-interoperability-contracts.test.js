@@ -25,7 +25,7 @@ test("all wards use one local server and one local database", () => {
   assert.match(architecture, /No independent writable patient database on every workstation/);
   assert.match(patientWorkflow, /All wards connected to the same healthy hospital LAN/);
   assert.match(acceptance, /LAN-001/);
-  assert.match(acceptance, /Two ward clients on one LAN see committed updates/);
+  assert.match(acceptance, /Ward A creates synthetic census entry.*Ward B sees committed entry/);
 });
 
 test("internet outage does not interrupt core local nursing workflows", () => {
@@ -58,7 +58,7 @@ test("the existing eight roles and clinical access boundaries are preserved", ()
 
 test("tenant isolation, privacy and offline security are release gates", () => {
   assert.match(architecture, /One account is attached to one hospital only/);
-  assert.match(architecture, /two-hospital tests prove tenant isolation/);
+  assert.match(architecture, /exactly one hospital tenant/);
   assert.match(architecture, /No production patient data is used in automated tests/);
   assert.match(security, /never trust a browser-supplied hospital ID/i);
   assert.match(security, /Do not store authentication secrets or authoritative patient data in browser local storage/i);
@@ -66,7 +66,7 @@ test("tenant isolation, privacy and offline security are release gates", () => {
 });
 
 test("hospital IT deployment, backup, restore and acceptance gates are documented", () => {
-  assert.match(deployment, /Hospital IT owns/i);
+  assert.match(deployment, /Hospital owns and operates its local infrastructure/i);
   assert.match(deployment, /backup destination/i);
   assert.match(deployment, /Update and rollback procedure/i);
   assert.match(acceptance, /Do not call Phase 4 production-ready until all required tests are implemented/i);
