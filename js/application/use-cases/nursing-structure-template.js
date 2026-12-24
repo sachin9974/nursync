@@ -1,5 +1,10 @@
 import { assertRolePolicy } from "../../core/authorization.js?v=20261224-nursing-admin-only-2";
 import { getNursingStructure } from "./nursing-structure-workflows.js";
+import {
+  insertNursingStructureTemplateRows,
+  linkNursingStructureTemplateWardRoom,
+  insertNursingStructureTemplateBeds
+} from "../../data/nursing-structure-template-repository.js";
 
 export const DEFAULT_HOSPITAL_FLOORS = Object.freeze([
   "Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor",
@@ -78,13 +83,6 @@ export const DEFAULT_TEMPLATE_BED_COUNT = DEFAULT_HOSPITAL_WARDS.reduce(
 
 const normalize = value => String(value || "").trim().toLocaleLowerCase();
 
-async function insertRows(supabase, table, rows, returning) {
-  if (!rows.length) return [];
-  const { data, error } = await supabase.from(table).insert(rows).select(returning);
-  if (error) throw error;
-  return data || [];
-}
-
 function uniqueRoomName(existingRooms, departmentId, baseName) {
   const names = new Set(
     existingRooms.filter(room => room.department_id === departmentId).map(room => normalize(room.name))
@@ -112,7 +110,7 @@ export async function ensureDefaultNursingStructure({ supabase, profile }) {
   const newFloors = DEFAULT_HOSPITAL_FLOORS
     .filter(name => !floorMap.has(normalize(name)))
     .map(name => ({ hospital_id: profile.hospital_id, name, description: "Default hospital floor", is_active: true }));
-  const savedFloors = await insertRows(supabase, "nursing_floors", newFloors, "id,name,is_active");
+  const savedFloors = await insertNursingStructureTemplateRows({ supabase, table: "nursing_floors", rows: newFloors, returning: "id,name,is_active" });
   savedFloors.forEach(row => floorMap.set(normalize(row.name), row));
   added.floors += savedFloors.length;
 
@@ -136,9 +134,9 @@ export async function ensureDefaultNursingStructure({ supabase, profile }) {
         is_active: true
       };
     });
-  const savedDepartments = await insertRows(
-    supabase, "departments", newDepartments, "id,name,floor_id,is_active"
-  );
+  const savedDepartments = await insertNursingStructureTemplateRows({
+    supabase, table: "departments", rows: newDepartments, returning: "id,name,floor_id,is_active"
+  });
   savedDepartments.forEach(row => departmentMap.set(normalize(row.name), row));
   added.departments += savedDepartments.length;
 
@@ -169,9 +167,9 @@ export async function ensureDefaultNursingStructure({ supabase, profile }) {
       description: "Default department room",
       is_active: true
     }));
-  const savedDepartmentRooms = await insertRows(
-    supabase, "nursing_rooms", departmentRooms, "id,name,floor_id,department_id,is_active"
-  );
+  const savedDepartmentRooms = await insertNursingStructureTemplateRows({
+    supabase, table: "nursing_rooms", rows: departmentRooms, returning: "id,name,floor_id,department_id,is_active"
+  });
   savedDepartmentRooms.forEach(room => {
     rooms.push(room);
     roomByDepartment.set(room.department_id, room);
@@ -211,9 +209,9 @@ export async function ensureDefaultNursingStructure({ supabase, profile }) {
     description: "Default room for " + entry.item.name,
     is_active: true
   }));
-  const savedWardRooms = await insertRows(
-    supabase, "nursing_rooms", wardRoomsToInsert, "id,name,floor_id,department_id,is_active"
-  );
+  const savedWardRooms = await insertNursingStructureTemplateRows({
+    supabase, table: "nursing_rooms", rows: wardRoomsToInsert, returning: "id,name,floor_id,department_id,is_active"
+  });
   savedWardRooms.forEach(room => {
     rooms.push(room);
     const entry = wardsNeedingRooms.find(item =>
@@ -236,9 +234,9 @@ export async function ensureDefaultNursingStructure({ supabase, profile }) {
       is_active: true
     };
   });
-  const savedWards = await insertRows(
-    supabase, "wards", wardRowsToInsert, "id,room_id,department_id,ward_name,bed_capacity,is_active"
-  );
+  const savedWards = await insertNursingStructureTemplateRows({
+    supabase, table: "wards", rows: wardRowsToInsert, returning: "id,room_id,department_id,ward_name,bed_capacity,is_active"
+  });
   savedWards.forEach(row => wardMap.set(normalize(row.department_id + "|" + row.ward_name), row));
   added.wards += savedWards.length;
 
@@ -246,11 +244,7 @@ export async function ensureDefaultNursingStructure({ supabase, profile }) {
     const department = departmentMap.get(normalize(item.departmentName));
     const ward = wardMap.get(normalize(department.id + "|" + item.name));
     if (!ward) throw new Error("Unable to locate ward " + item.name + " after setup.");
-    const { error } = await supabase.from("nursing_rooms")
-      .update({ ward_id: ward.id })
-      .eq("id", ward.room_id)
-      .eq("hospital_id", profile.hospital_id);
-    if (error) throw error;
+    await linkNursingStructureTemplateWardRoom({ supabase, hospitalId: profile.hospital_id, roomId: ward.room_id, wardId: ward.id });
   }
 
   structure = await getNursingStructure({ supabase, profile });
@@ -284,11 +278,7 @@ export async function ensureDefaultNursingStructure({ supabase, profile }) {
     }
   }
 
-  if (newBeds.length) {
-    const { error } = await supabase.from("nursing_beds").insert(newBeds);
-    if (error) throw error;
-    added.beds = newBeds.length;
-  }
+  added.beds = await insertNursingStructureTemplateBeds({ supabase, rows: newBeds });
 
   return {
     added,
