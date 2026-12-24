@@ -268,7 +268,7 @@ function renderAttendance() {
             const staff = attendanceStaffMap.get(row.profile_id || row.nursing_staff_id) || currentStaff;
             return `
             <tr>
-                <td>${escapeHTML(staff?.full_name || "Unknown Staff")}<br><small>${escapeHTML(staff?.employee_id || "")}</small></td>
+                <td>${escapeHTML(staff?.full_name || "Unknown Staff")}<br><small>${escapeHTML(staff?.employee_id || (staff?.role === "ward_incharge" ? "Ward Incharge" : ""))}</small></td>
                 <td>${formatDate(row.check_in_at)}</td>
                 <td>${escapeHTML(getDutyLabel(row.duty_type))}</td>
                 <td>${formatTime(row.check_in_at)}</td>
@@ -645,7 +645,7 @@ async function loadApprovalRequests() {
                 <td>
                     ${escapeHTML(staff?.full_name || "Unknown Staff")}
                     <br>
-                    <small>${escapeHTML(staff?.employee_id || "")}</small>
+                    <small>${escapeHTML(staff?.employee_id || (staff?.role === "ward_incharge" ? "Ward Incharge" : ""))}</small>
                 </td>
                 <td>${escapeHTML(getDutyLabel(row.duty_type))}</td>
                 <td>${escapeHTML(row.destination || "--")}</td>
