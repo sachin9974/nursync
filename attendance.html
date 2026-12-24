@@ -10,7 +10,7 @@
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css?v=hybrid-menu-20261221-3">
-    <link rel="stylesheet" href="css/attendance.css?v=20261220-refactor-cleanup-1">
+    <link rel="stylesheet" href="css/attendance.css?v=20261224-ns-split-attendance-2">
 </head>
 
 <body>
@@ -273,6 +273,19 @@
 
         </section>
 
+        <section class="attendance-card" id="ns-attendance-sections" hidden>
+            <div class="section-heading"><h2>Staff Nurse Attendance</h2><p>Attendance records for Staff Nurses only.</p></div>
+            <div class="table-container"><table class="attendance-table">
+                <thead><tr><th>Staff Nurse</th><th>Date</th><th>Duty Type</th><th>Check In</th><th>Check Out</th><th>Status</th><th>Approval</th></tr></thead>
+                <tbody id="ns-staff-nurse-attendance-body"><tr><td colspan="7">Loading Staff Nurse attendance...</td></tr></tbody>
+            </table></div>
+            <div class="section-heading" style="margin-top:28px"><h2>Ward Incharge Attendance</h2><p>Attendance records for Ward Incharges only.</p></div>
+            <div class="table-container"><table class="attendance-table">
+                <thead><tr><th>Ward Incharge</th><th>Date</th><th>Duty Type</th><th>Check In</th><th>Check Out</th><th>Status</th><th>Approval</th></tr></thead>
+                <tbody id="ns-ward-incharge-attendance-body"><tr><td colspan="7">Loading Ward Incharge attendance...</td></tr></tbody>
+            </table></div>
+        </section>
+
         <!-- HR read-only leave status -->
         <section class="attendance-card" id="hr-on-leave-section" hidden>
             <div class="section-heading">
@@ -334,6 +347,6 @@
 
 </div>
 
-<script type="module" src="js/attendance.js?v=20261224-ward-incharge-attendance-1"></script>  <script src="js/components/page-welcome.js?v=20261224-1" defer></script>
+<script type="module" src="js/attendance.js?v=20261224-ns-split-attendance-2"></script>  <script src="js/components/page-welcome.js?v=20261224-1" defer></script>
 </body>
 </html>
