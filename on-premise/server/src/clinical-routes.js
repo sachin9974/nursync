@@ -201,7 +201,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
   if(ack&&request.method==="POST"){
     requireRoles(user,STAFF);const c=await pool.connect();
     try{
-      await c.query("BEGIN");const exists=await c.query("SELECT id FROM handover_entries WHERE id=$1 AND hospital_id=$2",[ack[1],user.hospital_id]);
+      await c.query("BEGIN");const exists=await c.query("SELECT id,ward_id FROM handover_entries WHERE id=$1 AND hospital_id=$2",[ack[1],user.hospital_id]);
       if(!exists.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"not_found"});return true;}
       const r=await c.query("INSERT INTO handover_acknowledgements(hospital_id,handover_id,acknowledged_by) VALUES($1,$2,$3) ON CONFLICT(handover_id,acknowledged_by) DO NOTHING RETURNING id,acknowledged_at",[user.hospital_id,ack[1],user.id]);
       await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"handover.acknowledged",entityType:"handover",entityId:ack[1]});
