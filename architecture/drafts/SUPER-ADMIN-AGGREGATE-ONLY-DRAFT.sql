@@ -159,7 +159,7 @@ as $function$
     'hospital_admin',
     'nursing_superintendent',
     'deputy_superintendent',
-    'nursing_supervisor'
+    'assistant_nursing_superintendent'
   ), false);
 $function$;
 
@@ -175,7 +175,7 @@ as $function$
     'hospital_admin',
     'nursing_superintendent',
     'deputy_superintendent',
-    'nursing_supervisor'
+    'assistant_nursing_superintendent'
   ), false);
 $function$;
 
