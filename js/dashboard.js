@@ -239,7 +239,7 @@ function configureRoleDashboard(role) {
   if (String(role || "").trim().toLowerCase() === "nursing_superintendent") {
     // NS dashboard exposes only the overview and its pending-action shortcuts.
     document.querySelector(".welcome-section")?.removeAttribute("hidden");
-    document.querySelector(".dashboard-cards")?.setAttribute("hidden", "");
+    document.querySelector('section.dashboard-cards[aria-label="Dashboard summary"]')?.setAttribute("hidden", "");
     document.querySelectorAll(".dashboard-main > .dashboard-content").forEach(section => {
       if (section.id !== "account-management") section.hidden = true;
     });
@@ -266,7 +266,7 @@ function configureRoleDashboard(role) {
       const section = document.getElementById(sectionId);
       if (section) section.hidden = true;
     });
-    const summary = document.querySelector(".dashboard-cards");
+    const summary = document.querySelector('section.dashboard-cards[aria-label="Dashboard summary"]');
     if (summary) summary.hidden = true;
     document.querySelectorAll(".dashboard-content").forEach(section => {
       if (section.id === "staff-profile-review") return;
