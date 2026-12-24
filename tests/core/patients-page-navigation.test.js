@@ -26,6 +26,7 @@ test("Patients page relies on central role navigation and keeps Staff Nurse regi
 test("Deputy and Assistant Nursing Superintendent receive read-only patient directory access", () => {
   const source = readFileSync(new URL("../../js/patients.js", import.meta.url), "utf8");
   assert.match(source, /"deputy_superintendent",\s*"assistant_nursing_superintendent",\s*"staff_nurse",\s*"ward_incharge"/);
-  assert.match(source, /patients\.read/);
+  const policies = readFileSync(new URL("../../js/core/role-policies.js", import.meta.url), "utf8");
+  assert.match(policies, /id:"patients\.read",allowedRoles:\["hospital_admin","nursing_superintendent","deputy_superintendent","assistant_nursing_superintendent","ward_incharge"\]/);
   assert.match(source, /registrationSection\.hidden = true/);
 });
