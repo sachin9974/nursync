@@ -26,10 +26,10 @@ export async function listAttendanceStaff({ supabase, hospitalId }) {
  ]);
  if (staffError) throw staffError;
  if (inchargeError) throw inchargeError;
- const linkedUsers = new Set((staff || []).map(x => x.user_id).filter(Boolean));
+ const inchargeIds = new Set((incharges || []).map(x => x.id));
  return [
-  ...(staff || []).map(x => ({ ...x, attendance_subject_type: "nursing_staff" })),
-  ...(incharges || []).filter(x => !linkedUsers.has(x.id)).map(x => ({
+  ...(staff || []).filter(x => !inchargeIds.has(x.user_id)).map(x => ({ ...x, attendance_subject_type: "nursing_staff" })),
+  ...(incharges || []).map(x => ({
    id: x.id, user_id: x.id, full_name: x.full_name, employee_id: null,
    employment_status: "active", role: "ward_incharge", attendance_subject_type: "profile"
   }))
