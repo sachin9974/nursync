@@ -10,14 +10,24 @@ export async function fetchPatientDirectory({ supabase, hospitalId }) {
 }
 
 export async function fetchAdmissionWorkspace({ supabase, hospitalId }) {
-  const [wards, departments, admissions, beds] = await Promise.all([
+  const [wards, departments, floors, rooms, admissions, beds] = await Promise.all([
     supabase.from("wards")
-      .select("id,ward_name,department_id")
+      .select("id,ward_name,department_id,room_id")
       .eq("hospital_id", hospitalId)
       .eq("is_active", true)
       .order("ward_name"),
     supabase.from("departments")
+      .select("id,name,floor_id,is_active")
+      .eq("hospital_id", hospitalId)
+      .eq("is_active", true)
+      .order("name"),
+    supabase.from("nursing_floors")
       .select("id,name,is_active")
+      .eq("hospital_id", hospitalId)
+      .eq("is_active", true)
+      .order("name"),
+    supabase.from("nursing_rooms")
+      .select("id,name,department_id,floor_id,is_active")
       .eq("hospital_id", hospitalId)
       .eq("is_active", true)
       .order("name"),
@@ -27,13 +37,13 @@ export async function fetchAdmissionWorkspace({ supabase, hospitalId }) {
       .is("discharge_date", null)
       .order("admission_date", { ascending: false }),
     supabase.from("nursing_beds")
-      .select("id,bed_name,bed_type,nursing_rooms!inner(id,name,ward_id,is_active)")
+      .select("id,bed_name,bed_type,nursing_rooms!inner(id,name,ward_id,floor_id,department_id,is_active)")
       .eq("hospital_id", hospitalId)
       .eq("is_active", true)
       .eq("nursing_rooms.is_active", true)
   ]);
 
-  for (const result of [wards, departments, admissions, beds]) {
+  for (const result of [wards, departments, floors, rooms, admissions, beds]) {
     if (result.error) throw result.error;
   }
 
@@ -56,6 +66,8 @@ export async function fetchAdmissionWorkspace({ supabase, hospitalId }) {
   return {
     wards: wardRows,
     departments: departments.data || [],
+    floors: floors.data || [],
+    rooms: rooms.data || [],
     admissions: admissionRows,
     beds: beds.data || []
   };
