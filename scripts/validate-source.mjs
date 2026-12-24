@@ -104,6 +104,20 @@ const inchargeAssignmentModule = readFileSync(join(root, "js/features/dashboard/
 if (!inchargeAssignmentModule.includes("workspaceSection.appendChild(inchargeWardAssignmentPanel)") || /accountSection/.test(inchargeAssignmentModule)) {
   failures.push("Nursing Superintendent Ward Incharge assignments must be outside User Account Management.");
 }
+const invitationEmailWorker = readFileSync(join(root, "supabase/functions/send-invitation-email/index.ts"), "utf8");
+if (!invitationEmailWorker.includes('case "assistant_nursing_superintendent"') ||
+    /case "nursing_supervisor"/.test(invitationEmailWorker)) {
+  failures.push("Invitation email worker must support Assistant Nursing Superintendent and exclude retired Nursing Supervisor.");
+}
+const nsApprovalFunction = readFileSync(join(root, "supabase/functions/ha-review-supervisor-request/index.ts"), "utf8");
+if (!nsApprovalFunction.includes('role: "assistant_nursing_superintendent"') ||
+    /role: "nursing_supervisor"/.test(nsApprovalFunction)) {
+  failures.push("Hospital Admin approval must issue Assistant Nursing Superintendent invitation payloads.");
+}
+const nsRetryFunction = readFileSync(join(root, "supabase/functions/ns-retry-invitation-email/index.ts"), "utf8");
+if (!nsRetryFunction.includes("outbox_id: outbox.id")) {
+  failures.push("Nursing Superintendent email retry must target the exact failed outbox item.");
+}
 if (/quality_manager/.test(authUseCase + menu)) failures.push("Removed role quality_manager reappears in auth/menu configuration.");
 
 const superAdminStart = menu.indexOf("  super_admin: [");
