@@ -5,11 +5,15 @@
 | Gate | Automated evidence | Hospital evidence required |
 |---|---|---|
 | Image build | Docker build in CI | Install on hospital server |
+| Air-gapped install | Offline bundle scripts and image tags | Install from transferred image bundle with WAN disconnected |
 | Schema | PostgreSQL migration integration | Fresh install and upgrade test |
 | One hospital | Singleton DB constraint test | Verify hospital isolation |
 | Local login | scrypt/session unit tests | Login with internet disconnected |
 | Role policy | API role guards and DB role constraints | Positive and negative tests for all eight roles |
 | Ward scope | Assignment query contracts | Two wards verify cross-ward denial |
+| Duty roster | Role-scoped roster API and OFF-day check-in guard | NS and Ward Incharge create rosters; OFF cannot check in |
+| Attendance | Staff Nurse personal history and Ward Incharge ward scope | NS sees Staff Nurse and Ward Incharge attendance separately |
+| Handover acknowledgements | Scoped acknowledgement list and idempotent acknowledgement | Outgoing/incoming ward staff verify individual acknowledgements |
 | LAN shared state | API contract tests | Two clients observe same committed updates |
 | Internet independence | No cloud runtime imports in server package | Disconnect WAN and test core workflows |
 | TLS | Caddy config contract | Trust internal CA on managed devices |
