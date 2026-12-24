@@ -8,8 +8,8 @@ function getGreeting() {
 }
 
 function initializePageWelcome() {
-  const main = document.querySelector("main.dashboard-main");
-  const header = main?.querySelector(":scope > .dashboard-header");
+  const main = document.querySelector("main.dashboard-main, main.main-content");
+  const header = main?.querySelector(":scope > .dashboard-header, :scope > .page-header");
   if (!main || !header) return;
 
   const pageTitle = header.querySelector("h1")?.textContent?.trim() || "NurSync";
@@ -33,7 +33,7 @@ function initializePageWelcome() {
 
   const update = () => {
     const rawName = document.getElementById("admin-name")?.textContent?.trim() || "";
-    const name = rawName && !/^(loading|verifying|—|-)\b/i.test(rawName) ? rawName : "";
+    const name = rawName && !/^(loading|verifying|—|-)/i.test(rawName) ? rawName : "";
     heading.textContent = name ? getGreeting() + ", " + name : "Welcome to NurSync";
     description.textContent = pageTitle.toLowerCase() === "dashboard"
       ? "Your hospital nursing management workspace. Manage nursing operations from one place."
