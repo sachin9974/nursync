@@ -1,10 +1,6 @@
 import { assertRolePolicy } from "../../core/authorization.js?v=20261224-nursing-admin-only-2";
 import { getNursingStructure } from "./nursing-structure-workflows.js";
-import {
-  insertNursingStructureTemplateRows,
-  linkNursingStructureTemplateWardRoom,
-  insertNursingStructureTemplateBeds
-} from "../../data/nursing-structure-template-repository.js";
+import { insertNursingStructureTemplateRows, linkNursingStructureTemplateWardRoom, insertNursingStructureTemplateBeds } from "../../data/nursing-structure-template-repository.js";
 
 export const DEFAULT_HOSPITAL_FLOORS = Object.freeze([
   "Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor",
