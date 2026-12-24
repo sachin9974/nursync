@@ -27,7 +27,7 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
    const hospital=await c.query("SELECT hospital_code FROM hospitals WHERE id=$1",[user.hospital_id]);
    if(!hospital.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"hospital_not_found"});return true;}
    const counter=await c.query("INSERT INTO employee_id_counters(hospital_id,last_value) VALUES($1,1) ON CONFLICT(hospital_id) DO UPDATE SET last_value=employee_id_counters.last_value+1 RETURNING last_value",[user.hospital_id]);
-   const employeeId="NUR-"+hospital.rows[0].hospital_code+"-"+String(new Date().getFullYear()).slice(-2)+"-"+String(counter.rows[0].last_value).padStart(4,"0");
+   const employeeId="NUR-"+hospital.rows[0].hospital_code+"-"+new Intl.DateTimeFormat("en",{timeZone:"Asia/Kolkata",year:"2-digit"}).format(new Date())+"-"+String(counter.rows[0].last_value).padStart(4,"0");
    const reserved=await c.query("INSERT INTO employee_id_reservations(hospital_id,employee_id,reserved_by) VALUES($1,$2,$3) RETURNING id,employee_id,status,reserved_at",[user.hospital_id,employeeId,user.id]);
    await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"hr.employee_id_reserved",entityType:"employee_id_reservation",entityId:reserved.rows[0].id});
    await c.query("COMMIT");sendJson(response,201,{data:reserved.rows[0]});return true;
@@ -47,17 +47,23 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
   requireRoles(user,HR);
   const b=await readJson(request,32768);const userId=String(b.user_id??"");const employeeId=String(b.employee_id??"").trim();const gender=String(b.gender??"");const title=gender==="female"?"Staff Sister":gender==="male"?"Staff Brother":"";
   const phone=String(b.phone??"").trim();const designation=String(b.designation??"Staff Nurse").trim();const qualification=String(b.qualification??"").trim();const registration=String(b.nursing_registration_number??"").trim();const employer=String(b.previous_employer??"").trim();
-  if(!UUID.test(userId)||!/^NUR-[A-Z0-9_-]{2,24}-\d{2}-\d{4,}$/.test(employeeId)||!["female","male","other"].includes(gender)||phone.length>20||designation.length<2||designation.length>100||qualification.length>160||registration.length>100||employer.length>160||(b.date_of_birth&&!validDate(b.date_of_birth))||(b.date_of_joining&&!validDate(b.date_of_joining))){sendJson(response,400,{error:"invalid_employee_profile"});return true;}
+  if(!UUID.test(userId)||!/^NUR-[A-Z0-9_-]{2,24}-\d{2}-\d{4,}$/.test(employeeId)||!["female","male"].includes(gender)||phone.length>20||designation.length<2||designation.length>100||qualification.length>160||registration.length>100||employer.length>160||(b.date_of_birth&&!validDate(b.date_of_birth))||(b.date_of_joining&&!validDate(b.date_of_joining))){sendJson(response,400,{error:"invalid_employee_profile"});return true;}
   const c=await pool.connect();
   try{
    await c.query("BEGIN");
    const target=await c.query("SELECT id FROM app_users WHERE id=$1 AND hospital_id=$2 AND role='staff_nurse' AND is_active=true",[userId,user.hospital_id]);
    if(!target.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"staff_nurse_not_found"});return true;}
-   const reservation=await c.query("SELECT id FROM employee_id_reservations WHERE hospital_id=$1 AND employee_id=$2 AND status='reserved' FOR UPDATE",[user.hospital_id,employeeId]);
-   if(!reservation.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"employee_id_not_reserved"});return true;}
-   const saved=await c.query("INSERT INTO employee_profiles(hospital_id,user_id,employee_id,title,gender,date_of_birth,phone,designation,date_of_joining,qualification,nursing_registration_number,previous_experience,previous_employer,created_by,updated_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14) ON CONFLICT(user_id) DO UPDATE SET employee_id=EXCLUDED.employee_id,title=EXCLUDED.title,gender=EXCLUDED.gender,date_of_birth=EXCLUDED.date_of_birth,phone=EXCLUDED.phone,designation=EXCLUDED.designation,date_of_joining=EXCLUDED.date_of_joining,qualification=EXCLUDED.qualification,nursing_registration_number=EXCLUDED.nursing_registration_number,previous_experience=EXCLUDED.previous_experience,previous_employer=EXCLUDED.previous_employer,updated_by=EXCLUDED.updated_by,updated_at=now() WHERE employee_profiles.hospital_id=EXCLUDED.hospital_id RETURNING id,user_id,employee_id,title,gender,employment_status",[user.hospital_id,userId,employeeId,title,gender,b.date_of_birth||null,phone||null,designation,b.date_of_joining||null,qualification||null,registration||null,b.previous_experience===true||b.previous_experience==="true",employer||null,user.id]);
+   const existing=await c.query("SELECT id,employee_id FROM employee_profiles WHERE user_id=$1 AND hospital_id=$2 FOR UPDATE",[userId,user.hospital_id]);
+   let reservation=null;let assignedEmployeeId=employeeId;
+   if(existing.rowCount){assignedEmployeeId=existing.rows[0].employee_id;}
+   else{
+    const found=await c.query("SELECT id FROM employee_id_reservations WHERE hospital_id=$1 AND employee_id=$2 AND status='reserved' FOR UPDATE",[user.hospital_id,employeeId]);
+    if(!found.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"employee_id_not_reserved"});return true;}
+    reservation=found.rows[0];
+   }
+   const saved=await c.query("INSERT INTO employee_profiles(hospital_id,user_id,employee_id,title,gender,date_of_birth,phone,designation,date_of_joining,qualification,nursing_registration_number,previous_experience,previous_employer,created_by,updated_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14) ON CONFLICT(user_id) DO UPDATE SET title=EXCLUDED.title,gender=EXCLUDED.gender,date_of_birth=EXCLUDED.date_of_birth,phone=EXCLUDED.phone,designation=EXCLUDED.designation,date_of_joining=EXCLUDED.date_of_joining,qualification=EXCLUDED.qualification,nursing_registration_number=EXCLUDED.nursing_registration_number,previous_experience=EXCLUDED.previous_experience,previous_employer=EXCLUDED.previous_employer,updated_by=EXCLUDED.updated_by,updated_at=now() WHERE employee_profiles.hospital_id=EXCLUDED.hospital_id RETURNING id,user_id,employee_id,title,gender,employment_status",[user.hospital_id,userId,assignedEmployeeId,title,gender,b.date_of_birth||null,phone||null,designation,b.date_of_joining||null,qualification||null,registration||null,b.previous_experience===true||b.previous_experience==="true",employer||null,user.id]);
    if(!saved.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"profile_conflict"});return true;}
-   await c.query("UPDATE employee_id_reservations SET status='linked',linked_user_id=$1,linked_at=now() WHERE id=$2",[userId,reservation.rows[0].id]);
+   if(reservation)await c.query("UPDATE employee_id_reservations SET status='linked',linked_user_id=$1,linked_at=now() WHERE id=$2",[userId,reservation.id]);
    await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"hr.employee_profile_saved",entityType:"employee_profile",entityId:saved.rows[0].id,metadata:{employee_id:employeeId}});
    await c.query("COMMIT");sendJson(response,201,{data:saved.rows[0]});return true;
   }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
