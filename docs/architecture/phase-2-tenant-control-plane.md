@@ -52,14 +52,15 @@ These are proposed lifecycle rules, not live behavior. The exact verification ev
 
 ## 5. Membership and tenant-context workflow — proposed
 
-1. An authenticated identity is distinct from a hospital membership.
-2. Membership links one identity to one tenant and one or more explicitly assigned hospital roles.
+1. One login identity/account is linked to exactly one hospital tenant only. A single account cannot hold memberships in multiple hospitals and cannot switch hospital context.
+2. Membership links that identity to its one tenant and one or more explicitly assigned hospital roles.
 3. Membership states are proposed as `invited`, `active`, `suspended`, and `revoked`.
 4. Invitations are tenant-bound and role-bound; accepting an invitation cannot change the tenant or grant a broader role.
 5. A session obtains tenant context only after server-side membership validation.
 6. No active membership means deny access to tenant data.
 7. Revocation or suspension must take effect on subsequent authorized requests; cached membership cannot silently preserve access.
-8. Hospital Admin manages only the memberships and roles already delegated to Hospital Admin by the approved role workflow. No role escalation is implied here.
+8. A person requiring access to a different hospital must use a separately provisioned account; account reuse or cross-tenant switching is not supported.
+9. Hospital Admin manages only the memberships and roles already delegated to Hospital Admin by the approved role workflow. No role escalation is implied here.
 
 Existing invitation ownership and approval chains must remain unchanged unless separately approved.
 
