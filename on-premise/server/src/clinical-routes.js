@@ -114,6 +114,13 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     const r=await pool.query("SELECT a.id,a.user_id,u.full_name,u.email,u.role,a.ward_id,w.name ward_name,a.assigned_at FROM staff_ward_assignments a JOIN app_users u ON u.id=a.user_id AND u.hospital_id=a.hospital_id JOIN wards w ON w.id=a.ward_id AND w.hospital_id=a.hospital_id WHERE a.hospital_id=$1 AND a.ended_at IS NULL "+scope+" ORDER BY w.name,u.full_name",params);
     sendJson(response,200,{data:r.rows});return true;
   }
+  if(pathname==="/api/v1/beds"&&request.method==="GET"){
+    requireRoles(user,STRUCTURE_READERS);const params=[user.hospital_id];let scope="";
+    const wardFilter=new URL(request.url??"/","http://localhost").searchParams.get("ward_id");
+    if(wardFilter){if(!/^[0-9a-f-]{36}$/i.test(wardFilter)){sendJson(response,400,{error:"invalid_ward_id"});return true;}params.push(wardFilter);scope="AND b.ward_id=$2";}
+    const r=await pool.query("SELECT b.id,b.ward_id,w.name ward_name,b.bed_code,EXISTS(SELECT 1 FROM patient_ward_assignments a WHERE a.hospital_id=b.hospital_id AND a.bed_id=b.id AND a.ended_at IS NULL) occupied FROM beds b JOIN wards w ON w.id=b.ward_id AND w.hospital_id=b.hospital_id WHERE b.hospital_id=$1 AND b.is_active=true "+scope+" ORDER BY w.name,b.bed_code",params);
+    sendJson(response,200,{data:r.rows});return true;
+  }
   if (pathname === "/api/v1/patients" && request.method === "GET") {
     requireRoles(user,PATIENT_READERS);
     const params=[user.hospital_id]; let scope="";
