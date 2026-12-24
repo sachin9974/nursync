@@ -5,6 +5,23 @@ import { getRoleMenu } from "../../js/components/role-menu-config.js";
 
 const roles = ["super_admin", "hospital_admin", "hr_manager", "nursing_superintendent", "deputy_superintendent", "assistant_nursing_superintendent", "ward_incharge", "staff_nurse"];
 
+test("Hospital Admin receives only the approved menu and no Reports or Role Assignment", () => {
+  const items = getRoleMenu("hospital_admin");
+  const labels = items.map(item => item[0]);
+  assert.deepEqual(labels, [
+    "Dashboard",
+    "Patient Management",
+    "Department & Ward",
+    "Nursing Superintendent Requests",
+    "Nursing Supervisor Requests",
+    "Hospital Settings"
+  ]);
+  assert.ok(items.some(item => item[1] === "patients.html"), "Patient admission and directory remain accessible");
+  assert.ok(items.some(item => item[1] === "nursing-department.html"), "Department and ward setup remains accessible");
+  assert.equal(labels.includes("Reports"), false);
+  assert.equal(labels.includes("Role Assignment"), false);
+});
+
 test("Nursing Profile navigation is HR Manager only", () => {
   for (const role of roles) {
     const labels = getRoleMenu(role).map(item => item[0]);
