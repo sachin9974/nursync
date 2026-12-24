@@ -61,7 +61,7 @@ function controlPlaneFixture(initialTenant = { id: "h-1", status: "pending_verif
     clock: { now: () => ++time },
     actorProvider: { getAuthenticatedActor: async () => actor }
   });
-  return { service, tenants, configs, audits, setActor: value => { actor = value; } };
+  return { service, tenants, configs, audits, setActor: value => { actor = value; }, failAudit: value => { auditFailure = value; } };
 }
 
 test("hospital activation requires approved verification and trusted platform authority", async () => {
@@ -159,4 +159,20 @@ test("tenant actor with unknown role or no hospital binding is denied", async ()
     setActor(actor);
     await assert.rejects(() => service.transitionTenant({ tenantId: "h-1", action: "suspend", reason: "test" }), /Permission denied/);
   }
+});
+
+test("tenant lifecycle mutation rolls back when its audit write fails", async () => {
+  const { service, tenants, failAudit, audits } = controlPlaneFixture({ id: "h-1", status: "active" });
+  failAudit(true);
+  await assert.rejects(() => service.transitionTenant({ tenantId: "h-1", action: "suspend", reason: "policy breach" }), /audit unavailable/);
+  assert.equal(tenants.get("h-1").status, "active");
+  assert.equal(audits.length, 0);
+});
+test("configuration publish rolls back when its audit write fails", async () => {
+  const { service, configs, setActor, failAudit, audits } = controlPlaneFixture({ id: "h-1", status: "active" });
+  setActor({ id: "admin-1", role: "hospital_admin", scope: "tenant", hospitalId: "h-1" });
+  failAudit(true);
+  await assert.rejects(() => service.publishConfiguration({ tenantId: "h-1", domain: "hospital_structure", values: { floors: 2 } }), /audit unavailable/);
+  assert.equal(configs.size, 0);
+  assert.equal(audits.length, 0);
 });
