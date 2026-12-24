@@ -24,7 +24,7 @@
 The installer interactively creates one Hospital Admin. Passwords are scrypt-hashed. Remove bootstrap environment variables after setup and store credentials securely.
 
 ## Local API foundation
-- Auth: `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`
+- Auth: `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`, `POST /api/v1/auth/change-password` (current-password verification, audit and revocation of other sessions)
 - Hospital: `GET /api/v1/hospital`
 - Structure: `GET /api/v1/departments`, `GET /api/v1/wards`
 - Patients: `GET/POST /api/v1/patients`, `GET/POST /api/v1/patient-assignments`, `POST /api/v1/patients/{id}/discharge`
