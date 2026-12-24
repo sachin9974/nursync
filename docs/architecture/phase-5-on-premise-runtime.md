@@ -8,7 +8,7 @@
 - Node.js 22 server and PostgreSQL 16 local database package with six versioned migrations, checksums, transactional application and advisory-lock serialization.
 - Singleton hospital database boundary and the existing eight approved roles.
 - Local scrypt password authentication, HMAC-protected session digests, expiry, logout, rate limiting, password change, admin-issued one-time password reset and session revocation.
-- One-time role-scoped invitations and idempotent first Hospital Admin bootstrap with hidden password entry.
+- One-time role-scoped invitations and idempotent first Hospital Admin bootstrap with hidden password entry; optional one-hospital Super Admin provisioning is a separate bootstrap-only path.
 - Department, ward, floor, room and bed creation/read APIs.
 - Patient admission, role-scoped patient search, ward/bed/staff assignment, transfer and discharge APIs.
 - Duty rosters with OFF-day guard, attendance check-in/out and automatic late status after M/G/E/N shift start; personal, assigned-ward and manager attendance views.
