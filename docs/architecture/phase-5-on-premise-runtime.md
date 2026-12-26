@@ -18,7 +18,7 @@
 - Local browser workspace for core nursing operations, role-specific navigation, patient search, split Staff Nurse/Ward Incharge attendance for nursing leadership and My Account password management.
 - Caddy internal TLS gateway, separate private backend/edge networks, non-root/read-only API container and LAN-only HTTPS exposure.
 - Hospital install scripts, air-gapped image bundle with SHA-256 transfer check, paired age-encrypted PostgreSQL/Caddy-state backup and restore, daily systemd timer and guarded application image rollback.
-- CI PostgreSQL migration integration, 63 on-premise tests, Compose validation, source/import audits and Docker image build.
+- CI PostgreSQL migration integration, 91 on-premise server/package tests, 404 source/core tests and 16 handover role/tenant tests; 171 JavaScript files parsed; synthetic demo seed and non-empty-database refusal verified; Compose validation, source/import audits and Docker image build PASS.
 
 ## 2. Non-negotiable boundaries
 - One installation belongs to exactly one hospital; one account belongs to one hospital.
@@ -30,7 +30,7 @@
 - Existing Supabase production and GitHub Pages deployment remain untouched.
 
 ## 3. API/runtime boundary
-The current API and local browser workspace cover the core nursing runtime: patient census and assignment, ward structure, rosters, attendance, structured handover and acknowledgement, invitations, local password recovery and audit. The legacy full browser application is not fully migrated. HR employee document lifecycle, full employee onboarding/profile, leave and reports, plus several legacy role-specific screens remain follow-on work outside this runtime foundation.
+The current API and local browser workspace cover the core nursing runtime: patient census and assignment, ward structure, rosters, attendance, structured handover and acknowledgement, invitations, local password recovery and audit. HR employee ID reservation/assignment, Nursing Profile submission/review, employee document upload/verification, leave requests/review and summary reports also have local APIs and browser workspaces. The legacy full browser application is not fully migrated; complete parity review, end-to-end workflow validation and remaining legacy role-specific screens remain outstanding.
 
 The runtime readiness probe confirms database connectivity, schema migration presence, exactly one hospital and an active Hospital Admin. It does **not** certify clinical readiness or production acceptance.
 
@@ -48,11 +48,11 @@ A release cannot be called on-premise-ready until:
 - installer, upgrade, rollback and recovery procedures pass on hospital-owned hardware.
 
 ## 5. Current verification
-Latest complete successful CI revision (3e2291b548936fde7a39fa12e54d89748e30c887) reports:
-- Root test suite: 522 passed, 0 failed.
+Latest complete successful CI revision (`519464fb15cff2e1981bdcd581560afc1d31ff5b`) reports:
+- Root test suite: 548 passed, 0 failed.
 - Source/core test suite: 404 passed, 0 failed.
-- On-premise server/package suite: 65 passed, 0 failed.
+- On-premise server/package suite: 91 passed, 0 failed.
 - Handover role/tenant suite: 16 passed, 0 failed.
-- PostgreSQL migrations, architecture verification, JavaScript parsing, shell syntax, Compose validation, source/import audits and Docker image build: PASS.
+- PostgreSQL migrations, architecture verification (8 roles, 12 architectures, 12 modules and 20 verification gates), 171 JavaScript parses, shell syntax, Compose validation, source/import audits, synthetic demo seed/roster-attendance consistency and Docker image build: PASS.
 
 These are software/CI checks only. Real hospital hardware, WAN-disconnect, multi-workstation LAN, certificate distribution, backup/restore and rollback rehearsals, signed release verification and full legacy frontend integration remain unverified.
