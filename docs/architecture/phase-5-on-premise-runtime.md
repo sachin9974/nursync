@@ -48,10 +48,10 @@ A release cannot be called on-premise-ready until:
 - installer, upgrade, rollback and recovery procedures pass on hospital-owned hardware.
 
 ## 5. Current verification
-Latest complete successful CI revision (`519464fb15cff2e1981bdcd581560afc1d31ff5b`) reports:
-- Root test suite: 548 passed, 0 failed.
+Latest complete successful CI revision (`95b7bec38faa9e8387882ece8521187d507b2540`) reports:
+- Root test suite: 550 passed, 0 failed.
 - Source/core test suite: 404 passed, 0 failed.
-- On-premise server/package suite: 91 passed, 0 failed.
+- On-premise server/package suite: 93 passed, 0 failed.
 - Handover role/tenant suite: 16 passed, 0 failed.
 - PostgreSQL migrations, architecture verification (8 roles, 12 architectures, 12 modules and 20 verification gates), 171 JavaScript parses, shell syntax, Compose validation, source/import audits, synthetic demo seed/roster-attendance consistency and Docker image build: PASS.
 
