@@ -188,13 +188,18 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
       if(!p.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"patient_not_found"});return true;}
       const w=await c.query("SELECT id FROM wards WHERE id=$1 AND hospital_id=$2 AND is_active=true",[ward,user.hospital_id]);
       if(!w.rowCount){await c.query("ROLLBACK");sendJson(response,404,{error:"ward_not_found"});return true;}
-      if(bed){const valid=await c.query("SELECT id FROM beds WHERE id=$1 AND ward_id=$2 AND hospital_id=$3 AND is_active=true",[bed,ward,user.hospital_id]);if(!valid.rowCount){await c.query("ROLLBACK");sendJson(response,400,{error:"bed_not_in_selected_ward"});return true;}}
+      if(bed){
+        const valid=await c.query("SELECT id FROM beds WHERE id=$1 AND ward_id=$2 AND hospital_id=$3 AND is_active=true FOR UPDATE",[bed,ward,user.hospital_id]);
+        if(!valid.rowCount){await c.query("ROLLBACK");sendJson(response,400,{error:"bed_not_in_selected_ward"});return true;}
+        const occupied=await c.query("SELECT id FROM patient_ward_assignments WHERE hospital_id=$1 AND bed_id=$2 AND ended_at IS NULL AND patient_id<>$3 LIMIT 1",[user.hospital_id,bed,patient]);
+        if(occupied.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"bed_occupied"});return true;}
+      }
       if(staff){const valid=await c.query("SELECT u.id FROM app_users u JOIN staff_ward_assignments swa ON swa.user_id=u.id AND swa.hospital_id=u.hospital_id WHERE u.id=$1 AND u.hospital_id=$2 AND u.role='staff_nurse' AND u.is_active=true AND swa.ward_id=$3 AND swa.ended_at IS NULL",[staff,user.hospital_id,ward]);if(!valid.rowCount){await c.query("ROLLBACK");sendJson(response,400,{error:"assigned_staff_not_valid_for_ward"});return true;}}
       await c.query("UPDATE patient_ward_assignments SET ended_at=now() WHERE patient_id=$1 AND hospital_id=$2 AND ended_at IS NULL",[patient,user.hospital_id]);
       const ins=await c.query("INSERT INTO patient_ward_assignments(hospital_id,patient_id,ward_id,bed_id,assigned_by,assigned_staff_user_id) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,patient_id,ward_id,bed_id,assigned_staff_user_id,assigned_at",[user.hospital_id,patient,ward,bed,user.id,staff]);
       await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"patient.ward_assigned",entityType:"patient_ward_assignment",entityId:ins.rows[0].id});
       await c.query("COMMIT");sendJson(response,201,{data:ins.rows[0]});
-    }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();} return true;
+    }catch(e){await c.query("ROLLBACK");if(e.code==="23505"&&e.constraint==="bed_one_current_patient"){sendJson(response,409,{error:"bed_occupied"});return true;}throw e;}finally{c.release();} return true;
   }
   const discharge=pathname.match(/^\/api\/v1\/patients\/([0-9a-f-]{36})\/discharge$/i);
   if(discharge&&request.method==="POST"){
