@@ -76,7 +76,11 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
    let reservation=null;let assignedEmployeeId=employeeId;
    if(existing.rowCount){
     if(employeeId&&employeeId!==existing.rows[0].employee_id){await c.query("ROLLBACK");sendJson(response,409,{error:"employee_id_immutable"});return true;}
-    if(!isHr&&!["draft","correction_required"].includes(existing.rows[0].submission_status)){await c.query("ROLLBACK");sendJson(response,409,{error:"profile_not_editable"});return true;}
+    if(!["draft","correction_required"].includes(existing.rows[0].submission_status)){
+     await c.query("ROLLBACK");
+     sendJson(response,409,{error:isHr?"profile_locked_after_submission":"profile_not_editable"});
+     return true;
+    }
     assignedEmployeeId=existing.rows[0].employee_id;
    }else if(isHr){
     const found=await c.query("SELECT id FROM employee_id_reservations WHERE hospital_id=$1 AND employee_id=$2 AND status='reserved' FOR UPDATE",[user.hospital_id,employeeId]);
