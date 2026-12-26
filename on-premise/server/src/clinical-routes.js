@@ -84,7 +84,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
       "(SELECT count(*)::int FROM app_users WHERE hospital_id=$1 AND role IN ('nursing_superintendent','deputy_superintendent','assistant_nursing_superintendent','ward_incharge','staff_nurse')) nursing_staff_total, " +
       "(SELECT count(*)::int FROM attendance_records WHERE hospital_id=$1 AND duty_date=(now() AT TIME ZONE 'Asia/Kolkata')::date AND status IN ('present','late')) present_today, " +
       "(SELECT count(*)::int FROM attendance_records WHERE hospital_id=$1 AND duty_date=(now() AT TIME ZONE 'Asia/Kolkata')::date AND check_in_at IS NOT NULL AND check_out_at IS NULL) currently_working, " +
-      "(SELECT count(*)::int FROM attendance_records WHERE hospital_id=$1 AND check_out_at IS NOT NULL) completed_shifts",
+      "(SELECT count(*)::int FROM attendance_records WHERE hospital_id=$1 AND duty_date=(now() AT TIME ZONE 'Asia/Kolkata')::date AND check_out_at IS NOT NULL) completed_shifts",
       [user.hospital_id]
     );
     const byDepartment=await pool.query("SELECT d.id,d.name department_name,count(DISTINCT p.id)::int patient_total FROM departments d LEFT JOIN wards w ON w.department_id=d.id AND w.hospital_id=d.hospital_id AND w.is_active=true LEFT JOIN patient_ward_assignments a ON a.ward_id=w.id AND a.hospital_id=w.hospital_id AND a.ended_at IS NULL LEFT JOIN patients p ON p.id=a.patient_id AND p.hospital_id=a.hospital_id AND p.admission_status='admitted' WHERE d.hospital_id=$1 AND d.is_active=true GROUP BY d.id,d.name ORDER BY d.name",[user.hospital_id]);
