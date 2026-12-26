@@ -138,3 +138,21 @@ test("patient search keeps Staff Nurse results inside the assigned-patient scope
  const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/patients?q=Ward%20A"},response,user:{id:"nurse-search",hospital_id:"hospital-1",role:"staff_nurse"},pool,pathname:"/api/v1/patients"});
  assert.equal(response.status,200);assert.match(calls[0].sql,/assigned_staff_user_id=\$2/);assert.match(calls[0].sql,/p\.display_name ILIKE \$3/);assert.deepEqual(calls[0].params,["hospital-1","nurse-search","%Ward A%"]);
 });
+
+
+test("patient cannot be assigned to an occupied bed and existing assignment is preserved",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});
+  if(sql==="BEGIN"||sql==="ROLLBACK")return {rows:[],rowCount:0};
+  if(sql.startsWith("SELECT id FROM patients"))return {rows:[{id:"patient-new"}],rowCount:1};
+  if(sql.startsWith("SELECT id FROM wards"))return {rows:[{id:"ward-1"}],rowCount:1};
+  if(sql.startsWith("SELECT id FROM beds"))return {rows:[{id:"bed-1"}],rowCount:1};
+  if(sql.startsWith("SELECT id FROM patient_ward_assignments"))return {rows:[{id:"existing-assignment"}],rowCount:1};
+  throw new Error("Unexpected query: "+sql);
+ },release(){}};}};
+ const request={method:"POST",async *[Symbol.asyncIterator](){yield Buffer.from(JSON.stringify({patient_id:"11111111-1111-4111-8111-111111111111",ward_id:"22222222-2222-4222-8222-222222222222",bed_id:"33333333-3333-4333-8333-333333333333"}));}};
+ const response=responseSink();await handleClinicalRoute({request,response,user:{id:"ha-1",hospital_id:"hospital-1",role:"hospital_admin"},pool,pathname:"/api/v1/patient-assignments"});
+ assert.equal(response.status,409);assert.equal(response.body.error,"bed_occupied");
+ assert.ok(calls.some(x=>x.sql==="ROLLBACK"));
+ assert.equal(calls.some(x=>x.sql.startsWith("UPDATE patient_ward_assignments")),false);
+ assert.equal(calls.some(x=>x.sql.startsWith("INSERT INTO patient_ward_assignments")),false);
+});
