@@ -82,3 +82,16 @@ test("roster date ranges longer than 63 calendar days are rejected before databa
  const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/rosters?from=2026-01-01&to=2026-03-10"},response,user:{id:nurse,hospital_id:hospital,role:"staff_nurse"},pool,pathname:"/api/v1/rosters"});
  assert.equal(response.status,400);assert.equal(response.body.error,"invalid_duty_date_range");assert.equal(queried,false);
 });
+
+
+test("Ward Incharge ward assignments list contains Staff Nurses only in the assigned ward",async()=>{
+ const calls=[];const pool={async query(sql,params){calls.push({sql,params});return {rows:[],rowCount:0};}};
+ const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/ward-assignments"},response,user:{id:"55555555-5555-4555-8555-555555555555",hospital_id:hospital,role:"ward_incharge"},pool,pathname:"/api/v1/ward-assignments"});
+ assert.equal(response.status,200);assert.match(calls[0].sql,/u\.role='staff_nurse'/);assert.match(calls[0].sql,/staff_ward_assignments own/);assert.deepEqual(calls[0].params,[hospital,"55555555-5555-4555-8555-555555555555"]);
+});
+
+test("Ward Incharge roster list contains Staff Nurses only in the assigned ward",async()=>{
+ const calls=[];const pool={async query(sql,params){calls.push({sql,params});return {rows:[],rowCount:0};}};
+ const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/rosters?date=2026-12-25"},response,user:{id:"55555555-5555-4555-8555-555555555555",hospital_id:hospital,role:"ward_incharge"},pool,pathname:"/api/v1/rosters"});
+ assert.equal(response.status,200);assert.match(calls[0].sql,/u\.role='staff_nurse'/);assert.match(calls[0].sql,/staff_ward_assignments own/);assert.deepEqual(calls[0].params,[hospital,"55555555-5555-4555-8555-555555555555","2026-12-25"]);
+});
