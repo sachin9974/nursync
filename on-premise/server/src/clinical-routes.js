@@ -214,7 +214,9 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
     }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();} return true;
   }
   if(pathname==="/api/v1/rosters"&&request.method==="GET"){
-    requireRoles(user,[...MANAGERS,"ward_incharge","staff_nurse"]);const params=[user.hospital_id];const searchParams=new URL(request.url??"/","http://localhost").searchParams;
+    requireRoles(user,[...MANAGERS,"ward_incharge","staff_nurse"]);const params=[user.hospital_id];let scope="";
+    if(user.role==="staff_nurse"){params.push(user.id);scope="AND r.user_id=$"+params.length;}else if(user.role==="ward_incharge"){params.push(user.id);scope="AND EXISTS(SELECT 1 FROM staff_ward_assignments own WHERE own.hospital_id=r.hospital_id AND own.user_id=$"+params.length+" AND own.ward_id=r.ward_id AND own.ended_at IS NULL)";}
+    const searchParams=new URL(request.url??"/","http://localhost").searchParams;
     const fromDate=searchParams.get("from"),toDate=searchParams.get("to");let dateFilter="";
     if(fromDate||toDate){
       if(!validDateKey(fromDate)||!validDateKey(toDate)||fromDate>toDate||(Date.parse(toDate+"T00:00:00Z")-Date.parse(fromDate+"T00:00:00Z"))/86400000>62){sendJson(response,400,{error:"invalid_duty_date_range"});return true;}
@@ -224,7 +226,6 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
       if(!validDateKey(date)){sendJson(response,400,{error:"invalid_duty_date"});return true;}
       params.push(date);dateFilter="r.duty_date=$"+params.length;
     }
-    let scope="";if(user.role==="staff_nurse"){params.push(user.id);scope="AND r.user_id=$"+params.length;}else if(user.role==="ward_incharge"){params.push(user.id);scope="AND EXISTS(SELECT 1 FROM staff_ward_assignments own WHERE own.hospital_id=r.hospital_id AND own.user_id=$"+params.length+" AND own.ward_id=r.ward_id AND own.ended_at IS NULL)";}
     const r=await pool.query("SELECT r.id,r.user_id,u.full_name,u.role,r.ward_id,w.name ward_name,r.duty_date,r.shift_code,r.assigned_by,r.created_at,a.check_in_at,a.check_out_at,a.status attendance_status FROM duty_rosters r JOIN app_users u ON u.id=r.user_id AND u.hospital_id=r.hospital_id JOIN wards w ON w.id=r.ward_id AND w.hospital_id=r.hospital_id LEFT JOIN attendance_records a ON a.hospital_id=r.hospital_id AND a.user_id=r.user_id AND a.duty_date=r.duty_date WHERE r.hospital_id=$1 "+scope+" AND "+dateFilter+" ORDER BY r.duty_date DESC,w.name,u.full_name",params);
     sendJson(response,200,{data:r.rows});return true;
   }
