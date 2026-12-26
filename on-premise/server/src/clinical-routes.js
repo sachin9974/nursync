@@ -248,7 +248,7 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
       const assignment=await c.query("SELECT id FROM staff_ward_assignments WHERE hospital_id=$1 AND user_id=$2 AND ward_id=$3 AND ended_at IS NULL",[user.hospital_id,user.id,roster.rows[0].ward_id]);
       if(!assignment.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"no_active_ward_assignment"});return true;}
       const shiftStart={M:"07:00",G:"09:00",E:"13:00",N:"19:00"}[roster.rows[0].shift_code];
-      const r=await c.query("INSERT INTO attendance_records(hospital_id,user_id,ward_id,check_in_at,status) VALUES($1,$2,$3,now(),CASE WHEN (now() AT TIME ZONE 'Asia/Kolkata')::time > $4::time THEN 'late' ELSE 'present' END) RETURNING id,duty_date,ward_id,check_in_at,check_out_at,status",[user.hospital_id,user.id,roster.rows[0].ward_id,shiftStart]);
+      const r=await c.query("INSERT INTO attendance_records(hospital_id,user_id,ward_id,duty_date,check_in_at,status) VALUES($1,$2,$3,(now() AT TIME ZONE 'Asia/Kolkata')::date,now(),CASE WHEN (now() AT TIME ZONE 'Asia/Kolkata')::time > $4::time THEN 'late' ELSE 'present' END) RETURNING id,duty_date,ward_id,check_in_at,check_out_at,status",[user.hospital_id,user.id,roster.rows[0].ward_id,shiftStart]);
       await writeAudit(c,{hospitalId:user.hospital_id,actorId:user.id,action:"attendance.check_in",entityType:"attendance",entityId:r.rows[0].id});
       await c.query("COMMIT");sendJson(response,200,{data:r.rows[0]});
     }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}return true;
