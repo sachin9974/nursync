@@ -115,3 +115,16 @@ test("HR cannot edit a submitted Nursing Profile before a correction cycle",asyn
  const response=sink();await handleHrRoute({request:request("POST",{user_id:"22222222-2222-4222-8222-222222222222",employee_id:"NUR-AMD-26-0001",gender:"female",designation:"Staff Nurse"}),response,user:{id:"hr1",hospital_id:"h1",role:"hr_manager"},pool,pathname:"/api/v1/hr/profiles"});
  assert.equal(response.status,409);assert.equal(response.body.error,"profile_locked_after_submission");assert.equal(calls.some(x=>x.sql.startsWith("INSERT INTO employee_profiles")),false);
 });
+
+
+test("Staff Nurse document list is scoped to their own Nursing Profile",async()=>{
+ let args=null;const pool={async query(sql,params){args={sql,params};return {rows:[],rowCount:0};}};
+ const response=sink();await handleHrRoute({request:request("GET",{}),response,user:{id:"nurse-1",hospital_id:"h1",role:"staff_nurse"},pool,pathname:"/api/v1/hr/documents"});
+ assert.equal(response.status,200);assert.ok(args.sql.includes("AND p.user_id=$2"));assert.deepEqual(args.params,["h1","nurse-1"]);
+});
+
+test("Staff Nurse document download is restricted to their own profile and hospital",async()=>{
+ let args=null;const pool={async query(sql,params){args={sql,params};return {rows:[],rowCount:0};}};
+ const response=sink();await handleHrRoute({request:request("GET",{}),response,user:{id:"nurse-2",hospital_id:"h1",role:"staff_nurse"},pool,pathname:"/api/v1/hr/documents/11111111-1111-4111-8111-111111111111/file"});
+ assert.equal(response.status,404);assert.ok(args.sql.includes("d.hospital_id=$2"));assert.ok(args.sql.includes("AND p.user_id=$3"));assert.deepEqual(args.params,["11111111-1111-4111-8111-111111111111","h1","nurse-2"]);
+});
