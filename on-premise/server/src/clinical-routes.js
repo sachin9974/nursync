@@ -240,9 +240,9 @@ export async function handleClinicalRoute({request,response,user,pool,pathname})
       await c.query("BEGIN");
       const open=await c.query("SELECT id FROM attendance_records WHERE hospital_id=$1 AND user_id=$2 AND check_in_at IS NOT NULL AND check_out_at IS NULL ORDER BY check_in_at DESC LIMIT 1 FOR UPDATE",[user.hospital_id,user.id]);
       if(open.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"attendance_already_open"});return true;}
-      const prior=await c.query("SELECT id FROM attendance_records WHERE hospital_id=$1 AND user_id=$2 AND duty_date=CURRENT_DATE LIMIT 1",[user.hospital_id,user.id]);
+      const prior=await c.query("SELECT id FROM attendance_records WHERE hospital_id=$1 AND user_id=$2 AND duty_date=(now() AT TIME ZONE 'Asia/Kolkata')::date LIMIT 1",[user.hospital_id,user.id]);
       if(prior.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"attendance_already_recorded_today"});return true;}
-      const roster=await c.query("SELECT ward_id,shift_code FROM duty_rosters WHERE hospital_id=$1 AND user_id=$2 AND duty_date=CURRENT_DATE FOR UPDATE",[user.hospital_id,user.id]);
+      const roster=await c.query("SELECT ward_id,shift_code FROM duty_rosters WHERE hospital_id=$1 AND user_id=$2 AND duty_date=(now() AT TIME ZONE 'Asia/Kolkata')::date FOR UPDATE",[user.hospital_id,user.id]);
       if(!roster.rowCount){await c.query("ROLLBACK");sendJson(response,409,{error:"no_roster_assigned"});return true;}
       if(roster.rows[0].shift_code==="OFF"){await c.query("ROLLBACK");sendJson(response,409,{error:"off_day"});return true;}
       const assignment=await c.query("SELECT id FROM staff_ward_assignments WHERE hospital_id=$1 AND user_id=$2 AND ward_id=$3 AND ended_at IS NULL",[user.hospital_id,user.id,roster.rows[0].ward_id]);
