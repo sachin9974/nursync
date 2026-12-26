@@ -35,6 +35,12 @@ test("Staff Nurse can submit a leave request only for their own account",async()
  assert.equal(response.status,201);assert.equal(response.body.data.status,"pending");assert.deepEqual(calls.find(x=>x.sql.startsWith("INSERT INTO leave_requests")).params,["h1","nurse1","sick","2026-12-28","2026-12-29","Fever and rest"]);
 });
 
+test("Ward Incharge leave list is scoped to their own requests",async()=>{
+ let queryArgs=null;const pool={async query(sql,params){queryArgs={sql,params};return {rows:[{id:"own-leave",user_id:"ward1"}],rowCount:1};}};
+ const response=sink();await handleHrRoute({request:request("GET",{}),response,user:{id:"ward1",hospital_id:"h1",role:"ward_incharge"},pool,pathname:"/api/v1/leave-requests"});
+ assert.equal(response.status,200);assert.deepEqual(queryArgs.params,["h1","ward1"]);assert.match(queryArgs.sql,/AND l\\.user_id=\\$2/);assert.equal(response.body.data.length,1);
+});
+
 test("Ward Incharge can submit a leave request only for their own account",async()=>{
  const calls=[];const pool={
   async query(sql,params){calls.push({sql,params});return {rows:[],rowCount:0};},
