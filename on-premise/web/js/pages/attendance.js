@@ -13,6 +13,10 @@ export async function renderAttendance(root,user){
   const nurses=records.filter(x=>x.role==="staff_nurse");
   const incharges=records.filter(x=>x.role==="ward_incharge");
   history=attendanceTable("Staff Nurse attendance",nurses,"No Staff Nurse attendance records.")+attendanceTable("Ward Incharge attendance",incharges,"No Ward Incharge attendance records.");
+ }else if(user.role==="ward_incharge"){
+  const nurses=records.filter(x=>x.role==="staff_nurse");
+  const own=records.filter(x=>x.user_id===user.id);
+  history=attendanceTable("Staff Nurse attendance — assigned ward",nurses,"No Staff Nurse attendance records in your assigned ward.")+attendanceTable("My attendance history",own,"No personal attendance records.");
  }else{
   const own=self?records.filter(x=>x.user_id===user.id):records;
   history=attendanceTable(self?"My attendance history":"Attendance records",own,"No attendance records.");
