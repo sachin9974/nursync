@@ -46,3 +46,26 @@ test("attendance check-in uses the ward from today's assigned roster",async()=>{
  await handleClinicalRoute({request,response,user:{id:nurse,hospital_id:hospital,role:"staff_nurse"},pool,pathname:"/api/v1/attendance/check-in"});
  assert.equal(response.status,200);const rosterQuery=calls.find(x=>x.sql.includes("FROM duty_rosters"));assert.match(rosterQuery.sql,/shift_code='N'.*date-1/s);const prior=calls.find(x=>x.sql.includes("duty_date=$3"));assert.deepEqual(prior.params,[hospital,nurse,"2026-12-25"]);const insert=calls.find(x=>x.sql.startsWith("INSERT INTO attendance_records"));assert.match(insert.sql,/duty_date.*\$4/);assert.match(insert.sql,/date > \$4::date/);assert.deepEqual(insert.params,[hospital,nurse,ward,"2026-12-25","19:00"]);
 });
+
+
+test("overnight Night Shift can check in after midnight against the previous duty date",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});
+  if(sql.includes("FROM attendance_records")&&sql.includes("check_out_at IS NULL"))return {rows:[],rowCount:0};
+  if(sql.includes("FROM duty_rosters"))return {rows:[{ward_id:ward,shift_code:"N",duty_date:"2026-12-25",too_early:false}],rowCount:1};
+  if(sql.includes("FROM attendance_records WHERE")&&sql.includes("duty_date=$3"))return {rows:[],rowCount:0};
+  if(sql.includes("FROM staff_ward_assignments"))return {rows:[{id:"assignment"}],rowCount:1};
+  if(sql.startsWith("INSERT INTO attendance_records"))return {rows:[{id:"attendance-night",duty_date:"2026-12-25",ward_id:ward,status:"late"}],rowCount:1};
+  return {rows:[],rowCount:1};
+ },release(){}};}};
+ const request={method:"POST",async *[Symbol.asyncIterator](){}};const response=responseSink();
+ await handleClinicalRoute({request,response,user:{id:nurse,hospital_id:hospital,role:"staff_nurse"},pool,pathname:"/api/v1/attendance/check-in"});
+ assert.equal(response.status,200);
+ const rosterQuery=calls.find(x=>x.sql.includes("FROM duty_rosters"));
+ assert.match(rosterQuery.sql,/shift_code='N'.*date-1/s);
+ assert.match(rosterQuery.sql,/::time < time '07:00'/);
+ const prior=calls.find(x=>x.sql.includes("duty_date=$3"));
+ assert.deepEqual(prior.params,[hospital,nurse,"2026-12-25"]);
+ const insert=calls.find(x=>x.sql.startsWith("INSERT INTO attendance_records"));
+ assert.deepEqual(insert.params,[hospital,nurse,ward,"2026-12-25","19:00"]);
+ assert.match(insert.sql,/date > \$4::date/);
+});
