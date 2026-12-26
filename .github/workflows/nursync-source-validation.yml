@@ -5,9 +5,11 @@ on:
     branches:
       - main
       - "architecture/**"
+      - "deployment/**"
   pull_request:
     branches:
       - main
+      - "deployment/**"
   workflow_dispatch:
 
 permissions:
@@ -17,6 +19,25 @@ jobs:
   javascript-syntax:
     name: JavaScript syntax and core tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nursync_test
+          TZ: Asia/Kolkata
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nursync_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nursync_test
+      NURSYNC_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nursync_test
+      NURSYNC_SESSION_SECRET: ci-only-test-secret-that-is-longer-than-32-bytes
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,6 +45,26 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install on-premise server dependencies
+        run: npm install --prefix on-premise/server --omit=dev --no-audit --no-fund
+      - name: Apply migrations to ephemeral PostgreSQL
+        run: npm run migrate --prefix on-premise/server
+      - name: Verify guarded synthetic client-demo seed
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PGPASSWORD=postgres
+          createdb -h localhost -U postgres nursync_demo_test
+          DEMO_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/nursync_demo_test
+          DATABASE_URL="$DEMO_DATABASE_URL" NURSYNC_SESSION_SECRET="$NURSYNC_SESSION_SECRET" npm run migrate --prefix on-premise/server
+          NURSYNC_DEMO_MODE=1 DATABASE_URL="$DEMO_DATABASE_URL" NURSYNC_SESSION_SECRET="$NURSYNC_SESSION_SECRET" npm run demo-seed --prefix on-premise/server > /tmp/nursync-demo-seed.log
+          grep -q "Synthetic demo data created" /tmp/nursync-demo-seed.log
+          psql "$DEMO_DATABASE_URL" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT count(*) FROM app_users) <> 12 OR (SELECT count(*) FROM patients) <> 7 OR (SELECT count(*) FROM wards) <> 7 OR (SELECT count(*) FROM employee_profiles) <> 4 THEN RAISE EXCEPTION 'unexpected synthetic demo data counts'; END IF; IF EXISTS (SELECT 1 FROM attendance_records a LEFT JOIN duty_rosters r ON r.hospital_id=a.hospital_id AND r.user_id=a.user_id AND r.duty_date=a.duty_date WHERE a.duty_date=(now() AT TIME ZONE 'Asia/Kolkata')::date AND (r.id IS NULL OR r.shift_code='OFF')) THEN RAISE EXCEPTION 'demo attendance must match a non-OFF roster'; END IF; END \$\$;"
+          if NURSYNC_DEMO_MODE=1 DATABASE_URL="$DEMO_DATABASE_URL" NURSYNC_SESSION_SECRET="$NURSYNC_SESSION_SECRET" npm run demo-seed --prefix on-premise/server >/tmp/nursync-demo-seed-rerun.log 2>&1; then
+            echo "Demo seed must refuse a non-empty database."
+            exit 1
+          fi
+          echo "Synthetic demo seed and non-empty database refusal PASS."
       - name: Check every JavaScript module
         shell: bash
         run: |
@@ -33,11 +74,24 @@ jobs:
             echo "Checking $file"
             node --input-type=module --check < "$file"
             count=$((count + 1))
-          done < <(find js assets/js -type f -name '*.js' -print0)
+          done < <(find js assets/js on-premise/server/src on-premise/web/js -type f -name '*.js' -print0)
           test "$count" -gt 0
           echo "Validated $count JavaScript files."
       - name: Run core unit tests
         run: node --experimental-default-type=module --test tests/core/*.test.js
+      - name: Test on-premise server and package
+        run: node --test on-premise/server/test/*.test.js on-premise/test/*.test.js
+      - name: Check installation and operations scripts
+        run: |
+          sh -n on-premise/install.sh on-premise/export-ca.sh on-premise/install-offline.sh on-premise/prepare-offline-bundle.sh on-premise/demo-start.sh on-premise/demo-stop.sh on-premise/db-init/01-create-app-role.sh
+          bash -n on-premise/backup.sh on-premise/restore.sh on-premise/rollback.sh
+      - name: Validate Compose configuration
+        run: |
+          cp on-premise/.env.example on-premise/.env
+          docker compose --env-file on-premise/.env -f on-premise/compose.yaml config --quiet
+          rm on-premise/.env
+      - name: Build on-premise server image
+        run: docker build --tag nursync/on-premise:ci --file on-premise/Dockerfile on-premise
       - name: Check local imports, page assets, and approved roles
         run: node scripts/validate-source.mjs
       - name: Audit local JavaScript import graph

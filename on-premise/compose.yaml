@@ -1,0 +1,76 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      NURSYNC_DB_APP_PASSWORD: ${NURSYNC_DB_APP_PASSWORD:?Set NURSYNC_DB_APP_PASSWORD}
+      TZ: Asia/Kolkata
+    volumes:
+      - nursync-db:/var/lib/postgresql/data
+      - ./db-init/01-create-app-role.sh:/docker-entrypoint-initdb.d/01-create-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [nursync-backend]
+    security_opt: [no-new-privileges:true]
+  nursync:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nursync/on-premise:${NURSYNC_IMAGE_TAG:-0.4.0}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      NURSYNC_BIND_HOST: 0.0.0.0
+      NURSYNC_PORT: 8080
+      NURSYNC_SESSION_SECRET: ${NURSYNC_SESSION_SECRET:?Set NURSYNC_SESSION_SECRET}
+      NURSYNC_SESSION_HOURS: ${NURSYNC_SESSION_HOURS:-12}
+      NURSYNC_HOSPITAL_CODE: ${NURSYNC_HOSPITAL_CODE:?Set NURSYNC_HOSPITAL_CODE}
+      NURSYNC_HOSPITAL_NAME: ${NURSYNC_HOSPITAL_NAME:?Set NURSYNC_HOSPITAL_NAME}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      TZ: Asia/Kolkata
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+    networks: [nursync-backend, nursync-edge]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      NURSYNC_DOMAIN: ${NURSYNC_DOMAIN:?Set NURSYNC_DOMAIN}
+    ports:
+      - "${NURSYNC_LAN_BIND_IP:?Set NURSYNC_LAN_BIND_IP}:443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      nursync:
+        condition: service_healthy
+    networks: [nursync-edge]
+    security_opt: [no-new-privileges:true]
+volumes:
+  nursync-db:
+  caddy-data:
+  caddy-config:
+networks:
+  nursync-backend:
+    internal: true
+  nursync-edge:
+    internal: true

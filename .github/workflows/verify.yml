@@ -1,21 +1,54 @@
 name: NurSync 2.0 Foundation Verification
 on:
   push:
-    branches: ["nursync-2.0/**", "architecture/**"]
+    branches: ["nursync-2.0/**", "architecture/**", "deployment/**"]
   pull_request:
-    branches: [main, "nursync-2.0/**", "architecture/**"]
+    branches: [main, "nursync-2.0/**", "architecture/**", "deployment/**"]
 permissions:
   contents: read
 jobs:
   foundation:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nursync_test
+          TZ: Asia/Kolkata
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nursync_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nursync_test
+      NURSYNC_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nursync_test
+      NURSYNC_SESSION_SECRET: ci-only-test-secret-that-is-longer-than-32-bytes
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - run: npm run verify:architecture
-      - run: npm test
-      - name: Parse JavaScript
+      - name: Install on-premise server dependencies
+        run: npm install --prefix on-premise/server --omit=dev --no-audit --no-fund
+      - name: Apply migrations to ephemeral PostgreSQL
+        run: npm run migrate --prefix on-premise/server
+      - name: Run complete test suite
+        run: npm test
+      - name: Parse all JavaScript
         run: |
-          find assets/js scripts \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+          find . -path './node_modules' -prune -o -path './.git' -prune -o \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Validate shell scripts
+        run: |
+          find on-premise -name '*.sh' -print0 | xargs -0 -n1 bash -n
+      - name: Validate Docker Compose
+        run: |
+          cp on-premise/.env.example on-premise/.env
+          docker compose --env-file on-premise/.env -f on-premise/compose.yaml config --quiet
+      - name: Build on-premise Docker image
+        run: docker build -f on-premise/Dockerfile -t nursync/on-premise:ci on-premise

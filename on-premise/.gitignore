@@ -1,0 +1,9 @@
+.env
+backups/
+*.dump
+*.dump.age
+*.key
+*.pem
+*.age
+*.crt
+*.sha256

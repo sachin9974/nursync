@@ -1,0 +1,14 @@
+# Local secrets and demo-only credentials
+.env
+.env.*
+!.env.example
+on-premise/.env
+on-premise/.demo.env
+on-premise/demo-root-ca.crt
+
+# Local database, backups, and offline release bundles
+*.dump
+*.sql.gz
+*.age
+nursync-on-premise-images.tar.gz
+nursync-on-premise-images.tar.gz.sha256
