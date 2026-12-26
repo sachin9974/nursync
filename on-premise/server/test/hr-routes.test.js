@@ -49,7 +49,7 @@ test("HR creates a Nursing Profile only for an active Staff Nurse with a reserve
 });
 
 test("Nursing Profile updates preserve the existing permanent employee ID",async()=>{
- const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.startsWith("SELECT id FROM app_users"))return {rows:[{id:"22222222-2222-4222-8222-222222222222"}],rowCount:1};if(sql.startsWith("SELECT id,employee_id,submission_status FROM employee_profiles"))return {rows:[{id:"profile-1",employee_id:"NUR-AMD-26-0001"}],rowCount:1};if(sql.startsWith("INSERT INTO employee_profiles"))return {rows:[{id:"profile-1",user_id:params[1],employee_id:params[2],title:params[3],gender:params[4]}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}};
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.startsWith("SELECT id FROM app_users"))return {rows:[{id:"22222222-2222-4222-8222-222222222222"}],rowCount:1};if(sql.startsWith("SELECT id,employee_id,submission_status FROM employee_profiles"))return {rows:[{id:"profile-1",employee_id:"NUR-AMD-26-0001",submission_status:"draft"}],rowCount:1};if(sql.startsWith("INSERT INTO employee_profiles"))return {rows:[{id:"profile-1",user_id:params[1],employee_id:params[2],title:params[3],gender:params[4]}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}};
  const response=sink();await handleHrRoute({request:request("POST",{user_id:"22222222-2222-4222-8222-222222222222",employee_id:"NUR-AMD-26-0001",gender:"male",designation:"Senior Staff Nurse"}),response,user:{id:"hr1",hospital_id:"h1",role:"hr_manager"},pool,pathname:"/api/v1/hr/profiles"});
  assert.equal(response.status,201);assert.equal(response.body.data.employee_id,"NUR-AMD-26-0001");assert.equal(calls.some(x=>x.sql.startsWith("SELECT id FROM employee_id_reservations")),false);assert.equal(calls.some(x=>x.sql.startsWith("UPDATE employee_id_reservations")),false);
 });
@@ -92,4 +92,11 @@ test("Staff Nurse cannot change uploaded documents after profile submission unti
  const body={employee_profile_id:"11111111-1111-4111-8111-111111111111",document_type:"identity_proof",file_name:"proof.png",mime_type:"image/png",content_base64:Buffer.from([137,80,78,71,13,10,26,10]).toString("base64")};
  const response=sink();await handleHrRoute({request:request("POST",body),response,user:{id:"22222222-2222-4222-8222-222222222222",hospital_id:"h1",role:"staff_nurse"},pool,pathname:"/api/v1/hr/documents"});
  assert.equal(response.status,409);assert.equal(response.body.error,"profile_not_editable");assert.equal(calls.some(x=>x.sql.startsWith("INSERT INTO employee_documents")),false);
+});
+
+
+test("HR cannot edit a submitted Nursing Profile before a correction cycle",async()=>{
+ const calls=[];const pool={async connect(){return {async query(sql,params){calls.push({sql,params});if(sql.startsWith("SELECT id FROM app_users"))return {rows:[{id:params[0]}],rowCount:1};if(sql.startsWith("SELECT id,employee_id,submission_status FROM employee_profiles"))return {rows:[{id:"profile-1",employee_id:"NUR-AMD-26-0001",submission_status:"submitted"}],rowCount:1};return {rows:[],rowCount:1};},release(){}};}};
+ const response=sink();await handleHrRoute({request:request("POST",{user_id:"22222222-2222-4222-8222-222222222222",employee_id:"NUR-AMD-26-0001",gender:"female",designation:"Staff Nurse"}),response,user:{id:"hr1",hospital_id:"h1",role:"hr_manager"},pool,pathname:"/api/v1/hr/profiles"});
+ assert.equal(response.status,409);assert.equal(response.body.error,"profile_locked_after_submission");assert.equal(calls.some(x=>x.sql.startsWith("INSERT INTO employee_profiles")),false);
 });
