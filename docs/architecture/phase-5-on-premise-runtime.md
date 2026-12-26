@@ -5,7 +5,7 @@
 **Target:** One hospital-owned local server, one hospital database, shared LAN clients.
 
 ## 1. Implemented in this branch
-- Node.js 22 server and PostgreSQL 16 local database package with six versioned migrations, checksums, transactional application and advisory-lock serialization.
+- Node.js 22 server and PostgreSQL 16 local database package with nine versioned migrations, checksums, transactional application and advisory-lock serialization.
 - Singleton hospital database boundary and the existing eight approved roles.
 - Local scrypt password authentication, HMAC-protected session digests, expiry, logout, rate limiting, password change, admin-issued one-time password reset and session revocation.
 - One-time role-scoped invitations and idempotent first Hospital Admin bootstrap with hidden password entry; optional one-hospital Super Admin provisioning is a separate bootstrap-only path.
