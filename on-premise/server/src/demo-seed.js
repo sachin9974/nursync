@@ -60,9 +60,9 @@ export async function seedDemo(pool,{enabled=process.env.NURSYNC_DEMO_MODE==="1"
       ["DEMO-P002","Demo Patient 002","male",wards[0],beds[1],ids.nurses[1]],
       ["DEMO-P003","Demo Patient 003","female",wards[2],beds[8],ids.nurses[2]],
       ["DEMO-P004","Demo Patient 004","male",wards[4],beds[16],ids.nurses[3]],
-      ["DEMO-P005","Demo Patient 005","female",wards[3],beds[12],ids.nurses[0]],
-      ["DEMO-P006","Demo Patient 006","male",wards[5],beds[20],ids.nurses[1]],
-      ["DEMO-P007","Demo Patient 007","female",wards[6],beds[24],ids.nurses[2]]
+      ["DEMO-P005","Demo Patient 005","female",wards[0],beds[2],ids.nurses[0]],
+      ["DEMO-P006","Demo Patient 006","male",wards[0],beds[3],ids.nurses[1]],
+      ["DEMO-P007","Demo Patient 007","female",wards[2],beds[9],ids.nurses[2]]
     ];
     const patients=[];
     for(const [number,name,sex,ward,bed,nurse] of patientSpecs){
@@ -70,6 +70,8 @@ export async function seedDemo(pool,{enabled=process.env.NURSYNC_DEMO_MODE==="1"
       await client.query("INSERT INTO patient_ward_assignments(hospital_id,patient_id,ward_id,bed_id,assigned_by,assigned_staff_user_id) VALUES($1,$2,$3,$4,$5,$6)",[hospitalId,patient.id,ward.id,bed.id,ids.hospitalAdmin,nurse]);
       patients.push(patient);
     }
+    const invalidAssignments=await client.query("SELECT count(*)::int invalid_count FROM patient_ward_assignments a LEFT JOIN staff_ward_assignments s ON s.hospital_id=a.hospital_id AND s.user_id=a.assigned_staff_user_id AND s.ward_id=a.ward_id AND s.ended_at IS NULL WHERE a.hospital_id=$1 AND a.ended_at IS NULL AND a.assigned_staff_user_id IS NOT NULL AND s.id IS NULL",[hospitalId]);
+    if(invalidAssignments.rows[0].invalid_count!==0)throw new Error("Demo patient assignment must match the nurse's active ward assignment.");
 
     await client.query("INSERT INTO employee_id_counters(hospital_id,last_value) VALUES($1,4)",[hospitalId]);
     const year=new Intl.DateTimeFormat("en",{timeZone:"Asia/Kolkata",year:"2-digit"}).format(new Date());
