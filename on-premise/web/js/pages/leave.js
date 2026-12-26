@@ -1,7 +1,7 @@
 import {api} from "../api.js";
 import {escapeHtml,message,table,row,pageHead,form,field,bindForm} from "../ui.js";
 export async function renderLeave(root,user){
- const own=user.role==="staff_nurse";const result=await api("/api/v1/leave-requests");const items=result.data||[];
+ const own=["staff_nurse","ward_incharge"].includes(user.role);const result=await api("/api/v1/leave-requests");const items=result.data||[];
  const rows=items.map(x=>row([escapeHtml(x.full_name||"You"),escapeHtml(x.leave_type),escapeHtml(x.start_date),escapeHtml(x.end_date),escapeHtml(x.reason),'<span class="pill">'+escapeHtml(x.status)+'</span>',escapeHtml(x.review_note||"—"),!own&&x.status==="pending"?'<button class="secondary" data-approve="'+escapeHtml(x.id)+'">Approve</button> <button class="danger" data-reject="'+escapeHtml(x.id)+'">Reject</button>':""]));
  root.innerHTML=pageHead(own?"My leave requests":"Leave management",own?"Submit a leave request and track its status.":"Review nursing staff leave requests.")+(own?form("Apply for leave",[field("Leave type","leave_type",{options:[{value:"casual",label:"Casual leave"},{value:"sick",label:"Sick leave"},{value:"earned",label:"Earned leave"},{value:"other",label:"Other"}]}),field("From","start_date",{type:"date"}),field("To","end_date",{type:"date"}),field("Reason","reason",{type:"textarea"})],"Submit request"):"")+'<section class="panel"><h3>Requests</h3>'+table(["Staff","Type","From","To","Reason","Status","Review note","Action"],rows,"No leave requests.")+'</section>';
  if(own){const f=root.querySelector("form.app-form");bindForm(f,async data=>{await api("/api/v1/leave-requests",{method:"POST",body:data});},()=>renderLeave(root,user));}
