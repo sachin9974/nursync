@@ -69,3 +69,16 @@ test("overnight Night Shift can check in after midnight against the previous dut
  assert.deepEqual(insert.params,[hospital,nurse,ward,"2026-12-25","19:00"]);
  assert.match(insert.sql,/date > \$4::date/);
 });
+
+
+test("Staff Nurse can retrieve a bounded date range for weekly and monthly duty summaries",async()=>{
+ const calls=[];const pool={async query(sql,params){calls.push({sql,params});return {rows:[],rowCount:0};}};
+ const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/rosters?from=2026-12-01&to=2026-12-26"},response,user:{id:nurse,hospital_id:hospital,role:"staff_nurse"},pool,pathname:"/api/v1/rosters"});
+ assert.equal(response.status,200);assert.match(calls[0].sql,/r\.user_id=\$2/);assert.match(calls[0].sql,/r\.duty_date BETWEEN \$3 AND \$4/);assert.deepEqual(calls[0].params,[hospital,nurse,"2026-12-01","2026-12-26"]);
+});
+
+test("roster date ranges longer than 63 calendar days are rejected before database access",async()=>{
+ let queried=false;const pool={async query(){queried=true;return {rows:[],rowCount:0};}};
+ const response=responseSink();await handleClinicalRoute({request:{method:"GET",url:"/api/v1/rosters?from=2026-01-01&to=2026-03-10"},response,user:{id:nurse,hospital_id:hospital,role:"staff_nurse"},pool,pathname:"/api/v1/rosters"});
+ assert.equal(response.status,400);assert.equal(response.body.error,"invalid_duty_date_range");assert.equal(queried,false);
+});
