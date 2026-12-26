@@ -179,7 +179,7 @@ export async function handleHrRoute({request,response,user,pool,pathname}){
  }
  if(pathname==="/api/v1/leave-requests"&&request.method==="GET"){
   requireRoles(user,["staff_nurse","ward_incharge",...LEAVE_REVIEWERS]);
-  const own=user.role==="staff_nurse";const params=[user.hospital_id];let scope="";
+  const own=["staff_nurse","ward_incharge"].includes(user.role);const params=[user.hospital_id];let scope="";
   if(own){params.push(user.id);scope=" AND l.user_id=$2";}
   const r=await pool.query("SELECT l.id,l.user_id,u.full_name,u.role,l.leave_type,l.start_date,l.end_date,l.reason,l.status,l.review_note,l.created_at,l.reviewed_at FROM leave_requests l JOIN app_users u ON u.id=l.user_id AND u.hospital_id=l.hospital_id WHERE l.hospital_id=$1"+scope+" ORDER BY l.created_at DESC LIMIT 300",params);
   sendJson(response,200,{data:r.rows});return true;
