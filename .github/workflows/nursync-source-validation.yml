@@ -59,7 +59,7 @@ jobs:
           DATABASE_URL="$DEMO_DATABASE_URL" NURSYNC_SESSION_SECRET="$NURSYNC_SESSION_SECRET" npm run migrate --prefix on-premise/server
           NURSYNC_DEMO_MODE=1 DATABASE_URL="$DEMO_DATABASE_URL" NURSYNC_SESSION_SECRET="$NURSYNC_SESSION_SECRET" npm run demo-seed --prefix on-premise/server > /tmp/nursync-demo-seed.log
           grep -q "Synthetic demo data created" /tmp/nursync-demo-seed.log
-          psql "$DEMO_DATABASE_URL" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT count(*) FROM app_users) <> 12 OR (SELECT count(*) FROM patients) <> 7 OR (SELECT count(*) FROM wards) <> 7 OR (SELECT count(*) FROM employee_profiles) <> 4 THEN RAISE EXCEPTION 'unexpected synthetic demo data counts'; END IF; END \$\$;"
+          psql "$DEMO_DATABASE_URL" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT count(*) FROM app_users) <> 12 OR (SELECT count(*) FROM patients) <> 7 OR (SELECT count(*) FROM wards) <> 7 OR (SELECT count(*) FROM employee_profiles) <> 4 THEN RAISE EXCEPTION 'unexpected synthetic demo data counts'; END IF; IF EXISTS (SELECT 1 FROM attendance_records a LEFT JOIN duty_rosters r ON r.hospital_id=a.hospital_id AND r.user_id=a.user_id AND r.duty_date=a.duty_date WHERE a.duty_date=(now() AT TIME ZONE 'Asia/Kolkata')::date AND (r.id IS NULL OR r.shift_code='OFF')) THEN RAISE EXCEPTION 'demo attendance must match a non-OFF roster'; END IF; END \$\$;"
           if NURSYNC_DEMO_MODE=1 DATABASE_URL="$DEMO_DATABASE_URL" NURSYNC_SESSION_SECRET="$NURSYNC_SESSION_SECRET" npm run demo-seed --prefix on-premise/server >/tmp/nursync-demo-seed-rerun.log 2>&1; then
             echo "Demo seed must refuse a non-empty database."
             exit 1
